@@ -14,7 +14,7 @@ A portfolio RAG project: ask questions about a Python codebase (FastAPI, pinned 
 - **Reranker:** Voyage rerank-3 (rerank-2.5 as a fallback). Local alternative: Qwen3-Reranker-0.6B.
 - **Code graph:** NetworkX behind a `GraphStore` interface, built by deterministic static analysis (no LLM). Edges: CONTAINS, IMPORTS, CALLS, INHERITS, REFERENCES, each with a confidence level.
 - **Orchestration:** LangChain components, LangGraph agent.
-- **Decisions in the agent:** a `Decider` interface with Jev (TypeSafe, model `jev-latest`, via `typesafe-sdk`) and Haiku 5.5 structured-output implementations. Text-producing steps use Haiku 5.5; final answers use `ANSWER_LLM_MODEL` (default Claude Opus 5.5, Sonnet 5.5 as the cheaper option). Record the concrete Jev model each response reports (for example `jev-1.14.0`).
+- **Decisions in the agent:** a `Decider` interface with Jev (TypeSafe, model `jev-latest`, via `typesafe-sdk`) and Haiku 5.5 structured-output implementations. Text-producing steps use Haiku 5.5; final answers use Sonnet 5.5 (`ANSWER_LLM_MODEL`). **Decision:** stay on the cheaper Sonnet 5.5 and Haiku 5.5 until evaluation results show whether Opus 5.5 is worth it; revisit in Stage 8. Record the concrete Jev model each response reports (for example `jev-1.14.0`).
 - **Tracing and evaluation:** the user's existing self-hosted Langfuse (server v4.88, http://localhost:3000), project `graphRAG`, Python SDK v5. Create the client only through `codegraph.tracing.get_langfuse()`. Test with `uv run codegraph trace test`.
 - **Containers:** Qdrant via `docker compose up -d`, on host port **6335** (6333 is used by another local project), and the app from Stage 10. Langfuse runs separately at http://localhost:3000.
 

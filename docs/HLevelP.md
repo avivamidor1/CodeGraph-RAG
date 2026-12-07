@@ -12,7 +12,7 @@
 | Reranker | **Voyage rerank-3** (fall back to rerank-2.5 if rerank-3 is not available to the account). Local alternative: Qwen3-Reranker-0.6B. Jev as a reranker is an optional Stage 8 experiment |
 | Code graph | **NetworkX** behind a `GraphStore` interface. Built with **deterministic static analysis** (three passes, no LLM). Edges: CONTAINS, IMPORTS, CALLS, INHERITS, REFERENCES (for `Depends`), each with a confidence level |
 | Orchestration | **LangChain** for the components, **LangGraph** for the agent |
-| Decisions | A **`Decider` interface** with two implementations: **Jev** (TypeSafe, access confirmed) and an **LLM with structured output** (Haiku). Text-producing steps (extracting entities, rewriting the query) use Haiku. Final answers use a larger Claude model |
+| Decisions | A **`Decider` interface** with two implementations: **Jev** (TypeSafe, access confirmed) and an **LLM with structured output** (Haiku). Text-producing steps (extracting entities, rewriting the query) use Haiku 5.5. Final answers use Sonnet 5.5 for now; Opus 5.5 only if the evaluation shows it is worth the cost |
 | Tracing | **The existing self-hosted Langfuse**, with a new project `graphRAG` |
 | Containers | **Qdrant** during development, plus **the app** from Stage 10. Langfuse runs separately in the existing setup |
 | Evaluation | A four-layer evaluation, a set of comparison experiments, and a CI regression gate |

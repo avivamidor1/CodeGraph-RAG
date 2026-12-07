@@ -79,8 +79,9 @@ class Settings(BaseSettings):
 
     # --- Claude models ---
     fast_llm_model: str = "claude-haiku-5-5"  # routing fallback, entity extraction, rewrites
-    # Final answers. claude-sonnet-5-5 is the cheaper option; choose it in .env.
-    answer_llm_model: str = "claude-opus-5-5"
+    # Final answers. Sonnet 5.5 by the user's decision until the evaluation (Stages 2 and 8)
+    # shows whether claude-opus-5-5 is worth its higher cost.
+    answer_llm_model: str = "claude-sonnet-5-5"
 
     @property
     def repos_dir(self) -> Path:
