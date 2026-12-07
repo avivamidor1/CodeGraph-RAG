@@ -1,0 +1,106 @@
+# CodeGraph RAG: project stages
+
+## Decisions so far
+| Area | Decision |
+|---|---|
+| Scope | **One main repo: FastAPI, pinned to a fixed commit.** Python only. A **second, held-out repo** (for example httpx) is used only at the end, to test generalization |
+| Tooling | **uv** for environments and dependencies, Python 3.12 |
+| Chunking | **tree-sitter**: one chunk per function, method or class, plus module docstrings and docs |
+| Metadata | A full schema (qualified name, type, file and lines, parent class, signature, decorators, is_test, is_private, source, content_hash), plus a **context header** added to each chunk before indexing |
+| Lookup retrieval | **Hybrid:** BM25 plus dense vectors, merged with RRF, then a cross-encoder reranker, with metadata filters. Stored in **Qdrant** |
+| Embedding model | **voyage-code-4** (Voyage AI). Local alternative behind the same interface: Qwen3-Embedding-0.6B |
+| Reranker | **Voyage rerank-3** (fall back to rerank-2.5 if rerank-3 is not available to the account). Local alternative: Qwen3-Reranker-0.6B. Jev as a reranker is an optional Stage 8 experiment |
+| Code graph | **NetworkX** behind a `GraphStore` interface. Built with **deterministic static analysis** (three passes, no LLM). Edges: CONTAINS, IMPORTS, CALLS, INHERITS, REFERENCES (for `Depends`), each with a confidence level |
+| Orchestration | **LangChain** for the components, **LangGraph** for the agent |
+| Decisions | A **`Decider` interface** with two implementations: **Jev** (TypeSafe, access confirmed) and an **LLM with structured output** (Haiku). Text-producing steps (extracting entities, rewriting the query) use Haiku. Final answers use a larger Claude model |
+| Tracing | **The existing self-hosted Langfuse**, with a new project `codegraph-rag` |
+| Containers | **Qdrant** during development, plus **the app** from Stage 10. Langfuse runs separately in the existing setup |
+| Evaluation | A four-layer evaluation, a set of comparison experiments, and a CI regression gate |
+
+## The stages
+Each stage has its own file in [stages/](stages/) with its sub-tasks. A stage's sub-tasks are written in detail only when the project reaches that stage.
+
+### Stage 0: Foundations and setup
+Set up everything later stages depend on: a uv project skeleton, configuration and secrets handling, Docker Compose for Qdrant, a new `codegraph-rag` project in the existing self-hosted Langfuse with tracing connected from the start, and a basic CI pipeline (lint and tests). The FastAPI repo is cloned and pinned to a commit.
+**Done when:** `uv run` works, Qdrant is up, and a test trace appears in Langfuse.
+
+### Stage 1: Parsing and chunking
+A tree-sitter parser that turns the repo into function, method and class chunks with the full metadata schema and the context header. Docs and module docstrings are chunked separately.
+**Done when:** every chunk has a stable qualified-name ID and correct `file:line` ranges, and unit tests pass on sample files.
+
+### Stage 2: Evaluation dataset, version 1
+Done early so every later stage can be measured. Write 60–80 questions over FastAPI in four categories (*lookup, explanation, structural, multi-hop*). Each question gets **gold chunk IDs**, a **gold route** label and a reference answer. LLM-generated candidates are allowed, but every one is checked by hand. The set is uploaded as a Langfuse dataset.
+**Done when:** the dataset is versioned in the repo and in Langfuse.
+
+### Stage 3: Hybrid retrieval and retrieval evaluation
+Index the chunks in Qdrant (dense vectors, plus BM25 as sparse vectors or in memory), then add RRF fusion, the cross-encoder reranker and metadata filters, all as LangChain components and traced in Langfuse. Build the retrieval evaluation harness (recall@k and MRR, per category).
+**Experiments:** A (vector only), B (hybrid), C (hybrid plus reranker), and **the context header on versus off**.
+**Done when:** a first results table exists.
+
+### Stage 4: Building and validating the code graph
+The three-pass builder (definitions, imports, references) with resolution rules, confidence levels on edges, External nodes for code outside the repo, and REFERENCES edges for `Depends`. The graph is saved to a file and sits behind the `GraphStore` interface.
+**Validation:** edge precision on 50 hand-checked edges, and the unresolved-call rate broken down by reason. Optionally, upgrade low-confidence resolution with **Jedi** and report precision before and after.
+**Done when:** the graph's quality is measured and documented.
+
+### Stage 5: Graph retrieval tools
+Entity resolution (exact name match first, with hybrid search as a fallback to find starting nodes). The traversal tools `get_callers`, `get_callees`, `get_impact` and `get_path`, each limited in depth. Node IDs are turned back into chunks, and an outline of the path is built for the LLM. The tools are exposed as LangChain tools.
+**Done when:** the tools return correct, traced results on the structural questions from the dataset.
+
+### Stage 6: The decision layer
+The `Decider` interface with its **Jev** and **Haiku structured-output** implementations, covering:
+- the router (lookup, structural or both, with confidence)
+- the context relevance grader
+- metadata filter selection
+- the grounding check
+
+Haiku also handles entity extraction and query rewriting.
+**Measured on its own:** route accuracy, filter accuracy, agreement between the grader and hand labels, and latency and cost for each implementation.
+**Done when:** both implementations pass the same tests and can be switched in configuration.
+
+### Stage 7: The LangGraph agent
+The agent connects everything:
+`route → hybrid / graph / both → grade_context → rewrite_query (at most 2 loops) → generate (with required file:line citations, and a refusal when the context is insufficient) → grounding_check`
+Every node is a Langfuse span carrying its decision, confidence, chunk IDs, tokens and cost.
+**Done when:** the agent answers all question types end to end with complete traces.
+
+### Stage 8: Full evaluation and experiments
+- **End-to-end metrics:** correctness, faithfulness, citation accuracy, and agent path metrics (route accuracy, tool use, number of loops)
+- **Experiment D:** the full agent with graph tools, compared with A, B and C, **reported per question category**
+- **Jev against the LLM decider:** accuracy, p50 and p95 latency, cost per 1,000 queries, and whether falling back to both routes on low confidence helps
+- **Checking the LLM judge:** compare it with your own grading on about 20 answers and report how often you agree
+- **CI regression gate:** a pull request fails if scores fall below a threshold
+
+**Done when:** the final results tables are complete, with experiments recorded in Langfuse.
+
+### Stage 9: Incremental indexing
+Save the last indexed commit, then use `git diff` to find changed files. For each file, compare chunk hashes so that only changed chunks are embedded again, and delete or add chunks as needed. In the graph, rebuild the changed file's nodes, then re-resolve references in files that depend on it. Run it with `uv run codegraph index --update`, and optionally from a GitHub Action.
+**Done when:** a CI test shows an incremental update matches a full rebuild exactly, and the time and embedding savings are measured.
+
+### Stage 10: Serving and UI
+A FastAPI backend and a Streamlit UI showing answers with clickable citations, a view of the part of the graph used, the route that was taken, and a link to the Langfuse trace. Package it as a Docker image built with uv, and provide one Compose file (Qdrant and the app) that connects to the existing Langfuse.
+**Done when:** `docker compose up` starts a working demo.
+
+### Stage 11: Generalization test on the held-out repo
+Run the same pipeline on the second repo **without tuning**, using a small question set of 15–20 questions. Report honestly where quality holds up and where it drops.
+**Done when:** a generalization section with results exists.
+
+### Stage 12: Documentation and portfolio packaging
+A README with:
+- the architecture diagram, and a note separating the two graphs (LangGraph's workflow graph and the code graph)
+- the results tables
+- trace screenshots and links
+- the design decisions (NetworkX over Neo4j, deterministic graph over LLM-extracted, Jev with an LLM fallback)
+- honest limits (approximate call resolution, Python only)
+- a demo GIF
+
+**Done when:** a stranger can understand the project, run it and trust the results.
+
+## Timeline (about 4 weeks)
+| Week | Stages |
+|---|---|
+| 1 | 0, 1, 2, and the start of 3 |
+| 2 | Finish 3, then 4 and 5 |
+| 3 | 6, 7, 8 |
+| 4 | 9, 10, 11, 12 |
+
+Stages 9 and 11 can be shortened if time runs out. Stages 2, 3 and 8 are the core of the portfolio, so protect those.

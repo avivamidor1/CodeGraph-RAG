@@ -1,0 +1,61 @@
+# CodeGraph RAG
+
+A portfolio RAG project: ask questions about a Python codebase (FastAPI, pinned to a commit) and get answers with `file:line` citations. It combines hybrid search over code chunks with a code knowledge graph, runs as a LangGraph agent, and is traced and evaluated in Langfuse. The goal is to show measured, well-reasoned engineering, not just a working demo.
+
+## Where things are
+- [docs/HLevelP.md](docs/HLevelP.md): the high-level plan. **Source of truth for decisions and stages.**
+- [docs/stages/](docs/stages/): one file per stage, `stage-NN-<name>.md`, holding that stage's goal, "done when" and sub-tasks.
+
+## Key decisions (details in docs/HLevelP.md)
+- **Scope:** one main repo (FastAPI, pinned), Python only. A held-out second repo (for example httpx) only in Stage 11.
+- **Chunking:** tree-sitter, one chunk per function, method or class, with a full metadata schema and a context header.
+- **Retrieval:** hybrid search (BM25 plus dense vectors, merged with RRF), then a reranker, with metadata filters. Stored in Qdrant.
+- **Embeddings:** voyage-code-4. Local alternative: Qwen3-Embedding-0.6B.
+- **Reranker:** Voyage rerank-3 (rerank-2.5 as a fallback). Local alternative: Qwen3-Reranker-0.6B.
+- **Code graph:** NetworkX behind a `GraphStore` interface, built by deterministic static analysis (no LLM). Edges: CONTAINS, IMPORTS, CALLS, INHERITS, REFERENCES, each with a confidence level.
+- **Orchestration:** LangChain components, LangGraph agent.
+- **Decisions in the agent:** a `Decider` interface with Jev (TypeSafe) and Haiku structured-output implementations. Text-producing steps use Haiku; final answers use a larger Claude model.
+- **Tracing and evaluation:** the user's existing self-hosted Langfuse, project `codegraph-rag`.
+- **Containers:** Qdrant (and the app from Stage 10). Langfuse runs separately.
+
+**Terminology:** "LangGraph graph" means the agent's workflow. "Code graph" means the NetworkX graph of the repo. Never mix the two up in code or docs.
+
+## Conventions
+- **Use uv for everything:** `uv add`, `uv run`, `uv sync`, `pyproject.toml` and `uv.lock`. Never pip, requirements.txt or poetry. This includes Dockerfiles and CI.
+- Python 3.12, `src/codegraph` package layout, ruff for lint and format, pytest for tests.
+- Secrets only in `.env` (gitignored). Keep `.env.example` current with every variable name, without values.
+- Model names and provider choices live in configuration, never hard-coded, so experiments can switch them.
+- Every pipeline step is traced in Langfuse.
+- Check current library documentation before writing code against a library API (tree-sitter, LangChain, LangGraph, Langfuse, Qdrant, Voyage, langchain-typesafe); these APIs change often.
+- Unit tests must not need API keys. Tests that call external services are marked and skipped in CI.
+
+## Workflow rules
+1. Work through the stages in order. Do not implement anything beyond the current sub-task without asking.
+2. When a stage starts, first write its sub-tasks in detail in its stage file, as a table with the columns `# | Sub-task | Details | Effort`, and agree on them with the user before implementing.
+3. **Effort** on each sub-task: **medium** for standard sub-tasks, **high** for hard ones that need more reasoning (non-trivial design, unfamiliar APIs, tricky algorithms, evaluation design). The user sets the session's effort from this column before running the sub-task.
+4. When a sub-task is finished, mark it done in its stage file and update the progress table below.
+5. When a decision changes, update `docs/HLevelP.md`, the affected stage files and this file in the same change.
+
+## Git workflow
+- Remote: https://github.com/avivamidor1/CodeGraph-RAG (`origin`), base branch `main`.
+- **Every stage is a branch** from `main`, named `stage-NN-<name>` (matching its stage file, for example `stage-00-foundations`).
+- **Every sub-task is one commit** on that branch, with a message starting with its number, for example `0.1: initialize uv project`. The sub-task's status update in the docs goes in the same commit.
+- **After the last sub-task of a stage:** push the branch and open a pull request into `main`. The user reviews and merges it on GitHub. Never merge it yourself, and never push to `main` directly (except the very first commit that creates `main`).
+- Start the next stage only from an up-to-date `main` after the user has merged.
+
+## Progress
+| Stage | File | Status |
+|---|---|---|
+| 0. Foundations and setup | [stage-00](docs/stages/stage-00-foundations.md) | Sub-tasks detailed |
+| 1. Parsing and chunking | [stage-01](docs/stages/stage-01-parsing-chunking.md) | Not started |
+| 2. Evaluation dataset v1 | [stage-02](docs/stages/stage-02-eval-dataset.md) | Not started |
+| 3. Hybrid retrieval and retrieval evaluation | [stage-03](docs/stages/stage-03-hybrid-retrieval.md) | Not started |
+| 4. Code graph | [stage-04](docs/stages/stage-04-code-graph.md) | Not started |
+| 5. Graph retrieval tools | [stage-05](docs/stages/stage-05-graph-tools.md) | Not started |
+| 6. Decision layer | [stage-06](docs/stages/stage-06-decision-layer.md) | Not started |
+| 7. LangGraph agent | [stage-07](docs/stages/stage-07-langgraph-agent.md) | Not started |
+| 8. Full evaluation and experiments | [stage-08](docs/stages/stage-08-full-evaluation.md) | Not started |
+| 9. Incremental indexing | [stage-09](docs/stages/stage-09-incremental-indexing.md) | Not started |
+| 10. Serving and UI | [stage-10](docs/stages/stage-10-serving-ui.md) | Not started |
+| 11. Generalization test | [stage-11](docs/stages/stage-11-generalization.md) | Not started |
+| 12. Documentation and packaging | [stage-12](docs/stages/stage-12-documentation.md) | Not started |
