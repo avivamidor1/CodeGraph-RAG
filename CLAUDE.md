@@ -7,16 +7,16 @@ A portfolio RAG project: ask questions about a Python codebase (FastAPI, pinned 
 - [docs/stages/](docs/stages/): one file per stage, `stage-NN-<name>.md`, holding that stage's goal, "done when" and sub-tasks.
 
 ## Key decisions (details in docs/HLevelP.md)
-- **Scope:** one main repo (FastAPI, pinned), Python only. A held-out second repo (for example httpx) only in Stage 11.
+- **Scope:** one main repo (FastAPI, pinned to release 0.165.2, commit 0124309), Python only. Clone with `uv run codegraph repo clone`. A held-out second repo (for example httpx) only in Stage 11.
 - **Chunking:** tree-sitter, one chunk per function, method or class, with a full metadata schema and a context header.
 - **Retrieval:** hybrid search (BM25 plus dense vectors, merged with RRF), then a reranker, with metadata filters. Stored in Qdrant.
 - **Embeddings:** voyage-code-4. Local alternative: Qwen3-Embedding-0.6B.
 - **Reranker:** Voyage rerank-3 (rerank-2.5 as a fallback). Local alternative: Qwen3-Reranker-0.6B.
 - **Code graph:** NetworkX behind a `GraphStore` interface, built by deterministic static analysis (no LLM). Edges: CONTAINS, IMPORTS, CALLS, INHERITS, REFERENCES, each with a confidence level.
 - **Orchestration:** LangChain components, LangGraph agent.
-- **Decisions in the agent:** a `Decider` interface with Jev (TypeSafe) and Haiku structured-output implementations. Text-producing steps use Haiku; final answers use a larger Claude model.
-- **Tracing and evaluation:** the user's existing self-hosted Langfuse, project `codegraph-rag`.
-- **Containers:** Qdrant (and the app from Stage 10). Langfuse runs separately.
+- **Decisions in the agent:** a `Decider` interface with Jev (TypeSafe, model `jev-latest`, via `typesafe-sdk`) and Haiku 5.5 structured-output implementations. Text-producing steps use Haiku 5.5; final answers use Sonnet 5.5 (`ANSWER_LLM_MODEL`). **Decision:** stay on the cheaper Sonnet 5.5 and Haiku 5.5 until evaluation results show whether Opus 5.5 is worth it; revisit in Stage 8. Record the concrete Jev model each response reports (for example `jev-1.14.0`).
+- **Tracing and evaluation:** the user's existing self-hosted Langfuse (server v4.88, http://localhost:3000), project `graphRAG`, Python SDK v5. Create the client only through `codegraph.tracing.get_langfuse()`. Test with `uv run codegraph trace test`.
+- **Containers:** Qdrant via `docker compose up -d`, on host port **6335** (6333 is used by another local project), and the app from Stage 10. Langfuse runs separately at http://localhost:3000.
 
 **Terminology:** "LangGraph graph" means the agent's workflow. "Code graph" means the NetworkX graph of the repo. Never mix the two up in code or docs.
 
@@ -26,6 +26,7 @@ A portfolio RAG project: ask questions about a Python codebase (FastAPI, pinned 
 - Secrets only in `.env` (gitignored). Keep `.env.example` current with every variable name, without values.
 - Model names and provider choices live in configuration, never hard-coded, so experiments can switch them.
 - Every pipeline step is traced in Langfuse.
+- `uv run codegraph doctor` checks every external service (Qdrant, Langfuse, Anthropic, Voyage, Jev). Run it first when something fails.
 - Check current library documentation before writing code against a library API (tree-sitter, LangChain, LangGraph, Langfuse, Qdrant, Voyage, langchain-typesafe); these APIs change often.
 - Unit tests must not need API keys. Tests that call external services are marked and skipped in CI.
 
@@ -46,7 +47,7 @@ A portfolio RAG project: ask questions about a Python codebase (FastAPI, pinned 
 ## Progress
 | Stage | File | Status |
 |---|---|---|
-| 0. Foundations and setup | [stage-00](docs/stages/stage-00-foundations.md) | Sub-tasks detailed |
+| 0. Foundations and setup | [stage-00](docs/stages/stage-00-foundations.md) | Done, pull request open |
 | 1. Parsing and chunking | [stage-01](docs/stages/stage-01-parsing-chunking.md) | Not started |
 | 2. Evaluation dataset v1 | [stage-02](docs/stages/stage-02-eval-dataset.md) | Not started |
 | 3. Hybrid retrieval and retrieval evaluation | [stage-03](docs/stages/stage-03-hybrid-retrieval.md) | Not started |

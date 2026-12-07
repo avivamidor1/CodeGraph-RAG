@@ -1,0 +1,109 @@
+"""Project settings, loaded from environment variables and a local .env file.
+
+Environment variable names are the field names in upper case, for example
+``VOYAGE_API_KEY`` or ``EMBEDDING_MODEL``. Real environment variables take
+priority over values in ``.env``.
+
+Secrets are optional here so that unit tests and CI run without keys; code that
+needs a key asks for it with ``require_secret`` and gets a clear error if it is
+missing. ``codegraph doctor`` (sub-task 0.7) reports every missing secret.
+"""
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic import AliasChoices, Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+SECRET_FIELDS = (
+    "anthropic_api_key",
+    "voyage_api_key",
+    "typesafe_api_key",
+    "langfuse_public_key",
+    "langfuse_secret_key",
+)
+
+
+class MissingSecretError(RuntimeError):
+    """Raised when code needs a secret that is not set."""
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        env_ignore_empty=True,  # `KEY=` copied from .env.example counts as unset
+        extra="ignore",
+    )
+
+    # --- Secrets (set in .env, never committed) ---
+    anthropic_api_key: SecretStr | None = None
+    voyage_api_key: SecretStr | None = None
+    typesafe_api_key: SecretStr | None = None
+    langfuse_public_key: SecretStr | None = None
+    langfuse_secret_key: SecretStr | None = None
+
+    # --- Services ---
+    # LANGFUSE_BASE_URL is the current SDK name; LANGFUSE_HOST (older name) is also accepted.
+    langfuse_base_url: str = Field(
+        default="http://localhost:3000",
+        validation_alias=AliasChoices("LANGFUSE_BASE_URL", "LANGFUSE_HOST", "langfuse_base_url"),
+    )
+    langfuse_environment: str = "development"
+    qdrant_url: str = "http://localhost:6335"  # host port from docker-compose.yml
+    qdrant_collection: str = "codegraph_chunks"
+
+    # --- Target repository, pinned so every index and evaluation uses the same code ---
+    target_repo_url: str = "https://github.com/fastapi/fastapi.git"
+    target_repo_ref: str = "0.165.2"  # release tag
+    target_repo_commit: str = "0124309edd2a59c8413716739e267c4f4e6e2d14"  # commit of that tag
+    data_dir: Path = Path("data")
+
+    # --- Embeddings ---
+    embedding_provider: Literal["voyage", "local"] = "voyage"
+    embedding_model: str = "voyage-code-4"
+    local_embedding_model: str = "Qwen/Qwen3-Embedding-0.6B"
+
+    # --- Reranker ---
+    reranker_provider: Literal["voyage", "local"] = "voyage"
+    reranker_model: str = "rerank-3"
+    reranker_fallback_model: str = "rerank-2.5"
+    local_reranker_model: str = "Qwen/Qwen3-Reranker-0.6B"
+
+    # --- Decision layer ---
+    decider_backend: Literal["jev", "llm"] = "jev"
+    # The TypeSafe Models API lists "jev-latest" and "jev-preview". An alias moves
+    # over time, so evaluation runs record the concrete model each response reports.
+    jev_model: str = "jev-latest"
+
+    # --- Claude models ---
+    fast_llm_model: str = "claude-haiku-5-5"  # routing fallback, entity extraction, rewrites
+    # Final answers. Sonnet 5.5 by the user's decision until the evaluation (Stages 2 and 8)
+    # shows whether claude-opus-5-5 is worth its higher cost.
+    answer_llm_model: str = "claude-sonnet-5-5"
+
+    @property
+    def repos_dir(self) -> Path:
+        return self.data_dir / "repos"
+
+    def missing_secrets(self) -> list[str]:
+        """Environment variable names of secrets that are not set."""
+        return [name.upper() for name in SECRET_FIELDS if getattr(self, name) is None]
+
+    def require_secret(self, name: str) -> str:
+        """Return a secret's value, or raise a clear error if it is not set."""
+        if name not in SECRET_FIELDS:
+            raise ValueError(f"{name!r} is not a secret setting")
+        value: SecretStr | None = getattr(self, name)
+        if value is None or not value.get_secret_value():
+            raise MissingSecretError(
+                f"{name.upper()} is not set. Add it to .env (see .env.example)."
+            )
+        return value.get_secret_value()
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """The process-wide settings, loaded once."""
+    return Settings()
