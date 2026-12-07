@@ -1,0 +1,99 @@
+"""Project settings, loaded from environment variables and a local .env file.
+
+Environment variable names are the field names in upper case, for example
+``VOYAGE_API_KEY`` or ``EMBEDDING_MODEL``. Real environment variables take
+priority over values in ``.env``.
+
+Secrets are optional here so that unit tests and CI run without keys; code that
+needs a key asks for it with ``require_secret`` and gets a clear error if it is
+missing. ``codegraph doctor`` (sub-task 0.7) reports every missing secret.
+"""
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+SECRET_FIELDS = (
+    "anthropic_api_key",
+    "voyage_api_key",
+    "typesafe_api_key",
+    "langfuse_public_key",
+    "langfuse_secret_key",
+)
+
+
+class MissingSecretError(RuntimeError):
+    """Raised when code needs a secret that is not set."""
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        env_ignore_empty=True,  # `KEY=` copied from .env.example counts as unset
+        extra="ignore",
+    )
+
+    # --- Secrets (set in .env, never committed) ---
+    anthropic_api_key: SecretStr | None = None
+    voyage_api_key: SecretStr | None = None
+    typesafe_api_key: SecretStr | None = None
+    langfuse_public_key: SecretStr | None = None
+    langfuse_secret_key: SecretStr | None = None
+
+    # --- Services ---
+    langfuse_host: str = "http://localhost:3000"
+    qdrant_url: str = "http://localhost:6333"
+    qdrant_collection: str = "codegraph_chunks"
+
+    # --- Target repository (pinned in sub-task 0.4) ---
+    target_repo_url: str = "https://github.com/fastapi/fastapi.git"
+    target_repo_ref: str | None = None
+    data_dir: Path = Path("data")
+
+    # --- Embeddings ---
+    embedding_provider: Literal["voyage", "local"] = "voyage"
+    embedding_model: str = "voyage-code-4"
+    local_embedding_model: str = "Qwen/Qwen3-Embedding-0.6B"
+
+    # --- Reranker ---
+    reranker_provider: Literal["voyage", "local"] = "voyage"
+    reranker_model: str = "rerank-3"
+    reranker_fallback_model: str = "rerank-2.5"
+    local_reranker_model: str = "Qwen/Qwen3-Reranker-0.6B"
+
+    # --- Decision layer ---
+    decider_backend: Literal["jev", "llm"] = "jev"
+    jev_model: str = "jev"  # exact model id confirmed against the TypeSafe API in 0.7
+
+    # --- Claude models ---
+    fast_llm_model: str = "claude-haiku-5-5"  # routing fallback, entity extraction, rewrites
+    answer_llm_model: str = "claude-sonnet-5-5"  # final answers
+
+    @property
+    def repos_dir(self) -> Path:
+        return self.data_dir / "repos"
+
+    def missing_secrets(self) -> list[str]:
+        """Environment variable names of secrets that are not set."""
+        return [name.upper() for name in SECRET_FIELDS if getattr(self, name) is None]
+
+    def require_secret(self, name: str) -> str:
+        """Return a secret's value, or raise a clear error if it is not set."""
+        if name not in SECRET_FIELDS:
+            raise ValueError(f"{name!r} is not a secret setting")
+        value: SecretStr | None = getattr(self, name)
+        if value is None or not value.get_secret_value():
+            raise MissingSecretError(
+                f"{name.upper()} is not set. Add it to .env (see .env.example)."
+            )
+        return value.get_secret_value()
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """The process-wide settings, loaded once."""
+    return Settings()
