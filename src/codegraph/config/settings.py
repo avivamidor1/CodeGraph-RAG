@@ -74,6 +74,11 @@ class Settings(BaseSettings):
     )
     index_exclude: list[str] = Field(default_factory=list)
 
+    # --- Chunking ---
+    # A definition over this many tokens (estimated as characters / 4) is split into
+    # parts at parameter and statement boundaries. A class becomes a skeleton chunk.
+    chunk_max_tokens: int = Field(default=1500, ge=100)
+
     # --- Embeddings ---
     embedding_provider: Literal["voyage", "local"] = "voyage"
     embedding_model: str = "voyage-code-4"

@@ -177,16 +177,17 @@ def sample_chunks(path: str = "pkg/sample_defs.py", source_kind: str = "library"
     return chunk_python_file(file, parse_python(SAMPLE.read_bytes()), repo="r", commit=COMMIT)
 
 
-def test_function_and_method_chunks_only_for_now() -> None:
+def test_every_definition_gets_a_chunk_in_source_order() -> None:
     chunks = sample_chunks()
-    expected = [(name, kind) for name, kind, *_ in EXPECTED if kind != "class"]
+    expected = [(name, kind) for name, kind, *_ in EXPECTED]
     assert [(c.chunk_id.removeprefix("pkg."), c.kind) for c in chunks] == expected
 
 
 def test_chunk_source_is_the_exact_file_lines() -> None:
     lines = SAMPLE.read_text().splitlines(keepends=True)
     for chunk in sample_chunks():
-        assert chunk.source == "".join(lines[chunk.start_line - 1 : chunk.end_line])
+        if chunk.kind != "class":  # a class chunk is a skeleton (see test_splitting.py)
+            assert chunk.source == "".join(lines[chunk.start_line - 1 : chunk.end_line])
         assert chunk.chunk_id == chunk.qualified_name
         assert chunk.file_path == "pkg/sample_defs.py"
         assert chunk.module == "pkg.sample_defs"
@@ -233,8 +234,8 @@ def test_unimportable_paths_get_a_safe_module_name(tmp_path: Path) -> None:
 
 def test_split_lines_counts_only_newlines_like_tree_sitter() -> None:
     source = b"a\x0cb\nc\r\nd"  # a form feed is not a line break for tree-sitter
-    assert split_lines(source) == [b"a\x0cb\n", b"c\r\n", b"d"]
-    assert split_lines(b"x\n") == [b"x\n"]
+    assert split_lines(source) == ["a\x0cb\n", "c\r\n", "d"]
+    assert split_lines(b"x\n") == ["x\n"]
     assert line_text(split_lines(b"one\ntwo\nthree\n"), 2, 3) == "two\nthree\n"
 
 
@@ -245,3 +246,21 @@ def test_line_numbers_agree_with_tree_sitter_on_odd_whitespace() -> None:
     assert line_text(split_lines(source), definition.start_line, definition.end_line) == (
         "def f():\n    pass\n"
     )
+
+
+def test_short_signatures_keep_parameter_names_only() -> None:
+    defs = sample_definitions()
+    assert defs["sample_defs.plain"].short_signature == "def plain(x, y) -> int"
+    assert (
+        defs["sample_defs.decorated"].short_signature
+        == "def decorated(a, b, *args, **kwargs) -> None"
+    )
+    assert defs["sample_defs.fetch"].short_signature == "async def fetch(url) -> bytes"
+    assert defs["sample_defs.Widget"].short_signature == "class Widget(Base, metaclass=Meta)"
+    assert defs["sample_defs.Widget.Config"].short_signature == "class Config"
+
+
+def test_short_signature_keeps_separators() -> None:
+    parsed = parse_python(b"def f(a, /, b: int = 1, *, c, **kw): pass\n")
+    [definition] = collect_definitions(parsed, "m", test_file=False)
+    assert definition.short_signature == "def f(a, /, b, *, c, **kw)"

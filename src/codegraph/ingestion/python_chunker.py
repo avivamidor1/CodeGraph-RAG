@@ -6,13 +6,21 @@ every function, async function, method and class, at any depth: inside ``if`` an
 Each definition gets its qualified name by the rules in ``codegraph.ingestion.chunk``
 and its metadata: signature, decorators, docstring, async, private and test flags.
 
-``chunk_python_file`` turns the function and method definitions into chunks.
-Class skeletons and the splitting of large definitions come in sub-task 1.4, and
-module chunks in 1.5.
+``chunk_python_file`` turns the definitions into chunks:
+
+- a function or method is its exact source lines;
+- a class is a skeleton (see ``codegraph.ingestion.skeleton``): its fields and
+  docstring as written, and each method as a one-line stub;
+- anything over the token budget is split into ``#partN`` chunks at the
+  shallowest syntax boundaries (see ``codegraph.ingestion.splitting``), each part
+  with its exact line range.
+
+Module chunks come in sub-task 1.5.
 """
 
 import inspect
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
@@ -23,9 +31,16 @@ from codegraph.ingestion.chunk import (
     NameDeduper,
     ScopeKind,
     child_qualified_name,
+    make_chunk_id,
 )
 from codegraph.ingestion.files import SourceFile, is_test_path
 from codegraph.ingestion.parser import ParsedFile, node_lines
+from codegraph.ingestion.skeleton import make_stub, skeleton_units, statement_units
+from codegraph.ingestion.splitting import LineSizes, Piece, pack, split_node_lines
+
+DEFAULT_MAX_TOKENS = 1500  # the CHUNK_MAX_TOKENS default
+SHORT_RETURN_MAX_CHARS = 60
+SHORT_BASES_MAX_CHARS = 100
 
 DefinitionKind = Literal["class", "function", "method"]
 
@@ -47,7 +62,8 @@ class Definition:
     parent_name: str  # qualified name of the enclosing module, class or function
     parent_kind: ScopeKind
     parent_class: str | None  # set for methods
-    signature: str
+    signature: str  # one line, comments removed
+    short_signature: str  # parameter names only, for headers and stubs
     decorators: tuple[str, ...]
     docstring: str | None
     is_async: bool
@@ -72,41 +88,105 @@ def collect_definitions(parsed: ParsedFile, module: str, *, test_file: bool) -> 
 
 
 def chunk_python_file(
-    file: SourceFile, parsed: ParsedFile, *, repo: str, commit: str
+    file: SourceFile,
+    parsed: ParsedFile,
+    *,
+    repo: str,
+    commit: str,
+    max_tokens: int = DEFAULT_MAX_TOKENS,
 ) -> list[Chunk]:
-    """Function and method chunks for one file, in source order."""
+    """Function, method and class chunks for one file, in source order."""
     module = chunk_module_name(file)
     definitions = collect_definitions(parsed, module, test_file=is_test_path(file.path))
     lines = split_lines(parsed.source)
+    sizes = LineSizes.from_lines(lines)
     chunks: list[Chunk] = []
     for definition in definitions:
         if definition.kind == "class":
-            continue  # class skeletons: sub-task 1.4
-        chunks.append(
-            Chunk(
-                chunk_id=definition.qualified_name,
-                qualified_name=definition.qualified_name,
-                kind=definition.kind,
-                repo=repo,
-                commit=commit,
-                file_path=file.path,
-                start_line=definition.start_line,
-                end_line=definition.end_line,
-                language="python",
-                source_kind=file.source_kind,
-                module=module,
-                parent_name=definition.parent_name,
-                parent_class=definition.parent_class,
-                signature=definition.signature,
-                decorators=list(definition.decorators),
-                docstring=definition.docstring,
-                is_async=definition.is_async,
-                is_test=definition.is_test,
-                is_private=definition.is_private,
-                source=line_text(lines, definition.start_line, definition.end_line),
+            pieces = _class_pieces(definition, definitions, lines, sizes, max_tokens)
+        else:
+            ranges = split_node_lines(
+                definition.outer_node,
+                definition.start_line,
+                definition.end_line,
+                sizes,
+                max_tokens,
             )
-        )
+            pieces = [(start, end, line_text(lines, start, end)) for start, end in ranges]
+        chunks.extend(_definition_chunks(definition, pieces, file, module, repo, commit))
     return chunks
+
+
+def _class_pieces(
+    cls: Definition,
+    definitions: Sequence[Definition],
+    lines: Sequence[str],
+    sizes: LineSizes,
+    budget: int,
+) -> list[tuple[int, int, str]]:
+    """The class skeleton, as one piece or as parts of at most ``budget`` tokens."""
+    stubs = [
+        make_stub(
+            d.start_line,
+            d.end_line,
+            d.outer_node.start_point.column,
+            d.decorators,
+            d.signature,
+            d.short_signature,
+            lines,
+        )
+        for d in definitions
+        if d.parent_name == cls.qualified_name
+    ]
+    body = cls.node.child_by_field_name("body")
+    statements = body.children if body is not None else []
+    units = statement_units(statements, cls.start_line, cls.end_line)
+    skeleton = skeleton_units(cls.outer_node, units, stubs, lines, sizes, budget)
+    groups = pack([Piece(u.start, u.end, u.tokens) for u in skeleton], budget)
+    text_by_start = {u.start: u.text for u in skeleton}
+    return [
+        (group[0].start, group[-1].end, "".join(text_by_start[p.start] for p in group))
+        for group in groups
+    ]
+
+
+def _definition_chunks(
+    definition: Definition,
+    pieces: Sequence[tuple[int, int, str]],
+    file: SourceFile,
+    module: str,
+    repo: str,
+    commit: str,
+) -> list[Chunk]:
+    """One chunk for the whole definition, or one per part when it was split."""
+    count = len(pieces)
+    return [
+        Chunk(
+            chunk_id=make_chunk_id(definition.qualified_name, index if count > 1 else None),
+            qualified_name=definition.qualified_name,
+            kind=definition.kind,
+            part=index if count > 1 else None,
+            part_count=count if count > 1 else None,
+            repo=repo,
+            commit=commit,
+            file_path=file.path,
+            start_line=start,
+            end_line=end,
+            language="python",
+            source_kind=file.source_kind,
+            module=module,
+            parent_name=definition.parent_name,
+            parent_class=definition.parent_class,
+            signature=definition.signature,
+            decorators=list(definition.decorators),
+            docstring=definition.docstring,
+            is_async=definition.is_async,
+            is_test=definition.is_test,
+            is_private=definition.is_private,
+            source=text,
+        )
+        for index, (start, end, text) in enumerate(pieces, start=1)
+    ]
 
 
 # --- Walking the tree -------------------------------------------------------------
@@ -158,6 +238,7 @@ def _visit_definition(
             parent_kind=scope.kind,
             parent_class=scope.qualified_name if kind == "method" else None,
             signature=_signature(node, source),
+            short_signature=_short_signature(node, source),
             decorators=_decorators(outer, source),
             docstring=_docstring(node),
             is_async=_is_async(node),
@@ -203,6 +284,50 @@ def _signature(node: Node, source: bytes) -> str:
     end_fields = ("return_type", "parameters", "type_parameters", "superclasses", "name")
     ends = [n.end_byte for f in end_fields if (n := node.child_by_field_name(f)) is not None]
     return _one_line(node, max(ends), source)
+
+
+def _short_signature(node: Node, source: bytes) -> str:
+    """Parameter names only, with the return type when it is short:
+    ``def post(self, path, *, response_model) -> Callable``.
+
+    FastAPI puts a long ``Doc()`` description on every parameter, so a full
+    signature can run to hundreds of lines.
+    """
+    name = _text(node.child_by_field_name("name"))
+    if node.type == "class_definition":
+        bases = node.child_by_field_name("superclasses")
+        if bases is None:
+            return f"class {name}"
+        text = _one_line(bases, bases.end_byte, source)
+        return f"class {name}{text}" if len(text) <= SHORT_BASES_MAX_CHARS else f"class {name}(...)"
+    params = node.child_by_field_name("parameters")
+    children = params.named_children if params is not None else []
+    names = [p for child in children if (p := _param_name(child))]
+    prefix = "async def" if _is_async(node) else "def"
+    text = f"{prefix} {name}({', '.join(names)})"
+    returns = node.child_by_field_name("return_type")
+    if returns is not None:
+        annotation = _one_line(returns, returns.end_byte, source)
+        if len(annotation) <= SHORT_RETURN_MAX_CHARS:
+            text += f" -> {annotation}"
+    return text
+
+
+def _param_name(param: Node) -> str | None:
+    """``x`` for ``x: int = 1``; ``*args``, ``**kwargs``, ``*`` and ``/`` as written."""
+    if param.type in (
+        "identifier",
+        "list_splat_pattern",
+        "dictionary_splat_pattern",
+        "keyword_separator",
+        "positional_separator",
+    ):
+        return _text(param)
+    if param.type in ("default_parameter", "typed_default_parameter"):
+        return _text(param.child_by_field_name("name")) or None
+    if param.type == "typed_parameter" and param.named_child_count:
+        return _text(param.named_children[0])
+    return None  # comments and anything unexpected
 
 
 def _one_line(node: Node, end: int, source: bytes) -> str:
@@ -262,23 +387,26 @@ def chunk_module_name(file: SourceFile) -> str:
     return ".".join(re.sub(r"\W", "_", part) or "_" for part in parts)
 
 
-def split_lines(source: bytes) -> list[bytes]:
-    """Lines as tree-sitter counts them (split on ``\\n`` only), keeping the newline."""
+def split_lines(source: bytes) -> list[str]:
+    """Lines as tree-sitter counts them (split on ``\\n`` only), keeping the newline,
+    decoded one by one (a UTF-8 character never spans a newline)."""
     lines = source.split(b"\n")
     out = [line + b"\n" for line in lines[:-1]]
     if lines[-1]:
         out.append(lines[-1])
-    return out
+    return [line.decode("utf-8", errors="replace") for line in out]
 
 
-def line_text(lines: list[bytes], start_line: int, end_line: int) -> str:
+def line_text(lines: Sequence[str], start_line: int, end_line: int) -> str:
     """The exact text of lines ``start_line..end_line`` (1-based, inclusive)."""
-    return b"".join(lines[start_line - 1 : end_line]).decode("utf-8", errors="replace")
+    return "".join(lines[start_line - 1 : end_line])
 
 
 def normalize_whitespace(text: str) -> str:
     return _WHITESPACE_RE.sub(" ", text).strip()
 
 
-def _text(node: Node) -> str:
+def _text(node: Node | None) -> str:
+    if node is None:
+        return ""
     return (node.text or b"").decode("utf-8", errors="replace")
