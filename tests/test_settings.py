@@ -52,7 +52,7 @@ def test_env_file_is_loaded_and_empty_values_count_as_unset(
     s = Settings(_env_file=env_file)
     assert s.require_secret("voyage_api_key") == "from-file"
     assert s.anthropic_api_key is None
-    assert s.target_repo_ref is None
+    assert s.target_repo_ref == "0.165.2"  # empty value falls back to the pinned default
 
 
 def test_secrets_are_masked(clean_env: pytest.MonkeyPatch) -> None:

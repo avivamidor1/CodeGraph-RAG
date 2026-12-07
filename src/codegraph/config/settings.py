@@ -49,9 +49,10 @@ class Settings(BaseSettings):
     qdrant_url: str = "http://localhost:6333"
     qdrant_collection: str = "codegraph_chunks"
 
-    # --- Target repository (pinned in sub-task 0.4) ---
+    # --- Target repository, pinned so every index and evaluation uses the same code ---
     target_repo_url: str = "https://github.com/fastapi/fastapi.git"
-    target_repo_ref: str | None = None
+    target_repo_ref: str = "0.165.2"  # release tag
+    target_repo_commit: str = "0124309edd2a59c8413716739e267c4f4e6e2d14"  # commit of that tag
     data_dir: Path = Path("data")
 
     # --- Embeddings ---

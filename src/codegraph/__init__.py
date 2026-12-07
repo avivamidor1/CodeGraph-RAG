@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from codegraph!")
+"""CodeGraph RAG: graph-augmented question answering over a Python codebase."""
