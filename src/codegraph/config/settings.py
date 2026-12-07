@@ -60,6 +60,20 @@ class Settings(BaseSettings):
     target_repo_commit: str = "0124309edd2a59c8413716739e267c4f4e6e2d14"  # commit of that tag
     data_dir: Path = Path("data")
 
+    # --- What gets indexed: globs relative to the repo root (Stage 1 decision) ---
+    # JSON lists in the environment, for example INDEX_EXCLUDE='["tests/**"]'.
+    # The library, its tests, the docs' example apps and the English docs; not
+    # scripts/ and not the translated docs.
+    index_include: list[str] = Field(
+        default_factory=lambda: [
+            "fastapi/**/*.py",
+            "tests/**/*.py",
+            "docs_src/**/*.py",
+            "docs/en/**/*.md",
+        ]
+    )
+    index_exclude: list[str] = Field(default_factory=list)
+
     # --- Embeddings ---
     embedding_provider: Literal["voyage", "local"] = "voyage"
     embedding_model: str = "voyage-code-4"

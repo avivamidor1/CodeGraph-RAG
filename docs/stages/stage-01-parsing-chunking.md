@@ -1,6 +1,6 @@
 # Stage 1: Parsing and chunking
 
-**Status:** In progress. Plan agreed; sub-tasks done: none yet.
+**Status:** In progress. Sub-tasks done: 1.1.
 
 ## Goal
 A tree-sitter parser that turns the repo into function, method and class chunks with the full metadata schema and the context header. Docs and module docstrings are chunked separately.
@@ -43,6 +43,9 @@ Effort: **medium** for standard sub-tasks, **high** for hard ones that need more
 | 1.8 | **Chunking pipeline and CLI** | `uv run codegraph chunk`: check the repo is at the pinned commit (`ensure_repo`), chunk every file, and write `data/chunks/fastapi-0124309.jsonl` plus `stats.json`. Print a summary: chunks by kind and by `source_kind`, split definitions, parse errors, and token-size percentiles. Traced in Langfuse as one `chunk-repo` trace (a span per phase, the stats as its output). Output is deterministic: two runs give byte-identical files | medium |
 | 1.9 | **Validate on the real repo** | `uv run codegraph chunk --check`, plus a pytest marked `repo` that is skipped when the repo is not cloned (so CI skips it). Checks: (a) every non-skeleton chunk's `source` equals its file's lines `start_line..end_line` exactly; (b) every skeleton line appears inside its range; (c) all `chunk_id`s are unique; (d) **coverage against Python's own `ast`**: every `def`, `async def` and `class` in the indexed files has a chunk with the same qualified name and start line, and any miss is listed; (e) IDs and hashes are identical across two runs. The numbers (chunk counts, coverage, sizes) are written into this file | high |
 | 1.10 | **Update the docs** | README (the `chunk` command, the chunk schema, the header format), `.env.example`, the progress table in `CLAUDE.md`, and `docs/HLevelP.md` for the decisions above (`chunk_id` versus `qualified_name`, what is indexed, splitting) | medium |
+
+## Progress notes
+- **1.1 (done):** tree-sitter 0.27.0 with tree-sitter-python 0.25.0. With the default globs, discovery on the pinned repo finds 1,358 files: 54 library, 658 test, 487 example and 159 doc files, matching the measurements above. Every Python file gets a module name. Parsing all 1,199 Python files takes about 0.3 seconds, with no syntax issues. The folder decides `source_kind` before the file name does, so the six `docs_src/**/test_main.py` files count as examples, not tests.
 
 ## Done when
 Every chunk has a stable qualified-name ID and correct `file:line` ranges, and unit tests pass on sample files. Concretely: `uv run codegraph chunk --check` reports 100% `ast` coverage of definitions, exact line ranges and unique IDs on the pinned repo, and the unit tests pass in CI.
