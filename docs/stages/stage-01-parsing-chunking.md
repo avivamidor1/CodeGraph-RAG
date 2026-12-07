@@ -1,6 +1,6 @@
 # Stage 1: Parsing and chunking
 
-**Status:** In progress. Sub-tasks done: 1.1, 1.2.
+**Status:** In progress. Sub-tasks done: 1.1, 1.2, 1.3.
 
 ## Goal
 A tree-sitter parser that turns the repo into function, method and class chunks with the full metadata schema and the context header. Docs and module docstrings are chunked separately.
@@ -51,6 +51,13 @@ Effort: **medium** for standard sub-tasks, **high** for hard ones that need more
   - `language` (`python` or `markdown`) is stored on every chunk.
   - The model checks itself. It is frozen, rejects unknown fields, and fills in `content_hash` and `token_estimate` from `source`; given values must match. `chunk_id` must follow the ID rules, and the fields must fit the chunk's kind: a method needs a `parent_class`, a doc section has no module, and a module chunk is named after its module. A corrupted line in a chunks file fails with its line number.
   - About half of the English doc headings (1,146 of 2,279 heading-looking lines) carry an explicit MkDocs anchor such as `{ #request-body }`. 1.6 will use that anchor when there is one, and `slugify` otherwise.
+
+- **1.3 (done):** `codegraph.ingestion.python_chunker` walks the tree with a scope stack: `collect_definitions` finds every `def`, `async def` and `class`, including ones inside `if` / `try` blocks and inside other functions, and `chunk_python_file` turns functions and methods into chunks. Class chunks come in 1.4 and module chunks in 1.5. Results on the pinned repo:
+  - All 1,199 Python files give 7,240 definitions and 6,263 function and method chunks, in about 1 second, with no duplicate IDs.
+  - **A quick check against Python's own `ast` matches all 7,240 definitions exactly:** the same qualified names (with `@2` for repeats), the same start lines (counting decorators) and the same end lines. The full check, with every chunk's text compared to the file, is 1.9.
+  - `is_test` follows pytest's naming (`test*` functions, `Test*` classes, and everything inside them) plus test files. That matters: 29 example chunks are real tests inside example files that are not named `test_*.py`, such as `docs_src/app_testing/tutorial001.py`.
+  - Signatures and decorators are one line with comments removed.
+  - **For 1.4:** 101 chunks are over the 1,500-token budget. The largest, `tests.test_include_router_defaults_overrides.test_openapi` (about 96,000 tokens), is mostly one `assert ... == {...}` statement. Splitting only at statement boundaries is not enough: one statement that is over the budget must be split further, at the boundaries of its own child nodes (and at line boundaries as a last resort).
 
 ## Done when
 Every chunk has a stable qualified-name ID and correct `file:line` ranges, and unit tests pass on sample files. Concretely: `uv run codegraph chunk --check` reports 100% `ast` coverage of definitions, exact line ranges and unique IDs on the pinned repo, and the unit tests pass in CI.

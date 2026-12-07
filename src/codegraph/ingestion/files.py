@@ -99,9 +99,22 @@ def source_kind(path: str) -> SourceKind:
         return "test"
     if folders & EXAMPLE_DIRS:
         return "example"
-    if pure.name.startswith("test_") or pure.stem.endswith("_test"):
+    if _is_test_file_name(pure):
         return "test"
     return "library"
+
+
+def is_test_path(path: str) -> bool:
+    """Whether a file holds test code: under a tests folder, or named ``test_*.py``.
+
+    Unlike ``source_kind``, the file name counts even inside an examples folder.
+    """
+    pure = PurePosixPath(path)
+    return bool(set(pure.parts[:-1]) & TEST_DIRS) or _is_test_file_name(pure)
+
+
+def _is_test_file_name(pure: PurePosixPath) -> bool:
+    return pure.suffix == ".py" and (pure.name.startswith("test_") or pure.stem.endswith("_test"))
 
 
 def discover_files(
