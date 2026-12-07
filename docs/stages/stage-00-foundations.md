@@ -1,6 +1,6 @@
 # Stage 0: Foundations and setup
 
-**Status:** In progress. Done: 0.1, 0.2, 0.3, 0.4
+**Status:** In progress. Done: 0.1, 0.2, 0.3, 0.4, 0.5
 
 ## Goal
 Set up everything later stages depend on: a uv project skeleton, configuration and secrets handling, Docker Compose for Qdrant, a new `codegraph-rag` project in the existing self-hosted Langfuse with tracing connected from the start, and a basic CI pipeline (lint and tests). The FastAPI repo is cloned and pinned to a commit.

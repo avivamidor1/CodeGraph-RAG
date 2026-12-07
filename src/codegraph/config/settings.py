@@ -46,7 +46,7 @@ class Settings(BaseSettings):
 
     # --- Services ---
     langfuse_host: str = "http://localhost:3000"
-    qdrant_url: str = "http://localhost:6333"
+    qdrant_url: str = "http://localhost:6335"  # host port from docker-compose.yml
     qdrant_collection: str = "codegraph_chunks"
 
     # --- Target repository, pinned so every index and evaluation uses the same code ---
