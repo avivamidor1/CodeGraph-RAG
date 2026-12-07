@@ -13,7 +13,7 @@
 | Code graph | **NetworkX** behind a `GraphStore` interface. Built with **deterministic static analysis** (three passes, no LLM). Edges: CONTAINS, IMPORTS, CALLS, INHERITS, REFERENCES (for `Depends`), each with a confidence level |
 | Orchestration | **LangChain** for the components, **LangGraph** for the agent |
 | Decisions | A **`Decider` interface** with two implementations: **Jev** (TypeSafe, access confirmed) and an **LLM with structured output** (Haiku). Text-producing steps (extracting entities, rewriting the query) use Haiku. Final answers use a larger Claude model |
-| Tracing | **The existing self-hosted Langfuse**, with a new project `codegraph-rag` |
+| Tracing | **The existing self-hosted Langfuse**, with a new project `graphRAG` |
 | Containers | **Qdrant** during development, plus **the app** from Stage 10. Langfuse runs separately in the existing setup |
 | Evaluation | A four-layer evaluation, a set of comparison experiments, and a CI regression gate |
 
@@ -21,7 +21,7 @@
 Each stage has its own file in [stages/](stages/) with its sub-tasks. A stage's sub-tasks are written in detail only when the project reaches that stage.
 
 ### Stage 0: Foundations and setup
-Set up everything later stages depend on: a uv project skeleton, configuration and secrets handling, Docker Compose for Qdrant, a new `codegraph-rag` project in the existing self-hosted Langfuse with tracing connected from the start, and a basic CI pipeline (lint and tests). The FastAPI repo is cloned and pinned to a commit.
+Set up everything later stages depend on: a uv project skeleton, configuration and secrets handling, Docker Compose for Qdrant, a new `graphRAG` project in the existing self-hosted Langfuse with tracing connected from the start, and a basic CI pipeline (lint and tests). The FastAPI repo is cloned and pinned to a commit.
 **Done when:** `uv run` works, Qdrant is up, and a test trace appears in Langfuse.
 
 ### Stage 1: Parsing and chunking

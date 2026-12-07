@@ -15,7 +15,7 @@ A portfolio RAG project: ask questions about a Python codebase (FastAPI, pinned 
 - **Code graph:** NetworkX behind a `GraphStore` interface, built by deterministic static analysis (no LLM). Edges: CONTAINS, IMPORTS, CALLS, INHERITS, REFERENCES, each with a confidence level.
 - **Orchestration:** LangChain components, LangGraph agent.
 - **Decisions in the agent:** a `Decider` interface with Jev (TypeSafe) and Haiku structured-output implementations. Text-producing steps use Haiku; final answers use a larger Claude model.
-- **Tracing and evaluation:** the user's existing self-hosted Langfuse, project `codegraph-rag`.
+- **Tracing and evaluation:** the user's existing self-hosted Langfuse (server v4.88, http://localhost:3000), project `graphRAG`, Python SDK v5. Create the client only through `codegraph.tracing.get_langfuse()`. Test with `uv run codegraph trace test`.
 - **Containers:** Qdrant via `docker compose up -d`, on host port **6335** (6333 is used by another local project), and the app from Stage 10. Langfuse runs separately at http://localhost:3000.
 
 **Terminology:** "LangGraph graph" means the agent's workflow. "Code graph" means the NetworkX graph of the repo. Never mix the two up in code or docs.
@@ -46,7 +46,7 @@ A portfolio RAG project: ask questions about a Python codebase (FastAPI, pinned 
 ## Progress
 | Stage | File | Status |
 |---|---|---|
-| 0. Foundations and setup | [stage-00](docs/stages/stage-00-foundations.md) | In progress (done: 0.1–0.5) |
+| 0. Foundations and setup | [stage-00](docs/stages/stage-00-foundations.md) | In progress (done: 0.1–0.6) |
 | 1. Parsing and chunking | [stage-01](docs/stages/stage-01-parsing-chunking.md) | Not started |
 | 2. Evaluation dataset v1 | [stage-02](docs/stages/stage-02-eval-dataset.md) | Not started |
 | 3. Hybrid retrieval and retrieval evaluation | [stage-03](docs/stages/stage-03-hybrid-retrieval.md) | Not started |

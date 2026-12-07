@@ -13,7 +13,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 SECRET_FIELDS = (
@@ -45,7 +45,12 @@ class Settings(BaseSettings):
     langfuse_secret_key: SecretStr | None = None
 
     # --- Services ---
-    langfuse_host: str = "http://localhost:3000"
+    # LANGFUSE_BASE_URL is the current SDK name; LANGFUSE_HOST (older name) is also accepted.
+    langfuse_base_url: str = Field(
+        default="http://localhost:3000",
+        validation_alias=AliasChoices("LANGFUSE_BASE_URL", "LANGFUSE_HOST", "langfuse_base_url"),
+    )
+    langfuse_environment: str = "development"
     qdrant_url: str = "http://localhost:6335"  # host port from docker-compose.yml
     qdrant_collection: str = "codegraph_chunks"
 
