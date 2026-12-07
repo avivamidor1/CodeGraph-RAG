@@ -73,11 +73,14 @@ class Settings(BaseSettings):
 
     # --- Decision layer ---
     decider_backend: Literal["jev", "llm"] = "jev"
-    jev_model: str = "jev"  # exact model id confirmed against the TypeSafe API in 0.7
+    # The TypeSafe Models API lists "jev-latest" and "jev-preview". An alias moves
+    # over time, so evaluation runs record the concrete model each response reports.
+    jev_model: str = "jev-latest"
 
     # --- Claude models ---
     fast_llm_model: str = "claude-haiku-5-5"  # routing fallback, entity extraction, rewrites
-    answer_llm_model: str = "claude-sonnet-5-5"  # final answers
+    # Final answers. claude-sonnet-5-5 is the cheaper option; choose it in .env.
+    answer_llm_model: str = "claude-opus-5-5"
 
     @property
     def repos_dir(self) -> Path:

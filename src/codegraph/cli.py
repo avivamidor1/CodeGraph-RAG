@@ -3,6 +3,7 @@
 Commands:
     codegraph repo clone    Check out the target repo at the pinned release.
     codegraph trace test    Send one test trace to Langfuse and print its URL.
+    codegraph doctor        Check Qdrant, Langfuse, Anthropic, Voyage and Jev.
 """
 
 import argparse
@@ -41,6 +42,14 @@ def _trace_test(_: argparse.Namespace) -> int:
     return 0
 
 
+def _doctor(_: argparse.Namespace) -> int:
+    from codegraph.doctor import exit_code, format_report, run_doctor
+
+    results = run_doctor(get_settings())
+    print(format_report(results))
+    return exit_code(results)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="codegraph", description="CodeGraph RAG")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -54,6 +63,9 @@ def build_parser() -> argparse.ArgumentParser:
     trace_commands = trace.add_subparsers(dest="trace_command", required=True)
     trace_test = trace_commands.add_parser("test", help="send one test trace to Langfuse")
     trace_test.set_defaults(handler=_trace_test)
+
+    doctor = commands.add_parser("doctor", help="check every external service")
+    doctor.set_defaults(handler=_doctor)
 
     return parser
 

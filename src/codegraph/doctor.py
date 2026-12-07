@@ -1,0 +1,216 @@
+"""``codegraph doctor``: check that every service the project depends on works.
+
+Each check makes one small, cheap, real call and returns a CheckResult:
+    qdrant          server reachable, version
+    langfuse        keys accepted by the self-hosted Langfuse
+    anthropic       key valid, both configured Claude model IDs exist (free Models API)
+    voyage-embed    voyage-code-4 returns an embedding
+    voyage-rerank   rerank-3 ranks a relevant snippet first (warns if only the fallback works)
+    jev             Jev answers one Choice question
+
+A check never raises: errors, including a missing key, become a "fail" result.
+Messages come from the SDKs' exceptions and never include key values.
+"""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from functools import wraps
+from typing import Literal
+
+from codegraph.config import MissingSecretError, Settings
+
+Status = Literal["pass", "warn", "fail"]
+
+
+@dataclass(frozen=True)
+class CheckResult:
+    name: str
+    status: Status
+    detail: str
+
+
+Check = Callable[[Settings], CheckResult]
+
+_MAX_DETAIL = 240
+_TIMEOUT_S = 30.0
+
+
+def _short(err: BaseException) -> str:
+    text = f"{type(err).__name__}: {' '.join(str(err).split()) or '(no message)'}"
+    if len(text) > _MAX_DETAIL:
+        text = text[: _MAX_DETAIL - 3] + "..."
+    return text
+
+
+def guarded(name: str) -> Callable[[Callable[[Settings], CheckResult]], Check]:
+    """Turn any exception from a check into a "fail" result."""
+
+    def decorator(fn: Callable[[Settings], CheckResult]) -> Check:
+        @wraps(fn)
+        def wrapper(settings: Settings) -> CheckResult:
+            try:
+                return fn(settings)
+            except MissingSecretError as err:
+                return CheckResult(name, "fail", str(err))
+            except Exception as err:
+                return CheckResult(name, "fail", _short(err))
+
+        wrapper.check_name = name  # type: ignore[attr-defined]
+        return wrapper
+
+    return decorator
+
+
+# --- Sample inputs: a tiny code-retrieval case, so results are meaningful. ---
+
+_RELEVANT = "def add(a: int, b: int) -> int:\n    return a + b"
+_IRRELEVANT = "def fetch(url: str) -> bytes:\n    return urllib.request.urlopen(url).read()"
+_QUERY = "Which function adds two numbers?"
+
+
+@guarded("qdrant")
+def check_qdrant(settings: Settings) -> CheckResult:
+    from qdrant_client import QdrantClient
+
+    client = QdrantClient(url=settings.qdrant_url, timeout=int(_TIMEOUT_S))
+    try:
+        version = client.info().version
+        collections = len(client.get_collections().collections)
+    finally:
+        client.close()
+    return CheckResult(
+        "qdrant", "pass", f"v{version} at {settings.qdrant_url}, {collections} collection(s)"
+    )
+
+
+@guarded("langfuse")
+def check_langfuse(settings: Settings) -> CheckResult:
+    from codegraph.tracing import check_connection, get_langfuse
+
+    if check_connection(get_langfuse(settings)):
+        return CheckResult("langfuse", "pass", f"keys accepted at {settings.langfuse_base_url}")
+    return CheckResult("langfuse", "fail", f"keys rejected at {settings.langfuse_base_url}")
+
+
+@guarded("anthropic")
+def check_anthropic(settings: Settings) -> CheckResult:
+    import anthropic
+
+    client = anthropic.Anthropic(
+        api_key=settings.require_secret("anthropic_api_key"), timeout=_TIMEOUT_S, max_retries=1
+    )
+    found = []
+    for model_id in dict.fromkeys([settings.fast_llm_model, settings.answer_llm_model]):
+        try:
+            info = client.models.retrieve(model_id)
+        except anthropic.NotFoundError:
+            return CheckResult("anthropic", "fail", f"model {model_id!r} not found")
+        found.append(f"{model_id} ({info.display_name})")
+    return CheckResult("anthropic", "pass", "key valid; models: " + ", ".join(found))
+
+
+def _voyage_client(settings: Settings):
+    import voyageai
+
+    return voyageai.Client(
+        api_key=settings.require_secret("voyage_api_key"), max_retries=1, timeout=_TIMEOUT_S
+    )
+
+
+@guarded("voyage-embed")
+def check_voyage_embed(settings: Settings) -> CheckResult:
+    result = _voyage_client(settings).embed(
+        [_RELEVANT], model=settings.embedding_model, input_type="document"
+    )
+    dims = len(result.embeddings[0])
+    return CheckResult(
+        "voyage-embed",
+        "pass",
+        f"{settings.embedding_model}: {dims}-dim vector ({result.total_tokens} tokens)",
+    )
+
+
+@guarded("voyage-rerank")
+def check_voyage_rerank(settings: Settings) -> CheckResult:
+    import voyageai
+
+    client = _voyage_client(settings)
+    docs = [_IRRELEVANT, _RELEVANT]
+    status: Status = "pass"
+    note = ""
+    model = settings.reranker_model
+    try:
+        ranking = client.rerank(_QUERY, docs, model=model)
+    except voyageai.error.InvalidRequestError as err:
+        model = settings.reranker_fallback_model
+        ranking = client.rerank(_QUERY, docs, model=model)
+        status = "warn"
+        note = f"; {settings.reranker_model} unavailable ({_short(err)}), using fallback"
+    top = ranking.results[0]
+    if top.index != 1:
+        status = "warn"
+        note += "; ranked the irrelevant snippet first"
+    return CheckResult(
+        "voyage-rerank", status, f"{model}: top score {top.relevance_score:.2f}{note}"
+    )
+
+
+@guarded("jev")
+def check_jev(settings: Settings) -> CheckResult:
+    from typesafe_sdk import Choice, TypeSafeClient
+
+    with TypeSafeClient(
+        api_key=settings.require_secret("typesafe_api_key"),
+        model=settings.jev_model,
+        timeout=_TIMEOUT_S,
+    ) as client:
+        response = client.system_one(
+            state="Who calls solve_dependencies() in this codebase?",
+            questions={
+                "route": Choice(
+                    instructions="Which retrieval route does this question about a codebase need?",
+                    criteria={
+                        "lookup": "Find code or docs that match what the question describes",
+                        "structural": "Follow relationships between code: callers, callees, "
+                        "imports, inheritance",
+                    },
+                )
+            },
+        )
+    answer = response.answers["route"]
+    return CheckResult(
+        "jev",
+        "pass",
+        f"model {response.model}: route={answer.choice} (confidence {answer.confidence:.2f})",
+    )
+
+
+DEFAULT_CHECKS: tuple[Check, ...] = (
+    check_qdrant,
+    check_langfuse,
+    check_anthropic,
+    check_voyage_embed,
+    check_voyage_rerank,
+    check_jev,
+)
+
+
+def run_doctor(settings: Settings, checks: tuple[Check, ...] = DEFAULT_CHECKS) -> list[CheckResult]:
+    return [check(settings) for check in checks]
+
+
+def format_report(results: list[CheckResult]) -> str:
+    width = max(len(r.name) for r in results)
+    lines = [f"{r.status.upper():<4}  {r.name:<{width}}  {r.detail}" for r in results]
+    failed = sum(r.status == "fail" for r in results)
+    warned = sum(r.status == "warn" for r in results)
+    summary = (
+        f"{len(results) - failed - warned} passed, {warned} warning(s), {failed} failed"
+        if failed or warned
+        else f"all {len(results)} checks passed"
+    )
+    return "\n".join([*lines, "", summary])
+
+
+def exit_code(results: list[CheckResult]) -> int:
+    return 1 if any(r.status == "fail" for r in results) else 0
