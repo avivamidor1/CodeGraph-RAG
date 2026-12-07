@@ -47,7 +47,7 @@ A portfolio RAG project: ask questions about a Python codebase (FastAPI, pinned 
 ## Progress
 | Stage | File | Status |
 |---|---|---|
-| 0. Foundations and setup | [stage-00](docs/stages/stage-00-foundations.md) | In progress (done: 0.1–0.7) |
+| 0. Foundations and setup | [stage-00](docs/stages/stage-00-foundations.md) | In progress (done: 0.1–0.8) |
 | 1. Parsing and chunking | [stage-01](docs/stages/stage-01-parsing-chunking.md) | Not started |
 | 2. Evaluation dataset v1 | [stage-02](docs/stages/stage-02-eval-dataset.md) | Not started |
 | 3. Hybrid retrieval and retrieval evaluation | [stage-03](docs/stages/stage-03-hybrid-retrieval.md) | Not started |
