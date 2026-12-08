@@ -1,0 +1,20 @@
+# Named retrieval configurations for 'codegraph eval retrieval --config <name>'.
+# config: RetrievalConfig fields (mode, header, prefetch_limit, rrf_k, top_k, rerank,
+# rerank_depth); filter: SearchFilter fields. Results go to results/retrieval/.
+# Stage 3.7 adds the header-off and rerank-depth variants, 3.8 the test-chunk ones.
+
+- name: bm25
+  description: BM25 alone over code-aware tokens (header on)
+  config: {mode: sparse}
+
+- name: a-dense
+  description: Experiment A, voyage-code-4 vectors alone (header on)
+  config: {mode: dense}
+
+- name: b-hybrid
+  description: Experiment B, dense plus BM25 fused with RRF k=60 (header on)
+  config: {mode: hybrid}
+
+- name: c-rerank50
+  description: Experiment C, B plus rerank-3 over the top 50 fused (header on)
+  config: {mode: hybrid, rerank: true, rerank_depth: 50}

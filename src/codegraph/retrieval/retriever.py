@@ -36,9 +36,11 @@ from langchain_core.retrievers import BaseRetriever
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from qdrant_client import QdrantClient, models
 
+from codegraph.config import Settings, get_settings
 from codegraph.ingestion.chunk import Chunk
 from codegraph.ingestion.header import embedding_text
 from codegraph.retrieval.bm25 import BM25Encoder, BM25Stats
+from codegraph.retrieval.embeddings import VoyageEmbeddings
 from codegraph.retrieval.filters import SearchFilter
 from codegraph.retrieval.index import (
     DENSE_VECTORS,
@@ -190,6 +192,29 @@ class HybridRetriever(BaseRetriever):
             raise RuntimeError(f"{collection!r} has no BM25 statistics for {sorted(missing)}")
         return cls(
             client=client, collection=collection, embedder=embedder, bm25=info.bm25, **kwargs
+        )
+
+    @classmethod
+    def from_settings(
+        cls,
+        settings: Settings | None = None,
+        *,
+        langfuse: Any = None,
+        use_cache: bool = True,
+        **kwargs: Any,
+    ) -> "HybridRetriever":
+        """The retriever over ``QDRANT_COLLECTION`` with Voyage embeddings and reranker.
+
+        The reranker makes no call until a configuration with ``rerank=True`` uses it.
+        """
+        settings = settings or get_settings()
+        return cls.from_collection(
+            QdrantClient(url=settings.qdrant_url, timeout=60),
+            settings.qdrant_collection,
+            VoyageEmbeddings.from_settings(settings, use_cache=use_cache, langfuse=langfuse),
+            reranker=VoyageReranker.from_settings(settings, use_cache=use_cache, langfuse=langfuse),
+            langfuse=langfuse,
+            **kwargs,
         )
 
     # --- LangChain's interface ---

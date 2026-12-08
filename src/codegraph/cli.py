@@ -10,6 +10,13 @@ Commands:
     codegraph eval freeze   Freeze the dataset version: record the items file's hash.
     codegraph eval upload   Upload the frozen version to Langfuse and read it back.
     codegraph eval generate Draft candidate questions with an LLM (--dry-run: show the seeds).
+    codegraph eval retrieval --config NAME [--split dev]
+                            Run a named retrieval configuration and score it (a Langfuse
+                            experiment unless --no-trace).
+    codegraph eval retrieval-compare A B [--split dev]
+                            Paired differences between two saved runs, with intervals.
+    codegraph eval retrieval-table [--split dev]
+                            A Markdown table of every saved run of a split.
     codegraph index         Embed the chunks and build the Qdrant collection (--dry-run: cost only).
     codegraph trace test    Send one test trace to Langfuse and print its URL.
     codegraph doctor        Check Qdrant, Langfuse, Anthropic, Voyage and Jev.
@@ -100,6 +107,12 @@ def _eval(args: argparse.Namespace) -> int:
     from codegraph.ingestion.repo import repo_name
 
     settings = get_settings()
+    if args.eval_command.startswith("retrieval"):
+        # These read the items file and the index, not the repo or the chunks file.
+        paths = DatasetPaths.for_repo(
+            settings.eval_dir, repo_name(settings.target_repo_url), settings.target_repo_commit
+        )
+        return _eval_retrieval(args, settings, paths)
     try:
         info = ensure_repo(settings)
     except RepoPinError as err:
@@ -361,6 +374,91 @@ def _eval_generate(args, settings, paths, chunks, file_lines, repo: str, commit:
     return 0
 
 
+def _eval_retrieval(args, settings, paths) -> int:  # type: ignore[no-untyped-def]
+    from codegraph.evaluation import retrieval_eval as rev
+    from codegraph.evaluation.dataset import DatasetError
+
+    try:
+        if args.eval_command == "retrieval-compare":
+            a = rev.read_run(rev.run_path(paths, args.a, args.split))
+            b = rev.read_run(rev.run_path(paths, args.b, args.split))
+            print(rev.compare_runs(a, b))
+            return 0
+        if args.eval_command == "retrieval-table":
+            runs = rev.read_runs(rev.results_dir(paths), args.split)
+            print(rev.results_table(runs, metric=args.metric))
+            return 0
+        return _eval_retrieval_run(args, settings, paths)
+    except (DatasetError, FileNotFoundError, ValueError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+
+
+def _eval_retrieval_run(args, settings, paths) -> int:  # type: ignore[no-untyped-def]
+    from codegraph.evaluation import retrieval_eval as rev
+    from codegraph.evaluation.dataset import DatasetError, read_items
+    from codegraph.evaluation.freeze import frozen_change, read_manifest
+    from codegraph.evaluation.upload import dataset_name
+    from codegraph.retrieval.index import read_index_info
+    from codegraph.retrieval.retriever import HybridRetriever
+
+    specs = rev.read_specs(rev.configs_path(paths))
+    if args.config not in specs:
+        raise DatasetError(f"no configuration {args.config!r}; known: {', '.join(specs)}")
+    spec = specs[args.config]
+    manifest = read_manifest(paths.manifest)
+    if manifest is None:
+        raise DatasetError(f"{paths.manifest} is missing: the dataset must be frozen")
+    if frozen_change(paths.manifest, paths.items.read_text(encoding="utf-8")) is not None:
+        raise DatasetError(f"{paths.items} no longer matches its manifest's hash")
+    items = read_items(paths.items)
+    name = dataset_name(manifest)
+
+    langfuse = _optional_langfuse(settings, args.no_trace)
+    try:
+        retriever = HybridRetriever.from_settings(
+            settings, langfuse=langfuse, use_cache=not args.no_cache
+        )
+    except MissingSecretError as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    info = read_index_info(retriever.client, retriever.collection)
+    assert info is not None and info.fingerprint is not None  # from_collection checked it
+    backend = (
+        rev.LocalBackend()
+        if langfuse is None
+        else rev.LangfuseBackend(langfuse, name, manifest["sha256"])
+    )
+    embedder, reranker = retriever.embedder, retriever.reranker
+    context = rev.RunContext(
+        dataset={"name": name, "version": manifest["version"], "sha256": manifest["sha256"]},
+        index=info.fingerprint.model_dump(),
+        usage=lambda: {
+            "embedding": embedder.usage.as_dict(),  # type: ignore[attr-defined]
+            "rerank": reranker.usage.as_dict() if reranker else {},
+        },
+        api_cache=not args.no_cache,
+    )
+    done = [0]
+
+    def progress(record: dict) -> None:  # type: ignore[type-arg]
+        done[0] += 1
+        found = [g["rank"] for g in record["groups"] if g["role"] == "essential"]
+        print(f"  {done[0]:>3} {record['id']:<16} essential ranks {found}", flush=True)
+
+    try:
+        run = rev.run_retrieval_eval(
+            spec, items, retriever, backend, context, split=args.split, on_question=progress
+        )
+    finally:
+        if langfuse is not None:
+            langfuse.flush()
+    path = rev.run_path(paths, spec.name, args.split)
+    rev.write_run(path, run)
+    print(rev.format_summary(run, path))
+    return 0
+
+
 def _optional_langfuse(settings, no_trace: bool):  # type: ignore[no-untyped-def]
     if no_trace:
         return None
@@ -522,7 +620,46 @@ def build_parser() -> argparse.ArgumentParser:
     eval_generate.add_argument(
         "--show-prompt", action="store_true", help="with --dry-run, print the first prompt"
     )
-    for sub in (eval_build, eval_check, eval_split, eval_freeze, eval_upload, eval_generate):
+    eval_retrieval = eval_commands.add_parser(
+        "retrieval", help="run a named retrieval configuration over a split and score it"
+    )
+    eval_retrieval.add_argument(
+        "--config", required=True, help="a name from retrieval-configs.yaml"
+    )
+    eval_retrieval.add_argument(
+        "--no-cache",
+        action="store_true",
+        help="embed and rerank without the disk cache, to measure real latency and cost",
+    )
+    eval_compare = eval_commands.add_parser(
+        "retrieval-compare", help="paired differences between two saved runs (b minus a)"
+    )
+    eval_compare.add_argument("a", help="the baseline configuration's name")
+    eval_compare.add_argument("b", help="the configuration compared with it")
+    eval_table = eval_commands.add_parser(
+        "retrieval-table", help="a Markdown table of every saved run of a split"
+    )
+    eval_table.add_argument(
+        "--metric",
+        default="recall@10",
+        choices=["recall@5", "recall@10", "recall@20", "complete@10", "mrr@20"],
+        help="the per-category metric (default recall@10)",
+    )
+    for sub in (eval_retrieval, eval_compare, eval_table):
+        sub.add_argument(
+            "--split", default="dev", choices=["dev", "test", "all"], help="default dev"
+        )
+    for sub in (
+        eval_build,
+        eval_check,
+        eval_split,
+        eval_freeze,
+        eval_upload,
+        eval_generate,
+        eval_retrieval,
+        eval_compare,
+        eval_table,
+    ):
         sub.add_argument("--no-trace", action="store_true", help="do not send a trace to Langfuse")
         sub.set_defaults(handler=_eval)
 
