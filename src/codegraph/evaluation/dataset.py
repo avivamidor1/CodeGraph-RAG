@@ -264,20 +264,26 @@ def _represent_str(dumper: yaml.SafeDumper, value: str) -> yaml.ScalarNode:
 _Dumper.add_representer(str, _represent_str)
 
 
+def dump_yaml(data: object) -> str:
+    """YAML in the dataset's house style: field order kept, multi-line text as blocks."""
+    return yaml.dump(data, Dumper=_Dumper, sort_keys=False, allow_unicode=True, width=100)
+
+
 def dump_questions_yaml(questions: Iterable[EvalQuestion]) -> str:
     """The questions as YAML, every field in schema order."""
-    data = [
-        question.model_dump(mode="json", include=set(EvalQuestion.model_fields))
-        for question in questions
-    ]
-    return yaml.dump(data, Dumper=_Dumper, sort_keys=False, allow_unicode=True, width=100)
+    return dump_yaml(
+        [
+            question.model_dump(mode="json", include=set(EvalQuestion.model_fields))
+            for question in questions
+        ]
+    )
 
 
 def write_questions(path: Path, questions: Iterable[EvalQuestion]) -> int:
     """Write a questions file. Checks ids are unique first. Returns the count."""
     questions = list(questions)
     check_unique_ids(questions)
-    _atomic_write(path, dump_questions_yaml(questions))
+    atomic_write(path, dump_questions_yaml(questions))
     return len(questions)
 
 
@@ -318,7 +324,7 @@ def write_items(path: Path, items: Iterable[EvalItem]) -> int:
     """Write built items as JSON Lines, in the order given. Returns the count."""
     items = list(items)
     check_unique_ids(items)
-    _atomic_write(path, dump_items_jsonl(items))
+    atomic_write(path, dump_items_jsonl(items))
     return len(items)
 
 
@@ -340,7 +346,8 @@ def read_items(path: Path) -> list[EvalItem]:
     return items
 
 
-def _atomic_write(path: Path, text: str) -> None:
+def atomic_write(path: Path, text: str) -> None:
+    """Write to a temporary file, then rename it, so a failed run leaves no half file."""
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(text, encoding="utf-8", newline="\n")

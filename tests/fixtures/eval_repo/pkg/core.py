@@ -27,3 +27,14 @@ def helper():
 def work(x):
     """Add one."""
     return x + 1
+
+
+def describe(value):
+    """Describe a number for the logs: negative, zero or positive, and its successor."""
+    if value < 0:
+        sign = "negative"
+    elif value == 0:
+        sign = "zero"
+    else:
+        sign = "positive"
+    return f"{sign} number whose successor is {work(value)}"

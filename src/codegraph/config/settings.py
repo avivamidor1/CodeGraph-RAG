@@ -102,6 +102,9 @@ class Settings(BaseSettings):
     # Final answers. Sonnet 5.5 by the user's decision until the evaluation (Stages 2 and 8)
     # shows whether claude-opus-5-5 is worth its higher cost.
     answer_llm_model: str = "claude-sonnet-5-5"
+    # Writes candidate evaluation questions (Stage 2.4); every candidate is checked by hand.
+    dataset_llm_model: str = "claude-sonnet-5-5"
+    dataset_llm_effort: Literal["low", "medium", "high", "xhigh", "max"] = "high"
 
     @property
     def repos_dir(self) -> Path:

@@ -78,13 +78,17 @@ def test_a_qualified_name_resolves_to_every_part_and_a_part_id_to_one() -> None:
 
 
 def test_shown_lines_of_functions_and_skeletons(chunks: list[Chunk]) -> None:
-    by_id = {c.chunk_id: c for c in chunks}
+    index = ChunkIndex(chunks)
+    by_id = index.by_id
     lines = repo_file_lines(REPO)("pkg/core.py")
     assert shown_lines(by_id["pkg.core.helper"], lines) == set(range(20, 25))
-    base = shown_lines(by_id["pkg.core.Base"], lines)
+    base_chunk = by_id["pkg.core.Base"]
+    base = shown_lines(base_chunk, lines, index.stub_ranges(base_chunk))
     assert {8, 9} <= base and not base & {11, 12}  # the class line and docstring, not the stub
-    module = shown_lines(by_id["pkg.core"], lines)
-    assert {1, 3, 5} <= module and not module & {8, 15, 20, 27}
+    module = shown_lines(by_id["pkg.core"], lines, index.stub_ranges(by_id["pkg.core"]))
+    assert {1, 3, 5, 13, 14} <= module
+    # Nothing inside a stubbed body: line 10 is a blank line inside Base, 23 inside helper.
+    assert not module & {8, 10, 15, 20, 23, 27}
 
 
 def test_build_derives_the_item_fields(chunks: list[Chunk]) -> None:

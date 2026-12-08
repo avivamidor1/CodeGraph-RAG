@@ -73,6 +73,7 @@ class ChunkIndex:
     by_id: dict[str, Chunk] = field(init=False)
     by_name: dict[str, list[Chunk]] = field(init=False)
     by_file: dict[str, list[Chunk]] = field(init=False)
+    _children: dict[str, list[tuple[int, int]]] = field(init=False)
 
     def __post_init__(self) -> None:
         self.by_id = {chunk.chunk_id: chunk for chunk in self.chunks}
@@ -81,6 +82,25 @@ class ChunkIndex:
         for chunk in self.chunks:
             self.by_name[chunk.qualified_name].append(chunk)
             self.by_file[chunk.file_path].append(chunk)
+        # The whole line range of every definition, grouped under its parent, so a
+        # skeleton's stubs can be matched to the bodies they stand for.
+        children: dict[str, set[tuple[int, int]]] = defaultdict(set)
+        for parts in self.by_name.values():
+            first = parts[0]
+            if first.kind not in ("function", "method", "class") or first.parent_name is None:
+                continue
+            start = min(part.start_line for part in parts)
+            end = max(part.end_line for part in parts)
+            children[first.parent_name].add((start, end))
+        self._children = {parent: sorted(ranges) for parent, ranges in children.items()}
+
+    def stub_ranges(self, chunk: Chunk) -> list[tuple[int, int]]:
+        """The line ranges of the definitions a skeleton chunk shows as stubs, in order."""
+        return [
+            (start, end)
+            for start, end in self._children.get(chunk.qualified_name, [])
+            if chunk.start_line <= start <= chunk.end_line
+        ]
 
     def resolve(self, ref: str) -> list[Chunk]:
         """A ``chunk_id`` resolves to that chunk; a qualified name to all its parts."""
@@ -92,28 +112,51 @@ class ChunkIndex:
         return name in self.by_name
 
 
-def shown_lines(chunk: Chunk, file_lines: Sequence[str]) -> frozenset[int]:
-    """The file line numbers that ``chunk`` shows verbatim.
+def line_numbers(
+    chunk: Chunk, file_lines: Sequence[str], stub_ranges: Sequence[tuple[int, int]] = ()
+) -> list[int | None]:
+    """The file line number of each line of ``chunk.source``, or None for a stub line.
 
-    Function, method and doc chunks show their whole range. A skeleton's lines are
-    matched to the file in order, as Stage 1.9's skeleton check does; stub lines
-    (``def ...: ...`` and their decorators) are not file lines.
+    Function, method and doc chunks are their file lines ``start_line..end_line``. A
+    skeleton's lines are matched to the file in order, as Stage 1.9's skeleton check
+    does. Each stub line (``def ...: ...``) stands for the next definition in
+    ``stub_ranges`` (``ChunkIndex.stub_ranges``), so matching resumes after that
+    definition's last line; otherwise a blank line after a stub would be matched to a
+    blank line inside the body it replaces. A one-line definition whose real line is
+    the stub (``class Empty: ...``) keeps its number. A stub's decorator lines that are
+    not in the file get None.
     """
+    source_lines = chunk.source.splitlines(keepends=True)
     if chunk.kind not in ("class", "module"):
-        return frozenset(range(chunk.start_line, chunk.end_line + 1))
+        return [chunk.start_line + offset for offset in range(len(source_lines))]
     window = list(file_lines[chunk.start_line - 1 : chunk.end_line])
-    shown: set[int] = set()
+    stubs = list(stub_ranges)
+    numbers: list[int | None] = []
     cursor = 0
-    for line in chunk.source.splitlines(keepends=True):
-        if line.rstrip("\n").endswith(": ..."):
+    for line in source_lines:
+        if line.rstrip("\n").endswith(": ...") and stubs:
+            start, end = stubs.pop(0)
+            one_liner = start == end and window[start - chunk.start_line] == line
+            numbers.append(start if one_liner else None)
+            cursor = max(cursor, end - chunk.start_line + 1)
             continue
         try:
             index = window.index(line, cursor)
         except ValueError:
-            continue  # a stub's decorator line
-        shown.add(chunk.start_line + index)
+            numbers.append(None)  # a stub's decorator line
+            continue
+        numbers.append(chunk.start_line + index)
         cursor = index + 1
-    return frozenset(shown)
+    return numbers
+
+
+def shown_lines(
+    chunk: Chunk, file_lines: Sequence[str], stub_ranges: Sequence[tuple[int, int]] = ()
+) -> frozenset[int]:
+    """The file line numbers that ``chunk`` shows verbatim (see ``line_numbers``)."""
+    if chunk.kind not in ("class", "module"):
+        return frozenset(range(chunk.start_line, chunk.end_line + 1))
+    return frozenset(n for n in line_numbers(chunk, file_lines, stub_ranges) if n is not None)
 
 
 FileLines = Callable[[str], Sequence[str]]
@@ -122,14 +165,17 @@ FileLines = Callable[[str], Sequence[str]]
 class _ShownLines:
     """Caches ``shown_lines`` per chunk; reads a file's lines only when needed."""
 
-    def __init__(self, file_lines: FileLines) -> None:
+    def __init__(self, file_lines: FileLines, index: ChunkIndex) -> None:
         self._file_lines = file_lines
+        self._index = index
         self._cache: dict[str, frozenset[int]] = {}
 
     def __call__(self, chunk: Chunk) -> frozenset[int]:
         if chunk.chunk_id not in self._cache:
             if chunk.kind in ("class", "module"):
-                lines = shown_lines(chunk, self._file_lines(chunk.file_path))
+                lines = shown_lines(
+                    chunk, self._file_lines(chunk.file_path), self._index.stub_ranges(chunk)
+                )
             else:
                 lines = shown_lines(chunk, ())
             self._cache[chunk.chunk_id] = lines
@@ -293,7 +339,7 @@ def build_items(
     ``file_lines(path)`` gives a repo file's lines (only skeletons need it).
     """
     index = ChunkIndex(chunks)
-    shown = _ShownLines(file_lines)
+    shown = _ShownLines(file_lines, index)
     problems: list[str] = []
     items = []
     for question in questions:

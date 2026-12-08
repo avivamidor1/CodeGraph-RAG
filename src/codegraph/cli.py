@@ -6,6 +6,7 @@ Commands:
     codegraph chunk --check Chunk, then validate the chunks against the repo.
     codegraph eval build    Build evals/<repo>-<commit>/v1.jsonl from the questions and chunks.
     codegraph eval check    Check the evaluation dataset and report its mix (--strict: targets too).
+    codegraph eval generate Draft candidate questions with an LLM (--dry-run: show the seeds).
     codegraph trace test    Send one test trace to Langfuse and print its URL.
     codegraph doctor        Check Qdrant, Langfuse, Anthropic, Voyage and Jev.
 """
@@ -107,6 +108,8 @@ def _eval(args: argparse.Namespace) -> int:
     chunks = read_chunks(chunks_path)
     paths = DatasetPaths.for_repo(settings.eval_dir, repo, info.commit)
     file_lines = repo_file_lines(info.path)
+    if args.eval_command == "generate":
+        return _eval_generate(args, settings, paths, chunks, file_lines, repo, info.commit)
     langfuse = _optional_langfuse(settings, args.no_trace)
     try:
         return _run_eval(args, paths, chunks, file_lines, langfuse, str(chunks_path))
@@ -147,6 +150,77 @@ def _run_eval(args, paths, chunks, file_lines, langfuse, chunks_path: str) -> in
         )
     print(format_report(report))
     return 0 if report.passed else 1
+
+
+def _eval_generate(args, settings, paths, chunks, file_lines, repo: str, commit: str) -> int:  # type: ignore[no-untyped-def]
+    from codegraph.evaluation.dataset import DatasetError
+    from codegraph.evaluation.generate import (
+        GenerationConfig,
+        build_system_prompt,
+        build_user_prompt,
+        format_candidate_line,
+        format_run,
+        format_seed,
+        plan_seeds,
+        run_generation,
+        used_chunk_ids,
+    )
+    from codegraph.evaluation.seeds import AreaError, SeedPicker, load_areas
+
+    try:
+        picker = SeedPicker(chunks, load_areas(paths.root / "areas.yaml"))
+        exclude = used_chunk_ids(paths, chunks)
+        seeds = plan_seeds(
+            picker, args.kind, args.n, seed=args.seed, exclude=exclude, areas=args.area
+        )
+    except (AreaError, DatasetError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    if not seeds:
+        print("error: no unused seeds left for these options", file=sys.stderr)
+        return 1
+    guide = (settings.eval_dir / "README.md").read_text(encoding="utf-8")
+
+    if args.dry_run:
+        print(f"{len(seeds)} {args.kind} seeds (seed {args.seed}, {len(exclude)} chunks used):")
+        for seed in seeds:
+            print(format_seed(seed, picker))
+        if args.show_prompt:
+            areas = {area.name: area for area in picker.areas}
+            system = build_system_prompt(guide, picker.public, repo=repo, commit=commit)
+            print(f"\n--- system prompt: {len(system)} characters ---")
+            print(f"--- user prompt for {seeds[0].primary} ---")
+            print(build_user_prompt(seeds[0], areas[seeds[0].area], picker, file_lines))
+        return 0
+
+    import anthropic
+
+    client = anthropic.Anthropic(api_key=settings.require_secret("anthropic_api_key"))
+    config = GenerationConfig(
+        model=settings.dataset_llm_model,
+        effort=settings.dataset_llm_effort,
+        max_attempts=args.max_attempts,
+    )
+    langfuse = _optional_langfuse(settings, args.no_trace)
+    try:
+        run = run_generation(
+            client,
+            config,
+            picker=picker,
+            seeds=seeds,
+            paths=paths,
+            guide=guide,
+            repo=repo,
+            commit=commit,
+            file_lines=file_lines,
+            langfuse=langfuse,
+            on_candidate=lambda c: print(format_candidate_line(c), flush=True),
+        )
+    finally:
+        if langfuse is not None:
+            langfuse.flush()
+    print(format_run(run))
+    return 0
 
 
 def _optional_langfuse(settings, no_trace: bool):  # type: ignore[no-untyped-def]
@@ -197,7 +271,27 @@ def build_parser() -> argparse.ArgumentParser:
     eval_check.add_argument(
         "--strict", action="store_true", help="fail when a mix target is not met"
     )
-    for sub in (eval_build, eval_check):
+    eval_generate = eval_commands.add_parser(
+        "generate", help="draft candidate questions with an LLM into candidates/<kind>.yaml"
+    )
+    eval_generate.add_argument("--kind", required=True, choices=["lookup", "explanation", "test"])
+    eval_generate.add_argument("--n", type=int, default=5, help="how many candidates (default 5)")
+    eval_generate.add_argument(
+        "--area", action="append", help="only these areas (repeatable; default: all)"
+    )
+    eval_generate.add_argument(
+        "--seed", type=int, default=2, help="random seed for the seed order (default 2)"
+    )
+    eval_generate.add_argument(
+        "--max-attempts", type=int, default=2, help="drafts per seed, repairs included (default 2)"
+    )
+    eval_generate.add_argument(
+        "--dry-run", action="store_true", help="list the seeds without calling the model"
+    )
+    eval_generate.add_argument(
+        "--show-prompt", action="store_true", help="with --dry-run, print the first prompt"
+    )
+    for sub in (eval_build, eval_check, eval_generate):
         sub.add_argument("--no-trace", action="store_true", help="do not send a trace to Langfuse")
         sub.set_defaults(handler=_eval)
 

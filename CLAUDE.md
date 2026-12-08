@@ -16,7 +16,7 @@ A portfolio RAG project: ask questions about a Python codebase (FastAPI, pinned 
 - **Code graph:** NetworkX behind a `GraphStore` interface, built by deterministic static analysis (no LLM). Edges: CONTAINS, IMPORTS, CALLS, INHERITS, REFERENCES, each with a confidence level.
 - **Orchestration:** LangChain components, LangGraph agent.
 - **Decisions in the agent:** a `Decider` interface with Jev (TypeSafe, model `jev-latest`, via `typesafe-sdk`) and Haiku 5.5 structured-output implementations. Text-producing steps use Haiku 5.5; final answers use Sonnet 5.5 (`ANSWER_LLM_MODEL`). **Decision:** stay on the cheaper Sonnet 5.5 and Haiku 5.5 until evaluation results show whether Opus 5.5 is worth it; revisit in Stage 8. Record the concrete Jev model each response reports (for example `jev-1.14.0`).
-- **Tracing and evaluation:** the user's existing self-hosted Langfuse (server v4.88, http://localhost:3000), project `graphRAG`, Python SDK v5. Create the client only through `codegraph.tracing.get_langfuse()`. Test with `uv run codegraph trace test`.
+- **Tracing and evaluation:** the user's existing self-hosted Langfuse (server v4.88, http://localhost:3000), project `graphRAG`, Python SDK v5. Create the client only through `codegraph.tracing.get_langfuse()`. Each model call is recorded once, as our own generation (from Stage 7, Langfuse's LangChain handler); `get_langfuse()` blocks the Anthropic SDK's own OpenTelemetry spans, which would count every call's cost twice. Test with `uv run codegraph trace test`.
 - **Containers:** Qdrant via `docker compose up -d`, on host port **6335** (6333 is used by another local project), and the app from Stage 10. Langfuse runs separately at http://localhost:3000.
 
 **Terminology:** "LangGraph graph" means the agent's workflow. "Code graph" means the NetworkX graph of the repo. Never mix the two up in code or docs.
@@ -50,7 +50,7 @@ A portfolio RAG project: ask questions about a Python codebase (FastAPI, pinned 
 |---|---|---|
 | 0. Foundations and setup | [stage-00](docs/stages/stage-00-foundations.md) | Done, merged |
 | 1. Parsing and chunking | [stage-01](docs/stages/stage-01-parsing-chunking.md) | Done, merged |
-| 2. Evaluation dataset v1 | [stage-02](docs/stages/stage-02-eval-dataset.md) | In progress (2.1–2.3 done) |
+| 2. Evaluation dataset v1 | [stage-02](docs/stages/stage-02-eval-dataset.md) | In progress (2.1–2.4 done) |
 | 3. Hybrid retrieval and retrieval evaluation | [stage-03](docs/stages/stage-03-hybrid-retrieval.md) | Not started |
 | 4. Code graph | [stage-04](docs/stages/stage-04-code-graph.md) | Not started |
 | 5. Graph retrieval tools | [stage-05](docs/stages/stage-05-graph-tools.md) | Not started |

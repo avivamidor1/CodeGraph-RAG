@@ -1,0 +1,348 @@
+# Seed areas for 'codegraph eval generate' (Stage 2.4).
+#
+# Each area is a part of FastAPI a developer asks about. The generator picks its
+# seed chunks from these files, rotating across areas so every area is covered.
+#   library: library files (globs). An entry can be {path, names} to take only the
+#            definitions whose name inside the module fully matches one of the
+#            regexes in names (routing.py and applications.py hold many areas).
+#   docs:    English docs pages (globs).
+#   tests:   test files (globs) for 'test' seeds.
+# Globs are relative to the repo root; '**' crosses folders. 'eval generate
+# --dry-run' fails on a glob or name pattern that matches nothing.
+
+- name: dependencies
+  description: >-
+    Depends and sub-dependencies, how dependencies are resolved and cached, dependencies
+    with yield and their scope, sync dependencies in the thread pool, dependency overrides.
+  library:
+    - fastapi/dependencies/*.py
+    - fastapi/concurrency.py
+    - fastapi/middleware/asyncexitstack.py
+  docs:
+    - docs/en/docs/tutorial/dependencies/*.md
+    - docs/en/docs/advanced/advanced-dependencies.md
+    - docs/en/docs/advanced/testing-dependencies.md
+  tests:
+    - tests/test_dependency_*.py
+    - tests/test_depends_hashable.py
+    - tests/test_async_dependency_cleanup.py
+    - tests/test_generic_parameterless_depends.py
+    - tests/test_ws_dependencies.py
+
+- name: parameters
+  description: >-
+    Path, query, header, cookie, body, form and file parameters: how they are declared,
+    how a parameter's source is inferred, aliases, parameter models, defaults and validation.
+  library:
+    - fastapi/params.py
+    - fastapi/param_functions.py
+    - path: fastapi/dependencies/utils.py
+      names:
+        - analyze_param
+        - add_param_to_fields
+        - request_params_to_args
+        - _request_param_model_to_args
+        - request_body_to_args
+        - _get_multidict_value
+        - _get_multidict_extras
+        - _validate_value_with_model_field
+        - _should_embed_body_fields
+        - _get_body_field
+        - get_validation_alias
+        - _get_param_aliases
+    - fastapi/utils.py
+  docs:
+    - docs/en/docs/tutorial/path-params*.md
+    - docs/en/docs/tutorial/query-param*.md
+    - docs/en/docs/tutorial/header-param*.md
+    - docs/en/docs/tutorial/cookie-param*.md
+    - docs/en/docs/tutorial/body*.md
+    - docs/en/docs/tutorial/request-form*.md
+    - docs/en/docs/tutorial/request-files.md
+    - docs/en/docs/tutorial/extra-data-types.md
+    - docs/en/docs/tutorial/schema-extra-example.md
+  tests:
+    - tests/test_query*.py
+    - tests/test_path*.py
+    - tests/test_param_*.py
+    - tests/test_request_params/**/*.py
+    - tests/test_request_param_model_by_alias.py
+    - tests/test_multiple_parameter_models.py
+    - tests/test_header_cookie_*.py
+    - tests/test_forms_*.py
+    - tests/test_form_default.py
+    - tests/test_union_body*.py
+    - tests/test_multi_*_errors.py
+    - tests/test_ambiguous_params.py
+    - tests/test_infer_param_optionality.py
+    - tests/test_required_noneable.py
+
+- name: errors
+  description: >-
+    HTTPException, request and response validation errors, the default exception handlers,
+    custom handlers, and the error context FastAPI attaches.
+  library:
+    - fastapi/exceptions.py
+    - fastapi/exception_handlers.py
+    - path: fastapi/applications.py
+      names:
+        - FastAPI\.exception_handler.*
+  docs:
+    - docs/en/docs/tutorial/handling-errors.md
+    - docs/en/docs/how-to/authentication-error-status-code.md
+  tests:
+    - tests/test_exception_handlers.py
+    - tests/test_starlette_exception.py
+    - tests/test_validation_error_context.py
+    - tests/test_custom_middleware_exception.py
+    - tests/test_dependency_yield_except_httpexception.py
+    - tests/test_dependency_after_yield_raise.py
+
+- name: responses
+  description: >-
+    Response models and response serialization, jsonable_encoder, response classes,
+    status codes, returning a Response directly, response validation.
+  library:
+    - fastapi/encoders.py
+    - fastapi/responses.py
+    - path: fastapi/routing.py
+      names:
+        - serialize_response
+        - _build_response_args
+        - run_endpoint_function
+        - _normalize_non_finite_floats
+    - path: fastapi/_compat/v2.py
+      names:
+        - ModelField\.(serialize|serialize_json|validate)
+  docs:
+    - docs/en/docs/tutorial/response-model.md
+    - docs/en/docs/tutorial/response-status-code.md
+    - docs/en/docs/tutorial/encoder.md
+    - docs/en/docs/tutorial/extra-models.md
+    - docs/en/docs/advanced/custom-response.md
+    - docs/en/docs/advanced/response-*.md
+    - docs/en/docs/advanced/additional-status-codes.md
+  tests:
+    - tests/test_response_*.py
+    - tests/test_serialize_response*.py
+    - tests/test_jsonable_encoder.py
+    - tests/test_validate_response*.py
+    - tests/test_skip_defaults.py
+    - tests/test_default_response_class*.py
+    - tests/test_orjson_response_class.py
+    - tests/test_dump_json_fast_path.py
+
+- name: routing
+  description: >-
+    Path operations, APIRoute and APIRouter, include_router with prefixes, tags and
+    dependencies, route matching, custom route classes, sub-applications.
+  library:
+    - path: fastapi/routing.py
+      names:
+        - APIRoute(\..*)?
+        - APIRouter(\..*)?
+        - get_request_handler.*
+        - request_response.*
+        - _populate_api_route_state
+        - _RouterIncludeContext.*
+        - _IncludedRouter.*
+        - RouteContext.*
+        - iter_route_contexts
+        - _iter_routes_with_context
+    - path: fastapi/applications.py
+      names:
+        - FastAPI\.(include_router|add_api_route|api_route|__call__|add_api_websocket_route).*
+  docs:
+    - docs/en/docs/tutorial/bigger-applications.md
+    - docs/en/docs/tutorial/path-operation-configuration.md
+    - docs/en/docs/advanced/path-operation-advanced-configuration.md
+    - docs/en/docs/advanced/sub-applications.md
+    - docs/en/docs/advanced/behind-a-proxy.md
+    - docs/en/docs/how-to/custom-request-and-route.md
+    - docs/en/docs/advanced/using-request-directly.md
+  tests:
+    - tests/test_router*.py
+    - tests/test_include_route*.py
+    - tests/test_custom_route_class.py
+    - tests/test_route_*.py
+    - tests/test_extra_routes.py
+    - tests/test_empty_router.py
+    - tests/test_callable_endpoint.py
+
+- name: security
+  description: >-
+    The security schemes: OAuth2 password and authorization-code bearer, scopes, HTTP
+    Basic, Bearer and Digest, API keys, OpenID Connect, and the 401/403 errors they raise.
+  library:
+    - fastapi/security/*.py
+  docs:
+    - docs/en/docs/tutorial/security/*.md
+    - docs/en/docs/advanced/security/*.md
+  tests:
+    - tests/test_security_*.py
+
+- name: background-and-lifespan
+  description: >-
+    BackgroundTasks, lifespan and startup/shutdown events, how router lifespans merge.
+  library:
+    - fastapi/background.py
+    - path: fastapi/routing.py
+      names:
+        - _DefaultLifespan.*
+        - _merge_lifespan_context.*
+        - _wrap_gen_lifespan_context.*
+        - _AsyncLiftContextManager.*
+        - APIRouter\.(on_event|add_event_handler|_startup|_shutdown).*
+    - path: fastapi/applications.py
+      names:
+        - FastAPI\.on_event
+  docs:
+    - docs/en/docs/tutorial/background-tasks.md
+    - docs/en/docs/advanced/events.md
+    - docs/en/docs/advanced/testing-events.md
+  tests:
+    - tests/test_router_events.py
+    - tests/test_tutorial/test_background_tasks/*.py
+    - tests/test_tutorial/test_events/*.py
+
+- name: openapi
+  description: >-
+    How the OpenAPI schema is generated and cached, operation IDs, the docs UIs (Swagger UI
+    and ReDoc), metadata, callbacks, webhooks and additional responses.
+  library:
+    - fastapi/openapi/utils.py
+    - fastapi/openapi/docs.py
+    - path: fastapi/applications.py
+      names:
+        - FastAPI\.(openapi|setup.*)
+    - path: fastapi/utils.py
+      names:
+        - generate_unique_id
+        - generate_operation_id_for_path
+  docs:
+    - docs/en/docs/tutorial/metadata.md
+    - docs/en/docs/how-to/extending-openapi.md
+    - docs/en/docs/how-to/configure-swagger-ui.md
+    - docs/en/docs/how-to/conditional-openapi.md
+    - docs/en/docs/how-to/separate-openapi-schemas.md
+    - docs/en/docs/how-to/custom-docs-ui-assets.md
+    - docs/en/docs/advanced/openapi-callbacks.md
+    - docs/en/docs/advanced/openapi-webhooks.md
+    - docs/en/docs/advanced/additional-responses.md
+    - docs/en/docs/advanced/generate-clients.md
+  tests:
+    - tests/test_openapi_*.py
+    - tests/test_swagger_ui_*.py
+    - tests/test_generate_unique_id_function.py
+    - tests/test_additional_responses*.py
+    - tests/test_webhooks_security.py
+    - tests/test_sub_callbacks.py
+
+- name: websockets-and-streaming
+  description: >-
+    WebSocket routes and their dependencies and errors, server-sent events, streaming JSON
+    Lines and other streamed responses.
+  library:
+    - fastapi/sse.py
+    - path: fastapi/routing.py
+      names:
+        - get_websocket_app.*
+        - APIWebSocketRoute.*
+        - websocket_session.*
+    - path: fastapi/exception_handlers.py
+      names:
+        - websocket_request_validation_exception_handler
+  docs:
+    - docs/en/docs/advanced/websockets.md
+    - docs/en/docs/advanced/testing-websockets.md
+    - docs/en/docs/tutorial/server-sent-events.md
+    - docs/en/docs/tutorial/stream-json-lines.md
+    - docs/en/docs/advanced/stream-data.md
+  tests:
+    - tests/test_ws_router.py
+    - tests/test_sse.py
+    - tests/test_stream_*.py
+    - tests/test_security_websockets.py
+    - tests/test_dependency_after_yield_websockets.py
+    - tests/test_dependency_after_yield_streaming.py
+
+- name: request-limits-and-files
+  description: >-
+    Request body size limits, form limits, strict content type checking, UploadFile and
+    file handling.
+  library:
+    - fastapi/_body_limit.py
+    - fastapi/_form_limits.py
+    - fastapi/datastructures.py
+    - path: fastapi/dependencies/utils.py
+      names:
+        - _extract_form_body
+        - _read_file_bytes
+        - _is_empty_file_input
+        - ensure_multipart_is_installed
+  docs:
+    - docs/en/docs/advanced/request-body-limits.md
+    - docs/en/docs/advanced/strict-content-type.md
+    - docs/en/docs/tutorial/request-files.md
+    - docs/en/docs/tutorial/request-forms-and-files.md
+  tests:
+    - tests/test_request_body_limits.py
+    - tests/test_form_limits.py
+    - tests/test_strict_content_type_*.py
+    - tests/test_upload_file_read_position.py
+    - tests/test_optional_file_list.py
+    - tests/test_list_bytes_file_order_preserved_issue_14811.py
+    - tests/test_multipart_installation.py
+
+- name: testing
+  description: >-
+    Testing a FastAPI app: TestClient, overriding dependencies in tests, testing lifespan
+    events and WebSockets, async tests. Docs only: the tests under tests/test_tutorial only
+    check the docs' example apps, so they make poor seeds.
+  docs:
+    - docs/en/docs/tutorial/testing.md
+    - docs/en/docs/advanced/async-tests.md
+    - docs/en/docs/advanced/testing-*.md
+    - docs/en/docs/how-to/testing-database.md
+
+- name: middleware-and-telemetry
+  description: >-
+    Adding middleware and the order it runs in, CORS, and FastAPI's built-in OpenTelemetry
+    instrumentation.
+  library:
+    - fastapi/middleware/*.py
+    - fastapi/telemetry/*.py
+    - path: fastapi/applications.py
+      names:
+        - FastAPI\.(build_middleware_stack|middleware.*)
+  docs:
+    - docs/en/docs/tutorial/middleware.md
+    - docs/en/docs/advanced/middleware.md
+    - docs/en/docs/tutorial/cors.md
+    - docs/en/docs/advanced/opentelemetry.md
+  tests:
+    - tests/test_telemetry/test_*.py
+    - tests/test_custom_middleware_exception.py
+
+- name: frontend
+  description: >-
+    Serving a frontend (single-page app) and static files from FastAPI: fallback files,
+    navigation requests and how frontend routes rank against API routes.
+  library:
+    - path: fastapi/routing.py
+      names:
+        - _Frontend.*
+        - _frontend.*
+        - _is_frontend_navigation_request
+        - _iter_accept_media_types
+        - _normalize_frontend_path
+        - _join_frontend_paths
+        - APIRouter\.(frontend|_match_low_priority|_frontend_match_is_more_specific)
+    - path: fastapi/applications.py
+      names:
+        - FastAPI\.frontend
+  docs:
+    - docs/en/docs/tutorial/frontend.md
+    - docs/en/docs/tutorial/static-files.md
+  tests:
+    - tests/test_frontend.py

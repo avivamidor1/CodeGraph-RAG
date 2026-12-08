@@ -112,7 +112,7 @@ Inside a group, `any_of` lists chunks that each hold **the same evidence**. Find
 - Facts must hold at commit `0124309`, not in general or in a newer release.
 
 ## Labels
-- **`entities`:** fully qualified names of the code symbols the question names, resolved to where they are defined, not where they are re-exported (`OAuth2PasswordBearer` is `fastapi.security.oauth2.OAuth2PasswordBearer`, not `fastapi.security`). Empty when the question names none. Symbols only in the answer are not entities.
+- **`entities`:** fully qualified names of the code symbols the question names, resolved to where they are defined, not where they are re-exported (`OAuth2PasswordBearer` is `fastapi.security.oauth2.OAuth2PasswordBearer`, not `fastapi.security`). Empty when the question names none. Symbols only in the answer are not entities, and neither are symbols defined outside the repo (Starlette's `Request`, Pydantic's `BaseModel`), which have no chunk to resolve to.
 - **`about_tests`:** `true` when the question asks about FastAPI's own test suite ("which test checks …", "is X tested …"). `false` for "how do I test my app?", which the testing docs answer. Whether the answer *is in* the tests is derived from the gold (`answer_source`), not labeled.
 - **`answerable: false`:** the question has a false premise (a feature FastAPI does not have). It has no gold, no citations, and a reference answer that says plainly that FastAPI does not provide it. Confirm the absence with `grep` over the library and `docs/en` and note the command.
 
