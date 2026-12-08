@@ -20,7 +20,7 @@ Some definitions are very large. `FastAPI` is a 5,079-line class and `APIRouter`
 
 ## Decisions for this stage
 - **What gets indexed:** `fastapi/`, `tests/`, `docs_src/` and `docs/en/**/*.md`. Not `scripts/` and not the translated docs. The include and exclude globs live in the settings. Every chunk gets a `source_kind` (`library`, `test`, `example`, `doc`) so retrieval can filter.
-- **Two IDs:** `chunk_id` is unique per chunk. `qualified_name` names the definition, and the parts of a split definition share it. Gold answers in Stage 2 and the code graph in Stage 4 refer to `qualified_name`; Qdrant stores `chunk_id`.
+- **Two IDs:** `chunk_id` is unique per chunk. `qualified_name` names the definition, and the parts of a split definition share it. Gold answers in Stage 2 and the code graph in Stage 4 refer to `qualified_name`; Qdrant stores `chunk_id`. (Refined in Stage 2.1: gold may name a `#partN` `chunk_id` when only one part of a split definition holds the evidence.)
 - **ID format:** Python's own `__qualname__` rules under the module path: `fastapi.routing.APIRouter.add_api_route`, a nested function is `fastapi.routing.get_request_handler.<locals>.app`, and a part is `...add_api_route#part2`. A name defined twice in one scope (a property setter, `@overload`, an `if`/`else` definition) gets `@2`, `@3` in source order. Doc sections use `docs/en/docs/tutorial/body.md#create-your-data-model`.
 - **Nested definitions get their own chunks** as well as staying inside their parent's code. The code graph needs them, and the inner function is often the real logic (`get_request_handler.<locals>.app`).
 - **Line ranges** are 1-based and inclusive, and a decorated definition starts at its first decorator. Citations print as `fastapi/routing.py:2413-2470`.

@@ -59,6 +59,7 @@ class Settings(BaseSettings):
     target_repo_ref: str = "0.165.2"  # release tag
     target_repo_commit: str = "0124309edd2a59c8413716739e267c4f4e6e2d14"  # commit of that tag
     data_dir: Path = Path("data")
+    eval_dir: Path = Path("evals")  # evaluation datasets, committed (unlike data/)
 
     # --- What gets indexed: globs relative to the repo root (Stage 1 decision) ---
     # JSON lists in the environment, for example INDEX_EXCLUDE='["tests/**"]'.
@@ -101,6 +102,9 @@ class Settings(BaseSettings):
     # Final answers. Sonnet 5.5 by the user's decision until the evaluation (Stages 2 and 8)
     # shows whether claude-opus-5-5 is worth its higher cost.
     answer_llm_model: str = "claude-sonnet-5-5"
+    # Writes candidate evaluation questions (Stage 2.4); every candidate is checked by hand.
+    dataset_llm_model: str = "claude-sonnet-5-5"
+    dataset_llm_effort: Literal["low", "medium", "high", "xhigh", "max"] = "high"
 
     @property
     def repos_dir(self) -> Path:

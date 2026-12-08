@@ -5,16 +5,37 @@ The Langfuse SDK keeps one client per public key, so integrations that call
 reuse the client created here. Always create it through ``get_langfuse`` first,
 so it is configured from our Settings (which read .env) rather than from bare
 environment variables.
+
+Each model call is recorded once, as a generation made by our own code (or, from
+Stage 7, by Langfuse's LangChain handler). The Anthropic SDK also emits its own
+OpenTelemetry span per request, with ``gen_ai.*`` attributes that Langfuse's default
+filter exports; it would count every call's tokens and cost a second time, so its
+scope is blocked.
 """
 
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from langfuse import Langfuse
+from langfuse.span_filter import is_default_export_span
 
 from codegraph.config import Settings, get_settings
+
+if TYPE_CHECKING:
+    from opentelemetry.sdk.trace import ReadableSpan  # installed with langfuse
+
+
+BLOCKED_SCOPES = frozenset({"com.anthropic.sdk.python"})
+
+
+def should_export_span(span: "ReadableSpan") -> bool:
+    """Langfuse's default export filter, minus the scopes in ``BLOCKED_SCOPES``."""
+    scope = span.instrumentation_scope
+    if scope is not None and scope.name in BLOCKED_SCOPES:
+        return False
+    return is_default_export_span(span)
 
 
 @dataclass(frozen=True)
@@ -31,6 +52,7 @@ def get_langfuse(settings: Settings | None = None) -> Langfuse:
         secret_key=settings.require_secret("langfuse_secret_key"),
         base_url=settings.langfuse_base_url,
         environment=settings.langfuse_environment,
+        should_export_span=should_export_span,
     )
 
 
@@ -62,10 +84,13 @@ class _NoSpan:
 
 
 @contextmanager
-def traced_span(client: Langfuse | None, name: str, **fields: Any) -> Iterator[Any]:
-    """A Langfuse span, or a no-op when ``client`` is None (unit tests, ``--no-trace``)."""
+def traced_span(
+    client: Langfuse | None, name: str, *, as_type: str = "span", **fields: Any
+) -> Iterator[Any]:
+    """A Langfuse observation (a span by default, or ``as_type="generation"`` for an LLM
+    call), or a no-op when ``client`` is None (unit tests, ``--no-trace``)."""
     if client is None:
         yield _NoSpan()
         return
-    with client.start_as_current_observation(as_type="span", name=name, **fields) as span:
+    with client.start_as_current_observation(as_type=as_type, name=name, **fields) as span:
         yield span

@@ -1,7 +1,9 @@
 import pytest
+from opentelemetry.sdk.trace import ReadableSpan
+from opentelemetry.sdk.util.instrumentation import InstrumentationScope
 
 from codegraph.config import MissingSecretError, Settings
-from codegraph.tracing import get_langfuse
+from codegraph.tracing import get_langfuse, should_export_span
 
 LANGFUSE_VARS = (
     "LANGFUSE_PUBLIC_KEY",
@@ -31,3 +33,20 @@ def test_base_url_accepts_current_and_old_names(clean_env: pytest.MonkeyPatch, v
 def test_client_needs_keys(clean_env: pytest.MonkeyPatch) -> None:
     with pytest.raises(MissingSecretError, match="LANGFUSE_PUBLIC_KEY"):
         get_langfuse(Settings(_env_file=None))
+
+
+def span(scope: str | None, **attributes: str) -> ReadableSpan:
+    return ReadableSpan(
+        name="call",
+        attributes=attributes,
+        instrumentation_scope=InstrumentationScope(scope) if scope else None,
+    )
+
+
+def test_export_filter_drops_the_anthropic_sdk_spans() -> None:
+    gen_ai = {"gen_ai.response.model": "claude-sonnet-5-5"}
+    assert should_export_span(span("langfuse-sdk"))
+    assert should_export_span(span("opentelemetry.instrumentation.langchain"))
+    assert should_export_span(span("some.other.library", **gen_ai))  # the default keeps gen_ai
+    assert not should_export_span(span("com.anthropic.sdk.python", **gen_ai))
+    assert not should_export_span(span("sqlalchemy"))  # the default drops unrelated spans

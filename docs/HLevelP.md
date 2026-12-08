@@ -16,6 +16,7 @@
 | Tracing | **The existing self-hosted Langfuse**, with a new project `graphRAG` |
 | Containers | **Qdrant** during development, plus **the app** from Stage 10. Langfuse runs separately in the existing setup |
 | Evaluation | A four-layer evaluation, a set of comparison experiments, and a CI regression gate |
+| Evaluation dataset | **70 hand-written questions** (20 lookup, 18 explanation, 16 structural, 16 multi-hop), including 8 answered from the tests and 5 unanswerable ones. **Gold is groups of evidence** (essential or supporting), each naming chunks by `qualified_name` or a `#partN` chunk ID, with equivalent chunks as alternatives; structural gold is checked with `grep` and `ast`, never with the code graph. **20 dev / 50 test**, stratified by category with a fixed seed: tune on dev, report on test. Version 1 is **frozen** by its content hash and mirrored in Langfuse as `fastapi-0124309-v1`; changes go into a v2. The LLM candidate generator (`DATASET_LLM_MODEL`) stays for later versions |
 
 ## The stages
 Each stage has its own file in [stages/](stages/) with its sub-tasks. A stage's sub-tasks are written in detail only when the project reaches that stage.
@@ -29,7 +30,7 @@ A tree-sitter parser that turns the repo into function, method and class chunks 
 **Done when:** every chunk has a stable qualified-name ID and correct `file:line` ranges, and unit tests pass on sample files.
 
 ### Stage 2: Evaluation dataset, version 1
-Done early so every later stage can be measured. Write 60–80 questions over FastAPI in four categories (*lookup, explanation, structural, multi-hop*). Each question gets **gold chunk IDs**, a **gold route** label and a reference answer. LLM-generated candidates are allowed, but every one is checked by hand. The set is uploaded as a Langfuse dataset.
+Done early so every later stage can be measured. Write 60–80 questions over FastAPI in four categories (*lookup, explanation, structural, multi-hop*). Each question gets **gold chunks** (groups of equivalent evidence, each essential or supporting, named by qualified name or by a `#partN` chunk ID when only one part of a split definition holds the evidence), a **gold route** label and a reference answer with `file:line` citations. 70 questions, including at least 8 answered from the tests and 5 unanswerable ones, split 20 dev / 50 test. Version 1 is written entirely by hand, each question checked against the source; the LLM candidate generator stays available for later versions. The labeling guide is [evals/README.md](../evals/README.md). The set is uploaded as a Langfuse dataset.
 **Done when:** the dataset is versioned in the repo and in Langfuse.
 
 ### Stage 3: Hybrid retrieval and retrieval evaluation

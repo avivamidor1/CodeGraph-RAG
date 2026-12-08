@@ -4,6 +4,12 @@ Commands:
     codegraph repo clone    Check out the target repo at the pinned release.
     codegraph chunk         Chunk the pinned repo into data/chunks/ (traced in Langfuse).
     codegraph chunk --check Chunk, then validate the chunks against the repo.
+    codegraph eval build    Build evals/<repo>-<commit>/v1.jsonl from the questions and chunks.
+    codegraph eval check    Check the evaluation dataset and report its mix (--strict: targets too).
+    codegraph eval split    Assign dev and test to questions that have no split yet.
+    codegraph eval freeze   Freeze the dataset version: record the items file's hash.
+    codegraph eval upload   Upload the frozen version to Langfuse and read it back.
+    codegraph eval generate Draft candidate questions with an LLM (--dry-run: show the seeds).
     codegraph trace test    Send one test trace to Langfuse and print its URL.
     codegraph doctor        Check Qdrant, Langfuse, Anthropic, Voyage and Jev.
 """
@@ -12,6 +18,7 @@ import argparse
 import sys
 
 from codegraph.config import MissingSecretError, get_settings
+from codegraph.evaluation.freeze import DEV_SIZE, SPLIT_SEED
 from codegraph.ingestion.repo import RepoPinError, ensure_repo
 
 
@@ -85,6 +92,286 @@ def _chunk(args: argparse.Namespace) -> int:
     return 0 if all(r.passed for r in results) else 1
 
 
+def _eval(args: argparse.Namespace) -> int:
+    from codegraph.evaluation.build import DatasetPaths, repo_file_lines
+    from codegraph.ingestion.chunk import read_chunks
+    from codegraph.ingestion.pipeline import output_paths
+    from codegraph.ingestion.repo import repo_name
+
+    settings = get_settings()
+    try:
+        info = ensure_repo(settings)
+    except RepoPinError as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    repo = repo_name(settings.target_repo_url)
+    chunks_path, _ = output_paths(settings.chunks_dir, repo, info.commit)
+    if not chunks_path.exists():
+        print(f"error: {chunks_path} is missing: run 'codegraph chunk'", file=sys.stderr)
+        return 1
+    chunks = read_chunks(chunks_path)
+    paths = DatasetPaths.for_repo(settings.eval_dir, repo, info.commit)
+    file_lines = repo_file_lines(info.path)
+    if args.eval_command == "generate":
+        return _eval_generate(args, settings, paths, chunks, file_lines, repo, info.commit)
+    args.repo, args.commit = repo, info.commit
+    langfuse = _optional_langfuse(settings, args.no_trace)
+    try:
+        return _run_eval(args, paths, chunks, file_lines, langfuse, str(chunks_path))
+    finally:
+        if langfuse is not None:
+            langfuse.flush()
+
+
+def _run_eval(args, paths, chunks, file_lines, langfuse, chunks_path: str) -> int:  # type: ignore[no-untyped-def]
+    from codegraph.evaluation.build import BuildError, build_dataset
+    from codegraph.evaluation.check import check_dataset, format_report
+    from codegraph.evaluation.dataset import DatasetError
+    from codegraph.tracing import traced_span
+
+    trace_input = {"dataset": paths.name, "chunks": chunks_path}
+    if args.eval_command == "split":
+        return _eval_split(args, paths, langfuse)
+    if args.eval_command == "freeze":
+        return _eval_freeze(args, paths, chunks, file_lines, langfuse, trace_input)
+    if args.eval_command == "upload":
+        return _eval_upload(paths, langfuse)  # None with --no-trace: upload, untraced
+    if args.eval_command == "build":
+        with traced_span(langfuse, "eval-build", input=trace_input) as span:
+            try:
+                count = build_dataset(paths, chunks, file_lines)
+            except (BuildError, DatasetError, FileNotFoundError) as err:
+                span.update(level="ERROR", output={"error": str(err)})
+                print(f"error: {err}", file=sys.stderr)
+                return 1
+            span.update(output={"items": count, "path": str(paths.items)})
+        print(f"Wrote {count} items to {paths.items}")
+        return 0
+
+    with traced_span(langfuse, "eval-check", input={**trace_input, "strict": args.strict}) as span:
+        report = check_dataset(paths, chunks, file_lines, strict=args.strict)
+        span.update(
+            output={
+                "passed": report.passed,
+                "problems": report.problems,
+                "warnings": report.warnings,
+                "mix": report.mix,
+            },
+            level="DEFAULT" if report.passed else "ERROR",
+        )
+    print(format_report(report))
+    return 0 if report.passed else 1
+
+
+def _eval_split(args, paths, langfuse) -> int:  # type: ignore[no-untyped-def]
+    from codegraph.evaluation.dataset import DatasetError, read_questions, write_questions
+    from codegraph.evaluation.freeze import assign_splits, split_counts
+    from codegraph.tracing import traced_span
+
+    with traced_span(
+        langfuse, "eval-split", input={"dataset": paths.name, "seed": args.seed}
+    ) as span:
+        try:
+            questions = read_questions(paths.questions)
+        except (DatasetError, FileNotFoundError) as err:
+            print(f"error: {err}", file=sys.stderr)
+            return 1
+        updated = assign_splits(questions, dev_size=args.dev, seed=args.seed)
+        changed = sum(a.split != b.split for a, b in zip(questions, updated, strict=True))
+        if changed:
+            write_questions(paths.questions, updated)
+        counts = split_counts(updated)
+        span.update(output={"assigned": changed, "counts": counts})
+    print(f"Assigned a split to {changed} question(s) in {paths.questions}")
+    for category, row in counts.items():
+        print(f"  {category:12} dev {row['dev']:3}  test {row['test']:3}")
+    print(
+        f"  {'total':12} dev {sum(r['dev'] for r in counts.values()):3}"
+        f"  test {sum(r['test'] for r in counts.values()):3}"
+    )
+    if changed:
+        print("Run 'codegraph eval build' to update the items file.")
+    return 0
+
+
+def _eval_freeze(args, paths, chunks, file_lines, langfuse, trace_input) -> int:  # type: ignore[no-untyped-def]
+    from codegraph.evaluation.build import DATASET_VERSION
+    from codegraph.evaluation.check import check_dataset, format_report
+    from codegraph.evaluation.freeze import content_hash, read_manifest, write_manifest
+    from codegraph.tracing import traced_span
+
+    with traced_span(langfuse, "eval-freeze", input=trace_input) as span:
+        report = check_dataset(paths, chunks, file_lines, strict=True)
+        if not report.passed:
+            span.update(level="ERROR", output={"problems": report.problems})
+            print(format_report(report))
+            print(
+                "error: the dataset must pass 'eval check --strict' to be frozen", file=sys.stderr
+            )
+            return 1
+        text = paths.items.read_text(encoding="utf-8")
+        existing = read_manifest(paths.manifest)
+        if existing is not None:
+            print(f"{DATASET_VERSION} is already frozen ({paths.manifest})")
+            span.update(output={"already_frozen": True, "sha256": existing["sha256"]})
+            return 0
+        manifest = {
+            "dataset": paths.name,
+            "version": DATASET_VERSION,
+            "repo": args.repo,
+            "commit": args.commit,
+            "items_file": paths.items.name,
+            "items": report.mix["questions"],
+            "split": {k: v for k, v in report.mix["split"].items() if k != "unassigned"},
+            "sha256": content_hash(text),
+        }
+        write_manifest(paths.manifest, manifest)
+        span.update(output=manifest)
+    print(f"Froze {DATASET_VERSION}: {manifest['items']} items, sha256 {manifest['sha256']}")
+    print(f"Wrote {paths.manifest}")
+    return 0
+
+
+def _eval_upload(paths, langfuse) -> int:  # type: ignore[no-untyped-def]
+    from codegraph.evaluation.dataset import DatasetError, read_items
+    from codegraph.evaluation.freeze import frozen_change, read_manifest
+    from codegraph.evaluation.upload import (
+        LangfuseDatasetStore,
+        dataset_name,
+        format_upload,
+        upload_dataset,
+    )
+    from codegraph.tracing import get_langfuse, traced_span
+
+    try:
+        client = langfuse or get_langfuse()
+    except MissingSecretError as err:
+        print(f"error: uploading needs Langfuse: {err}", file=sys.stderr)
+        return 1
+    try:
+        manifest = read_manifest(paths.manifest)
+        if manifest is None:
+            raise DatasetError(f"{paths.manifest} is missing: run 'codegraph eval freeze' first")
+        reason = frozen_change(paths.manifest, paths.items.read_text(encoding="utf-8"))
+        if reason is not None:
+            raise DatasetError(f"{paths.items} no longer matches its manifest's hash")
+        items = read_items(paths.items)
+    except (DatasetError, FileNotFoundError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    description = (
+        f"Evaluation questions over {manifest['repo']} at commit {manifest['commit'][:7]}, "
+        f"version {manifest['version']} (frozen; built from {paths.items.name})"
+    )
+    name = dataset_name(manifest)
+    with traced_span(
+        langfuse, "eval-upload", input={"dataset": name, "sha256": manifest["sha256"]}
+    ) as span:
+        try:
+            report = upload_dataset(
+                LangfuseDatasetStore(client), manifest, items, description=description
+            )
+        except DatasetError as err:
+            span.update(level="ERROR", output={"error": str(err)})
+            print(f"error: {err}", file=sys.stderr)
+            return 1
+        span.update(
+            output={
+                "created_dataset": report.created_dataset,
+                "created": len(report.created),
+                "updated": len(report.updated),
+                "unchanged": report.unchanged,
+                "problems": report.problems,
+            },
+            level="DEFAULT" if report.passed else "ERROR",
+        )
+    print(format_upload(report))
+    return 0 if report.passed else 1
+
+
+def _eval_generate(args, settings, paths, chunks, file_lines, repo: str, commit: str) -> int:  # type: ignore[no-untyped-def]
+    from codegraph.evaluation.dataset import DatasetError
+    from codegraph.evaluation.generate import (
+        GenerationConfig,
+        build_system_prompt,
+        build_user_prompt,
+        format_candidate_line,
+        format_run,
+        format_seed,
+        plan_seeds,
+        run_generation,
+        used_chunk_ids,
+    )
+    from codegraph.evaluation.seeds import AreaError, SeedPicker, load_areas
+
+    try:
+        picker = SeedPicker(chunks, load_areas(paths.root / "areas.yaml"))
+        exclude = used_chunk_ids(paths, chunks)
+        seeds = plan_seeds(
+            picker, args.kind, args.n, seed=args.seed, exclude=exclude, areas=args.area
+        )
+    except (AreaError, DatasetError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    if not seeds:
+        print("error: no unused seeds left for these options", file=sys.stderr)
+        return 1
+    guide = (settings.eval_dir / "README.md").read_text(encoding="utf-8")
+
+    if args.dry_run:
+        print(f"{len(seeds)} {args.kind} seeds (seed {args.seed}, {len(exclude)} chunks used):")
+        for seed in seeds:
+            print(format_seed(seed, picker))
+        if args.show_prompt:
+            areas = {area.name: area for area in picker.areas}
+            system = build_system_prompt(guide, picker.public, repo=repo, commit=commit)
+            print(f"\n--- system prompt: {len(system)} characters ---")
+            print(f"--- user prompt for {seeds[0].primary} ---")
+            print(build_user_prompt(seeds[0], areas[seeds[0].area], picker, file_lines))
+        return 0
+
+    import anthropic
+
+    client = anthropic.Anthropic(api_key=settings.require_secret("anthropic_api_key"))
+    config = GenerationConfig(
+        model=settings.dataset_llm_model,
+        effort=settings.dataset_llm_effort,
+        max_attempts=args.max_attempts,
+    )
+    langfuse = _optional_langfuse(settings, args.no_trace)
+    try:
+        run = run_generation(
+            client,
+            config,
+            picker=picker,
+            seeds=seeds,
+            paths=paths,
+            guide=guide,
+            repo=repo,
+            commit=commit,
+            file_lines=file_lines,
+            langfuse=langfuse,
+            on_candidate=lambda c: print(format_candidate_line(c), flush=True),
+        )
+    finally:
+        if langfuse is not None:
+            langfuse.flush()
+    print(format_run(run))
+    return 0
+
+
+def _optional_langfuse(settings, no_trace: bool):  # type: ignore[no-untyped-def]
+    if no_trace:
+        return None
+    from codegraph.tracing import get_langfuse
+
+    try:
+        return get_langfuse(settings)
+    except MissingSecretError as err:
+        print(f"warning: not tracing this run: {err}", file=sys.stderr)
+        return None
+
+
 def _doctor(_: argparse.Namespace) -> int:
     from codegraph.doctor import exit_code, format_report, run_doctor
 
@@ -113,6 +400,52 @@ def build_parser() -> argparse.ArgumentParser:
         "--check", action="store_true", help="validate the chunks against the repo afterwards"
     )
     chunk.set_defaults(handler=_chunk)
+
+    evals = commands.add_parser("eval", help="the evaluation dataset")
+    eval_commands = evals.add_subparsers(dest="eval_command", required=True)
+    eval_build = eval_commands.add_parser("build", help="build the items file from the questions")
+    eval_check = eval_commands.add_parser("check", help="check the dataset and report its mix")
+    eval_check.add_argument(
+        "--strict", action="store_true", help="fail when a mix target is not met"
+    )
+    eval_split = eval_commands.add_parser(
+        "split", help="assign dev and test to questions that have no split yet"
+    )
+    eval_split.add_argument(
+        "--seed", type=int, default=SPLIT_SEED, help=f"shuffle seed (default {SPLIT_SEED})"
+    )
+    eval_split.add_argument(
+        "--dev", type=int, default=DEV_SIZE, help=f"dev questions in all (default {DEV_SIZE})"
+    )
+    eval_freeze = eval_commands.add_parser(
+        "freeze", help="freeze the dataset version: record the items file's hash"
+    )
+    eval_upload = eval_commands.add_parser(
+        "upload", help="upload the frozen version to Langfuse and read it back"
+    )
+    eval_generate = eval_commands.add_parser(
+        "generate", help="draft candidate questions with an LLM into candidates/<kind>.yaml"
+    )
+    eval_generate.add_argument("--kind", required=True, choices=["lookup", "explanation", "test"])
+    eval_generate.add_argument("--n", type=int, default=5, help="how many candidates (default 5)")
+    eval_generate.add_argument(
+        "--area", action="append", help="only these areas (repeatable; default: all)"
+    )
+    eval_generate.add_argument(
+        "--seed", type=int, default=2, help="random seed for the seed order (default 2)"
+    )
+    eval_generate.add_argument(
+        "--max-attempts", type=int, default=2, help="drafts per seed, repairs included (default 2)"
+    )
+    eval_generate.add_argument(
+        "--dry-run", action="store_true", help="list the seeds without calling the model"
+    )
+    eval_generate.add_argument(
+        "--show-prompt", action="store_true", help="with --dry-run, print the first prompt"
+    )
+    for sub in (eval_build, eval_check, eval_split, eval_freeze, eval_upload, eval_generate):
+        sub.add_argument("--no-trace", action="store_true", help="do not send a trace to Langfuse")
+        sub.set_defaults(handler=_eval)
 
     doctor = commands.add_parser("doctor", help="check every external service")
     doctor.set_defaults(handler=_doctor)
