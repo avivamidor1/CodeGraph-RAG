@@ -8,7 +8,7 @@ A portfolio RAG project: ask questions about a Python codebase (FastAPI, pinned 
 
 ## Key decisions (details in docs/HLevelP.md)
 - **Scope:** one main repo (FastAPI, pinned to release 0.165.2, commit 0124309), Python only. Clone with `uv run codegraph repo clone`. A held-out second repo (for example httpx) only in Stage 11.
-- **Chunking:** tree-sitter, one chunk per function, method or class, with a full metadata schema and a context header.
+- **Chunking:** tree-sitter, one chunk per function, method or class (classes and modules as skeletons), plus Markdown doc sections, with a full metadata schema and a context header stored apart from the source. `qualified_name` follows Python's `__qualname__` (`@2` for repeats) and is what gold answers and the code graph use; `chunk_id` adds `#partN` for chunks split at the 1,500-token budget. Run with `uv run codegraph chunk` (`--check` validates against Python's `ast`). Tests, the docs' example apps and the English docs are indexed with a `source_kind`; test chunks outnumber library chunks about 9 to 1, which Stage 3 measures.
 - **Retrieval:** hybrid search (BM25 plus dense vectors, merged with RRF), then a reranker, with metadata filters. Stored in Qdrant.
 - **Embeddings:** voyage-code-4. Local alternative: Qwen3-Embedding-0.6B.
 - **Reranker:** Voyage rerank-3 (rerank-2.5 as a fallback). Local alternative: Qwen3-Reranker-0.6B.
@@ -47,8 +47,8 @@ A portfolio RAG project: ask questions about a Python codebase (FastAPI, pinned 
 ## Progress
 | Stage | File | Status |
 |---|---|---|
-| 0. Foundations and setup | [stage-00](docs/stages/stage-00-foundations.md) | Done, pull request open |
-| 1. Parsing and chunking | [stage-01](docs/stages/stage-01-parsing-chunking.md) | Not started |
+| 0. Foundations and setup | [stage-00](docs/stages/stage-00-foundations.md) | Done, merged |
+| 1. Parsing and chunking | [stage-01](docs/stages/stage-01-parsing-chunking.md) | Done, pull request open |
 | 2. Evaluation dataset v1 | [stage-02](docs/stages/stage-02-eval-dataset.md) | Not started |
 | 3. Hybrid retrieval and retrieval evaluation | [stage-03](docs/stages/stage-03-hybrid-retrieval.md) | Not started |
 | 4. Code graph | [stage-04](docs/stages/stage-04-code-graph.md) | Not started |

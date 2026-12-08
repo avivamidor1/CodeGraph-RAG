@@ -1,12 +1,110 @@
 # Stage 1: Parsing and chunking
 
-**Status:** Not started. Sub-tasks will be detailed when we reach this stage.
+**Status:** Done (all sub-tasks 1.1–1.10). Pull request open for review.
 
 ## Goal
 A tree-sitter parser that turns the repo into function, method and class chunks with the full metadata schema and the context header. Docs and module docstrings are chunked separately.
 
-## Done when
-Every chunk has a stable qualified-name ID and correct `file:line` ranges, and unit tests pass on sample files.
+## What the pinned repo looks like (FastAPI 0.165.2, commit 0124309)
+Measured before planning, because it drives the design:
+
+| Folder | Files | Lines | What it is |
+|---|---|---|---|
+| `fastapi/` | 54 `.py` | 23,861 | The library: 583 definitions (379 functions, 79 async functions, 125 classes), 53 functions nested inside other functions |
+| `tests/` | 658 `.py` | 99,393 | The test suite |
+| `docs_src/` | 487 `.py` | 9,051 | Small example apps that the docs include |
+| `docs/en/` | 159 `.md` | 27,565 | English docs (other languages are translations of these) |
+| `scripts/` | 34 `.py` | 4,030 | Maintainer tooling |
+
+Some definitions are very large. `FastAPI` is a 5,079-line class and `APIRouter` a 4,552-line class. 65 definitions are over 100 lines, mostly because every parameter carries an `Annotated[..., Doc("""...""")]` description (862 `Doc(` calls). For example `APIRouter.post` is 407 lines, and almost all of that is its signature. So "one chunk per definition" needs two rules: classes become a **skeleton** chunk, and definitions over a size budget are **split into parts**.
+
+## Decisions for this stage
+- **What gets indexed:** `fastapi/`, `tests/`, `docs_src/` and `docs/en/**/*.md`. Not `scripts/` and not the translated docs. The include and exclude globs live in the settings. Every chunk gets a `source_kind` (`library`, `test`, `example`, `doc`) so retrieval can filter.
+- **Two IDs:** `chunk_id` is unique per chunk. `qualified_name` names the definition, and the parts of a split definition share it. Gold answers in Stage 2 and the code graph in Stage 4 refer to `qualified_name`; Qdrant stores `chunk_id`.
+- **ID format:** Python's own `__qualname__` rules under the module path: `fastapi.routing.APIRouter.add_api_route`, a nested function is `fastapi.routing.get_request_handler.<locals>.app`, and a part is `...add_api_route#part2`. A name defined twice in one scope (a property setter, `@overload`, an `if`/`else` definition) gets `@2`, `@3` in source order. Doc sections use `docs/en/docs/tutorial/body.md#create-your-data-model`.
+- **Nested definitions get their own chunks** as well as staying inside their parent's code. The code graph needs them, and the inner function is often the real logic (`get_request_handler.<locals>.app`).
+- **Line ranges** are 1-based and inclusive, and a decorated definition starts at its first decorator. Citations print as `fastapi/routing.py:2413-2470`.
+- **Size budget:** `CHUNK_MAX_TOKENS` in the settings (default 1,500, estimated as characters / 4 so no tokenizer download is needed). Over the budget, a definition is split at the boundaries of its parameters and body statements. It is cut inside one statement only when that statement alone is over the budget (see 1.3 and 1.4).
+- **Context header** is stored apart from the code, so Stage 3's header on/off experiment only flips a flag.
+- **Markdown** is split by a small heading splitter that knows about code fences, not a new dependency.
 
 ## Sub-tasks
-To be detailed when we reach this stage (each with effort: medium or high).
+Effort: **medium** for standard sub-tasks, **high** for hard ones that need more reasoning. Every sub-task ships its own unit tests on small fixture files in `tests/fixtures/chunking/` (no API keys, no cloned repo needed).
+
+| # | Sub-task | Details | Effort |
+|---|---|---|---|
+| 1.1 | **Parser and file discovery** | `uv add tree-sitter tree-sitter-python` (check the current py-tree-sitter API first). `codegraph.ingestion.parser`: load the Python grammar once, parse bytes, and report syntax errors (`has_error`, with the location) without stopping the run. `codegraph.ingestion.files`: walk the repo with the include and exclude globs from the settings, in sorted order; map each path to its module name (`fastapi/routing.py` → `fastapi.routing`, `__init__.py` → the package) and its `source_kind`. New settings go into `.env.example` | medium |
+| 1.2 | **Chunk schema** | A pydantic `Chunk` model in `codegraph.ingestion.chunk`: `chunk_id`, `qualified_name`, `kind` (`module`, `class`, `function`, `method`, `doc_section`), `repo`, `commit`, `file_path`, `start_line`, `end_line`, `module`, `parent_name`, `parent_class`, `part` / `part_count`, `signature`, `short_signature`, `decorators`, `docstring`, `is_async`, `is_test`, `is_private`, `source_kind`, `source` (the text that gets indexed), `header`, `content_hash` (SHA-256 of `source`, used by Stage 9), `token_estimate`, and for docs `heading_path` and `references`. The ID rules from the decisions above, JSON Lines round-trip, and tests for each rule | high |
+| 1.3 | **Function and method chunks** | Walk the tree with a scope stack: functions, async functions, methods, and nested functions and classes (`<locals>`). Pull out the signature (normalized whitespace), decorators, docstring, `is_async`; `is_private` (a leading underscore on the name, but not dunders), `is_test` (under `tests/`, a `test_*` function or a `Test*` class). Decorated definitions start at the first decorator. Duplicate names get `@2`. Fixtures cover each case, including a property getter and setter and an `@overload` set | high |
+| 1.4 | **Class skeletons and splitting large definitions** | A class chunk is a skeleton: decorators, the `class` line with its bases, the docstring, class-level fields and assignments, and each method's signature line followed by `...`, with the full class's line range. A definition over `CHUNK_MAX_TOKENS` is split into `#part1..N` chunks at parameter and statement boundaries; every part has its exact line range, the same `qualified_name`, and `part` / `part_count`. Tested on a fixture that mimics `APIRouter.post` (a long `Doc()` signature) and one with a long body | high |
+| 1.5 | **Module chunks** | One `module` chunk per Python file that has a docstring or top-level code: the docstring plus top-level imports, constants, `__all__` and `if __name__ == "__main__"`, with each function or class shown as a one-line stub. Long modules such as `fastapi/status.py` go through the same splitting as 1.4 | medium |
+| 1.6 | **Markdown doc chunks** | Split `docs/en` pages at H1–H3 headings (ignoring `#` lines inside code fences). Each section keeps its heading path, line range and a slug ID (with `-2` for repeated headings). Sections under ~50 tokens merge into the one before; sections over the budget split at paragraph boundaries. MkDocs include lines such as `{* ../../docs_src/body/tutorial001_py310.py hl[4] *}` are resolved to repo paths and stored in `references`, so a doc section can later be linked to its example code | medium |
+| 1.7 | **Context header** | `render_header(chunk)` and `embedding_text(chunk, with_header=True)`. Code header: file and line range, module, class, kind and name, a short signature (parameter names only, since full FastAPI signatures are hundreds of lines), decorators, and "part 2 of 3" when split. Doc header: file and heading path. Snapshot tests fix the exact format | medium |
+| 1.8 | **Chunking pipeline and CLI** | `uv run codegraph chunk`: check the repo is at the pinned commit (`ensure_repo`), chunk every file, and write `data/chunks/fastapi-0124309.jsonl` plus `stats.json`. Print a summary: chunks by kind and by `source_kind`, split definitions, parse errors, and token-size percentiles. Traced in Langfuse as one `chunk-repo` trace (a span per phase, the stats as its output). Output is deterministic: two runs give byte-identical files | medium |
+| 1.9 | **Validate on the real repo** | `uv run codegraph chunk --check`, plus a pytest marked `repo` that is skipped when the repo is not cloned (so CI skips it). Checks: (a) every non-skeleton chunk's `source` equals its file's lines `start_line..end_line` exactly; (b) every skeleton line is either a line of the file inside its range or a stub line ending in `: ...`; (c) all `chunk_id`s are unique; (d) **coverage against Python's own `ast`**: every `def`, `async def` and `class` in the indexed files has a chunk with the same qualified name and start line, and any miss is listed; (e) IDs and hashes are identical across two runs. The numbers (chunk counts, coverage, sizes) are written into this file | high |
+| 1.10 | **Update the docs** | README (the `chunk` command, the chunk schema, the header format), `.env.example`, the progress table in `CLAUDE.md`, and `docs/HLevelP.md` for the decisions above (`chunk_id` versus `qualified_name`, what is indexed, splitting) | medium |
+
+## Progress notes
+- **1.1 (done):** tree-sitter 0.27.0 with tree-sitter-python 0.25.0. With the default globs, discovery on the pinned repo finds 1,358 files: 54 library, 658 test, 487 example and 159 doc files, matching the measurements above. Every Python file gets a module name. Parsing all 1,199 Python files takes about 0.3 seconds, with no syntax issues. The folder decides `source_kind` before the file name does, so the six `docs_src/**/test_main.py` files count as examples, not tests.
+- **1.2 (done):** `codegraph.ingestion.chunk` holds the `Chunk` model, the ID rules (`child_qualified_name`, `NameDeduper`, `make_chunk_id` / `split_chunk_id`, `slugify`, `doc_qualified_name`) and JSON Lines read and write. Changes from the plan:
+  - The enclosing scope is `parent_name`, not `parent_id`. It holds a qualified name (the enclosing module, class or function), not a `chunk_id`. A part's whole definition has no chunk of its own: its parts link through their shared `qualified_name` plus `part` / `part_count`.
+  - `language` (`python` or `markdown`) is stored on every chunk.
+  - The model checks itself. It is frozen, rejects unknown fields, and fills in `content_hash` and `token_estimate` from `source`; given values must match. `chunk_id` must follow the ID rules, and the fields must fit the chunk's kind: a method needs a `parent_class`, a doc section has no module, and a module chunk is named after its module. A corrupted line in a chunks file fails with its line number.
+  - About half of the English doc headings (1,146 of 2,279 heading-looking lines) carry an explicit MkDocs anchor such as `{ #request-body }`. 1.6 will use that anchor when there is one, and `slugify` otherwise.
+
+- **1.3 (done):** `codegraph.ingestion.python_chunker` walks the tree with a scope stack: `collect_definitions` finds every `def`, `async def` and `class`, including ones inside `if` / `try` blocks and inside other functions, and `chunk_python_file` turns functions and methods into chunks. Class chunks come in 1.4 and module chunks in 1.5. Results on the pinned repo:
+  - All 1,199 Python files give 7,240 definitions and 6,263 function and method chunks, in about 1 second, with no duplicate IDs.
+  - **A quick check against Python's own `ast` matches all 7,240 definitions exactly:** the same qualified names (with `@2` for repeats), the same start lines (counting decorators) and the same end lines. The full check, with every chunk's text compared to the file, is 1.9.
+  - `is_test` follows pytest's naming (`test*` functions, `Test*` classes, and everything inside them) plus test files. That matters: 29 example chunks are real tests inside example files that are not named `test_*.py`, such as `docs_src/app_testing/tutorial001.py`.
+  - Signatures and decorators are one line with comments removed.
+  - **For 1.4:** 101 chunks are over the 1,500-token budget. The largest, `tests.test_include_router_defaults_overrides.test_openapi` (about 96,000 tokens), is mostly one `assert ... == {...}` statement. Splitting only at statement boundaries is not enough: one statement that is over the budget must be split further, at the boundaries of its own child nodes (and at line boundaries as a last resort).
+
+- **1.4 (done):** class skeletons (`codegraph.ingestion.skeleton`) and splitting of large definitions (`codegraph.ingestion.splitting`), with a new `CHUNK_MAX_TOKENS` setting (default 1,500).
+  - **How splitting chooses its cuts:** every line boundary gets a depth, the depth of the deepest syntax node that spans it. Between a signature and its body the depth is 0. Between parameters or between statements it is 1, and inside one statement it is deeper. A range over the budget is cut at its shallowest boundaries, any piece still over the budget is cut again the same way, and the pieces are then packed in order into parts of at most the budget. A test checks the rule that follows: a cut never breaks a node (a parameter, a statement, a dict entry) that would have fit the budget whole. A single line over the budget stays whole.
+  - **Skeletons:** the class's lines as written (decorators, `class` line, docstring, fields, comments), with each direct method or nested class replaced by a stub: its decorators plus `def …: ...`. A signature over 200 characters uses the short form (parameter names only), so `APIRouter.post` shows as `def post(self, path, *, response_model, …) -> Callable[…]: ...` instead of 380 lines of `Doc()`. A skeleton over the budget is split between statements into contiguous parts.
+  - **Results on the pinned repo:** 7,486 chunks (6,061 functions, 446 methods, 979 classes) in under 1 second. 103 definitions are split, into 349 parts. **No chunk is over the budget** except single lines (there are none). Every function and method chunk's text equals its file lines, the parts of every split definition are contiguous, and there are no duplicate IDs. Token sizes: p50 57, p90 328, p99 1,412, max 1,499. Examples: `FastAPI` (5,079 lines) becomes a 2-part skeleton; `APIRouter.post` is 3 parts, cut between parameters; `FastAPI.__init__` is 7 parts.
+  - **For Stage 3:** `tests.test_include_router_defaults_overrides.test_openapi` alone gives 79 parts of near-identical OpenAPI JSON. Test chunks like this could crowd out library chunks in search results; keep an eye on it in the retrieval evaluation, where the `is_test` / `source_kind` filters are the tool.
+  - 1.9's check (b) is restated: a skeleton line is either a line of the file inside the class's range or a stub line ending in `: ...`.
+
+- **1.5 (done):** module chunks, built with the same skeleton machinery as classes. A module chunk covers the whole file (line 1 to the last line): the docstring, imports, constants, `__all__`, `if TYPE_CHECKING:` blocks and other top-level code as written, and each top-level function or class as a stub. A file gets one when it has a docstring or any top-level statement besides definitions (imports count). Its `docstring` is the module docstring, `is_test` follows the file, and `is_private` follows the module's last name (`fastapi._compat`). The module chunk comes first in each file's chunks.
+  - **Results on the pinned repo:** 1,004 module chunks (51 library, 560 test, 385 example). 8 modules are split into 2 parts, among them `fastapi.routing` and `fastapi.dependencies.utils`. 203 files have no module chunk: 186 are empty (mostly `__init__.py`) and 17 hold only definitions. In total: 8,490 chunks, none over the budget, no duplicate IDs.
+  - The plan named `fastapi/status.py` as an example of a long module. This release has no such file: `fastapi/__init__.py` re-exports `starlette.status`.
+
+- **1.6 (done):** `codegraph.ingestion.markdown_chunker` splits each page at its H1–H3 headings (`#` lines inside ``` or ~~~ fences are not headings).
+  - **IDs and anchors:** a section uses the explicit MkDocs anchor when its heading has one, and the slug of the heading otherwise. A repeated anchor on a page gets `-2`, `-3`. Text before the first heading is a section with the bare page path as its ID.
+  - **Merging and splitting:** sections under 50 tokens merge into the section before them (typically a heading with only an include line). Sections over the budget split with the same machinery as code. The preferred cut is before an H4–H6 heading, then at a blank line between paragraphs, then at any line outside a fence, and a fence is cut only as a last resort. Blank lines never become a part of their own: `pack` now lets zero-token pieces join the current part.
+  - **References:** both include syntaxes, `{* path hl[..] *}` and the older `{!path!}` / `{!> path!}`. A path is resolved against the page's folder and then each folder above it, and the first existing file wins (for FastAPI that is `docs/en`). Paths outside the repo or to missing files are dropped.
+  - `split_lines` and `line_text` moved to `codegraph.ingestion.lines`, shared by both chunkers.
+  - **Results on the pinned repo:** 159 pages give 1,670 doc chunks in 0.07 seconds: 1,654 sections, 11 of them split into 27 parts. No chunk is over the budget, there are no duplicate IDs, and every chunk's text equals its file lines. Token sizes: p10 65, p50 157, p90 471, max 1,489. Of 2,259 headings, 1,146 have an explicit anchor. Almost all of the rest are in `release-notes.md` (1,041; outside it only 60 H1–H3 headings lack an anchor). **All 306 distinct include targets resolve to files in the repo**, and 398 chunks reference example code.
+
+- **1.7 (done):** `codegraph.ingestion.header` has `render_header(chunk)` and `embedding_text(chunk, with_header=True)`. Both chunkers fill `Chunk.header`, which stays apart from `source` and does not change `content_hash`.
+  - **Code header:** Python comments giving the location (with "part 2 of 3"), the kind and the name inside its module, the short signature, the decorators, a summary (the docstring's first paragraph), and `test code` for test chunks. Long lines are cut with `…`: signatures at 300 characters, summaries at 160, each decorator at 120.
+  - **Doc header:** `Doc: <path>:<lines>` and `Section: A > B > C`. Plain lines, because `#` would read as a Markdown heading.
+  - **Schema change:** `Chunk.short_signature` (parameter names only) is now stored. The header needs it, and doc chunks must leave it empty.
+  - **Results on the pinned repo:** all 10,160 chunks have a header. Header size p50 47 tokens, p90 77, max 162. Header plus source is p50 125 tokens, p99 1,484, max 1,590, so the header pushes a few chunks slightly past the 1,500 budget. The budget applies to `source`.
+
+- **1.8 (done):** `codegraph.ingestion.pipeline` and `uv run codegraph chunk` (`--no-trace` to skip Langfuse; with missing Langfuse keys it warns and runs untraced). The command checks the pin with `ensure_repo`, chunks every file in path order, and writes `data/chunks/fastapi-0124309.jsonl` and `fastapi-0124309.stats.json`. The stats file holds counts and token sizes but no timings, so it is as deterministic as the chunks file. Timings go to the console and the trace.
+  - **Tracing:** one `chunk-repo` trace with the run's settings as input and the stats as output, plus a span per phase: `discover`, `chunk-python`, `chunk-markdown` and `write`. A new helper, `tracing.traced_span`, becomes a no-op without a client, so unit tests need no Langfuse.
+  - **Results on the pinned repo:** 1,358 files give 10,160 chunks in about 1.1 seconds: 6,061 functions, 446 methods, 979 classes, 1,004 modules and 1,670 doc sections. By source: 701 library, 6,485 test, 1,304 example and 1,670 doc. 122 definitions or sections are split into 392 parts, none over the budget, and no file has parse issues. Source tokens: p50 73, p90 381, p99 1,410, max 1,499. The chunks file is 19.5 MB. **Two runs gave byte-identical chunks and stats files**, and the trace, with all five spans, was read back from the Langfuse API.
+  - The test chunks outnumber the library chunks about 9 to 1. That is the scale behind the Stage 3 note in 1.4.
+
+- **1.9 (done):** `codegraph.ingestion.check` and `uv run codegraph chunk --check`. The check reads the written chunks file back, chunks every file a second time in memory, runs nine checks, prints a report, and exits with 1 if any check fails. It is traced as a `chunk-check` trace with each check's counts and first failures. `tests/test_check.py` breaks a chunk on purpose for each check (shifted lines, an invented skeleton line, lines out of order, a duplicate ID, a missing part, a missing or renamed definition, a wrong end line, a missing module or doc chunk, an oversized chunk, a different second run) and confirms the check catches it. A `repo`-marked test runs every check on the pinned repo (about 3 seconds). It skips itself when the repo is not cloned, and CI now runs `pytest -m "not integration and not repo"`.
+
+  **Results on the pinned repo (FastAPI 0.165.2, commit 0124309):**
+
+  | Check | What it checks | Checked | Failed |
+  |---|---|---|---|
+  | exact_source | Function, method and doc chunks equal their file lines exactly | 8,177 | 0 |
+  | skeleton_lines | Class and module skeleton lines are the file's own lines, in order and in range, or stubs | 1,983 | 0 |
+  | unique_ids | No two chunks share a `chunk_id` | 10,160 | 0 |
+  | parts | Split definitions and sections have parts 1..N with contiguous lines | 122 | 0 |
+  | ast_coverage | Every `def`, `async def` and `class` found by Python's `ast` has a chunk with the same qualified name, start line and end line, and no extra chunks | 7,240 | 0 |
+  | module_chunks | Files with top-level code have a module chunk covering the whole file, and other files have none | 1,199 | 0 |
+  | doc_coverage | Doc chunks cover every non-blank line of each page, with no overlap | 159 | 0 |
+  | budget | No chunk over 1,500 tokens (single lines excepted) | 10,160 | 0 |
+  | deterministic | A second run gives the same IDs, hashes, headers and lines | 10,160 | 0 |
+
+- **1.10 (done):** the README has a Chunking section (the command, the chunk kinds, IDs, splitting, metadata, the header format and the checks) and the new commands. `docs/HLevelP.md` and `CLAUDE.md` record the Stage 1 decisions: skeletons, what is indexed, `qualified_name` versus `chunk_id`, and splitting. `.env.example` lists every setting; a test in `tests/test_settings.py` enforces this.
+
+## Done when
+Every chunk has a stable qualified-name ID and correct `file:line` ranges, and unit tests pass on sample files. Concretely: `uv run codegraph chunk --check` reports 100% `ast` coverage of definitions, exact line ranges and unique IDs on the pinned repo, and the unit tests pass in CI.

@@ -5,8 +5,8 @@
 |---|---|
 | Scope | **One main repo: FastAPI, pinned to a fixed commit.** Python only. A **second, held-out repo** (for example httpx) is used only at the end, to test generalization |
 | Tooling | **uv** for environments and dependencies, Python 3.12 |
-| Chunking | **tree-sitter**: one chunk per function, method or class, plus module docstrings and docs |
-| Metadata | A full schema (qualified name, type, file and lines, parent class, signature, decorators, is_test, is_private, source, content_hash), plus a **context header** added to each chunk before indexing |
+| Chunking | **tree-sitter**: one chunk per function, method or class (classes and modules as skeletons with method stubs), plus Markdown doc sections. Indexed: the library, its tests, the docs' example apps and the English docs. Chunks over 1,500 tokens are split into parts at syntax boundaries, each with an exact line range |
+| Metadata | A full schema (`chunk_id`, qualified name, kind, file and lines, source kind, parent, signature, decorators, docstring, is_test, is_private, source, content_hash). `qualified_name` follows Python's `__qualname__` and is shared by a definition's parts; `chunk_id` adds `#partN`. Plus a **context header**, stored apart from the source and added before indexing |
 | Lookup retrieval | **Hybrid:** BM25 plus dense vectors, merged with RRF, then a cross-encoder reranker, with metadata filters. Stored in **Qdrant** |
 | Embedding model | **voyage-code-4** (Voyage AI). Local alternative behind the same interface: Qwen3-Embedding-0.6B |
 | Reranker | **Voyage rerank-3** (fall back to rerank-2.5 if rerank-3 is not available to the account). Local alternative: Qwen3-Reranker-0.6B. Jev as a reranker is an optional Stage 8 experiment |
@@ -34,7 +34,7 @@ Done early so every later stage can be measured. Write 60–80 questions over Fa
 
 ### Stage 3: Hybrid retrieval and retrieval evaluation
 Index the chunks in Qdrant (dense vectors, plus BM25 as sparse vectors or in memory), then add RRF fusion, the cross-encoder reranker and metadata filters, all as LangChain components and traced in Langfuse. Build the retrieval evaluation harness (recall@k and MRR, per category).
-**Experiments:** A (vector only), B (hybrid), C (hybrid plus reranker), and **the context header on versus off**.
+**Experiments:** A (vector only), B (hybrid), C (hybrid plus reranker), **the context header on versus off**, and **how to handle test chunks** (all chunks; tests left out unless the question is about tests; separate quotas; lower test scores), because tests outnumber library code about 9 to 1 in the index. Stage 2's dataset includes questions about tests so this can be measured.
 **Done when:** a first results table exists.
 
 ### Stage 4: Building and validating the code graph

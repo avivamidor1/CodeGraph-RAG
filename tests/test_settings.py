@@ -76,3 +76,32 @@ def test_require_secret_errors(clean_env: pytest.MonkeyPatch) -> None:
         s.require_secret("anthropic_api_key")
     with pytest.raises(ValueError):
         s.require_secret("embedding_model")
+
+
+def test_index_globs_default_to_the_agreed_scope(clean_env: pytest.MonkeyPatch) -> None:
+    s = make_settings()
+    assert s.index_include == [
+        "fastapi/**/*.py",
+        "tests/**/*.py",
+        "docs_src/**/*.py",
+        "docs/en/**/*.md",
+    ]
+    assert s.index_exclude == []
+
+
+def test_index_globs_are_read_as_json_lists(clean_env: pytest.MonkeyPatch) -> None:
+    clean_env.setenv("INDEX_EXCLUDE", '["tests/**", "docs_src/**"]')
+    assert make_settings().index_exclude == ["tests/**", "docs_src/**"]
+
+
+def test_env_example_lists_every_setting_and_loads_as_the_defaults(
+    clean_env: pytest.MonkeyPatch,
+) -> None:
+    example = Path(__file__).parent.parent / ".env.example"
+    names = {
+        line.split("=", 1)[0]
+        for line in example.read_text().splitlines()
+        if line and not line.startswith("#")
+    }
+    assert names == {field.upper() for field in ALL_FIELDS}
+    assert Settings(_env_file=example) == make_settings()

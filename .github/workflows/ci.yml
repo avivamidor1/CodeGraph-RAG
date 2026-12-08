@@ -1,5 +1,6 @@
 # Lint and unit tests on every push to main and every pull request.
-# Needs no secrets: tests marked "integration" (real services) are skipped,
+# Needs no secrets: tests marked "integration" (real services) and "repo" (need
+# the cloned target repo) are skipped,
 # and `codegraph doctor` is run locally, not in CI.
 name: CI
 
@@ -38,4 +39,4 @@ jobs:
         run: uv run ruff format --check .
 
       - name: Unit tests
-        run: uv run pytest -m "not integration"
+        run: uv run pytest -m "not integration and not repo"

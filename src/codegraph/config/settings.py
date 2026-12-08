@@ -60,6 +60,25 @@ class Settings(BaseSettings):
     target_repo_commit: str = "0124309edd2a59c8413716739e267c4f4e6e2d14"  # commit of that tag
     data_dir: Path = Path("data")
 
+    # --- What gets indexed: globs relative to the repo root (Stage 1 decision) ---
+    # JSON lists in the environment, for example INDEX_EXCLUDE='["tests/**"]'.
+    # The library, its tests, the docs' example apps and the English docs; not
+    # scripts/ and not the translated docs.
+    index_include: list[str] = Field(
+        default_factory=lambda: [
+            "fastapi/**/*.py",
+            "tests/**/*.py",
+            "docs_src/**/*.py",
+            "docs/en/**/*.md",
+        ]
+    )
+    index_exclude: list[str] = Field(default_factory=list)
+
+    # --- Chunking ---
+    # A definition over this many tokens (estimated as characters / 4) is split into
+    # parts at parameter and statement boundaries. A class becomes a skeleton chunk.
+    chunk_max_tokens: int = Field(default=1500, ge=100)
+
     # --- Embeddings ---
     embedding_provider: Literal["voyage", "local"] = "voyage"
     embedding_model: str = "voyage-code-4"
@@ -86,6 +105,10 @@ class Settings(BaseSettings):
     @property
     def repos_dir(self) -> Path:
         return self.data_dir / "repos"
+
+    @property
+    def chunks_dir(self) -> Path:
+        return self.data_dir / "chunks"
 
     def missing_secrets(self) -> list[str]:
         """Environment variable names of secrets that are not set."""
