@@ -199,7 +199,7 @@ class VoyageEmbeddings(Embeddings):
                     f"expected {self.dimension} dimensions each"
                 )
             tokens = int(result.total_tokens)
-            cost = self._cost(tokens)
+            cost = self.cost(tokens)
             span.update(
                 output={"vectors": len(vectors), "dimension": self.dimension},
                 usage_details={"input": tokens},
@@ -211,7 +211,7 @@ class VoyageEmbeddings(Embeddings):
         self.usage.cost_usd += cost or 0.0
         return vectors
 
-    def _cost(self, tokens: int) -> float | None:
+    def cost(self, tokens: int) -> float | None:
         if self.price_per_mtok is None:
             return None
         return tokens * self.price_per_mtok / 1_000_000

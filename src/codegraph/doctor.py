@@ -2,6 +2,7 @@
 
 Each check makes one small, cheap, real call and returns a CheckResult:
     qdrant          server reachable, version
+    qdrant-index    the collection exists and matches the chunks file (warns before the first build)
     langfuse        keys accepted by the self-hosted Langfuse
     anthropic       key valid, both configured Claude model IDs exist (free Models API)
     voyage-embed    voyage-code-4 returns an embedding
@@ -80,6 +81,59 @@ def check_qdrant(settings: Settings) -> CheckResult:
         client.close()
     return CheckResult(
         "qdrant", "pass", f"v{version} at {settings.qdrant_url}, {collections} collection(s)"
+    )
+
+
+@guarded("qdrant-index")
+def check_qdrant_index(settings: Settings) -> CheckResult:
+    from qdrant_client import QdrantClient
+
+    from codegraph.ingestion.pipeline import output_paths
+    from codegraph.ingestion.repo import repo_name
+    from codegraph.retrieval.index import file_sha256, read_index_info
+
+    name = settings.qdrant_collection
+    chunks_path, _ = output_paths(
+        settings.chunks_dir, repo_name(settings.target_repo_url), settings.target_repo_commit
+    )
+    client = QdrantClient(url=settings.qdrant_url, timeout=int(_TIMEOUT_S))
+    try:
+        info = read_index_info(client, name)
+    finally:
+        client.close()
+    if info is None:
+        return CheckResult("qdrant-index", "warn", f"no collection {name!r}: run 'codegraph index'")
+    if info.fingerprint is None:
+        return CheckResult(
+            "qdrant-index",
+            "fail",
+            f"{name!r} has no readable fingerprint: run 'codegraph index --recreate'",
+        )
+    fp = info.fingerprint
+    problems = []
+    if fp.embedding_model != settings.embedding_model:
+        problems.append(f"built with {fp.embedding_model}, settings say {settings.embedding_model}")
+    if fp.embedding_dimension != settings.embedding_dimension:
+        problems.append(
+            f"{fp.embedding_dimension} dims, settings say {settings.embedding_dimension}"
+        )
+    if not chunks_path.exists():
+        problems.append(f"{chunks_path} is missing")
+    else:
+        if fp.chunks_sha256 != file_sha256(chunks_path):
+            problems.append("the chunks file changed since the build")
+        with chunks_path.open(encoding="utf-8") as lines:
+            chunks = sum(1 for line in lines if line.strip())
+        if info.points != chunks:
+            problems.append(f"{info.points} points for {chunks} chunks")
+    if problems:
+        detail = "; ".join(problems) + ": run 'codegraph index --recreate'"
+        return CheckResult("qdrant-index", "fail", f"{name!r}: {detail}")
+    return CheckResult(
+        "qdrant-index",
+        "pass",
+        f"{name!r}: {info.points} points, {fp.embedding_model} ({fp.embedding_dimension} dims), "
+        f"commit {fp.commit[:7]}",
     )
 
 
@@ -187,6 +241,7 @@ def check_jev(settings: Settings) -> CheckResult:
 
 DEFAULT_CHECKS: tuple[Check, ...] = (
     check_qdrant,
+    check_qdrant_index,
     check_langfuse,
     check_anthropic,
     check_voyage_embed,

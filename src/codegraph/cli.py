@@ -10,6 +10,7 @@ Commands:
     codegraph eval freeze   Freeze the dataset version: record the items file's hash.
     codegraph eval upload   Upload the frozen version to Langfuse and read it back.
     codegraph eval generate Draft candidate questions with an LLM (--dry-run: show the seeds).
+    codegraph index         Embed the chunks and build the Qdrant collection (--dry-run: cost only).
     codegraph trace test    Send one test trace to Langfuse and print its URL.
     codegraph doctor        Check Qdrant, Langfuse, Anthropic, Voyage and Jev.
 """
@@ -372,6 +373,84 @@ def _optional_langfuse(settings, no_trace: bool):  # type: ignore[no-untyped-def
         return None
 
 
+def _index(args: argparse.Namespace) -> int:
+    from qdrant_client import QdrantClient
+
+    from codegraph.ingestion.chunk import read_chunks
+    from codegraph.ingestion.pipeline import output_paths
+    from codegraph.ingestion.repo import repo_name
+    from codegraph.retrieval.embeddings import VoyageEmbeddings
+    from codegraph.retrieval.index import (
+        IndexFingerprint,
+        IndexMismatchError,
+        build_index,
+        file_sha256,
+        plan_index,
+    )
+
+    settings = get_settings()
+    repo, commit = repo_name(settings.target_repo_url), settings.target_repo_commit
+    chunks_path, _ = output_paths(settings.chunks_dir, repo, commit)
+    if not chunks_path.exists():
+        print(f"error: {chunks_path} is missing: run 'codegraph chunk'", file=sys.stderr)
+        return 1
+    chunks = read_chunks(chunks_path)
+    langfuse = None if args.dry_run else _optional_langfuse(settings, args.no_trace)
+    try:
+        embedder = VoyageEmbeddings.from_settings(settings, langfuse=langfuse)
+    except MissingSecretError as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+
+    plan = plan_index(chunks, embedder)
+    cost = "unknown" if plan.cost_usd is None else f"${plan.cost_usd:.2f}"
+    print(
+        f"{plan.chunks} chunks -> {plan.texts} texts to embed with {settings.embedding_model} "
+        f"({settings.embedding_dimension} dims): {plan.cached} cached, "
+        f"{plan.texts - plan.cached} to send, {plan.tokens_to_send:,} tokens, {cost} at list price"
+    )
+    if args.dry_run:
+        return 0
+
+    fingerprint = IndexFingerprint(
+        repo=repo,
+        commit=commit,
+        chunks_sha256=file_sha256(chunks_path),
+        embedding_model=settings.embedding_model,
+        embedding_dimension=settings.embedding_dimension,
+        bm25_k1=settings.bm25_k1,
+        bm25_b=settings.bm25_b,
+    )
+    client = QdrantClient(url=settings.qdrant_url, timeout=120)
+    try:
+        report = build_index(
+            client,
+            settings.qdrant_collection,
+            chunks,
+            embedder,
+            fingerprint,
+            recreate=args.recreate,
+            langfuse=langfuse,
+            progress=lambda done, total: print(f"  {done}/{total} chunks", flush=True),
+        )
+    except IndexMismatchError as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    finally:
+        client.close()
+        if langfuse is not None:
+            langfuse.flush()
+    usage = report.embedding
+    print(
+        f"{report.collection}: {report.points} points "
+        f"({'created' if report.recreated else 'updated'}); "
+        f"sent {usage['sent']} texts in {usage['requests']} requests, "
+        f"{usage['tokens']:,} tokens, ${usage['cost_usd']:.4f}; "
+        f"checked {len(report.checked_ids)} chunks read back unchanged"
+    )
+    return 0
+
+
 def _doctor(_: argparse.Namespace) -> int:
     from codegraph.doctor import exit_code, format_report, run_doctor
 
@@ -446,6 +525,16 @@ def build_parser() -> argparse.ArgumentParser:
     for sub in (eval_build, eval_check, eval_split, eval_freeze, eval_upload, eval_generate):
         sub.add_argument("--no-trace", action="store_true", help="do not send a trace to Langfuse")
         sub.set_defaults(handler=_eval)
+
+    index = commands.add_parser("index", help="embed the chunks and build the Qdrant collection")
+    index.add_argument(
+        "--recreate", action="store_true", help="drop the collection first and build it anew"
+    )
+    index.add_argument(
+        "--dry-run", action="store_true", help="print what would be embedded and its cost"
+    )
+    index.add_argument("--no-trace", action="store_true", help="do not send a trace to Langfuse")
+    index.set_defaults(handler=_index)
 
     doctor = commands.add_parser("doctor", help="check every external service")
     doctor.set_defaults(handler=_doctor)

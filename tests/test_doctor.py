@@ -62,7 +62,15 @@ def test_missing_key_fails_without_calling_the_service(
 
 def test_every_default_check_is_guarded() -> None:
     names = [check.check_name for check in DEFAULT_CHECKS]
-    assert names == ["qdrant", "langfuse", "anthropic", "voyage-embed", "voyage-rerank", "jev"]
+    assert names == [
+        "qdrant",
+        "qdrant-index",
+        "langfuse",
+        "anthropic",
+        "voyage-embed",
+        "voyage-rerank",
+        "jev",
+    ]
 
 
 def test_report_and_exit_code() -> None:
