@@ -21,10 +21,12 @@ from pathlib import Path
 
 from codegraph.evaluation.dataset import (
     Citation,
+    DatasetError,
     EvalItem,
     EvalQuestion,
     GoldChunk,
     ResolvedGroup,
+    dump_items_jsonl,
     read_questions,
     write_items,
 )
@@ -57,6 +59,11 @@ class DatasetPaths:
     @property
     def items(self) -> Path:
         return self.root / f"{DATASET_VERSION}.jsonl"
+
+    @property
+    def manifest(self) -> Path:
+        """Present once the version is frozen (``codegraph eval freeze``)."""
+        return self.root / f"{DATASET_VERSION}.manifest.json"
 
 
 class BuildError(ValueError):
@@ -352,8 +359,15 @@ def build_items(
 
 
 def build_dataset(paths: DatasetPaths, chunks: Sequence[Chunk], file_lines: FileLines) -> int:
-    """Read the questions, build the items and write the items file. Returns the count."""
+    """Read the questions, build the items and write the items file. Returns the count.
+
+    Raises DatasetError, writing nothing, if the version is frozen and the items would
+    change."""
+    from codegraph.evaluation.freeze import frozen_change
+
     items = build_items(read_questions(paths.questions), chunks, file_lines)
+    if reason := frozen_change(paths.manifest, dump_items_jsonl(items)):
+        raise DatasetError(reason)
     return write_items(paths.items, items)
 
 

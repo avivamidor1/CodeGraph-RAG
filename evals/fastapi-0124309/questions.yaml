@@ -17,7 +17,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: The labeling guide's field-by-field example.
 - id: lookup-002
   question: If I raise an HTTPException with status 304, does the default handler send a JSON body?
@@ -40,7 +40,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: The labeling guide's worked example.
 - id: lookup-003
   question: Is there a test showing that when an override has its own sub-dependency, that sub-dependency's
@@ -67,7 +67,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: The labeling guide's worked example. Four tests show the same behaviour, so they form one group.
 - id: lookup-004
   question: When a request is missing its API key and I'm using one of FastAPI's API key security classes,
@@ -88,7 +88,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: dev
   notes: Rewritten by hand from a 2.4 pilot draft. APIKeyQuery, APIKeyHeader and APIKeyCookie all inherit
     this method from APIKeyBase (grep -n "make_not_authenticated_error" fastapi/security/api_key.py).
 - id: lookup-005
@@ -110,7 +110,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: Rewritten by hand from a 2.4 pilot draft. grep -rn "KNOWN_METHODS" fastapi.
 - id: lookup-006
   question: Which test checks what jsonable_encoder does with a Decimal holding positive or negative infinity
@@ -131,7 +131,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: Rewritten by hand from a 2.4 pilot draft. grep -n "Infinity" tests/test_jsonable_encoder.py.
 - id: lookup-007
   question: If a dependency has already read the first bytes of an uploaded file and another dependency
@@ -154,7 +154,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: Rewritten by hand from a 2.4 pilot draft. The answer is only in the tests; about_tests is false
     because the question asks about behaviour, not about the test suite.
 - id: lookup-008
@@ -175,7 +175,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: grep -n "Decimal" fastapi/encoders.py; ENCODERS_BY_TYPE maps Decimal to decimal_encoder.
 - id: lookup-009
   question: If I declare a header parameter named x_request_id with Header(), which HTTP header does FastAPI
@@ -201,7 +201,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: grep -rn "convert_underscores" fastapi docs/en/docs/tutorial/header-params.md.
 - id: lookup-010
   question: Where does the /docs page load the Swagger UI JavaScript and CSS from by default?
@@ -221,7 +221,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: 'grep -n "_url: Annotated" -A12 fastapi/openapi/docs.py.'
 - id: lookup-011
   question: Can I make FastAPI generate an OpenAPI 3.0 schema instead of 3.1?
@@ -242,7 +242,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: dev
   notes: grep -n "openapi_version" fastapi/applications.py.
 - id: lookup-012
   question: With HTTPBasic(auto_error=False), what happens if the Authorization header uses the Basic
@@ -267,7 +267,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: Read HTTPBasic.__call__ in fastapi/security/http.py.
 - id: lookup-013
   question: What does OAuth2PasswordRequestFormStrict require from a token request that OAuth2PasswordRequestForm
@@ -292,7 +292,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: grep -n "grant_type" fastapi/security/oauth2.py.
 - id: lookup-014
   question: How does FastAPI build the default operationId of a path operation in the OpenAPI schema?
@@ -315,7 +315,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: grep -rn "Default(generate_unique_id)" fastapi. The example in the last sentence follows from
     the regex \W on "read_item/items/{item_id}".
 - id: lookup-015
@@ -338,7 +338,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: grep -n "422\|HTTPValidationError" fastapi/openapi/utils.py.
 - id: lookup-016
   question: If my Server-Sent Events generator has nothing to send for a while, does FastAPI send anything
@@ -361,7 +361,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: dev
   notes: grep -rn "KEEPALIVE_COMMENT\|_PING_INTERVAL" fastapi. The module chunk of fastapi.sse holds the
     two constants.
 - id: lookup-017
@@ -383,7 +383,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: The defaults are Starlette's; FastAPI's form_limits only passes overrides (fastapi/_form_limits.py
     has no defaults), so the docs page is the evidence.
 - id: lookup-018
@@ -404,7 +404,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: dev
   notes: grep -n "__get_pydantic_json_schema__" -A10 fastapi/datastructures.py.
 - id: lookup-019
   question: How do I turn on FastAPI's built-in rate limiting for a route?
@@ -420,7 +420,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: dev
   notes: The labeling guide's worked example. grep -rniE "rate.?limit|throttl" fastapi docs/en/docs finds
     nothing outside the release notes.
 - id: lookup-020
@@ -438,7 +438,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: dev
   notes: 'grep -rniE "cache_ttl|response cach|cache_response" fastapi docs/en/docs: no matches. The dependency
     cache (use_cache) is per request.'
 - id: explanation-001
@@ -464,7 +464,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: The labeling guide's worked example.
 - id: explanation-002
   question: How does OAuth2PasswordBearer get the token out of a request, and what happens when there
@@ -496,7 +496,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: dev
   notes: The labeling guide's worked example. The essential groups sit in one class and its base class
     in the same file, so it stays an explanation.
 - id: explanation-003
@@ -525,7 +525,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: Rewritten by hand from a 2.4 pilot draft.
 - id: explanation-004
   question: If two of my dependencies both depend on get_db, is get_db called once or twice per request,
@@ -555,7 +555,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: dev
   notes: grep -n "dependency_cache\|use_cache" fastapi/dependencies/utils.py. The cache is created per
     call of solve_dependencies from the request handler, so it lives for one request.
 - id: explanation-005
@@ -589,7 +589,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: The "FastAPI's HTTPException vs Starlette's HTTPException" heading is a level-4 heading, so it
     sits in the chunk of the section above it. grep -n "import HTTPException" fastapi/applications.py
     fastapi/exception_handlers.py.
@@ -612,7 +612,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: dev
   notes: Matching in declaration order comes from Starlette's router, so the docs section is the evidence
     in this repo.
 - id: explanation-007
@@ -638,7 +638,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: Read analyze_param's default branch in fastapi/dependencies/utils.py.
 - id: explanation-008
   question: My endpoint is annotated to return a BaseUser but actually returns a UserIn subclass that
@@ -670,7 +670,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: dev
   notes: Subject is the docs page; the code shows the mechanism. grep -n "response_model = return_annotation"
     fastapi/routing.py.
 - id: explanation-009
@@ -698,7 +698,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: dev
   notes: grep -rn "on_event" fastapi/applications.py docs/en/docs/advanced/events.md.
 - id: explanation-010
   question: I set allow_origins=["*"] in CORSMiddleware, but my frontend's cookies and Authorization header
@@ -723,7 +723,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: CORSMiddleware is Starlette's, so the docs page is the evidence in this repo.
 - id: explanation-011
   question: I set max_body_size on the app, on a router and on one path operation. Which limit applies
@@ -754,7 +754,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: grep -rn "get_body_size_limit" fastapi; APIRouter.add_api_route passes get_body_size_limit(max_body_size,
     self.max_body_size) to the route.
 - id: explanation-012
@@ -784,7 +784,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: The FastAPIError message links to this docs section. grep -n "Response not awaited" fastapi/routing.py.
 - id: explanation-013
   question: Can I use Depends, Query and Cookie in a WebSocket endpoint, and how should a dependency reject
@@ -811,7 +811,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: The example exists in an Annotated and a non-Annotated version, so the group lists both.
 - id: explanation-014
   question: Why does OAuth2PasswordBearer show up as a security scheme in the OpenAPI docs while OAuth2PasswordRequestForm
@@ -841,7 +841,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: grep -rn "_is_security_scheme" fastapi.
 - id: explanation-015
   question: A dependency with yield raises an HTTPException after its yield. Why does the client get that
@@ -876,7 +876,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: The answer is found in the tests (answer_source mixed); about_tests is false because the question
     asks about behaviour. The app-level tests repeat the router-level ones.
 - id: explanation-016
@@ -911,7 +911,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: The answer is found in the tests plus the cache key code; the question avoids the test's own
     names.
 - id: explanation-017
@@ -928,7 +928,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: grep -rniE "\borm\b|object.relational" fastapi finds nothing in the library; the docs mention
     ORMs only as external libraries (tutorial/sql-databases.md, features.md, project-generation.md).
 - id: explanation-018
@@ -945,7 +945,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: 'grep -rniE "cron|schedul" fastapi docs/en/docs: nothing in the library; the one docs match (reference/background.md)
     describes BackgroundTasks.'
 - id: structural-001
@@ -976,7 +976,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: The labeling guide's worked example. grep -rn "solve_dependencies(" fastapi | grep -v "def ",
     confirmed with an ast scan of every Call named solve_dependencies under fastapi/.
 - id: structural-002
@@ -1002,7 +1002,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: The labeling guide's worked example. grep -rn "(HTTPBase)" fastapi docs_src. fastapi.openapi.models.HTTPBearer
     also matches, but its base is fastapi.openapi.models.HTTPBase, a different class.
 - id: structural-003
@@ -1041,7 +1041,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: 'grep -rn "get_authorization_scheme_param(" fastapi | grep -v "def ", and an ast scan of Calls
     named get_authorization_scheme_param: six call sites, one per class.'
 - id: structural-004
@@ -1095,7 +1095,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: ast scan of every Call named jsonable_encoder under fastapi/ (19 call sites, 6 of them inside
     jsonable_encoder itself); grep -rn "jsonable_encoder" fastapi finds no other use besides imports.
 - id: structural-005
@@ -1139,7 +1139,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: dev
   notes: 'ast scan of Calls named api_route under fastapi/: eight, one in each APIRouter method; grep
     -n ''methods=\["'' fastapi/routing.py. Only the last part of each method holds the call, so gold names
     #part3.'
@@ -1173,7 +1173,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: ast scan of Calls named get_dependant under fastapi/ (four call sites); grep -rn "get_dependant("
     fastapi | grep -v "def ".
 - id: structural-007
@@ -1208,7 +1208,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: ast scan of Calls named is_body_allowed_for_status_code under fastapi/ (five call sites in four
     functions); grep -rn "is_body_allowed_for_status_code(" fastapi | grep -v "def ".
 - id: structural-008
@@ -1237,7 +1237,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: dev
   notes: grep -rn "(SecurityBase)" fastapi/security, and an ast scan of class bases under fastapi/. fastapi/openapi/models.py
     has its own SecurityBase model with subclasses of the same names (OAuth2, HTTPBase, OpenIdConnect);
     those are a different class and outside fastapi.security.
@@ -1267,7 +1267,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: grep -n "^class " fastapi/params.py and an ast scan of class bases. Body, Form and File are not
     Param subclasses (Body is built on Pydantic's FieldInfo), and Security subclasses Depends.
 - id: structural-010
@@ -1293,7 +1293,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: dev
   notes: grep -rn "(ValidationException)" fastapi, and an ast scan of class bases under fastapi/.
 - id: structural-011
   question: Which public classes in fastapi.routing extend Starlette's routing classes, and which Starlette
@@ -1319,7 +1319,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: ast scan of class bases in fastapi/routing.py; routing is "from starlette import routing" (fastapi/routing.py:107).
     The private classes _IncludedRouter, _FrontendRoute and _FrontendRouteGroup extend Starlette's BaseRoute,
     and _FrontendStaticFiles extends StaticFiles. Only part 1 of APIRouter holds the class line.
@@ -1361,7 +1361,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: ast scan of Calls named _mark_routes_changed under fastapi/ (six call sites, all in APIRouter);
     grep -rn "_mark_routes_changed()" fastapi.
 - id: structural-013
@@ -1390,7 +1390,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: 'A "what does X call" question: the call sites in solve_dependencies are the essential evidence
     and the callees are supporting. ast scan of Calls named request_params_to_args and request_body_to_args
     under fastapi/: solve_dependencies is their only caller.'
@@ -1419,7 +1419,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: dev
   notes: grep -n "Security(" docs_src/security/tutorial005*.py; the tutorial has an Annotated version
     (tutorial005.py) and a non-Annotated one (tutorial005_non_an.py) with the same two uses, so each group
     lists both. read_users_me and read_system_status use plain Depends.
@@ -1452,7 +1452,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: 'grep -rln "HTTPDigest" tests: these four files, none under tests/test_tutorial. The first three
     create the scheme at module level, so the module chunk holds the evidence.'
 - id: structural-016
@@ -1478,7 +1478,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: dev
   notes: 'grep -rn "add_task" tests | grep -v test_tutorial: the only functions that take BackgroundTasks
     and are used as dependencies are add_background_task (tests/test_response_dependency.py) and dependency
     (tests/test_telemetry/test_background.py); every other add_task is in an endpoint or a plain function.'
@@ -1507,7 +1507,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: The labeling guide's worked example. Raise, then handle, then register, across three files.
 - id: multi_hop-002
   question: Which test shows that, with a streaming response, a yield dependency declared with scope="function"
@@ -1544,7 +1544,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: Answer found in the tests (about_tests) plus the two library steps that explain it. grep -rn
     'scope == "function"' fastapi; the two stacks are set in request_response (and in websocket_session
     for WebSockets).
@@ -1580,7 +1580,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: dev
   notes: grep -n "_get_routes_version\|_mark_routes_changed" fastapi/routing.py fastapi/applications.py.
     The docstring of FastAPI.openapi still says the schema is generated once; the code also compares the
     routes version.
@@ -1612,7 +1612,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: grep -rn "swagger_ui_parameters" fastapi/applications.py fastapi/openapi/docs.py; the defaults
     dict is the module-level swagger_ui_default_parameters in fastapi/openapi/docs.py.
 - id: multi_hop-005
@@ -1649,7 +1649,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: grep -n "background_tasks" fastapi/dependencies/utils.py fastapi/routing.py. The two parts of
     solve_dependencies hold different evidence (passing it down, creating it), so each is its own group.
 - id: multi_hop-006
@@ -1682,7 +1682,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: 'grep -rn "ResponseValidationError" fastapi: raised in fastapi/routing.py by serialize_response
     and by the request handler''s nested _serialize_data (used for streamed items), and never registered
     in exception_handlers.'
@@ -1720,7 +1720,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: grep -rn "dependency_overrides" fastapi/applications.py fastapi/routing.py fastapi/dependencies/utils.py.
 - id: multi_hop-008
   question: 'If I declare an endpoint parameter like `q: str | None = None` without Query(), how does
@@ -1752,7 +1752,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: dev
   notes: Read analyze_param's default branch, then grep -n "in_ = ParamTypes" fastapi/params.py and grep
     -n "query_params" fastapi/dependencies/utils.py.
 - id: multi_hop-009
@@ -1793,7 +1793,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: dev
   notes: grep -n "security" fastapi/openapi/utils.py; the scheme's model is set in OAuth2.__init__ (fastapi/security/oauth2.py:395-397).
 - id: multi_hop-010
   question: When an endpoint receives files through a multipart form, what closes the uploaded files,
@@ -1822,7 +1822,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: grep -rn "fastapi_middleware_astack" fastapi. Dependencies with yield no longer use this stack;
     they have their own (see multi_hop-002).
 - id: multi_hop-011
@@ -1851,7 +1851,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: grep -rn "WebSocketRequestValidationError" fastapi.
 - id: multi_hop-012
   question: When I decorate a function with @app.get("/items"), what path does it take until a route object
@@ -1884,7 +1884,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: ast scan of Calls named get, api_route and add_api_route under fastapi/. Only part 3 of FastAPI.get
     and APIRouter.get holds the call; the earlier parts are the Doc() signature.
 - id: multi_hop-013
@@ -1913,7 +1913,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: grep -rn "run_in_threadpool" fastapi/routing.py fastapi/dependencies/utils.py.
 - id: multi_hop-014
   question: My auth dependency takes a SecurityScopes parameter. When it is reached through a chain of
@@ -1944,7 +1944,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: grep -rn "oauth_scopes" fastapi/dependencies.
 - id: multi_hop-015
   question: If I create my app with default_response_class=HTMLResponse, how does that class end up being
@@ -1980,7 +1980,7 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: test
   notes: grep -rn "default_response_class" fastapi/applications.py fastapi/routing.py | grep -v Doc. Included
     routers can set their own default; this question is about the app's.
 - id: multi_hop-016
@@ -1999,6 +1999,6 @@
   provenance: hand
   generator_model: null
   verified_by: claude
-  split: null
+  split: dev
   notes: 'grep -rniE "jwt|enable_jwt" fastapi: no matches in the library; JWT appears only in the docs
     tutorials, which use an external library in user code.'

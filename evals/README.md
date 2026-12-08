@@ -135,8 +135,24 @@ Inside a group, `any_of` lists chunks that each hold **the same evidence**. Find
 - At least **40%** are `provenance: hand`, including almost all `structural` and `multi_hop` questions. Version 1 is entirely hand-written.
 - `uv run codegraph eval check` prints the mix against these targets.
 
+## Version 1 (frozen)
+Built and frozen in Stage 2.8 with `uv run codegraph eval split` (seed 2), `eval build`, `eval check --strict` and `eval freeze`.
+
+| Category | Questions | Dev | Test | Answer is in the tests | Unanswerable | `about_tests` |
+|---|---|---|---|---|---|---|
+| lookup | 20 | 6 | 14 | 3 | 2 | 2 |
+| explanation | 18 | 5 | 13 | 2 | 2 | 0 |
+| structural | 16 | 5 | 11 | 2 | 0 | 2 |
+| multi_hop | 16 | 4 | 12 | 1 | 1 | 1 |
+| **Total** | **70** | **20** | **50** | **8** (1 dev, 7 test) | **5** (3 dev, 2 test) | **5** (1 dev, 4 test) |
+
+- All 70 are `provenance: hand` and `verified_by: claude`. Answer sources: 41 library, 13 mixed, 5 doc, 5 test, 1 example (`docs_src`), 5 none (unanswerable).
+- 22 library modules are touched; the top subject is `fastapi.routing` with 10 questions (14%, cap 30%). Name-leak rate: 7% (5 questions).
+- `v1.manifest.json` records the sha256 of `v1.jsonl` (`322786f9…`). While it exists, `eval build` refuses to change `v1.jsonl` and `eval check` fails if the file no longer matches the hash.
+- The split is stratified by category only, so the small groups fall unevenly: the test split holds 7 of the 8 questions answered from the tests but only 2 of the 5 unanswerable ones. Refusal results on test are therefore based on 2 questions; a v2 could stratify by answerability as well.
+
 ## Splits and versions
-- **20 dev, 50 test**, stratified by category, assigned once with a fixed seed. Prompts, thresholds and settings in Stages 3–8 are tuned on **dev only**. Reported numbers and the CI gate use **test**.
+- **20 dev, 50 test**, stratified by category, assigned once with a fixed seed (`uv run codegraph eval split`; a question that has a split keeps it). Prompts, thresholds and settings in Stages 3–8 are tuned on **dev only**. Reported numbers and the CI gate use **test**.
 - v1 is frozen when Stage 2 ends: `v1.jsonl` and its content hash are committed and uploaded. A fix to a v1 question goes into v2; v1 is never edited in place.
 
 ## Who checks

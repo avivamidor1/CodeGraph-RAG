@@ -4,8 +4,8 @@
 
 - **problems** (the check fails): a questions file that breaks the schema, a build
   problem (an unknown gold reference or entity, a citation outside the gold, an
-  essential group that is not cited), or a built items file that is missing or
-  out of date;
+  essential group that is not cited), a built items file that is missing or
+  out of date, or a frozen version whose items file no longer matches its hash;
 - **the mix** against the targets in ``evals/README.md``: per category, answers in
   the tests, unanswerable questions, splits, library modules, provenance and name
   leaks. A target that is not met is a **warning** while questions are still being
@@ -25,6 +25,7 @@ from codegraph.evaluation.dataset import (
     dump_items_jsonl,
     read_questions,
 )
+from codegraph.evaluation.freeze import content_hash, read_manifest
 from codegraph.ingestion.chunk import Chunk
 
 CATEGORY_TARGETS = {"lookup": 20, "explanation": 18, "structural": 16, "multi_hop": 16}
@@ -67,6 +68,7 @@ class DatasetReport:
     problems: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     mix: dict[str, Any] = field(default_factory=dict)
+    frozen: bool = False
 
     @property
     def passed(self) -> bool:
@@ -163,6 +165,20 @@ def check_dataset(
         report.problems.append(f"{paths.items} is missing: run 'codegraph eval build'")
     elif paths.items.read_text(encoding="utf-8") != dump_items_jsonl(items):
         report.problems.append(f"{paths.items} is out of date: run 'codegraph eval build'")
+    try:
+        manifest = read_manifest(paths.manifest)
+    except DatasetError as err:
+        report.problems.append(str(err))
+        manifest = None
+    if (
+        manifest is not None
+        and paths.items.exists()
+        and content_hash(paths.items.read_text(encoding="utf-8")) != manifest["sha256"]
+    ):
+        report.problems.append(
+            f"{paths.items} does not match the hash frozen in {paths.manifest.name}"
+        )
+    report.frozen = manifest is not None
 
     report.mix = compute_mix(items)
     gaps = target_gaps(report.mix)
@@ -199,6 +215,8 @@ def format_report(report: DatasetReport) -> str:
                 f"at most {MAX_SUBJECT_SHARE:.0%})"
             )
         lines.append(f"name-leak rate: {mix['name_leak_rate']:.0%}")
+    if report.frozen:
+        lines.append("frozen: the items file matches its manifest's hash")
     if report.warnings:
         lines.append(f"\n{len(report.warnings)} target(s) not met yet:")
         lines.extend(f"  - {warning}" for warning in report.warnings)

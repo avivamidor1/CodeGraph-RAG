@@ -6,6 +6,8 @@ Commands:
     codegraph chunk --check Chunk, then validate the chunks against the repo.
     codegraph eval build    Build evals/<repo>-<commit>/v1.jsonl from the questions and chunks.
     codegraph eval check    Check the evaluation dataset and report its mix (--strict: targets too).
+    codegraph eval split    Assign dev and test to questions that have no split yet.
+    codegraph eval freeze   Freeze the dataset version: record the items file's hash.
     codegraph eval generate Draft candidate questions with an LLM (--dry-run: show the seeds).
     codegraph trace test    Send one test trace to Langfuse and print its URL.
     codegraph doctor        Check Qdrant, Langfuse, Anthropic, Voyage and Jev.
@@ -15,6 +17,7 @@ import argparse
 import sys
 
 from codegraph.config import MissingSecretError, get_settings
+from codegraph.evaluation.freeze import DEV_SIZE, SPLIT_SEED
 from codegraph.ingestion.repo import RepoPinError, ensure_repo
 
 
@@ -110,6 +113,7 @@ def _eval(args: argparse.Namespace) -> int:
     file_lines = repo_file_lines(info.path)
     if args.eval_command == "generate":
         return _eval_generate(args, settings, paths, chunks, file_lines, repo, info.commit)
+    args.repo, args.commit = repo, info.commit
     langfuse = _optional_langfuse(settings, args.no_trace)
     try:
         return _run_eval(args, paths, chunks, file_lines, langfuse, str(chunks_path))
@@ -125,6 +129,10 @@ def _run_eval(args, paths, chunks, file_lines, langfuse, chunks_path: str) -> in
     from codegraph.tracing import traced_span
 
     trace_input = {"dataset": paths.name, "chunks": chunks_path}
+    if args.eval_command == "split":
+        return _eval_split(args, paths, langfuse)
+    if args.eval_command == "freeze":
+        return _eval_freeze(args, paths, chunks, file_lines, langfuse, trace_input)
     if args.eval_command == "build":
         with traced_span(langfuse, "eval-build", input=trace_input) as span:
             try:
@@ -150,6 +158,75 @@ def _run_eval(args, paths, chunks, file_lines, langfuse, chunks_path: str) -> in
         )
     print(format_report(report))
     return 0 if report.passed else 1
+
+
+def _eval_split(args, paths, langfuse) -> int:  # type: ignore[no-untyped-def]
+    from codegraph.evaluation.dataset import DatasetError, read_questions, write_questions
+    from codegraph.evaluation.freeze import assign_splits, split_counts
+    from codegraph.tracing import traced_span
+
+    with traced_span(
+        langfuse, "eval-split", input={"dataset": paths.name, "seed": args.seed}
+    ) as span:
+        try:
+            questions = read_questions(paths.questions)
+        except (DatasetError, FileNotFoundError) as err:
+            print(f"error: {err}", file=sys.stderr)
+            return 1
+        updated = assign_splits(questions, dev_size=args.dev, seed=args.seed)
+        changed = sum(a.split != b.split for a, b in zip(questions, updated, strict=True))
+        if changed:
+            write_questions(paths.questions, updated)
+        counts = split_counts(updated)
+        span.update(output={"assigned": changed, "counts": counts})
+    print(f"Assigned a split to {changed} question(s) in {paths.questions}")
+    for category, row in counts.items():
+        print(f"  {category:12} dev {row['dev']:3}  test {row['test']:3}")
+    print(
+        f"  {'total':12} dev {sum(r['dev'] for r in counts.values()):3}"
+        f"  test {sum(r['test'] for r in counts.values()):3}"
+    )
+    if changed:
+        print("Run 'codegraph eval build' to update the items file.")
+    return 0
+
+
+def _eval_freeze(args, paths, chunks, file_lines, langfuse, trace_input) -> int:  # type: ignore[no-untyped-def]
+    from codegraph.evaluation.build import DATASET_VERSION
+    from codegraph.evaluation.check import check_dataset, format_report
+    from codegraph.evaluation.freeze import content_hash, read_manifest, write_manifest
+    from codegraph.tracing import traced_span
+
+    with traced_span(langfuse, "eval-freeze", input=trace_input) as span:
+        report = check_dataset(paths, chunks, file_lines, strict=True)
+        if not report.passed:
+            span.update(level="ERROR", output={"problems": report.problems})
+            print(format_report(report))
+            print(
+                "error: the dataset must pass 'eval check --strict' to be frozen", file=sys.stderr
+            )
+            return 1
+        text = paths.items.read_text(encoding="utf-8")
+        existing = read_manifest(paths.manifest)
+        if existing is not None:
+            print(f"{DATASET_VERSION} is already frozen ({paths.manifest})")
+            span.update(output={"already_frozen": True, "sha256": existing["sha256"]})
+            return 0
+        manifest = {
+            "dataset": paths.name,
+            "version": DATASET_VERSION,
+            "repo": args.repo,
+            "commit": args.commit,
+            "items_file": paths.items.name,
+            "items": report.mix["questions"],
+            "split": {k: v for k, v in report.mix["split"].items() if k != "unassigned"},
+            "sha256": content_hash(text),
+        }
+        write_manifest(paths.manifest, manifest)
+        span.update(output=manifest)
+    print(f"Froze {DATASET_VERSION}: {manifest['items']} items, sha256 {manifest['sha256']}")
+    print(f"Wrote {paths.manifest}")
+    return 0
 
 
 def _eval_generate(args, settings, paths, chunks, file_lines, repo: str, commit: str) -> int:  # type: ignore[no-untyped-def]
@@ -271,6 +348,18 @@ def build_parser() -> argparse.ArgumentParser:
     eval_check.add_argument(
         "--strict", action="store_true", help="fail when a mix target is not met"
     )
+    eval_split = eval_commands.add_parser(
+        "split", help="assign dev and test to questions that have no split yet"
+    )
+    eval_split.add_argument(
+        "--seed", type=int, default=SPLIT_SEED, help=f"shuffle seed (default {SPLIT_SEED})"
+    )
+    eval_split.add_argument(
+        "--dev", type=int, default=DEV_SIZE, help=f"dev questions in all (default {DEV_SIZE})"
+    )
+    eval_freeze = eval_commands.add_parser(
+        "freeze", help="freeze the dataset version: record the items file's hash"
+    )
     eval_generate = eval_commands.add_parser(
         "generate", help="draft candidate questions with an LLM into candidates/<kind>.yaml"
     )
@@ -291,7 +380,7 @@ def build_parser() -> argparse.ArgumentParser:
     eval_generate.add_argument(
         "--show-prompt", action="store_true", help="with --dry-run, print the first prompt"
     )
-    for sub in (eval_build, eval_check, eval_generate):
+    for sub in (eval_build, eval_check, eval_split, eval_freeze, eval_generate):
         sub.add_argument("--no-trace", action="store_true", help="do not send a trace to Langfuse")
         sub.set_defaults(handler=_eval)
 
