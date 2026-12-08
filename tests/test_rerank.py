@@ -263,3 +263,78 @@ def test_real_rerank_scores_and_cache(tmp_path: Path) -> None:
     assert alone.rerank(query, docs[1:2]).scores[0] == pytest.approx(result.scores[1], abs=1e-3)
     r.rerank(query, docs)
     assert r.usage.requests == 1 and r.usage.cache_hits == 3
+
+
+# --- 3.8: test-chunk strategies in the retriever ---------------------------------------------
+
+
+def test_strategy_settings_are_checked() -> None:
+    with pytest.raises(ValidationError, match="needs rerank"):
+        RetrievalConfig(test_quota=5)
+    with pytest.raises(ValidationError, match="leave room"):
+        RetrievalConfig(rerank=True, rerank_depth=20, test_quota=20)
+    with pytest.raises(ValidationError):
+        RetrievalConfig(test_weight=0)
+    with pytest.raises(ValidationError):
+        RetrievalConfig(test_weight=1.5)
+    assert RetrievalConfig(test_weight=0.5).weight_of("test") == 0.5
+    assert RetrievalConfig(test_weight=0.5).weight_of("library") == 1.0
+
+
+def test_quota_filters_split_tests_from_the_rest() -> None:
+    from codegraph.retrieval.filters import SearchFilter
+    from codegraph.retrieval.retriever import quota_filters
+
+    others, tests = quota_filters(SearchFilter(kinds=("function",)))
+    assert others.exclude_source_kinds == ("test",) and others.kinds == ("function",)
+    assert tests.source_kinds == ("test",) and tests.kinds == ("function",)
+    for bad in (
+        SearchFilter(source_kinds=("library",)),
+        SearchFilter(exclude_source_kinds=("test",)),
+        SearchFilter(is_test=False),
+    ):
+        with pytest.raises(ValueError, match="test quota"):
+            quota_filters(bad)
+
+
+def test_a_test_weight_lowers_test_chunks_in_fusion(client: QdrantClient) -> None:  # noqa: F811
+    r = HybridRetriever.from_collection(client, COLLECTION, keyword_embedder())
+    plain = r.search("work", RetrievalConfig(top_k=10))
+    weighted = r.search("work", RetrievalConfig(top_k=10, test_weight=0.5))
+    for c in weighted.chunks:
+        expected = sum(1 / (60 + rank) for rank in c.ranks.values())
+        factor = 0.5 if c.chunk.source_kind == "test" else 1.0
+        assert c.score == pytest.approx(expected * factor)
+
+    def first_test(result: Any) -> int:
+        return next(c.rank for c in result.chunks if c.chunk.source_kind == "test")
+
+    assert first_test(weighted) > first_test(plain)
+
+
+def test_a_test_weight_scales_rerank_scores(client: QdrantClient) -> None:  # noqa: F811
+    rr = reranker()
+    r = HybridRetriever.from_collection(client, COLLECTION, keyword_embedder(), reranker=rr)
+    config = RetrievalConfig(top_k=5, rerank=True, rerank_depth=10, test_weight=0.25)
+    result = r.search("work adds one", config)
+    for c in result.chunks:
+        factor = 0.25 if c.chunk.source_kind == "test" else 1.0
+        assert c.score == pytest.approx(c.rerank_score * factor)
+    assert [c.score for c in result.chunks] == sorted(
+        (c.score for c in result.chunks), reverse=True
+    )
+
+
+def test_a_test_quota_fixes_the_rerank_pool(client: QdrantClient) -> None:  # noqa: F811
+    rr = reranker()
+    r = HybridRetriever.from_collection(client, COLLECTION, keyword_embedder(), reranker=rr)
+    config = RetrievalConfig(top_k=5, rerank=True, rerank_depth=6, test_quota=2)
+    result = r.search("work", config)
+    (call,) = rr.client.calls
+    assert len(call["documents"]) == 6
+    pool_tests = sum("test code" in doc for doc in call["documents"])  # the test header line
+    assert pool_tests == 2
+    assert set(result.candidates) == {"dense", "sparse", "dense:test", "sparse:test"}
+    tests = [c for c in result.chunks if c.chunk.source_kind == "test"]
+    assert all(c.fused_rank > 4 for c in tests)  # the pool lists the others first
+    assert all(set(c.ranks) <= {"dense:test", "sparse:test"} for c in tests)

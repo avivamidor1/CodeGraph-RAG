@@ -11,14 +11,17 @@ One question goes through these steps, each traced in Langfuse under a
    inside each search.
 3. **Fuse** with reciprocal rank fusion on our side,
    ``score(d) = w(d) * sum over lists of 1 / (k + rank)``, ranks counted from 1 and
-   ``k = 60`` (Cormack et al.). ``w(d)`` is 1 for now; test-chunk handling (3.8)
-   sets it below 1 for test chunks, which Qdrant's own fusion cannot do. Qdrant
+   ``k = 60`` (Cormack et al.). ``w(d)`` is ``test_weight`` for test chunks and 1
+   otherwise (3.8), which Qdrant's own fusion cannot do. With a ``test_quota``, test
+   chunks and the rest are searched and fused apart, and the rerank pool takes a fixed
+   number from each. Qdrant
    counts ranks from 0, so its ``Rrf(k=61)`` gives the same scores as ours with
    ``k = 60``; an integration test checks that.
 
 4. **Rerank** (``rerank=True``): the top ``rerank_depth`` fused candidates (50 by
    default) are scored by the Voyage reranker on the same text the dense vector saw,
-   and reordered by that score. Candidates below the depth are dropped.
+   and reordered by that score (times ``test_weight`` for test chunks). Candidates
+   below the depth are dropped.
 
 The context header is a query-time switch: ``header=True`` searches the
 ``dense_header`` and ``bm25_header`` vectors, ``False`` the ``*_source`` ones.
@@ -68,6 +71,12 @@ class RetrievalConfig(BaseModel):
     top_k: int = Field(default=20, ge=1)
     rerank: bool = False
     rerank_depth: int = Field(default=50, ge=1, le=1000)  # fused candidates sent to the reranker
+    # Test-chunk handling (3.8). Strategy 4: test chunks' scores are multiplied by this
+    # at every step that orders candidates (fusion, and reranking when on).
+    test_weight: float = Field(default=1.0, gt=0, le=1)
+    # Strategy 3: the rerank candidates are this many test chunks plus
+    # rerank_depth - test_quota other chunks, each group searched and fused on its own.
+    test_quota: int | None = Field(default=None, ge=1)
 
     @model_validator(mode="after")
     def _top_k_fits(self) -> Self:
@@ -75,6 +84,11 @@ class RetrievalConfig(BaseModel):
             raise ValueError("top_k cannot exceed prefetch_limit")
         if self.rerank and self.top_k > self.rerank_depth:
             raise ValueError("top_k cannot exceed rerank_depth")
+        if self.test_quota is not None:
+            if not self.rerank:
+                raise ValueError("test_quota needs rerank: the reranker orders the mixed pool")
+            if self.test_quota >= self.rerank_depth:
+                raise ValueError("test_quota must leave room for other chunks in rerank_depth")
         return self
 
     @property
@@ -86,6 +100,25 @@ class RetrievalConfig(BaseModel):
     def vector_name(self, which: ListName) -> str:
         return (DENSE_VECTORS if which == "dense" else SPARSE_VECTORS)[self.header]
 
+    def weight_of(self, source_kind: str) -> float:
+        return self.test_weight if source_kind == "test" else 1.0
+
+
+TEST_GROUP = ":test"  # suffix of the candidate lists searched among test chunks only
+
+
+def quota_filters(search_filter: SearchFilter) -> tuple[SearchFilter, SearchFilter]:
+    """The filter for everything but test chunks, and the one for test chunks only."""
+    if search_filter.source_kinds or "test" in search_filter.exclude_source_kinds:
+        raise ValueError("a test quota needs a filter that admits both test and other chunks")
+    if search_filter.is_test is not None:
+        raise ValueError("a test quota cannot be combined with an is_test filter")
+    others = search_filter.model_copy(
+        update={"exclude_source_kinds": (*search_filter.exclude_source_kinds, "test")}
+    )
+    tests = search_filter.model_copy(update={"source_kinds": ("test",)})
+    return others, tests
+
 
 @dataclass(frozen=True)
 class RetrievedChunk:
@@ -94,7 +127,7 @@ class RetrievedChunk:
     score: float  # what the final order follows: the rerank score, or else the fused score
     ranks: dict[str, int]  # position in each candidate list it appeared in, from 1
     scores: dict[str, float]  # the raw score in each of those lists
-    fused_rank: int  # position after fusion, from 1
+    fused_rank: int  # position after fusion, from 1 (with a test quota: others first, then tests)
     fused_score: float
     rerank_score: float | None = None
 
@@ -266,7 +299,11 @@ class HybridRetriever(BaseRetriever):
     def _requests(
         self, query: str, config: RetrievalConfig, search_filter: SearchFilter
     ) -> dict[str, models.QueryRequest]:
-        qdrant_filter = search_filter.to_qdrant()
+        if config.test_quota is not None:
+            others, tests = quota_filters(search_filter)
+            groups = {"": others.to_qdrant(), TEST_GROUP: tests.to_qdrant()}
+        else:
+            groups = {"": search_filter.to_qdrant()}
         requests: dict[str, models.QueryRequest] = {}
         for which in config.lists:
             name = config.vector_name(which)
@@ -276,13 +313,14 @@ class HybridRetriever(BaseRetriever):
                 vector = BM25Encoder(self.bm25[name]).encode_query(query)
                 if not vector.indices:
                     continue  # nothing but stop words: BM25 has nothing to match
-            requests[which] = models.QueryRequest(
-                query=vector,
-                using=name,
-                filter=qdrant_filter,
-                limit=config.prefetch_limit,
-                with_payload=True,
-            )
+            for suffix, qdrant_filter in groups.items():
+                requests[which + suffix] = models.QueryRequest(
+                    query=vector,
+                    using=name,
+                    filter=qdrant_filter,
+                    limit=config.prefetch_limit,
+                    with_payload=True,
+                )
         return requests
 
     def _embed_query(self, query: str) -> list[float]:
@@ -348,11 +386,24 @@ class HybridRetriever(BaseRetriever):
                     payloads.setdefault(chunk_id, point.payload)
                     ranks.setdefault(chunk_id, {})[which] = rank
                     raw.setdefault(chunk_id, {})[which] = point.score
-            fused = rrf_fuse(
-                {which: [p.payload["chunk_id"] for p in points] for which, points in lists.items()},
-                config.rrf_k,
-            )
+
+            def weight(chunk_id: str) -> float:
+                return config.weight_of(payloads[chunk_id]["source_kind"])
+
+            def fuse(names: list[str], limit: int) -> list[tuple[str, float]]:
+                id_lists = {n: [p.payload["chunk_id"] for p in lists[n]] for n in names}
+                return rrf_fuse(id_lists, config.rrf_k, weight)[:limit]
+
             keep = config.rerank_depth if config.rerank else config.top_k
+            if config.test_quota is None:
+                fused = fuse(list(lists), keep)
+            else:
+                # Each group fused on its own; the pool is the others' top, then the tests'.
+                test_lists = [n for n in lists if n.endswith(TEST_GROUP)]
+                other_lists = [n for n in lists if not n.endswith(TEST_GROUP)]
+                fused = fuse(other_lists, keep - config.test_quota) + fuse(
+                    test_lists, config.test_quota
+                )
             chunks = [
                 RetrievedChunk(
                     chunk=chunk_from_payload(payloads[chunk_id]),
@@ -363,7 +414,7 @@ class HybridRetriever(BaseRetriever):
                     fused_rank=position,
                     fused_score=score,
                 )
-                for position, (chunk_id, score) in enumerate(fused[:keep], start=1)
+                for position, (chunk_id, score) in enumerate(fused, start=1)
             ]
             result = RetrievalResult(
                 query=query,
@@ -391,14 +442,19 @@ class HybridRetriever(BaseRetriever):
             if scored is None:
                 span.update(output={"top": []})
                 return
+            weighted = [
+                score * config.weight_of(c.chunk.source_kind)
+                for score, c in zip(scored.scores, result.chunks, strict=True)
+            ]
+            order = sorted(range(len(weighted)), key=lambda i: (-weighted[i], i))
             result.chunks = [
                 replace(
                     result.chunks[i],
                     rank=position,
-                    score=scored.scores[i],
+                    score=weighted[i],
                     rerank_score=scored.scores[i],
                 )
-                for position, i in enumerate(scored.order()[: config.top_k], start=1)
+                for position, i in enumerate(order[: config.top_k], start=1)
             ]
             result.rerank_model = scored.model
             span.update(

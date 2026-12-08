@@ -2,7 +2,7 @@
 # config: RetrievalConfig fields (mode, header, prefetch_limit, rrf_k, top_k, rerank,
 # rerank_depth); filter: SearchFilter fields; searcher: hybrid (ours, the default) or
 # qdrant-bm25 (Qdrant's server-side BM25, a reference row). Results go to
-# results/retrieval/. Stage 3.8 adds the test-chunk configurations.
+# results/retrieval/. tests_filter: none or about-tests-oracle (3.8, strategy 2).
 
 # --- BM25 alone ---
 - name: bm25
@@ -50,3 +50,27 @@
 - name: c-rerank100-noheader
   description: Experiment C, B plus rerank-3 over the top 100 fused (header off)
   config: {mode: hybrid, header: false, rerank: true, rerank_depth: 100}
+
+# --- 3.8: test-chunk handling, each on top of c-rerank50 (strategy 1 is c-rerank50 itself) ---
+- name: c-oracle
+  description: Strategy 2, test chunks left out unless the question is about tests (gold label as the filter decision)
+  config: {mode: hybrid, rerank: true, rerank_depth: 50}
+  tests_filter: about-tests-oracle
+- name: c-quota5
+  description: Strategy 3, the rerank pool is 45 other chunks plus 5 test chunks
+  config: {mode: hybrid, rerank: true, rerank_depth: 50, test_quota: 5}
+- name: c-quota10
+  description: Strategy 3, the rerank pool is 40 other chunks plus 10 test chunks
+  config: {mode: hybrid, rerank: true, rerank_depth: 50, test_quota: 10}
+- name: c-quota20
+  description: Strategy 3, the rerank pool is 30 other chunks plus 20 test chunks
+  config: {mode: hybrid, rerank: true, rerank_depth: 50, test_quota: 20}
+- name: c-testw050
+  description: Strategy 4, test chunks' fused and rerank scores times 0.5
+  config: {mode: hybrid, rerank: true, rerank_depth: 50, test_weight: 0.5}
+- name: c-testw070
+  description: Strategy 4, test chunks' fused and rerank scores times 0.7
+  config: {mode: hybrid, rerank: true, rerank_depth: 50, test_weight: 0.7}
+- name: c-testw085
+  description: Strategy 4, test chunks' fused and rerank scores times 0.85
+  config: {mode: hybrid, rerank: true, rerank_depth: 50, test_weight: 0.85}

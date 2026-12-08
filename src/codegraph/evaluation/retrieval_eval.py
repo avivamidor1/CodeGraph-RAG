@@ -61,6 +61,22 @@ class RunSpec(BaseModel):
     # "hybrid": our retriever (any mode); "qdrant-bm25": Qdrant's server-side BM25,
     # a reference row only (it reads top_k from the config and nothing else).
     searcher: Literal["hybrid", "qdrant-bm25"] = "hybrid"
+    # Test-chunk strategy 2 (3.8): leave test chunks out unless the question is about
+    # tests, read from the gold label as a stand-in for Stage 6's filter decision.
+    tests_filter: Literal["none", "about-tests-oracle"] = "none"
+
+    def filter_for(self, item: EvalItem) -> SearchFilter:
+        """The filter for one question: ``filter``, plus strategy 2 when it is on."""
+        if self.tests_filter == "none" or item.about_tests:
+            return self.filter
+        if "test" in self.filter.source_kinds:
+            raise ValueError("the oracle test filter cannot apply to a tests-only filter")
+        if "test" in self.filter.exclude_source_kinds:
+            return self.filter
+        return self.filter.model_copy(
+            update={"exclude_source_kinds": (*self.filter.exclude_source_kinds, "test")}
+        )
+
     config: RetrievalConfig = RetrievalConfig()
     filter: SearchFilter = SearchFilter()
 
@@ -240,7 +256,7 @@ def run_retrieval_eval(
         raise ValueError(f"no answerable questions in split {split!r}")
 
     def task(item: EvalItem) -> dict[str, Any]:
-        result = searcher.search(item.question, spec.config, spec.filter)
+        result = searcher.search(item.question, spec.config, spec.filter_for(item))
         record = question_record(item, result)
         if on_question is not None:
             on_question(record)
@@ -269,6 +285,7 @@ def run_retrieval_eval(
         "split": split,
         "config": spec.config.model_dump(),
         "filter": spec.filter.describe(),
+        "tests_filter": spec.tests_filter,
         "dataset": dict(context.dataset),
         "index": dict(context.index),
         "rerank_models": sorted({r["rerank_model"] for r in records if r["rerank_model"]}),
@@ -455,7 +472,7 @@ def find_misses(
         if not missed:
             continue
         item = by_id[question["id"]]
-        result = searcher.search(item.question, deep, spec.filter)
+        result = searcher.search(item.question, deep, spec.filter_for(item))
         chunks = list(getattr(result, "chunks", []))
         top = chunks[:MISS_K]
         top_kinds: dict[str, int] = {}

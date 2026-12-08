@@ -502,3 +502,38 @@ def test_qdrant_bm25_reference_search() -> None:
         "solve_dependencies", RetrievalConfig(), SearchFilter(source_kinds=("test",))
     )
     assert all(c.startswith("tests.") for c in tests_only.chunk_ids)
+
+
+def test_the_oracle_test_filter_follows_about_tests(items: list[EvalItem]) -> None:
+    spec = RunSpec(name="o", tests_filter="about-tests-oracle")
+    about = next(i for i in items if i.about_tests)
+    other = next(i for i in items if not i.about_tests)
+    assert spec.filter_for(about) == SearchFilter()
+    assert spec.filter_for(other) == SearchFilter(exclude_source_kinds=("test",))
+    kept = RunSpec(
+        name="k", tests_filter="about-tests-oracle", filter=SearchFilter(kinds=("function",))
+    )
+    assert kept.filter_for(other).kinds == ("function",)
+    assert RunSpec(name="n").filter_for(other) == SearchFilter()
+    with pytest.raises(ValueError, match="tests-only"):
+        RunSpec(
+            name="t", tests_filter="about-tests-oracle", filter=SearchFilter(source_kinds=("test",))
+        ).filter_for(other)
+
+
+def test_a_run_passes_each_question_its_filter(items: list[EvalItem]) -> None:
+    seen: dict[str, Any] = {}
+
+    class Recording(PerfectSearcher):
+        def search(
+            self, query: str, config: RetrievalConfig, search_filter: Any
+        ) -> SimpleNamespace:
+            seen[self.items[query].id] = search_filter
+            return super().search(query, config, search_filter)
+
+    spec = RunSpec(name="o", tests_filter="about-tests-oracle")
+    run = run_retrieval_eval(spec, items, Recording(items), LocalBackend(), context(), split="all")
+    assert run["tests_filter"] == "about-tests-oracle"
+    for item in select_items(items, "all"):
+        excluded = "test" in seen[item.id].exclude_source_kinds
+        assert excluded == (not item.about_tests)
