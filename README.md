@@ -11,7 +11,7 @@ A LangGraph agent routes each question, retrieves, checks that the context is re
 
 The target codebase is [FastAPI](https://github.com/fastapi/fastapi), pinned to release `0.165.2`.
 
-> **Status:** Stage 0 (foundations) of 13. See [the plan](docs/HLevelP.md) and [progress](CLAUDE.md#progress).
+> **Status:** Stage 1 (parsing and chunking) of 13 done. See [the plan](docs/HLevelP.md) and [progress](CLAUDE.md#progress).
 
 ## Stack
 
@@ -57,6 +57,41 @@ PASS  jev            model jev-1.14.0: route=structural (confidence 0.98)
 | `uv run codegraph doctor` | Checks Qdrant, Langfuse, Anthropic, Voyage and Jev |
 | `uv run codegraph repo clone` | Checks out the target repo at the pinned tag and verifies the commit |
 | `uv run codegraph trace test` | Sends one test trace to Langfuse and prints its link |
+| `uv run codegraph chunk` | Chunks the pinned repo into `data/chunks/` (traced in Langfuse; `--no-trace` to skip) |
+| `uv run codegraph chunk --check` | Chunks, then validates the chunks against the repo and Python's own `ast` |
+
+## Chunking
+
+`uv run codegraph chunk` turns the pinned repo into about 10,000 chunks in about a second and writes two files:
+
+- `data/chunks/fastapi-0124309.jsonl`: one chunk per line;
+- `data/chunks/fastapi-0124309.stats.json`: counts and token sizes.
+
+Both are byte-identical from run to run. What gets indexed is set by `INDEX_INCLUDE` and `INDEX_EXCLUDE`: by default the library (`fastapi/`), its tests, the docs' example apps (`docs_src/`) and the English docs.
+
+| Chunk kind | What it holds |
+|---|---|
+| `function`, `method` | The definition's exact source lines, decorators included |
+| `class` | A **skeleton**: the class's own lines (docstring, fields) with each method shown as a one-line stub. Methods have chunks of their own |
+| `module` | A skeleton of the whole file: docstring, imports, constants, with each top-level function or class as a stub |
+| `doc_section` | A Markdown section split at H1–H3 headings, with the example files it includes in `references` |
+
+**IDs.** `qualified_name` follows Python's own `__qualname__`: `fastapi.routing.APIRouter.add_api_route`, or `fastapi.routing.get_request_handler.<locals>.app` for a nested function. A name defined twice in one scope gets `@2`. A doc section is its page plus its anchor, `docs/en/docs/tutorial/body.md#request-body`. `chunk_id` is the same, plus `#part2` for the parts of a split chunk.
+
+**Size.** A chunk over `CHUNK_MAX_TOKENS` (1,500, estimated as characters / 4) is split into parts at the shallowest syntax boundaries: between signature and body first, then between parameters or statements, and only then inside one statement. Every part keeps an exact `file:line` range.
+
+**Metadata.** Every chunk has its file and 1-based line range, `source_kind` (`library`, `test`, `example`, `doc`), and, for code, the signature, a short signature, decorators, docstring, `is_async`, `is_test` and `is_private`. It also has a `content_hash` of its source.
+
+**Context header.** Each chunk has a header that is embedded in front of its source. It is stored separately, so retrieval can be compared with and without it:
+
+```
+# fastapi/routing.py:4588-4721 (part 2 of 3)
+# method APIRouter.post in module fastapi.routing
+# def post(self, path, *, response_model, status_code, tags, ...)
+# summary: Add a *path operation* using an HTTP POST operation.
+```
+
+`--check` runs nine checks: exact line ranges, skeleton lines, unique IDs, contiguous parts, every definition found by Python's `ast` (name, start and end line), module and doc coverage, the size budget, and a second run for determinism. On the pinned repo all of them pass, covering 7,240 definitions and 10,160 chunks.
 
 ## Configuration
 
@@ -72,14 +107,14 @@ uv run ruff check .              # lint
 uv run ruff format .             # format
 ```
 
-CI runs lint, the format check and the unit tests on every pull request. Tests that call real services are marked `integration` and skipped in CI.
+CI runs lint, the format check and the unit tests on every pull request. Tests that call real services are marked `integration`, and tests that need the cloned FastAPI repo are marked `repo`. CI skips both (`pytest -m "not integration and not repo"`).
 
 ## Project layout
 
 ```
 src/codegraph/
   config/       settings and secrets
-  ingestion/    repo cloning, tree-sitter chunking
+  ingestion/    repo cloning, file discovery, tree-sitter parsing, chunking, checks
   graph/        code knowledge graph and graph tools
   retrieval/    hybrid search and reranking
   decider/      Jev and LLM decision backends

@@ -1,6 +1,6 @@
 # Stage 1: Parsing and chunking
 
-**Status:** In progress. Sub-tasks done: 1.1–1.9. The "done when" checks pass (see the 1.9 results).
+**Status:** Done (all sub-tasks 1.1–1.10). Pull request open for review.
 
 ## Goal
 A tree-sitter parser that turns the repo into function, method and class chunks with the full metadata schema and the context header. Docs and module docstrings are chunked separately.
@@ -24,7 +24,7 @@ Some definitions are very large. `FastAPI` is a 5,079-line class and `APIRouter`
 - **ID format:** Python's own `__qualname__` rules under the module path: `fastapi.routing.APIRouter.add_api_route`, a nested function is `fastapi.routing.get_request_handler.<locals>.app`, and a part is `...add_api_route#part2`. A name defined twice in one scope (a property setter, `@overload`, an `if`/`else` definition) gets `@2`, `@3` in source order. Doc sections use `docs/en/docs/tutorial/body.md#create-your-data-model`.
 - **Nested definitions get their own chunks** as well as staying inside their parent's code. The code graph needs them, and the inner function is often the real logic (`get_request_handler.<locals>.app`).
 - **Line ranges** are 1-based and inclusive, and a decorated definition starts at its first decorator. Citations print as `fastapi/routing.py:2413-2470`.
-- **Size budget:** `CHUNK_MAX_TOKENS` in the settings (default 1,500, estimated as characters / 4 so no tokenizer download is needed). Over the budget, a definition is split at the boundaries of its parameters and body statements, never in the middle of one.
+- **Size budget:** `CHUNK_MAX_TOKENS` in the settings (default 1,500, estimated as characters / 4 so no tokenizer download is needed). Over the budget, a definition is split at the boundaries of its parameters and body statements. It is cut inside one statement only when that statement alone is over the budget (see 1.3 and 1.4).
 - **Context header** is stored apart from the code, so Stage 3's header on/off experiment only flips a flag.
 - **Markdown** is split by a small heading splitter that knows about code fences, not a new dependency.
 
@@ -103,6 +103,8 @@ Effort: **medium** for standard sub-tasks, **high** for hard ones that need more
   | doc_coverage | Doc chunks cover every non-blank line of each page, with no overlap | 159 | 0 |
   | budget | No chunk over 1,500 tokens (single lines excepted) | 10,160 | 0 |
   | deterministic | A second run gives the same IDs, hashes, headers and lines | 10,160 | 0 |
+
+- **1.10 (done):** the README has a Chunking section (the command, the chunk kinds, IDs, splitting, metadata, the header format and the checks) and the new commands. `docs/HLevelP.md` and `CLAUDE.md` record the Stage 1 decisions: skeletons, what is indexed, `qualified_name` versus `chunk_id`, and splitting. `.env.example` lists every setting; a test in `tests/test_settings.py` enforces this.
 
 ## Done when
 Every chunk has a stable qualified-name ID and correct `file:line` ranges, and unit tests pass on sample files. Concretely: `uv run codegraph chunk --check` reports 100% `ast` coverage of definitions, exact line ranges and unique IDs on the pinned repo, and the unit tests pass in CI.

@@ -5,8 +5,8 @@
 |---|---|
 | Scope | **One main repo: FastAPI, pinned to a fixed commit.** Python only. A **second, held-out repo** (for example httpx) is used only at the end, to test generalization |
 | Tooling | **uv** for environments and dependencies, Python 3.12 |
-| Chunking | **tree-sitter**: one chunk per function, method or class, plus module docstrings and docs |
-| Metadata | A full schema (qualified name, type, file and lines, parent class, signature, decorators, is_test, is_private, source, content_hash), plus a **context header** added to each chunk before indexing |
+| Chunking | **tree-sitter**: one chunk per function, method or class (classes and modules as skeletons with method stubs), plus Markdown doc sections. Indexed: the library, its tests, the docs' example apps and the English docs. Chunks over 1,500 tokens are split into parts at syntax boundaries, each with an exact line range |
+| Metadata | A full schema (`chunk_id`, qualified name, kind, file and lines, source kind, parent, signature, decorators, docstring, is_test, is_private, source, content_hash). `qualified_name` follows Python's `__qualname__` and is shared by a definition's parts; `chunk_id` adds `#partN`. Plus a **context header**, stored apart from the source and added before indexing |
 | Lookup retrieval | **Hybrid:** BM25 plus dense vectors, merged with RRF, then a cross-encoder reranker, with metadata filters. Stored in **Qdrant** |
 | Embedding model | **voyage-code-4** (Voyage AI). Local alternative behind the same interface: Qwen3-Embedding-0.6B |
 | Reranker | **Voyage rerank-3** (fall back to rerank-2.5 if rerank-3 is not available to the account). Local alternative: Qwen3-Reranker-0.6B. Jev as a reranker is an optional Stage 8 experiment |
