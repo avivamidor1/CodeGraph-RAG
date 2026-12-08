@@ -11,6 +11,8 @@ The `Decider` interface with its **Jev** (TypeSafe, `langchain-typesafe`) and **
 
 Haiku also handles entity extraction and query rewriting, because Jev does not generate text.
 
+Metadata filter selection includes **when to include test chunks**, starting from the default that Stage 3's test-chunk experiment picks.
+
 **Measured on its own:** route accuracy, filter accuracy, agreement between the grader and hand labels, and latency and cost for each implementation.
 
 ## Done when

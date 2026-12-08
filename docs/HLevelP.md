@@ -34,7 +34,7 @@ Done early so every later stage can be measured. Write 60–80 questions over Fa
 
 ### Stage 3: Hybrid retrieval and retrieval evaluation
 Index the chunks in Qdrant (dense vectors, plus BM25 as sparse vectors or in memory), then add RRF fusion, the cross-encoder reranker and metadata filters, all as LangChain components and traced in Langfuse. Build the retrieval evaluation harness (recall@k and MRR, per category).
-**Experiments:** A (vector only), B (hybrid), C (hybrid plus reranker), and **the context header on versus off**.
+**Experiments:** A (vector only), B (hybrid), C (hybrid plus reranker), **the context header on versus off**, and **how to handle test chunks** (all chunks; tests left out unless the question is about tests; separate quotas; lower test scores), because tests outnumber library code about 9 to 1 in the index. Stage 2's dataset includes questions about tests so this can be measured.
 **Done when:** a first results table exists.
 
 ### Stage 4: Building and validating the code graph
