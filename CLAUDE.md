@@ -50,7 +50,7 @@ A portfolio RAG project: ask questions about a Python codebase (FastAPI, pinned 
 |---|---|---|
 | 0. Foundations and setup | [stage-00](docs/stages/stage-00-foundations.md) | Done, merged |
 | 1. Parsing and chunking | [stage-01](docs/stages/stage-01-parsing-chunking.md) | Done, merged |
-| 2. Evaluation dataset v1 | [stage-02](docs/stages/stage-02-eval-dataset.md) | In progress (2.1–2.4 done) |
+| 2. Evaluation dataset v1 | [stage-02](docs/stages/stage-02-eval-dataset.md) | In progress (2.1–2.5 done) |
 | 3. Hybrid retrieval and retrieval evaluation | [stage-03](docs/stages/stage-03-hybrid-retrieval.md) | Not started |
 | 4. Code graph | [stage-04](docs/stages/stage-04-code-graph.md) | Not started |
 | 5. Graph retrieval tools | [stage-05](docs/stages/stage-05-graph-tools.md) | Not started |
