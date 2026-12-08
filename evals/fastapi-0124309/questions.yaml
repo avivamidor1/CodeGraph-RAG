@@ -1,3 +1,884 @@
+- id: lookup-001
+  question: What status code and body does FastAPI send by default when a request fails validation?
+  category: lookup
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities: []
+  gold:
+    - role: essential
+      any_of:
+        - fastapi.exception_handlers.request_validation_exception_handler
+    - role: supporting
+      any_of:
+        - docs/en/docs/tutorial/handling-errors.md#override-request-validation-exceptions
+  reference_answer: 'It answers with status 422 and a JSON body {"detail": [...]}, where "detail" is the
+    list of validation errors from exc.errors(), made JSON-safe with jsonable_encoder (fastapi/exception_handlers.py:20-26).'
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: The labeling guide's field-by-field example.
+- id: lookup-002
+  question: If I raise an HTTPException with status 304, does the default handler send a JSON body?
+  category: lookup
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities:
+    - fastapi.exceptions.HTTPException
+  gold:
+    - role: essential
+      any_of:
+        - fastapi.exception_handlers.http_exception_handler
+    - role: supporting
+      any_of:
+        - fastapi.utils.is_body_allowed_for_status_code
+  reference_answer: No. The default handler first checks whether the status code allows a body and, if
+    not, returns a plain Response with only the status code and the exception's headers (fastapi/exception_handlers.py:11-17).
+    304 is one of the codes that may not have a body, along with 204, 205 and anything below 200 (fastapi/utils.py:39-40).
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: The labeling guide's worked example.
+- id: lookup-003
+  question: Is there a test showing that when an override has its own sub-dependency, that sub-dependency's
+    parameters become required?
+  category: lookup
+  gold_route: lookup
+  answerable: true
+  about_tests: true
+  entities: []
+  gold:
+    - role: essential
+      any_of:
+        - tests.test_dependency_overrides.test_override_with_sub_main_depends
+        - tests.test_dependency_overrides.test_override_with_sub_decorator_depends
+        - tests.test_dependency_overrides.test_override_with_sub_router_depends
+        - tests.test_dependency_overrides.test_override_with_sub_router_decorator_depends
+    - role: supporting
+      any_of:
+        - tests.test_dependency_overrides.overrider_dependency_with_sub
+  reference_answer: Yes. test_override_with_sub_main_depends replaces common_parameters with overrider_dependency_with_sub,
+    calls the route without k, and gets a 422 "Field required" error for the query parameter k (tests/test_dependency_overrides.py:216-231).
+    k comes from the override's own sub-dependency, overrider_sub_dependency (tests/test_dependency_overrides.py:47).
+    The same check is repeated for a decorator dependency (tests/test_dependency_overrides.py:260-275).
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: The labeling guide's worked example. Four tests show the same behaviour, so they form one group.
+- id: lookup-004
+  question: When a request is missing its API key and I'm using one of FastAPI's API key security classes,
+    what status code, detail message and WWW-Authenticate header does the client get?
+  category: lookup
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities: []
+  gold:
+    - role: essential
+      any_of:
+        - fastapi.security.api_key.APIKeyBase.make_not_authenticated_error
+  reference_answer: 'A 401 with the detail "Not authenticated" (fastapi/security/api_key.py:41-43) and
+    the header "WWW-Authenticate: APIKey" (fastapi/security/api_key.py:44). The challenge is a custom
+    value, because WWW-Authenticate is not standardized for API keys but HTTP requires a 401 to carry
+    one (fastapi/security/api_key.py:33-39).'
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: Rewritten by hand from a 2.4 pilot draft. APIKeyQuery, APIKeyHeader and APIKeyCookie all inherit
+    this method from APIKeyBase (grep -n "make_not_authenticated_error" fastapi/security/api_key.py).
+- id: lookup-005
+  question: Which environment variable changes the list of HTTP methods that FastAPI's built-in OpenTelemetry
+    instrumentation treats as known, and what is used when it is unset or empty?
+  category: lookup
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities: []
+  gold:
+    - role: essential
+      any_of:
+        - fastapi.telemetry._asgi.NativeTelemetry.__init__
+  reference_answer: OTEL_INSTRUMENTATION_HTTP_KNOWN_METHODS, read and stripped when the telemetry is created
+    (fastapi/telemetry/_asgi.py:173). A non-empty value is split on commas, each entry is stripped, and
+    empty entries are dropped (fastapi/telemetry/_asgi.py:174-177). When it is unset or empty, the module's
+    default set _HTTP_METHODS is used (fastapi/telemetry/_asgi.py:178-179).
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: Rewritten by hand from a 2.4 pilot draft. grep -rn "KNOWN_METHODS" fastapi.
+- id: lookup-006
+  question: Which test checks what jsonable_encoder does with a Decimal holding positive or negative infinity
+    inside a dict?
+  category: lookup
+  gold_route: lookup
+  answerable: true
+  about_tests: true
+  entities:
+    - fastapi.encoders.jsonable_encoder
+  gold:
+    - role: essential
+      any_of:
+        - tests.test_jsonable_encoder.test_decimal_encoder_infinity
+  reference_answer: test_decimal_encoder_infinity in tests/test_jsonable_encoder.py. It encodes a dict
+    holding Decimal("Infinity") and asserts the encoded value is infinite (tests/test_jsonable_encoder.py:309-311),
+    then repeats the check with Decimal("-Infinity") (tests/test_jsonable_encoder.py:312-313).
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: Rewritten by hand from a 2.4 pilot draft. grep -n "Infinity" tests/test_jsonable_encoder.py.
+- id: lookup-007
+  question: If a dependency has already read the first bytes of an uploaded file and another dependency
+    takes the same upload as bytes, does the endpoint's UploadFile still start where the first read stopped,
+    and does the bytes dependency get only the rest?
+  category: lookup
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities:
+    - fastapi.datastructures.UploadFile
+  gold:
+    - role: essential
+      any_of:
+        - tests.test_upload_file_read_position.test_automatic_file_read_preserves_nonzero_position
+  reference_answer: Yes to both. In test_automatic_file_read_preserves_nonzero_position one dependency
+    reads 2 bytes with file.read(2) and a second one receives the same file as bytes (tests/test_upload_file_read_position.py:99-106).
+    After uploading b"hello", the first dependency got "he" and the bytes dependency "llo", and the endpoint's
+    UploadFile is still at position 2 and reads "llo" (tests/test_upload_file_read_position.py:113-127).
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: Rewritten by hand from a 2.4 pilot draft. The answer is only in the tests; about_tests is false
+    because the question asks about behaviour, not about the test suite.
+- id: lookup-008
+  question: How does jsonable_encoder encode a Decimal, for example Decimal("1") versus Decimal("1.0")?
+  category: lookup
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities:
+    - fastapi.encoders.jsonable_encoder
+  gold:
+    - role: essential
+      any_of:
+        - fastapi.encoders.decimal_encoder
+  reference_answer: Decimals go through decimal_encoder, which returns an int when the exponent is zero
+    or positive and a float otherwise (fastapi/encoders.py:77-81). So Decimal("1") becomes 1 and Decimal("1.0")
+    becomes 1.0, which keeps integer values from round-tripping as floats (fastapi/encoders.py:61-72).
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: grep -n "Decimal" fastapi/encoders.py; ENCODERS_BY_TYPE maps Decimal to decimal_encoder.
+- id: lookup-009
+  question: If I declare a header parameter named x_request_id with Header(), which HTTP header does FastAPI
+    read, and how do I turn that conversion off?
+  category: lookup
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities:
+    - fastapi.param_functions.Header
+  gold:
+    - role: essential
+      any_of:
+        - docs/en/docs/tutorial/header-params.md#automatic-conversion
+    - role: supporting
+      any_of:
+        - fastapi.dependencies.utils.analyze_param#part2
+  reference_answer: 'It reads x-request-id: by default Header converts underscores in the parameter name
+    to hyphens, and headers are case-insensitive (docs/en/docs/tutorial/header-params.md:41-43). The conversion
+    happens when no alias is set and convert_underscores is on (fastapi/dependencies/utils.py:586-587).
+    Pass convert_underscores=False to Header to turn it off, keeping in mind that some proxies and servers
+    reject headers with underscores (docs/en/docs/tutorial/header-params.md:47-53).'
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: grep -rn "convert_underscores" fastapi docs/en/docs/tutorial/header-params.md.
+- id: lookup-010
+  question: Where does the /docs page load the Swagger UI JavaScript and CSS from by default?
+  category: lookup
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities: []
+  gold:
+    - role: essential
+      any_of:
+        - fastapi.openapi.docs.get_swagger_ui_html
+  reference_answer: 'From the jsDelivr CDN: the JavaScript defaults to https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js
+    (fastapi/openapi/docs.py:67-79) and the CSS to https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css
+    (fastapi/openapi/docs.py:80-92). The favicon comes from https://fastapi.tiangolo.com/img/favicon.png
+    (fastapi/openapi/docs.py:93-100).'
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: 'grep -n "_url: Annotated" -A12 fastapi/openapi/docs.py.'
+- id: lookup-011
+  question: Can I make FastAPI generate an OpenAPI 3.0 schema instead of 3.1?
+  category: lookup
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities: []
+  gold:
+    - role: essential
+      any_of:
+        - fastapi.applications.FastAPI.__init__#part6
+  reference_answer: No. FastAPI always generates OpenAPI 3.1.0, and openapi_version, which defaults to
+    "3.1.0", only sets the version string written into the schema (fastapi/applications.py:917-923, fastapi/applications.py:947).
+    You can set app.openapi_version = "3.0.2" to get past tools that reject 3.1.0; this is a hack that
+    may work only if you avoid features added in 3.1.0, which is why it is an attribute and not a FastAPI()
+    parameter (fastapi/applications.py:924-943).
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: grep -n "openapi_version" fastapi/applications.py.
+- id: lookup-012
+  question: With HTTPBasic(auto_error=False), what happens if the Authorization header uses the Basic
+    scheme but its credentials are not valid base64 or have no colon?
+  category: lookup
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities:
+    - fastapi.security.http.HTTPBasic
+  gold:
+    - role: essential
+      any_of:
+        - fastapi.security.http.HTTPBasic.__call__
+    - role: supporting
+      any_of:
+        - fastapi.security.http.HTTPBase.make_not_authenticated_error
+  reference_answer: It still raises the not-authenticated error. auto_error=False only turns a missing
+    header or a non-Basic scheme into None (fastapi/security/http.py:209-213). A value that fails base64
+    or ASCII decoding, or that has no ":" between username and password, raises the error without checking
+    auto_error (fastapi/security/http.py:214-220), which is a 401 "Not authenticated" (fastapi/security/http.py:87-92).
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: Read HTTPBasic.__call__ in fastapi/security/http.py.
+- id: lookup-013
+  question: What does OAuth2PasswordRequestFormStrict require from a token request that OAuth2PasswordRequestForm
+    does not?
+  category: lookup
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities:
+    - fastapi.security.oauth2.OAuth2PasswordRequestFormStrict
+    - fastapi.security.oauth2.OAuth2PasswordRequestForm
+  gold:
+    - role: essential
+      any_of:
+        - fastapi.security.oauth2.OAuth2PasswordRequestFormStrict.__init__
+    - role: supporting
+      any_of:
+        - docs/en/docs/tutorial/security/simple-oauth2.md#oauth2passwordrequestform
+  reference_answer: 'The grant_type form field: the strict form declares it as a required form field that
+    must match the pattern ^password$, as the OAuth2 spec requires (fastapi/security/oauth2.py:228-236).
+    OAuth2PasswordRequestForm accepts an optional grant_type and does not enforce its value (docs/en/docs/tutorial/security/simple-oauth2.md:62-68).'
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: grep -n "grant_type" fastapi/security/oauth2.py.
+- id: lookup-014
+  question: How does FastAPI build the default operationId of a path operation in the OpenAPI schema?
+  category: lookup
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities: []
+  gold:
+    - role: essential
+      any_of:
+        - fastapi.utils.generate_unique_id
+    - role: supporting
+      any_of:
+        - fastapi.applications.FastAPI.__init__#part5
+  reference_answer: The default generate_unique_id_function is generate_unique_id (fastapi/applications.py:774-788).
+    It joins the route's name and its path format, replaces every non-word character with "_", and appends
+    "_" plus the route's first HTTP method in lowercase (fastapi/utils.py:95-100). An endpoint read_item
+    at /items/{item_id} becomes read_item_items__item_id__get.
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: grep -rn "Default(generate_unique_id)" fastapi. The example in the last sentence follows from
+    the regex \W on "read_item/items/{item_id}".
+- id: lookup-015
+  question: Why does my route show a 422 "Validation Error" response in the OpenAPI docs even though I
+    never declared one?
+  category: lookup
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities: []
+  gold:
+    - role: essential
+      any_of:
+        - fastapi.openapi.utils.get_openapi_path#part3
+  reference_answer: get_openapi_path adds it automatically when the route has parameters or a request
+    body and you have not declared a 422, 4XX or default response yourself (fastapi/openapi/utils.py:510-513).
+    It is described as "Validation Error" with a JSON body referencing the HTTPValidationError schema
+    (fastapi/openapi/utils.py:514-521), and the ValidationError and HTTPValidationError definitions are
+    added to the components (fastapi/openapi/utils.py:522-528).
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: grep -n "422\|HTTPValidationError" fastapi/openapi/utils.py.
+- id: lookup-016
+  question: If my Server-Sent Events generator has nothing to send for a while, does FastAPI send anything
+    to keep the connection alive, and how often?
+  category: lookup
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities: []
+  gold:
+    - role: essential
+      any_of:
+        - fastapi.sse
+    - role: essential
+      any_of:
+        - fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_producer_cm.<locals>._keepalive_inserter
+  reference_answer: 'Yes. It sends the SSE comment ": ping" whenever the generator has been idle for 15
+    seconds (fastapi/sse.py:236-241). The stream forwarder waits for the next item with that timeout and,
+    when it expires, sends the keep-alive comment instead (fastapi/routing.py:653-657).'
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: grep -rn "KEEPALIVE_COMMENT\|_PING_INTERVAL" fastapi. The module chunk of fastapi.sse holds the
+    two constants.
+- id: lookup-017
+  question: What are the default limits on the number of form fields and files FastAPI will parse, and
+    what does the client get when a form goes over them?
+  category: lookup
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities: []
+  gold:
+    - role: essential
+      any_of:
+        - docs/en/docs/advanced/request-body-limits.md#set-limits-for-form-fields-and-files
+  reference_answer: max_fields and max_files both default to 1,000, and max_part_size, the size of each
+    text field, to 1 MiB (docs/en/docs/advanced/request-body-limits.md:47-49). Each can be set on its
+    own on the app, a router, include_router() or a single path operation (docs/en/docs/advanced/request-body-limits.md:43).
+    Exceeding a parser limit returns HTTP 400 (docs/en/docs/advanced/request-body-limits.md:51).
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: The defaults are Starlette's; FastAPI's form_limits only passes overrides (fastapi/_form_limits.py
+    has no defaults), so the docs page is the evidence.
+- id: lookup-018
+  question: How does an UploadFile parameter appear in the generated OpenAPI schema?
+  category: lookup
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities:
+    - fastapi.datastructures.UploadFile
+  gold:
+    - role: essential
+      any_of:
+        - fastapi.datastructures.UploadFile.__get_pydantic_json_schema__
+  reference_answer: As a string with format "binary" and contentMediaType "application/octet-stream" (fastapi/datastructures.py:142-147).
+    The binary format is kept because Swagger UI needs it to show file pickers for arrays of UploadFile
+    (fastapi/datastructures.py:144).
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: grep -n "__get_pydantic_json_schema__" -A10 fastapi/datastructures.py.
+- id: explanation-001
+  question: Why does FastAPI sometimes expect my Pydantic model nested under a key named after the parameter
+    instead of as the whole body, and how do I ask for that on purpose?
+  category: explanation
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities: []
+  gold:
+    - role: essential
+      any_of:
+        - fastapi.dependencies.utils._should_embed_body_fields
+    - role: essential
+      any_of:
+        - docs/en/docs/tutorial/body-multiple-params.md#embed-a-single-body-parameter
+  reference_answer: 'A single body parameter is read as the whole body unless FastAPI decides the body
+    fields must be embedded: it embeds them when there is more than one body parameter, when the parameter
+    is declared with embed, or for a Form field that is not a Pydantic model (fastapi/dependencies/utils.py:1086-1114).
+    To ask for it, declare the parameter as Annotated[Item, Body(embed=True)], and FastAPI will then expect
+    {"item": {...}} (docs/en/docs/tutorial/body-multiple-params.md:120-160).'
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: The labeling guide's worked example.
+- id: explanation-002
+  question: How does OAuth2PasswordBearer get the token out of a request, and what happens when there
+    is none?
+  category: explanation
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities:
+    - fastapi.security.oauth2.OAuth2PasswordBearer
+  gold:
+    - role: essential
+      any_of:
+        - fastapi.security.oauth2.OAuth2PasswordBearer.__call__
+    - role: essential
+      any_of:
+        - fastapi.security.oauth2.OAuth2.make_not_authenticated_error
+    - role: supporting
+      any_of:
+        - fastapi.security.utils.get_authorization_scheme_param
+    - role: supporting
+      any_of:
+        - docs/en/docs/tutorial/security/first-steps.md#what-it-does
+  reference_answer: 'It reads the Authorization header, splits it into scheme and value, and returns the
+    value when the scheme is "bearer", case-insensitively (fastapi/security/oauth2.py:536-544). When the
+    header is missing or uses another scheme it raises a 401 "Not authenticated" error with a "WWW-Authenticate:
+    Bearer" header (fastapi/security/oauth2.py:417-421), or returns None if it was created with auto_error=False
+    (fastapi/security/oauth2.py:540-543).'
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: The labeling guide's worked example. The essential groups sit in one class and its base class
+    in the same file, so it stays an explanation.
+- id: explanation-003
+  question: I need to send a small email after a response and also run some heavy number crunching after
+    requests. When is BackgroundTasks enough, and when should I use something like Celery?
+  category: explanation
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities:
+    - fastapi.background.BackgroundTasks
+  gold:
+    - role: essential
+      any_of:
+        - docs/en/docs/tutorial/background-tasks.md#caveat
+    - role: supporting
+      any_of:
+        - fastapi.background.BackgroundTasks
+  reference_answer: BackgroundTasks holds tasks that run after the response has been sent to the client
+    (fastapi/background.py:14-15). It fits small jobs like sending an email notification, or jobs that
+    need variables and objects from the same FastAPI app (docs/en/docs/tutorial/background-tasks.md:82).
+    For heavy computation that does not need to run in the same process or share its memory, the docs
+    suggest bigger tools like Celery (docs/en/docs/tutorial/background-tasks.md:78). Those need more configuration
+    and a message or job queue such as RabbitMQ or Redis, but can run tasks in several processes and on
+    several servers (docs/en/docs/tutorial/background-tasks.md:80).
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: Rewritten by hand from a 2.4 pilot draft.
+- id: explanation-004
+  question: If two of my dependencies both depend on get_db, is get_db called once or twice per request,
+    and how do I force a fresh call?
+  category: explanation
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities: []
+  gold:
+    - role: essential
+      any_of:
+        - docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times
+    - role: essential
+      any_of:
+        - fastapi.dependencies.utils.solve_dependencies#part1
+    - role: supporting
+      any_of:
+        - fastapi.dependencies.models._get_cache_key
+  reference_answer: 'Once: when several dependencies share a sub-dependency, FastAPI calls it once per
+    request and passes the cached value to all of them; declare it with Depends(get_db, use_cache=False)
+    to call it again (docs/en/docs/tutorial/dependencies/sub-dependencies.md:59-63). While solving, solve_dependencies
+    reuses a value from the request''s dependency cache when the dependency has use_cache and its cache
+    key is already there (fastapi/dependencies/utils.py:739-744), and stores every new result under its
+    key (fastapi/dependencies/utils.py:771-772). The key is the dependency callable plus, when it uses
+    security scopes, its scopes, and its scope (fastapi/dependencies/models.py:97-101).'
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: grep -n "dependency_cache\|use_cache" fastapi/dependencies/utils.py. The cache is created per
+    call of solve_dependencies from the request handler, so it lives for one request.
+- id: explanation-005
+  question: Should I register my exception handler for FastAPI's HTTPException or Starlette's, and why?
+  category: explanation
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities:
+    - fastapi.exceptions.HTTPException
+  gold:
+    - role: essential
+      any_of:
+        - docs/en/docs/tutorial/handling-errors.md#use-the-requestvalidationerror-body
+    - role: essential
+      any_of:
+        - fastapi.exceptions.HTTPException
+    - role: supporting
+      any_of:
+        - fastapi.applications
+    - role: supporting
+      any_of:
+        - fastapi.applications.FastAPI.__init__#part7
+  reference_answer: 'Register it for Starlette''s. FastAPI''s HTTPException is a subclass of Starlette''s
+    (fastapi/exceptions.py:17), and the only difference is that its detail accepts any JSON-able data
+    instead of only strings (docs/en/docs/tutorial/handling-errors.md:220-224). A handler for Starlette''s
+    class also catches the HTTPExceptions raised by Starlette''s own code or by Starlette plug-ins, while
+    you keep raising FastAPI''s in your code (docs/en/docs/tutorial/handling-errors.md:226-230). FastAPI''s
+    own default handler is registered the same way: the HTTPException in applications.py is Starlette''s
+    (fastapi/applications.py:40, fastapi/applications.py:1029).'
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: The "FastAPI's HTTPException vs Starlette's HTTPException" heading is a level-4 heading, so it
+    sits in the chunk of the section above it. grep -n "import HTTPException" fastapi/applications.py
+    fastapi/exception_handlers.py.
+- id: explanation-006
+  question: I have routes /users/me and /users/{user_id}, and requests to /users/me end up in the /users/{user_id}
+    endpoint. Why, and how do I fix it?
+  category: explanation
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities: []
+  gold:
+    - role: essential
+      any_of:
+        - docs/en/docs/tutorial/path-params.md#order-matters
+  reference_answer: 'Path operations are evaluated in order, so if /users/{user_id} is declared first
+    it also matches /users/me and treats "me" as the user_id (docs/en/docs/tutorial/path-params.md:119-123).
+    Declare /users/me before /users/{user_id}. For the same reason a path operation cannot be redefined:
+    the first one declared always wins (docs/en/docs/tutorial/path-params.md:125-129).'
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: Matching in declaration order comes from Starlette's router, so the docs section is the evidence
+    in this repo.
+- id: explanation-007
+  question: 'Why does `q: list[str]` without Query() make FastAPI expect a request body instead of repeated
+    ?q= values in the URL?'
+  category: explanation
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities: []
+  gold:
+    - role: essential
+      any_of:
+        - fastapi.dependencies.utils.analyze_param#part1
+    - role: essential
+      any_of:
+        - docs/en/docs/tutorial/query-params-str-validations.md#query-parameter-list-multiple-values
+  reference_answer: For a parameter with no FastAPI marker, analyze_param makes anything whose type is
+    not a scalar a Body parameter, and only scalars default to Query (fastapi/dependencies/utils.py:525-539).
+    list[str] is not a scalar, so it becomes the body. Declaring it as Annotated[list[str], Query()] makes
+    it a query parameter that collects every ?q= value into the list (docs/en/docs/tutorial/query-params-str-validations.md:241-253,
+    docs/en/docs/tutorial/query-params-str-validations.md:266-268).
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: Read analyze_param's default branch in fastapi/dependencies/utils.py.
+- id: explanation-008
+  question: My endpoint is annotated to return a BaseUser but actually returns a UserIn subclass that
+    has a password field. Will the password end up in the response?
+  category: explanation
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities: []
+  gold:
+    - role: essential
+      any_of:
+        - docs/en/docs/tutorial/response-model.md#fastapi-data-filtering
+    - role: essential
+      any_of:
+        - fastapi.routing._populate_api_route_state#part2
+    - role: essential
+      any_of:
+        - fastapi.routing.serialize_response
+    - role: supporting
+      any_of:
+        - docs/en/docs/tutorial/response-model.md#return-type-and-data-filtering
+  reference_answer: No. FastAPI makes sure the response includes only the fields declared in the return
+    type, and deliberately does not let class inheritance widen that (docs/en/docs/tutorial/response-model.md:163-167).
+    With no explicit response_model, the return annotation becomes the route's response model, and a response
+    field is created from it in serialization mode (fastapi/routing.py:1192-1203). Each return value is
+    validated against that field and serialized from it, so fields the model does not declare are left
+    out (fastapi/routing.py:344-366).
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: Subject is the docs page; the code shows the mechanism. grep -n "response_model = return_annotation"
+    fastapi/routing.py.
+- id: explanation-009
+  question: Can I use a lifespan function and @app.on_event("startup") handlers in the same app?
+  category: explanation
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities:
+    - fastapi.applications.FastAPI.on_event
+  gold:
+    - role: essential
+      any_of:
+        - docs/en/docs/advanced/events.md#alternative-events-deprecated
+    - role: essential
+      any_of:
+        - fastapi.applications.FastAPI.on_event
+    - role: supporting
+      any_of:
+        - docs/en/docs/advanced/events.md#sub-applications
+  reference_answer: 'No. If you pass a lifespan, startup and shutdown event handlers are no longer called:
+    it is all lifespan or all events (docs/en/docs/advanced/events.md:91). on_event itself is deprecated
+    in favour of lifespan event handlers (fastapi/applications.py:5012-5019, fastapi/applications.py:5034).
+    Either way, these events run only for the main application, not for mounted sub-applications (docs/en/docs/advanced/events.md:165).'
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: grep -rn "on_event" fastapi/applications.py docs/en/docs/advanced/events.md.
+- id: explanation-010
+  question: I set allow_origins=["*"] in CORSMiddleware, but my frontend's cookies and Authorization header
+    don't work cross-origin. Why?
+  category: explanation
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities: []
+  gold:
+    - role: essential
+      any_of:
+        - docs/en/docs/tutorial/cors.md#wildcards
+    - role: essential
+      any_of:
+        - docs/en/docs/tutorial/cors.md#use-corsmiddleware
+  reference_answer: A "*" wildcard only allows some kinds of communication and excludes everything that
+    involves credentials, such as cookies and Authorization headers with bearer tokens, so the docs recommend
+    listing the allowed origins explicitly (docs/en/docs/tutorial/cors.md:29-33). With allow_credentials=True,
+    none of allow_origins, allow_methods and allow_headers can be ["*"]; they must be listed explicitly
+    (docs/en/docs/tutorial/cors.md:60-62).
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: CORSMiddleware is Starlette's, so the docs page is the evidence in this repo.
+- id: explanation-011
+  question: I set max_body_size on the app, on a router and on one path operation. Which limit applies
+    to a request, and what happens when a body is too big?
+  category: explanation
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities: []
+  gold:
+    - role: essential
+      any_of:
+        - docs/en/docs/advanced/request-body-limits.md#set-a-default-for-a-router
+    - role: essential
+      any_of:
+        - docs/en/docs/advanced/request-body-limits.md#what-counts-toward-the-limit
+    - role: essential
+      any_of:
+        - fastapi._body_limit.get_body_size_limit
+    - role: supporting
+      any_of:
+        - docs/en/docs/advanced/request-body-limits.md#request-body-limits
+  reference_answer: 'The most specific one that is set: a path operation''s own limit, otherwise its router''s,
+    otherwise the app''s, and None means "inherit", so with no limit anywhere the body is unlimited (docs/en/docs/advanced/request-body-limits.md:25-27).
+    In code this is get_body_size_limit, which returns the first limit that is not None (fastapi/_body_limit.py:32-36).
+    FastAPI counts the bytes it reads, even without a Content-Length header, and when a read goes over
+    the limit it stops and returns 413 Content Too Large if the response has not started yet (docs/en/docs/advanced/request-body-limits.md:17).'
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: grep -rn "get_body_size_limit" fastapi; APIRouter.add_api_route passes get_body_size_limit(max_body_size,
+    self.max_body_size) to the route.
+- id: explanation-012
+  question: My dependency with yield catches exceptions with `except Exception` and doesn't re-raise.
+    What happens when the endpoint raises, and what should I do instead?
+  category: explanation
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities: []
+  gold:
+    - role: essential
+      any_of:
+        - docs/en/docs/tutorial/dependencies/dependencies-with-yield.md#dependencies-with-yield-and-except
+    - role: essential
+      any_of:
+        - fastapi.routing.request_response.<locals>.app.<locals>.app
+    - role: supporting
+      any_of:
+        - docs/en/docs/tutorial/dependencies/dependencies-with-yield.md#always-raise-in-dependencies-with-yield-and-except
+  reference_answer: FastAPI can no longer tell that there was an exception, so the client gets a 500 Internal
+    Server Error without the original error being reported (docs/en/docs/tutorial/dependencies/dependencies-with-yield.md:118-122).
+    In the route wrapper, an exception swallowed while the request's exit stack closes leaves the request
+    with no response sent, and FastAPI then raises a FastAPIError saying a dependency with yield probably
+    has a bare except that does not re-raise (fastapi/routing.py:155-173). Re-raise the exception with
+    raise in the except block, or raise a new one such as an HTTPException (docs/en/docs/tutorial/dependencies/dependencies-with-yield.md:126-132).
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: The FastAPIError message links to this docs section. grep -n "Response not awaited" fastapi/routing.py.
+- id: explanation-013
+  question: Can I use Depends, Query and Cookie in a WebSocket endpoint, and how should a dependency reject
+    a connection that has no credentials?
+  category: explanation
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities: []
+  gold:
+    - role: essential
+      any_of:
+        - docs/en/docs/advanced/websockets.md#using-depends-and-others
+    - role: essential
+      any_of:
+        - docs_src.websockets_.tutorial002.get_cookie_or_token
+        - docs_src.websockets_.tutorial002_non_an.get_cookie_or_token
+  reference_answer: Yes. Depends, Security, Cookie, Header, Path and Query work in WebSocket endpoints
+    the same way as in other path operations (docs/en/docs/advanced/websockets.md:101-110). Raising an
+    HTTPException makes no sense on a WebSocket, so raise a WebSocketException with a valid closing code
+    instead (docs/en/docs/advanced/websockets.md:116-118). The docs example does this in a dependency
+    that reads a session cookie or a token query parameter and raises WebSocketException with code WS_1008_POLICY_VIOLATION
+    when both are missing (docs_src/websockets_/tutorial002.py:66-73).
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: The example exists in an Annotated and a non-Annotated version, so the group lists both.
+- id: explanation-014
+  question: Why does OAuth2PasswordBearer show up as a security scheme in the OpenAPI docs while OAuth2PasswordRequestForm
+    does not?
+  category: explanation
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities:
+    - fastapi.security.oauth2.OAuth2PasswordBearer
+    - fastapi.security.oauth2.OAuth2PasswordRequestForm
+  gold:
+    - role: essential
+      any_of:
+        - docs/en/docs/tutorial/security/simple-oauth2.md#oauth2passwordrequestform
+    - role: essential
+      any_of:
+        - fastapi.dependencies.models._is_security_scheme
+    - role: supporting
+      any_of:
+        - fastapi.security.oauth2.OAuth2
+  reference_answer: OAuth2PasswordRequestForm is just a class dependency that declares form fields, something
+    you could write yourself, while OAuth2PasswordBearer is what tells FastAPI there is a security scheme
+    to add to OpenAPI (docs/en/docs/tutorial/security/simple-oauth2.md:77-83). FastAPI treats a dependency
+    as a security scheme only when its callable is an instance of SecurityBase (fastapi/dependencies/models.py:128-132),
+    and OAuth2PasswordBearer is one through its OAuth2 base class (fastapi/security/oauth2.py:330).
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: grep -rn "_is_security_scheme" fastapi.
+- id: explanation-015
+  question: A dependency with yield raises an HTTPException after its yield. Why does the client get that
+    error when the dependency has scope="function", but a normal 200 response when it has scope="request"?
+  category: explanation
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities: []
+  gold:
+    - role: essential
+      any_of:
+        - tests.test_dependency_yield_scope.test_router_level_dep_scope_function
+        - tests.test_dependency_yield_scope.test_app_level_dep_scope_function
+    - role: essential
+      any_of:
+        - tests.test_dependency_yield_scope.test_router_level_dep_scope_request
+        - tests.test_dependency_yield_scope.test_app_level_dep_scope_request
+    - role: essential
+      any_of:
+        - fastapi.routing.request_response.<locals>.app.<locals>.app
+    - role: supporting
+      any_of:
+        - tests.test_dependency_yield_scope.raise_after_yield
+  reference_answer: 'FastAPI''s tests show both cases with a dependency that raises HTTPException(503)
+    after yield: with scope="function" the client gets the 503 and its detail (tests/test_dependency_yield_scope.py:209-212),
+    with scope="request" it gets the endpoint''s 200 response (tests/test_dependency_yield_scope.py:215-219).
+    The reason is when each exit stack closes: the function stack is left as soon as the endpoint returns,
+    before the response is sent, while the request stack is left only after the response has been sent
+    (fastapi/routing.py:158-165). So a function-scoped dependency''s exception can still become the response,
+    and a request-scoped one comes too late to change it.'
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: The answer is found in the tests (answer_source mixed); about_tests is false because the question
+    asks about behaviour. The app-level tests repeat the router-level ones.
+- id: explanation-016
+  question: In one request, a dependency declared once as Security(dep) and twice as Security(dep, scopes=["scope"])
+    runs twice, not once. Why does the dependency cache treat the declarations differently?
+  category: explanation
+  gold_route: lookup
+  answerable: true
+  about_tests: false
+  entities:
+    - fastapi.param_functions.Security
+  gold:
+    - role: essential
+      any_of:
+        - tests.test_dependency_cache.test_security_cache
+    - role: essential
+      any_of:
+        - fastapi.dependencies.models._get_cache_key
+    - role: essential
+      any_of:
+        - fastapi.dependencies.models._uses_scopes
+    - role: supporting
+      any_of:
+        - tests.test_dependency_cache.get_scope_counter
+  reference_answer: 'FastAPI''s test_security_cache shows it with a counting dependency: the plain declaration
+    gets 1 and both scoped declarations share 2 (tests/test_dependency_cache.py:38-48, tests/test_dependency_cache.py:84-88).
+    The cache key holds the callable, its sorted OAuth scopes when the dependant uses scopes, and its
+    scope (fastapi/dependencies/models.py:92-101). A dependant uses scopes when it declares scopes of
+    its own, takes SecurityScopes, is a security scheme, or has a sub-dependency that does (fastapi/dependencies/models.py:113-123).
+    The scoped declarations therefore get a different key from the plain one, but the same key as each
+    other.'
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: The answer is found in the tests plus the cache key code; the question avoids the test's own
+    names.
 - id: structural-001
   question: Which functions call solve_dependencies?
   category: structural

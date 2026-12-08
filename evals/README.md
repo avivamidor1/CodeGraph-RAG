@@ -15,7 +15,7 @@ This folder holds the questions every later stage is measured on, and the guide 
 |---|---|---|
 | `fastapi-0124309/questions.yaml` | The questions, as written and reviewed | Hand |
 | `fastapi-0124309/v1.jsonl` | The questions plus derived fields (line ranges, source kinds, equivalent chunks). What Stages 3–8, CI and Langfuse read | `uv run codegraph eval build` only |
-| `fastapi-0124309/candidates/*.yaml` | LLM-written drafts, each accepted, edited or rejected with a reason | The generator, then hand |
+| `fastapi-0124309/candidates/*.yaml` | LLM-written drafts from `uv run codegraph eval generate`, each accepted, edited or rejected with a reason. Not used in v1, which is written entirely by hand | The generator, then hand |
 
 ## Who uses which label
 | Stage | Measures | Uses |
@@ -132,7 +132,7 @@ Inside a group, `any_of` lists chunks that each hold **the same evidence**. Find
 | **Total** | **70** | **8** | **5** |
 
 - Questions touch at least **10 library modules**, and no module is the main subject of more than **30%** of them (`routing` alone holds 191 of the 701 library chunks).
-- At least **40%** are `provenance: hand`, including almost all `structural` and `multi_hop` questions.
+- At least **40%** are `provenance: hand`, including almost all `structural` and `multi_hop` questions. Version 1 is entirely hand-written.
 - `uv run codegraph eval check` prints the mix against these targets.
 
 ## Splits and versions
@@ -140,7 +140,7 @@ Inside a group, `any_of` lists chunks that each hold **the same evidence**. Find
 - v1 is frozen when Stage 2 ends: `v1.jsonl` and its content hash are committed and uploaded. A fix to a v1 question goes into v2; v1 is never edited in place.
 
 ## Who checks
-Every question is checked against the source by Claude (`verified_by: claude`): gold sets with `grep` and `ast`, and the reference answer line by line. The user reviews the YAML in the pull request and spot-checks about 15 questions. LLM drafts that are rejected stay in `candidates/` with their reason, so the acceptance rate is reported honestly.
+Every question is checked against the source by Claude (`verified_by: claude`): gold sets with `grep` and `ast`, and the reference answer line by line. The user reviews the YAML in the pull request and spot-checks about 15 questions. When a version uses LLM drafts, rejected ones stay in `candidates/` with their reason, so the acceptance rate is reported honestly; v1 has none.
 
 ## Worked examples
 All facts and line numbers are checked against commit `0124309`.
