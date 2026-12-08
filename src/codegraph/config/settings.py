@@ -106,6 +106,10 @@ class Settings(BaseSettings):
     def repos_dir(self) -> Path:
         return self.data_dir / "repos"
 
+    @property
+    def chunks_dir(self) -> Path:
+        return self.data_dir / "chunks"
+
     def missing_secrets(self) -> list[str]:
         """Environment variable names of secrets that are not set."""
         return [name.upper() for name in SECRET_FIELDS if getattr(self, name) is None]

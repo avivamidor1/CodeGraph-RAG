@@ -1,6 +1,6 @@
 # Stage 1: Parsing and chunking
 
-**Status:** In progress. Sub-tasks done: 1.1–1.7.
+**Status:** In progress. Sub-tasks done: 1.1–1.8.
 
 ## Goal
 A tree-sitter parser that turns the repo into function, method and class chunks with the full metadata schema and the context header. Docs and module docstrings are chunked separately.
@@ -82,6 +82,11 @@ Effort: **medium** for standard sub-tasks, **high** for hard ones that need more
   - **Doc header:** `Doc: <path>:<lines>` and `Section: A > B > C`. Plain lines, because `#` would read as a Markdown heading.
   - **Schema change:** `Chunk.short_signature` (parameter names only) is now stored. The header needs it, and doc chunks must leave it empty.
   - **Results on the pinned repo:** all 10,160 chunks have a header. Header size p50 47 tokens, p90 77, max 162. Header plus source is p50 125 tokens, p99 1,484, max 1,590, so the header pushes a few chunks slightly past the 1,500 budget. The budget applies to `source`.
+
+- **1.8 (done):** `codegraph.ingestion.pipeline` and `uv run codegraph chunk` (`--no-trace` to skip Langfuse; with missing Langfuse keys it warns and runs untraced). The command checks the pin with `ensure_repo`, chunks every file in path order, and writes `data/chunks/fastapi-0124309.jsonl` and `fastapi-0124309.stats.json`. The stats file holds counts and token sizes but no timings, so it is as deterministic as the chunks file. Timings go to the console and the trace.
+  - **Tracing:** one `chunk-repo` trace with the run's settings as input and the stats as output, plus a span per phase: `discover`, `chunk-python`, `chunk-markdown` and `write`. A new helper, `tracing.traced_span`, becomes a no-op without a client, so unit tests need no Langfuse.
+  - **Results on the pinned repo:** 1,358 files give 10,160 chunks in about 1.1 seconds: 6,061 functions, 446 methods, 979 classes, 1,004 modules and 1,670 doc sections. By source: 701 library, 6,485 test, 1,304 example and 1,670 doc. 122 definitions or sections are split into 392 parts, none over the budget, and no file has parse issues. Source tokens: p50 73, p90 381, p99 1,410, max 1,499. The chunks file is 19.5 MB. **Two runs gave byte-identical chunks and stats files**, and the trace, with all five spans, was read back from the Langfuse API.
+  - The test chunks outnumber the library chunks about 9 to 1. That is the scale behind the Stage 3 note in 1.4.
 
 ## Done when
 Every chunk has a stable qualified-name ID and correct `file:line` ranges, and unit tests pass on sample files. Concretely: `uv run codegraph chunk --check` reports 100% `ast` coverage of definitions, exact line ranges and unique IDs on the pinned repo, and the unit tests pass in CI.

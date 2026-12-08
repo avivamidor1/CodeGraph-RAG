@@ -7,7 +7,10 @@ so it is configured from our Settings (which read .env) rather than from bare
 environment variables.
 """
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
+from typing import Any
 
 from langfuse import Langfuse
 
@@ -49,3 +52,20 @@ def send_test_trace(client: Langfuse) -> SmokeTrace:
         span.update(output={"status": "ok"})
     client.flush()
     return SmokeTrace(trace_id=trace_id, url=url)
+
+
+class _NoSpan:
+    """Stands in for a Langfuse span when tracing is off."""
+
+    def update(self, **_: Any) -> "_NoSpan":
+        return self
+
+
+@contextmanager
+def traced_span(client: Langfuse | None, name: str, **fields: Any) -> Iterator[Any]:
+    """A Langfuse span, or a no-op when ``client`` is None (unit tests, ``--no-trace``)."""
+    if client is None:
+        yield _NoSpan()
+        return
+    with client.start_as_current_observation(as_type="span", name=name, **fields) as span:
+        yield span
