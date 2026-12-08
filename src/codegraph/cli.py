@@ -8,6 +8,7 @@ Commands:
     codegraph eval check    Check the evaluation dataset and report its mix (--strict: targets too).
     codegraph eval split    Assign dev and test to questions that have no split yet.
     codegraph eval freeze   Freeze the dataset version: record the items file's hash.
+    codegraph eval upload   Upload the frozen version to Langfuse and read it back.
     codegraph eval generate Draft candidate questions with an LLM (--dry-run: show the seeds).
     codegraph trace test    Send one test trace to Langfuse and print its URL.
     codegraph doctor        Check Qdrant, Langfuse, Anthropic, Voyage and Jev.
@@ -133,6 +134,8 @@ def _run_eval(args, paths, chunks, file_lines, langfuse, chunks_path: str) -> in
         return _eval_split(args, paths, langfuse)
     if args.eval_command == "freeze":
         return _eval_freeze(args, paths, chunks, file_lines, langfuse, trace_input)
+    if args.eval_command == "upload":
+        return _eval_upload(paths, langfuse)  # None with --no-trace: upload, untraced
     if args.eval_command == "build":
         with traced_span(langfuse, "eval-build", input=trace_input) as span:
             try:
@@ -227,6 +230,63 @@ def _eval_freeze(args, paths, chunks, file_lines, langfuse, trace_input) -> int:
     print(f"Froze {DATASET_VERSION}: {manifest['items']} items, sha256 {manifest['sha256']}")
     print(f"Wrote {paths.manifest}")
     return 0
+
+
+def _eval_upload(paths, langfuse) -> int:  # type: ignore[no-untyped-def]
+    from codegraph.evaluation.dataset import DatasetError, read_items
+    from codegraph.evaluation.freeze import frozen_change, read_manifest
+    from codegraph.evaluation.upload import (
+        LangfuseDatasetStore,
+        dataset_name,
+        format_upload,
+        upload_dataset,
+    )
+    from codegraph.tracing import get_langfuse, traced_span
+
+    try:
+        client = langfuse or get_langfuse()
+    except MissingSecretError as err:
+        print(f"error: uploading needs Langfuse: {err}", file=sys.stderr)
+        return 1
+    try:
+        manifest = read_manifest(paths.manifest)
+        if manifest is None:
+            raise DatasetError(f"{paths.manifest} is missing: run 'codegraph eval freeze' first")
+        reason = frozen_change(paths.manifest, paths.items.read_text(encoding="utf-8"))
+        if reason is not None:
+            raise DatasetError(f"{paths.items} no longer matches its manifest's hash")
+        items = read_items(paths.items)
+    except (DatasetError, FileNotFoundError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    description = (
+        f"Evaluation questions over {manifest['repo']} at commit {manifest['commit'][:7]}, "
+        f"version {manifest['version']} (frozen; built from {paths.items.name})"
+    )
+    name = dataset_name(manifest)
+    with traced_span(
+        langfuse, "eval-upload", input={"dataset": name, "sha256": manifest["sha256"]}
+    ) as span:
+        try:
+            report = upload_dataset(
+                LangfuseDatasetStore(client), manifest, items, description=description
+            )
+        except DatasetError as err:
+            span.update(level="ERROR", output={"error": str(err)})
+            print(f"error: {err}", file=sys.stderr)
+            return 1
+        span.update(
+            output={
+                "created_dataset": report.created_dataset,
+                "created": len(report.created),
+                "updated": len(report.updated),
+                "unchanged": report.unchanged,
+                "problems": report.problems,
+            },
+            level="DEFAULT" if report.passed else "ERROR",
+        )
+    print(format_upload(report))
+    return 0 if report.passed else 1
 
 
 def _eval_generate(args, settings, paths, chunks, file_lines, repo: str, commit: str) -> int:  # type: ignore[no-untyped-def]
@@ -360,6 +420,9 @@ def build_parser() -> argparse.ArgumentParser:
     eval_freeze = eval_commands.add_parser(
         "freeze", help="freeze the dataset version: record the items file's hash"
     )
+    eval_upload = eval_commands.add_parser(
+        "upload", help="upload the frozen version to Langfuse and read it back"
+    )
     eval_generate = eval_commands.add_parser(
         "generate", help="draft candidate questions with an LLM into candidates/<kind>.yaml"
     )
@@ -380,7 +443,7 @@ def build_parser() -> argparse.ArgumentParser:
     eval_generate.add_argument(
         "--show-prompt", action="store_true", help="with --dry-run, print the first prompt"
     )
-    for sub in (eval_build, eval_check, eval_split, eval_freeze, eval_generate):
+    for sub in (eval_build, eval_check, eval_split, eval_freeze, eval_upload, eval_generate):
         sub.add_argument("--no-trace", action="store_true", help="do not send a trace to Langfuse")
         sub.set_defaults(handler=_eval)
 

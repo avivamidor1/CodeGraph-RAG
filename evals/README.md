@@ -153,7 +153,7 @@ Built and frozen in Stage 2.8 with `uv run codegraph eval split` (seed 2), `eval
 
 ## Splits and versions
 - **20 dev, 50 test**, stratified by category, assigned once with a fixed seed (`uv run codegraph eval split`; a question that has a split keeps it). Prompts, thresholds and settings in Stages 3–8 are tuned on **dev only**. Reported numbers and the CI gate use **test**.
-- v1 is frozen when Stage 2 ends: `v1.jsonl` and its content hash are committed and uploaded. A fix to a v1 question goes into v2; v1 is never edited in place.
+- v1 is frozen when Stage 2 ends: `v1.jsonl` and its content hash are committed and uploaded (`uv run codegraph eval upload`: the Langfuse dataset's metadata holds the hash, item IDs are `fastapi-0124309-v1:<question id>`, and a second upload changes nothing). A fix to a v1 question goes into v2; v1 is never edited in place.
 
 ## Who checks
 Every question is checked against the source by Claude (`verified_by: claude`): gold sets with `grep` and `ast`, and the reference answer line by line. The user reviews the YAML in the pull request and spot-checks about 15 questions. When a version uses LLM drafts, rejected ones stay in `candidates/` with their reason, so the acceptance rate is reported honestly; v1 has none.
