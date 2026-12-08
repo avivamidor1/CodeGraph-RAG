@@ -85,6 +85,10 @@ class Settings(BaseSettings):
     embedding_model: str = "voyage-code-4"
     local_embedding_model: str = "Qwen/Qwen3-Embedding-0.6B"
 
+    # --- BM25 (code-aware tokens as Qdrant sparse vectors; Stage 3) ---
+    bm25_k1: float = Field(default=1.2, gt=0)  # term-frequency saturation
+    bm25_b: float = Field(default=0.75, ge=0, le=1)  # document length normalization
+
     # --- Reranker ---
     reranker_provider: Literal["voyage", "local"] = "voyage"
     reranker_model: str = "rerank-3"
