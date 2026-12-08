@@ -16,14 +16,17 @@ One question goes through these steps, each traced in Langfuse under a
    counts ranks from 0, so its ``Rrf(k=61)`` gives the same scores as ours with
    ``k = 60``; an integration test checks that.
 
+4. **Rerank** (``rerank=True``): the top ``rerank_depth`` fused candidates (50 by
+   default) are scored by the Voyage reranker on the same text the dense vector saw,
+   and reordered by that score. Candidates below the depth are dropped.
+
 The context header is a query-time switch: ``header=True`` searches the
 ``dense_header`` and ``bm25_header`` vectors, ``False`` the ``*_source`` ones.
-A reranker (3.5) is plugged in after fusion.
 """
 
 import time
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Literal, Self
 
 from langchain_core.callbacks import CallbackManagerForRetrieverRun
@@ -43,6 +46,7 @@ from codegraph.retrieval.index import (
     chunk_from_payload,
     read_index_info,
 )
+from codegraph.retrieval.rerank import VoyageReranker
 from codegraph.tracing import traced_span
 
 Mode = Literal["dense", "sparse", "hybrid"]
@@ -60,11 +64,15 @@ class RetrievalConfig(BaseModel):
     prefetch_limit: int = Field(default=100, ge=1, le=1000)  # candidates per list
     rrf_k: int = Field(default=60, ge=1)
     top_k: int = Field(default=20, ge=1)
+    rerank: bool = False
+    rerank_depth: int = Field(default=50, ge=1, le=1000)  # fused candidates sent to the reranker
 
     @model_validator(mode="after")
     def _top_k_fits(self) -> Self:
         if self.top_k > self.prefetch_limit:
             raise ValueError("top_k cannot exceed prefetch_limit")
+        if self.rerank and self.top_k > self.rerank_depth:
+            raise ValueError("top_k cannot exceed rerank_depth")
         return self
 
     @property
@@ -81,9 +89,12 @@ class RetrievalConfig(BaseModel):
 class RetrievedChunk:
     chunk: Chunk
     rank: int  # final position, from 1
-    score: float  # fused score
+    score: float  # what the final order follows: the rerank score, or else the fused score
     ranks: dict[str, int]  # position in each candidate list it appeared in, from 1
     scores: dict[str, float]  # the raw score in each of those lists
+    fused_rank: int  # position after fusion, from 1
+    fused_score: float
+    rerank_score: float | None = None
 
     def to_document(self, header: bool) -> Document:
         chunk = self.chunk
@@ -103,6 +114,8 @@ class RetrievedChunk:
                 "score": self.score,
                 "ranks": self.ranks,
                 "scores": self.scores,
+                "fused_rank": self.fused_rank,
+                "rerank_score": self.rerank_score,
             },
         )
 
@@ -112,6 +125,7 @@ class RetrievedChunk:
             "location": self.chunk.location,
             "score": round(self.score, 6),
             "ranks": self.ranks,
+            "fused_rank": self.fused_rank,
         }
 
 
@@ -122,6 +136,7 @@ class RetrievalResult:
     search_filter: SearchFilter
     chunks: list[RetrievedChunk]
     candidates: dict[str, int] = field(default_factory=dict)  # list name -> how many came back
+    rerank_model: str | None = None  # the model that reranked, when one did
     elapsed_ms: float = 0.0
 
     @property
@@ -159,6 +174,7 @@ class HybridRetriever(BaseRetriever):
     bm25: dict[str, BM25Stats]
     config: RetrievalConfig = RetrievalConfig()
     search_filter: SearchFilter = SearchFilter()
+    reranker: VoyageReranker | None = None  # needed by configurations with rerank=True
     langfuse: Any = None
 
     @classmethod
@@ -195,6 +211,8 @@ class HybridRetriever(BaseRetriever):
         """Run one search; ``config`` and ``search_filter`` override the retriever's own."""
         config = config or self.config
         search_filter = search_filter if search_filter is not None else self.search_filter
+        if config.rerank and self.reranker is None:
+            raise ValueError("this configuration reranks, but the retriever has no reranker")
         started = time.perf_counter()
         with traced_span(
             self.langfuse,
@@ -209,6 +227,8 @@ class HybridRetriever(BaseRetriever):
             requests = self._requests(query, config, search_filter)
             lists = self._run_searches(requests, config)
             result = self._fuse(query, config, search_filter, lists)
+            if config.rerank:
+                self._rerank(result)
             result.elapsed_ms = (time.perf_counter() - started) * 1000
             span.update(
                 output={
@@ -307,6 +327,7 @@ class HybridRetriever(BaseRetriever):
                 {which: [p.payload["chunk_id"] for p in points] for which, points in lists.items()},
                 config.rrf_k,
             )
+            keep = config.rerank_depth if config.rerank else config.top_k
             chunks = [
                 RetrievedChunk(
                     chunk=chunk_from_payload(payloads[chunk_id]),
@@ -314,8 +335,10 @@ class HybridRetriever(BaseRetriever):
                     score=score,
                     ranks=ranks[chunk_id],
                     scores=raw[chunk_id],
+                    fused_rank=position,
+                    fused_score=score,
                 )
-                for position, (chunk_id, score) in enumerate(fused[: config.top_k], start=1)
+                for position, (chunk_id, score) in enumerate(fused[:keep], start=1)
             ]
             result = RetrievalResult(
                 query=query,
@@ -328,3 +351,41 @@ class HybridRetriever(BaseRetriever):
                 output={"fused": len(fused), "top": [c.chunk.chunk_id for c in chunks[:TRACE_IDS]]}
             )
         return result
+
+    def _rerank(self, result: RetrievalResult) -> None:
+        """Reorder the fused candidates by the reranker's score and keep ``top_k``."""
+        assert self.reranker is not None
+        config = result.config
+        with traced_span(
+            self.langfuse,
+            "rerank",
+            input={"candidates": len(result.chunks), "depth": config.rerank_depth},
+        ) as span:
+            texts = [embedding_text(c.chunk, config.header) for c in result.chunks]
+            scored = self.reranker.rerank(result.query, texts) if texts else None
+            if scored is None:
+                span.update(output={"top": []})
+                return
+            result.chunks = [
+                replace(
+                    result.chunks[i],
+                    rank=position,
+                    score=scored.scores[i],
+                    rerank_score=scored.scores[i],
+                )
+                for position, i in enumerate(scored.order()[: config.top_k], start=1)
+            ]
+            result.rerank_model = scored.model
+            span.update(
+                output={
+                    "model": scored.model,
+                    "top": [
+                        {
+                            "chunk_id": c.chunk.chunk_id,
+                            "score": round(c.score, 4),
+                            "fused_rank": c.fused_rank,
+                        }
+                        for c in result.chunks[:TRACE_IDS]
+                    ],
+                }
+            )
