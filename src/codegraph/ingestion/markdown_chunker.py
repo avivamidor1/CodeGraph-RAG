@@ -28,6 +28,7 @@ from pathlib import Path
 
 from codegraph.ingestion.chunk import Chunk, doc_qualified_name, make_chunk_id, slugify
 from codegraph.ingestion.files import SourceFile
+from codegraph.ingestion.header import render_header
 from codegraph.ingestion.lines import line_text, split_lines
 from codegraph.ingestion.splitting import LineSizes, Piece, pack, split_range
 
@@ -199,25 +200,31 @@ def chunk_markdown_file(
             start, end = group[0].start, group[-1].end
             text = line_text(lines, start, end)
             chunks.append(
-                Chunk(
-                    chunk_id=make_chunk_id(qualified_name, index if count > 1 else None),
-                    qualified_name=qualified_name,
-                    kind="doc_section",
-                    part=index if count > 1 else None,
-                    part_count=count if count > 1 else None,
-                    repo=repo,
-                    commit=commit,
-                    file_path=file.path,
-                    start_line=start,
-                    end_line=end,
-                    language="markdown",
-                    source_kind=file.source_kind,
-                    heading_path=list(section.heading_path),
-                    references=resolve_references(text, file.path, repo_root),
-                    source=text,
+                _with_header(
+                    Chunk(
+                        chunk_id=make_chunk_id(qualified_name, index if count > 1 else None),
+                        qualified_name=qualified_name,
+                        kind="doc_section",
+                        part=index if count > 1 else None,
+                        part_count=count if count > 1 else None,
+                        repo=repo,
+                        commit=commit,
+                        file_path=file.path,
+                        start_line=start,
+                        end_line=end,
+                        language="markdown",
+                        source_kind=file.source_kind,
+                        heading_path=list(section.heading_path),
+                        references=resolve_references(text, file.path, repo_root),
+                        source=text,
+                    )
                 )
             )
     return chunks
+
+
+def _with_header(chunk: Chunk) -> Chunk:
+    return chunk.with_header(render_header(chunk))
 
 
 def _repo_root(file: SourceFile) -> Path:

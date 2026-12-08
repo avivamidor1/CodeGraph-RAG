@@ -151,6 +151,7 @@ class Chunk(BaseModel):
 
     # Code metadata (empty for docs)
     signature: str | None = None
+    short_signature: str | None = None  # parameter names only, used in the header
     decorators: list[str] = Field(default_factory=list)
     docstring: str | None = None
     is_async: bool = False
@@ -218,7 +219,12 @@ class Chunk(BaseModel):
         if is_doc != (self.language == "markdown"):
             raise ValueError("doc_section chunks are markdown, and markdown is only doc_section")
         if is_doc:
-            if self.module is not None or self.signature is not None or self.decorators:
+            if (
+                self.module is not None
+                or self.signature is not None
+                or self.short_signature is not None
+                or self.decorators
+            ):
                 raise ValueError("doc sections have no module, signature or decorators")
             return
         if self.heading_path or self.references:

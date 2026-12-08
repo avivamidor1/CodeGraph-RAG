@@ -37,6 +37,7 @@ from codegraph.ingestion.chunk import (
     make_chunk_id,
 )
 from codegraph.ingestion.files import SourceFile, is_test_path
+from codegraph.ingestion.header import render_header
 from codegraph.ingestion.lines import line_text, split_lines
 from codegraph.ingestion.parser import ParsedFile, node_lines
 from codegraph.ingestion.skeleton import make_stub, skeleton_units, statement_units
@@ -222,6 +223,7 @@ def _definition_chunks(
         parent_name=definition.parent_name,
         parent_class=definition.parent_class,
         signature=definition.signature,
+        short_signature=definition.short_signature,
         decorators=list(definition.decorators),
         docstring=definition.docstring,
         is_async=definition.is_async,
@@ -244,27 +246,33 @@ def _chunks(
     """One chunk for a single piece, or one ``#partN`` chunk per piece."""
     count = len(pieces)
     return [
-        Chunk.model_validate(
-            {
-                "chunk_id": make_chunk_id(qualified_name, index if count > 1 else None),
-                "qualified_name": qualified_name,
-                "kind": kind,
-                "part": index if count > 1 else None,
-                "part_count": count if count > 1 else None,
-                "repo": repo,
-                "commit": commit,
-                "file_path": file.path,
-                "start_line": start,
-                "end_line": end,
-                "language": "python",
-                "source_kind": file.source_kind,
-                "module": module,
-                "source": text,
-                **metadata,
-            }
+        _with_header(
+            Chunk.model_validate(
+                {
+                    "chunk_id": make_chunk_id(qualified_name, index if count > 1 else None),
+                    "qualified_name": qualified_name,
+                    "kind": kind,
+                    "part": index if count > 1 else None,
+                    "part_count": count if count > 1 else None,
+                    "repo": repo,
+                    "commit": commit,
+                    "file_path": file.path,
+                    "start_line": start,
+                    "end_line": end,
+                    "language": "python",
+                    "source_kind": file.source_kind,
+                    "module": module,
+                    "source": text,
+                    **metadata,
+                }
+            )
         )
         for index, (start, end, text) in enumerate(pieces, start=1)
     ]
+
+
+def _with_header(chunk: Chunk) -> Chunk:
+    return chunk.with_header(render_header(chunk))
 
 
 # --- Walking the tree -------------------------------------------------------------
