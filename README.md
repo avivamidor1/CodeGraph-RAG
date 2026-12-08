@@ -11,7 +11,7 @@ A LangGraph agent routes each question, retrieves, checks that the context is re
 
 The target codebase is [FastAPI](https://github.com/fastapi/fastapi), pinned to release `0.165.2`.
 
-> **Status:** Stage 1 (parsing and chunking) of 13 done. See [the plan](docs/HLevelP.md) and [progress](CLAUDE.md#progress).
+> **Status:** Stages 0–2 of 13 done: foundations, parsing and chunking, and the evaluation dataset. See [the plan](docs/HLevelP.md) and [progress](CLAUDE.md#progress).
 
 ## Stack
 
@@ -59,6 +59,14 @@ PASS  jev            model jev-1.14.0: route=structural (confidence 0.98)
 | `uv run codegraph trace test` | Sends one test trace to Langfuse and prints its link |
 | `uv run codegraph chunk` | Chunks the pinned repo into `data/chunks/` (traced in Langfuse; `--no-trace` to skip) |
 | `uv run codegraph chunk --check` | Chunks, then validates the chunks against the repo and Python's own `ast` |
+| `uv run codegraph eval build` | Builds `evals/fastapi-0124309/v1.jsonl` from `questions.yaml` and the chunks (refuses to change a frozen version) |
+| `uv run codegraph eval check` | Checks every question against the chunks and prints the mix; `--strict` also fails on unmet targets |
+| `uv run codegraph eval split` | Assigns dev or test to questions without a split (stratified by category, seed 2) |
+| `uv run codegraph eval freeze` | Records the items file's sha256 in `v1.manifest.json` after a strict check |
+| `uv run codegraph eval upload` | Uploads the frozen version to Langfuse, reads it back and compares it item by item |
+| `uv run codegraph eval generate` | Drafts candidate questions with Claude (`DATASET_LLM_MODEL`); `--dry-run` shows the seeds. Not used for v1 |
+
+All `eval` commands are traced in Langfuse; pass `--no-trace` to skip.
 
 ## Chunking
 
@@ -93,6 +101,24 @@ Both are byte-identical from run to run. What gets indexed is set by `INDEX_INCL
 
 `--check` runs nine checks: exact line ranges, skeleton lines, unique IDs, contiguous parts, every definition found by Python's `ast` (name, start and end line), module and doc coverage, the size budget, and a second run for determinism. On the pinned repo all of them pass, covering 7,240 definitions and 10,160 chunks.
 
+## Evaluation dataset
+
+Every later stage is measured on [evals/fastapi-0124309](evals/fastapi-0124309), version 1, frozen. Its guide and dataset card is [evals/README.md](evals/README.md).
+
+| Category | Questions | Dev | Test | Example |
+|---|---|---|---|---|
+| lookup | 20 | 6 | 14 | *What status code and body does FastAPI send by default when a request fails validation?* |
+| explanation | 18 | 5 | 13 | How and why something works, from code and docs together |
+| structural | 16 | 5 | 11 | Callers, callees, subclasses, impact of a change |
+| multi_hop | 16 | 4 | 12 | Chains of 2–4 pieces of evidence across files |
+| **Total** | **70** | **20** | **50** | |
+
+- **Gold** is a list of evidence groups, each essential or supporting, naming chunks by `qualified_name` (or a `#partN` chunk ID) with equivalent alternatives in `any_of`. Every reference answer cites `file:line` ranges inside its gold.
+- **8** questions are answered from the tests and **5** are unanswerable (false premises, to measure refusals). Questions span 22 library modules; the top one, `fastapi.routing`, is the subject of 14%.
+- All 70 are hand-written and checked against the source with `grep` and `ast`, never with the code graph they will measure.
+- Prompts and settings are tuned on **dev** only; reported numbers and the CI gate use **test**.
+- `v1.jsonl` is frozen by its sha256 in `v1.manifest.json`; fixes go into a v2. The same version is the Langfuse dataset `fastapi-0124309-v1`, whose metadata holds that hash.
+
 ## Configuration
 
 All settings are environment variables, read from `.env`; [.env.example](.env.example) lists every one. Model and provider choices (embedding model, reranker, decision backend, Claude models) are settings, so experiments can switch them without code changes.
@@ -125,5 +151,5 @@ src/codegraph/
 docs/
   HLevelP.md    high-level plan and decisions
   stages/       one file per stage, with its sub-tasks
-eval/datasets/  evaluation questions
+evals/          evaluation datasets and their labeling guide
 ```

@@ -16,6 +16,7 @@
 | Tracing | **The existing self-hosted Langfuse**, with a new project `graphRAG` |
 | Containers | **Qdrant** during development, plus **the app** from Stage 10. Langfuse runs separately in the existing setup |
 | Evaluation | A four-layer evaluation, a set of comparison experiments, and a CI regression gate |
+| Evaluation dataset | **70 hand-written questions** (20 lookup, 18 explanation, 16 structural, 16 multi-hop), including 8 answered from the tests and 5 unanswerable ones. **Gold is groups of evidence** (essential or supporting), each naming chunks by `qualified_name` or a `#partN` chunk ID, with equivalent chunks as alternatives; structural gold is checked with `grep` and `ast`, never with the code graph. **20 dev / 50 test**, stratified by category with a fixed seed: tune on dev, report on test. Version 1 is **frozen** by its content hash and mirrored in Langfuse as `fastapi-0124309-v1`; changes go into a v2. The LLM candidate generator (`DATASET_LLM_MODEL`) stays for later versions |
 
 ## The stages
 Each stage has its own file in [stages/](stages/) with its sub-tasks. A stage's sub-tasks are written in detail only when the project reaches that stage.
