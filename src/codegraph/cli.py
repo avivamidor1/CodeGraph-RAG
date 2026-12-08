@@ -3,6 +3,7 @@
 Commands:
     codegraph repo clone    Check out the target repo at the pinned release.
     codegraph chunk         Chunk the pinned repo into data/chunks/ (traced in Langfuse).
+    codegraph chunk --check Chunk, then validate the chunks against the repo.
     codegraph trace test    Send one test trace to Langfuse and print its URL.
     codegraph doctor        Check Qdrant, Langfuse, Anthropic, Voyage and Jev.
 """
@@ -63,18 +64,25 @@ def _chunk(args: argparse.Namespace) -> int:
         except MissingSecretError as err:
             print(f"warning: not tracing this run: {err}", file=sys.stderr)
 
-    output = run_chunking(
-        info.path,
-        repo=repo_name(settings.target_repo_url),
-        commit=info.commit,
-        include=settings.index_include,
-        exclude=settings.index_exclude,
-        max_tokens=settings.chunk_max_tokens,
-        chunks_dir=settings.chunks_dir,
-        langfuse=langfuse,
-    )
+    common = {
+        "repo": repo_name(settings.target_repo_url),
+        "commit": info.commit,
+        "include": settings.index_include,
+        "exclude": settings.index_exclude,
+        "max_tokens": settings.chunk_max_tokens,
+        "langfuse": langfuse,
+    }
+    output = run_chunking(info.path, chunks_dir=settings.chunks_dir, **common)
     print(format_summary(output))
-    return 0
+    if not args.check:
+        return 0
+
+    from codegraph.ingestion.check import check_chunks_file, format_report
+
+    print("\nChecking the chunks against the repo:")
+    results = check_chunks_file(info.path, output.chunks_path, **common)
+    print(format_report(results))
+    return 0 if all(r.passed for r in results) else 1
 
 
 def _doctor(_: argparse.Namespace) -> int:
@@ -101,6 +109,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     chunk = commands.add_parser("chunk", help="chunk the pinned repo into data/chunks/")
     chunk.add_argument("--no-trace", action="store_true", help="do not send a trace to Langfuse")
+    chunk.add_argument(
+        "--check", action="store_true", help="validate the chunks against the repo afterwards"
+    )
     chunk.set_defaults(handler=_chunk)
 
     doctor = commands.add_parser("doctor", help="check every external service")

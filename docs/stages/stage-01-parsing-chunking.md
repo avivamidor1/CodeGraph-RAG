@@ -1,6 +1,6 @@
 # Stage 1: Parsing and chunking
 
-**Status:** In progress. Sub-tasks done: 1.1–1.8.
+**Status:** In progress. Sub-tasks done: 1.1–1.9. The "done when" checks pass (see the 1.9 results).
 
 ## Goal
 A tree-sitter parser that turns the repo into function, method and class chunks with the full metadata schema and the context header. Docs and module docstrings are chunked separately.
@@ -87,6 +87,22 @@ Effort: **medium** for standard sub-tasks, **high** for hard ones that need more
   - **Tracing:** one `chunk-repo` trace with the run's settings as input and the stats as output, plus a span per phase: `discover`, `chunk-python`, `chunk-markdown` and `write`. A new helper, `tracing.traced_span`, becomes a no-op without a client, so unit tests need no Langfuse.
   - **Results on the pinned repo:** 1,358 files give 10,160 chunks in about 1.1 seconds: 6,061 functions, 446 methods, 979 classes, 1,004 modules and 1,670 doc sections. By source: 701 library, 6,485 test, 1,304 example and 1,670 doc. 122 definitions or sections are split into 392 parts, none over the budget, and no file has parse issues. Source tokens: p50 73, p90 381, p99 1,410, max 1,499. The chunks file is 19.5 MB. **Two runs gave byte-identical chunks and stats files**, and the trace, with all five spans, was read back from the Langfuse API.
   - The test chunks outnumber the library chunks about 9 to 1. That is the scale behind the Stage 3 note in 1.4.
+
+- **1.9 (done):** `codegraph.ingestion.check` and `uv run codegraph chunk --check`. The check reads the written chunks file back, chunks every file a second time in memory, runs nine checks, prints a report, and exits with 1 if any check fails. It is traced as a `chunk-check` trace with each check's counts and first failures. `tests/test_check.py` breaks a chunk on purpose for each check (shifted lines, an invented skeleton line, lines out of order, a duplicate ID, a missing part, a missing or renamed definition, a wrong end line, a missing module or doc chunk, an oversized chunk, a different second run) and confirms the check catches it. A `repo`-marked test runs every check on the pinned repo (about 3 seconds). It skips itself when the repo is not cloned, and CI now runs `pytest -m "not integration and not repo"`.
+
+  **Results on the pinned repo (FastAPI 0.165.2, commit 0124309):**
+
+  | Check | What it checks | Checked | Failed |
+  |---|---|---|---|
+  | exact_source | Function, method and doc chunks equal their file lines exactly | 8,177 | 0 |
+  | skeleton_lines | Class and module skeleton lines are the file's own lines, in order and in range, or stubs | 1,983 | 0 |
+  | unique_ids | No two chunks share a `chunk_id` | 10,160 | 0 |
+  | parts | Split definitions and sections have parts 1..N with contiguous lines | 122 | 0 |
+  | ast_coverage | Every `def`, `async def` and `class` found by Python's `ast` has a chunk with the same qualified name, start line and end line, and no extra chunks | 7,240 | 0 |
+  | module_chunks | Files with top-level code have a module chunk covering the whole file, and other files have none | 1,199 | 0 |
+  | doc_coverage | Doc chunks cover every non-blank line of each page, with no overlap | 159 | 0 |
+  | budget | No chunk over 1,500 tokens (single lines excepted) | 10,160 | 0 |
+  | deterministic | A second run gives the same IDs, hashes, headers and lines | 10,160 | 0 |
 
 ## Done when
 Every chunk has a stable qualified-name ID and correct `file:line` ranges, and unit tests pass on sample files. Concretely: `uv run codegraph chunk --check` reports 100% `ast` coverage of definitions, exact line ranges and unique IDs on the pinned repo, and the unit tests pass in CI.
