@@ -15,7 +15,10 @@ and its metadata: signature, decorators, docstring, async, private and test flag
   shallowest syntax boundaries (see ``codegraph.ingestion.splitting``), each part
   with its exact line range.
 
-Module chunks come in sub-task 1.5.
+- a module is a skeleton of the whole file: its docstring, imports, constants
+  and other top-level code as written, and each top-level function or class as
+  a one-line stub. A file with no docstring and nothing at top level besides
+  definitions (an empty ``__init__.py``, say) gets no module chunk.
 """
 
 import inspect
@@ -95,15 +98,53 @@ def chunk_python_file(
     commit: str,
     max_tokens: int = DEFAULT_MAX_TOKENS,
 ) -> list[Chunk]:
-    """Function, method and class chunks for one file, in source order."""
+    """The module chunk (if any), then function, method and class chunks, in source order."""
     module = chunk_module_name(file)
-    definitions = collect_definitions(parsed, module, test_file=is_test_path(file.path))
+    test_file = is_test_path(file.path)
+    definitions = collect_definitions(parsed, module, test_file=test_file)
     lines = split_lines(parsed.source)
     sizes = LineSizes.from_lines(lines)
     chunks: list[Chunk] = []
+    if _has_module_content(parsed.root):
+        pieces = _skeleton_pieces(
+            parsed.root,
+            parsed.root.children,
+            1,
+            len(lines),
+            module,
+            definitions,
+            lines,
+            sizes,
+            max_tokens,
+        )
+        chunks.extend(
+            _chunks(
+                pieces,
+                file=file,
+                qualified_name=module,
+                kind="module",
+                module=module,
+                repo=repo,
+                commit=commit,
+                docstring=_block_docstring(parsed.root),
+                is_test=test_file,
+                is_private=is_private_name(module.rsplit(".", 1)[-1]),
+            )
+        )
     for definition in definitions:
         if definition.kind == "class":
-            pieces = _class_pieces(definition, definitions, lines, sizes, max_tokens)
+            body = definition.node.child_by_field_name("body")
+            pieces = _skeleton_pieces(
+                definition.outer_node,
+                body.children if body is not None else [],
+                definition.start_line,
+                definition.end_line,
+                definition.qualified_name,
+                definitions,
+                lines,
+                sizes,
+                max_tokens,
+            )
         else:
             ranges = split_node_lines(
                 definition.outer_node,
@@ -117,14 +158,27 @@ def chunk_python_file(
     return chunks
 
 
-def _class_pieces(
-    cls: Definition,
+def _has_module_content(root: Node) -> bool:
+    """A docstring or any top-level statement that is not a definition (imports count)."""
+    return any(
+        child.type not in ("comment", "decorated_definition", *_DEFINITION_TYPES)
+        for child in root.named_children
+    )
+
+
+def _skeleton_pieces(
+    root: Node,
+    statements: Sequence[Node],
+    start: int,
+    end: int,
+    owner: str,
     definitions: Sequence[Definition],
     lines: Sequence[str],
     sizes: LineSizes,
     budget: int,
 ) -> list[tuple[int, int, str]]:
-    """The class skeleton, as one piece or as parts of at most ``budget`` tokens."""
+    """The skeleton of a class or module (``owner``): one piece, or parts of at most
+    ``budget`` tokens. The owner's direct definitions become stubs."""
     stubs = [
         make_stub(
             d.start_line,
@@ -136,12 +190,10 @@ def _class_pieces(
             lines,
         )
         for d in definitions
-        if d.parent_name == cls.qualified_name
+        if d.parent_name == owner
     ]
-    body = cls.node.child_by_field_name("body")
-    statements = body.children if body is not None else []
-    units = statement_units(statements, cls.start_line, cls.end_line)
-    skeleton = skeleton_units(cls.outer_node, units, stubs, lines, sizes, budget)
+    units = statement_units(statements, start, end)
+    skeleton = skeleton_units(root, units, stubs, lines, sizes, budget)
     groups = pack([Piece(u.start, u.end, u.tokens) for u in skeleton], budget)
     text_by_start = {u.start: u.text for u in skeleton}
     return [
@@ -158,32 +210,57 @@ def _definition_chunks(
     repo: str,
     commit: str,
 ) -> list[Chunk]:
-    """One chunk for the whole definition, or one per part when it was split."""
+    return _chunks(
+        pieces,
+        file=file,
+        qualified_name=definition.qualified_name,
+        kind=definition.kind,
+        module=module,
+        repo=repo,
+        commit=commit,
+        parent_name=definition.parent_name,
+        parent_class=definition.parent_class,
+        signature=definition.signature,
+        decorators=list(definition.decorators),
+        docstring=definition.docstring,
+        is_async=definition.is_async,
+        is_test=definition.is_test,
+        is_private=definition.is_private,
+    )
+
+
+def _chunks(
+    pieces: Sequence[tuple[int, int, str]],
+    *,
+    file: SourceFile,
+    qualified_name: str,
+    kind: str,
+    module: str,
+    repo: str,
+    commit: str,
+    **metadata: object,
+) -> list[Chunk]:
+    """One chunk for a single piece, or one ``#partN`` chunk per piece."""
     count = len(pieces)
     return [
-        Chunk(
-            chunk_id=make_chunk_id(definition.qualified_name, index if count > 1 else None),
-            qualified_name=definition.qualified_name,
-            kind=definition.kind,
-            part=index if count > 1 else None,
-            part_count=count if count > 1 else None,
-            repo=repo,
-            commit=commit,
-            file_path=file.path,
-            start_line=start,
-            end_line=end,
-            language="python",
-            source_kind=file.source_kind,
-            module=module,
-            parent_name=definition.parent_name,
-            parent_class=definition.parent_class,
-            signature=definition.signature,
-            decorators=list(definition.decorators),
-            docstring=definition.docstring,
-            is_async=definition.is_async,
-            is_test=definition.is_test,
-            is_private=definition.is_private,
-            source=text,
+        Chunk.model_validate(
+            {
+                "chunk_id": make_chunk_id(qualified_name, index if count > 1 else None),
+                "qualified_name": qualified_name,
+                "kind": kind,
+                "part": index if count > 1 else None,
+                "part_count": count if count > 1 else None,
+                "repo": repo,
+                "commit": commit,
+                "file_path": file.path,
+                "start_line": start,
+                "end_line": end,
+                "language": "python",
+                "source_kind": file.source_kind,
+                "module": module,
+                "source": text,
+                **metadata,
+            }
         )
         for index, (start, end, text) in enumerate(pieces, start=1)
     ]
@@ -359,11 +436,18 @@ def _descendants(node: Node, before_byte: int) -> list[Node]:
 
 
 def _docstring(node: Node) -> str | None:
-    """The docstring: a plain string literal as the body's first statement."""
+    """A definition's docstring: a plain string literal as its body's first statement."""
     body = node.child_by_field_name("body")
-    if body is None or body.named_child_count == 0:
+    return _block_docstring(body) if body is not None else None
+
+
+def _block_docstring(block: Node) -> str | None:
+    """The docstring of a block or module: a plain string literal as the first
+    statement (comments before it do not count as statements)."""
+    statements = [c for c in block.named_children if c.type != "comment"]
+    if not statements:
         return None
-    first = body.named_children[0]
+    first = statements[0]
     if first.type != "expression_statement" or first.named_child_count != 1:
         return None
     string = first.named_children[0]

@@ -1,3 +1,4 @@
+import itertools
 from pathlib import Path
 
 import pytest
@@ -179,14 +180,14 @@ def sample_chunks(path: str = "pkg/sample_defs.py", source_kind: str = "library"
 
 def test_every_definition_gets_a_chunk_in_source_order() -> None:
     chunks = sample_chunks()
-    expected = [(name, kind) for name, kind, *_ in EXPECTED]
+    expected = [("sample_defs", "module")] + [(name, kind) for name, kind, *_ in EXPECTED]
     assert [(c.chunk_id.removeprefix("pkg."), c.kind) for c in chunks] == expected
 
 
 def test_chunk_source_is_the_exact_file_lines() -> None:
     lines = SAMPLE.read_text().splitlines(keepends=True)
     for chunk in sample_chunks():
-        if chunk.kind != "class":  # a class chunk is a skeleton (see test_splitting.py)
+        if chunk.kind not in ("class", "module"):  # skeletons; see test_splitting.py
             assert chunk.source == "".join(lines[chunk.start_line - 1 : chunk.end_line])
         assert chunk.chunk_id == chunk.qualified_name
         assert chunk.file_path == "pkg/sample_defs.py"
@@ -219,6 +220,7 @@ def test_a_file_with_a_syntax_error_still_gives_its_good_definitions(tmp_path: P
     assert parsed.has_errors
     chunks = chunk_python_file(source_file("broken.py", path), parsed, repo="r", commit=COMMIT)
     assert [(c.qualified_name, c.start_line, c.end_line) for c in chunks] == [
+        ("broken", 1, 9),  # the module chunk: `x = = 2` is top-level code
         ("broken.good", 1, 2),
         ("broken.also_good", 8, 9),
     ]
@@ -264,3 +266,75 @@ def test_short_signature_keeps_separators() -> None:
     parsed = parse_python(b"def f(a, /, b: int = 1, *, c, **kw): pass\n")
     [definition] = collect_definitions(parsed, "m", test_file=False)
     assert definition.short_signature == "def f(a, /, b, *, c, **kw)"
+
+
+# --- Module chunks -----------------------------------------------------------------
+
+
+def test_module_chunk_is_a_skeleton_of_the_file() -> None:
+    module = sample_chunks()[0]
+    assert (module.chunk_id, module.kind) == ("pkg.sample_defs", "module")
+    assert (module.start_line, module.end_line) == (1, 102)
+    assert module.parent_name is None and module.signature is None
+    assert module.docstring == (
+        "A sample module for the chunker tests. Line numbers are asserted, so append only."
+    )
+    source = module.source
+    assert source.startswith('"""A sample module')
+    assert "from typing import TYPE_CHECKING, overload\n" in source
+    assert "def plain(x: int, y: int = 2) -> int: ...\n" in source
+    assert '@decorator_two("arg")\ndef decorated(' in source
+    assert "class Widget(Base, metaclass=Meta): ...\n" in source
+    assert "if TYPE_CHECKING:\n    def maybe() -> None: ...\nelse:\n" in source
+    assert "return x + y" not in source  # bodies are stubbed
+    assert "def value(" not in source  # methods belong to the class skeleton
+
+
+def module_chunks(source: bytes, path: str, tmp_path: Path, max_tokens: int = 1500):
+    file_path = tmp_path / path.replace("/", "_")
+    file_path.write_bytes(source)
+    module = path.removesuffix(".py").replace("/", ".").removesuffix(".__init__")
+    kind = "test" if path.startswith("tests/") else "library"
+    file = SourceFile(path, file_path, "python", module, kind)  # type: ignore[arg-type]
+    chunks = chunk_python_file(
+        file, parse_python(source), repo="r", commit=COMMIT, max_tokens=max_tokens
+    )
+    return [c for c in chunks if c.kind == "module"]
+
+
+@pytest.mark.parametrize(
+    "source",
+    [b"", b"# only a comment\n", b"def f():\n    pass\n\n\nclass A:\n    pass\n"],
+)
+def test_no_module_chunk_without_docstring_or_top_level_code(source: bytes, tmp_path: Path) -> None:
+    assert module_chunks(source, "pkg/empty.py", tmp_path) == []
+
+
+def test_imports_alone_make_a_module_chunk(tmp_path: Path) -> None:
+    [chunk] = module_chunks(
+        b"from .routing import APIRouter as APIRouter\n", "pkg/__init__.py", tmp_path
+    )
+    assert (chunk.qualified_name, chunk.docstring) == ("pkg", None)
+    assert chunk.source == "from .routing import APIRouter as APIRouter\n"
+
+
+def test_module_flags(tmp_path: Path) -> None:
+    [private] = module_chunks(b"X = 1\n", "pkg/_compat.py", tmp_path)
+    assert private.is_private and not private.is_test
+    [dunder] = module_chunks(b"X = 1\n", "pkg/__main__.py", tmp_path)
+    assert not dunder.is_private
+    [test] = module_chunks(b"X = 1\n", "tests/test_x.py", tmp_path)
+    assert test.is_test
+
+
+def test_a_long_module_is_split_into_contiguous_parts(tmp_path: Path) -> None:
+    constants = b"".join(b"HTTP_%d_STATUS = %d\n" % (code, code) for code in range(100, 160))
+    source = b'"""Status codes."""\n\n' + constants + b"\n\ndef helper():\n    return 1\n"
+    parts = module_chunks(source, "pkg/status.py", tmp_path, max_tokens=100)
+    assert len(parts) > 1
+    assert [p.chunk_id for p in parts] == [f"pkg.status#part{i}" for i in range(1, len(parts) + 1)]
+    assert parts[0].start_line == 1 and parts[-1].end_line == source.count(b"\n")
+    assert all(b.start_line == a.end_line + 1 for a, b in itertools.pairwise(parts))
+    assert all(p.token_estimate <= 100 for p in parts)
+    assert parts[-1].source.endswith("def helper(): ...\n")
+    assert all(p.docstring == "Status codes." for p in parts)

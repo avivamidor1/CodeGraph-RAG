@@ -92,7 +92,7 @@ def test_pack_fills_parts_up_to_the_budget() -> None:
 def test_parts_are_exact_contiguous_and_within_budget(budget: int) -> None:
     lines = split_lines(LARGE.read_bytes())
     for name, chunks in by_name(chunks_of(LARGE, budget)).items():
-        if chunks[0].kind == "class":
+        if chunks[0].kind in ("class", "module"):
             continue  # skeleton text is not the file's text; tested below
         first, last = chunks[0], chunks[-1]
         if len(chunks) == 1:
@@ -123,7 +123,7 @@ def test_cuts_never_break_a_node_that_would_fit() -> None:
     sizes = LineSizes.from_lines(split_lines(parsed.source))
     nodes = [n for n in walk(parsed.root) if n.type not in ("module", "block")]
     for chunks in by_name(chunks_of(LARGE, budget)).values():
-        if chunks[0].kind == "class":
+        if chunks[0].kind in ("class", "module"):
             continue
         for before in chunks[:-1]:
             cut = before.end_line  # the cut is between this line and the next

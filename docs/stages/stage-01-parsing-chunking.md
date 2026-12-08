@@ -1,6 +1,6 @@
 # Stage 1: Parsing and chunking
 
-**Status:** In progress. Sub-tasks done: 1.1, 1.2, 1.3, 1.4.
+**Status:** In progress. Sub-tasks done: 1.1–1.5.
 
 ## Goal
 A tree-sitter parser that turns the repo into function, method and class chunks with the full metadata schema and the context header. Docs and module docstrings are chunked separately.
@@ -65,6 +65,10 @@ Effort: **medium** for standard sub-tasks, **high** for hard ones that need more
   - **Results on the pinned repo:** 7,486 chunks (6,061 functions, 446 methods, 979 classes) in under 1 second. 103 definitions are split, into 349 parts. **No chunk is over the budget** except single lines (there are none). Every function and method chunk's text equals its file lines, the parts of every split definition are contiguous, and there are no duplicate IDs. Token sizes: p50 57, p90 328, p99 1,412, max 1,499. Examples: `FastAPI` (5,079 lines) becomes a 2-part skeleton; `APIRouter.post` is 3 parts, cut between parameters; `FastAPI.__init__` is 7 parts.
   - **For Stage 3:** `tests.test_include_router_defaults_overrides.test_openapi` alone gives 79 parts of near-identical OpenAPI JSON. Test chunks like this could crowd out library chunks in search results; keep an eye on it in the retrieval evaluation, where the `is_test` / `source_kind` filters are the tool.
   - 1.9's check (b) is restated: a skeleton line is either a line of the file inside the class's range or a stub line ending in `: ...`.
+
+- **1.5 (done):** module chunks, built with the same skeleton machinery as classes. A module chunk covers the whole file (line 1 to the last line): the docstring, imports, constants, `__all__`, `if TYPE_CHECKING:` blocks and other top-level code as written, and each top-level function or class as a stub. A file gets one when it has a docstring or any top-level statement besides definitions (imports count). Its `docstring` is the module docstring, `is_test` follows the file, and `is_private` follows the module's last name (`fastapi._compat`). The module chunk comes first in each file's chunks.
+  - **Results on the pinned repo:** 1,004 module chunks (51 library, 560 test, 385 example). 8 modules are split into 2 parts, among them `fastapi.routing` and `fastapi.dependencies.utils`. 203 files have no module chunk: 186 are empty (mostly `__init__.py`) and 17 hold only definitions. In total: 8,490 chunks, none over the budget, no duplicate IDs.
+  - The plan named `fastapi/status.py` as an example of a long module. This release has no such file: `fastapi/__init__.py` re-exports `starlette.status`.
 
 ## Done when
 Every chunk has a stable qualified-name ID and correct `file:line` ranges, and unit tests pass on sample files. Concretely: `uv run codegraph chunk --check` reports 100% `ast` coverage of definitions, exact line ranges and unique IDs on the pinned repo, and the unit tests pass in CI.
