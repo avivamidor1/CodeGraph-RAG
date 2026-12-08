@@ -13,7 +13,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import AliasChoices, Field, SecretStr
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 SECRET_FIELDS = (
@@ -23,6 +23,8 @@ SECRET_FIELDS = (
     "langfuse_public_key",
     "langfuse_secret_key",
 )
+
+EMBEDDING_DIMENSIONS = (256, 512, 1024, 2048)  # what voyage-code-4 offers
 
 
 class MissingSecretError(RuntimeError):
@@ -84,6 +86,8 @@ class Settings(BaseSettings):
     embedding_provider: Literal["voyage", "local"] = "voyage"
     embedding_model: str = "voyage-code-4"
     local_embedding_model: str = "Qwen/Qwen3-Embedding-0.6B"
+    # voyage-code-4 offers 256, 512, 1024 (its default) and 2048 dimensions.
+    embedding_dimension: int = 1024
 
     # --- BM25 (code-aware tokens as Qdrant sparse vectors; Stage 3) ---
     bm25_k1: float = Field(default=1.2, gt=0)  # term-frequency saturation
@@ -94,6 +98,11 @@ class Settings(BaseSettings):
     reranker_model: str = "rerank-3"
     reranker_fallback_model: str = "rerank-2.5"
     local_reranker_model: str = "Qwen/Qwen3-Reranker-0.6B"
+
+    # --- Voyage prices, USD per million tokens, for cost reports (after the free tokens) ---
+    voyage_prices_per_mtok: dict[str, float] = Field(
+        default_factory=lambda: {"voyage-code-4": 0.12, "rerank-3": 0.05, "rerank-2.5": 0.05}
+    )
 
     # --- Decision layer ---
     decider_backend: Literal["jev", "llm"] = "jev"
@@ -117,6 +126,18 @@ class Settings(BaseSettings):
     @property
     def chunks_dir(self) -> Path:
         return self.data_dir / "chunks"
+
+    @property
+    def cache_dir(self) -> Path:
+        """Paid API results (embeddings, rerank scores), so re-runs cost nothing."""
+        return self.data_dir / "cache"
+
+    @field_validator("embedding_dimension")
+    @classmethod
+    def _known_dimension(cls, value: int) -> int:
+        if value not in EMBEDDING_DIMENSIONS:
+            raise ValueError(f"must be one of {EMBEDDING_DIMENSIONS}")
+        return value
 
     def missing_secrets(self) -> list[str]:
         """Environment variable names of secrets that are not set."""
