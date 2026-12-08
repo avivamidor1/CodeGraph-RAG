@@ -309,11 +309,16 @@ def read_questions(path: Path) -> list[EvalQuestion]:
 # --- JSON Lines: the built items file ---------------------------------------------
 
 
+def dump_items_jsonl(items: Iterable[EvalItem]) -> str:
+    """Built items as JSON Lines text, one item per line, in the order given."""
+    return "".join(item.model_dump_json() + "\n" for item in items)
+
+
 def write_items(path: Path, items: Iterable[EvalItem]) -> int:
     """Write built items as JSON Lines, in the order given. Returns the count."""
     items = list(items)
     check_unique_ids(items)
-    _atomic_write(path, "".join(item.model_dump_json() + "\n" for item in items))
+    _atomic_write(path, dump_items_jsonl(items))
     return len(items)
 
 
