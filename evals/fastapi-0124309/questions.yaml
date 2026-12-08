@@ -406,6 +406,41 @@
   verified_by: claude
   split: null
   notes: grep -n "__get_pydantic_json_schema__" -A10 fastapi/datastructures.py.
+- id: lookup-019
+  question: How do I turn on FastAPI's built-in rate limiting for a route?
+  category: lookup
+  gold_route: lookup
+  answerable: false
+  about_tests: false
+  entities: []
+  gold: []
+  reference_answer: 'FastAPI has no built-in rate limiting at this release: neither the library nor its
+    English docs provide one. It would have to come from your own middleware or dependency, or from a
+    separate package.'
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: The labeling guide's worked example. grep -rniE "rate.?limit|throttl" fastapi docs/en/docs finds
+    nothing outside the release notes.
+- id: lookup-020
+  question: What is the parameter for caching a GET route's response, like @app.get("/items", cache_ttl=60)?
+  category: lookup
+  gold_route: lookup
+  answerable: false
+  about_tests: false
+  entities: []
+  gold: []
+  reference_answer: 'There is none: FastAPI''s route decorators have no cache_ttl or other response-caching
+    parameter, and it has no built-in response cache. The only caching it does is of dependency results
+    within a single request. Response caching has to come from your own code, a middleware, a separate
+    package or an HTTP cache in front of the app.'
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: 'grep -rniE "cache_ttl|response cach|cache_response" fastapi docs/en/docs: no matches. The dependency
+    cache (use_cache) is per request.'
 - id: explanation-001
   question: Why does FastAPI sometimes expect my Pydantic model nested under a key named after the parameter
     instead of as the whole body, and how do I ask for that on purpose?
@@ -879,6 +914,40 @@
   split: null
   notes: The answer is found in the tests plus the cache key code; the question avoids the test's own
     names.
+- id: explanation-017
+  question: How does FastAPI's built-in ORM map my Pydantic models to database tables?
+  category: explanation
+  gold_route: lookup
+  answerable: false
+  about_tests: false
+  entities: []
+  gold: []
+  reference_answer: FastAPI has no built-in ORM and does not map models to database tables. Its docs leave
+    the database library to you, for example SQLModel or another SQL or NoSQL library, while FastAPI itself
+    only uses Pydantic models to validate and serialize request and response data.
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: grep -rniE "\borm\b|object.relational" fastapi finds nothing in the library; the docs mention
+    ORMs only as external libraries (tutorial/sql-databases.md, features.md, project-generation.md).
+- id: explanation-018
+  question: How does the @app.cron decorator schedule recurring jobs, and do they survive a restart?
+  category: explanation
+  gold_route: lookup
+  answerable: false
+  about_tests: false
+  entities: []
+  gold: []
+  reference_answer: FastAPI has no @app.cron decorator and no job scheduler. What it offers is BackgroundTasks,
+    which runs a task once after a response has been sent, and lifespan startup and shutdown code. Recurring
+    or persistent jobs need a separate scheduler or task queue.
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: 'grep -rniE "cron|schedul" fastapi docs/en/docs: nothing in the library; the one docs match (reference/background.md)
+    describes BackgroundTasks.'
 - id: structural-001
   question: Which functions call solve_dependencies?
   category: structural
@@ -1914,3 +1983,22 @@
   split: null
   notes: grep -rn "default_response_class" fastapi/applications.py fastapi/routing.py | grep -v Doc. Included
     routers can set their own default; this question is about the app's.
+- id: multi_hop-016
+  question: After I enable FastAPI's built-in JWT authentication with app.enable_jwt(secret_key=...),
+    which function verifies the token on each request, and where does it load the user?
+  category: multi_hop
+  gold_route: both
+  answerable: false
+  about_tests: false
+  entities: []
+  gold: []
+  reference_answer: FastAPI has no built-in JWT authentication and no enable_jwt method, so nothing verifies
+    tokens or loads users for you. Its OAuth2PasswordBearer only reads the bearer token from the Authorization
+    header. Decoding and checking the JWT, for example with PyJWT as in the docs' OAuth2 with JWT tutorial,
+    and loading the user are done in your own dependency.
+  provenance: hand
+  generator_model: null
+  verified_by: claude
+  split: null
+  notes: 'grep -rniE "jwt|enable_jwt" fastapi: no matches in the library; JWT appears only in the docs
+    tutorials, which use an external library in user code.'
