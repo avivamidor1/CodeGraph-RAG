@@ -24,7 +24,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 import numpy as np
 import yaml
@@ -58,6 +58,9 @@ class RunSpec(BaseModel):
 
     name: str = Field(pattern=r"^[a-z0-9][a-z0-9._-]*$")
     description: str = ""
+    # "hybrid": our retriever (any mode); "qdrant-bm25": Qdrant's server-side BM25,
+    # a reference row only (it reads top_k from the config and nothing else).
+    searcher: Literal["hybrid", "qdrant-bm25"] = "hybrid"
     config: RetrievalConfig = RetrievalConfig()
     filter: SearchFilter = SearchFilter()
 
@@ -262,6 +265,7 @@ def run_retrieval_eval(
         "format": RUN_FORMAT,
         "name": spec.name,
         "description": spec.description,
+        "searcher": spec.searcher,
         "split": split,
         "config": spec.config.model_dump(),
         "filter": spec.filter.describe(),
@@ -412,7 +416,103 @@ def results_table(runs: Sequence[Mapping[str, Any]], metric: str = HEADLINE) -> 
                 for c in categories
             ),
             "cached" if run["api_cache"] else f"{run['latency_ms']['p50']:.0f}",
-            "cached" if run["api_cache"] else f"{cost:.5f}",
+            "cached" if run["api_cache"] else f"{cost:.6f}",
         ]
         lines.append("| " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+# --- Misses -----------------------------------------------------------------------------------
+
+MISS_K = 10  # an essential group not in the top 10 counts as a miss
+
+
+def deep_config(config: RetrievalConfig) -> RetrievalConfig:
+    """The same search, keeping every candidate the final stage sees."""
+    return config.model_copy(
+        update={"top_k": config.rerank_depth if config.rerank else config.prefetch_limit}
+    )
+
+
+def find_misses(
+    run: Mapping[str, Any],
+    items: Sequence[EvalItem],
+    searcher: Searcher,
+    spec: RunSpec,
+) -> list[dict[str, Any]]:
+    """Every essential group of the run not found in the top 10, with what the deeper
+    search shows about it: its rank in each candidate list, after fusion and at the
+    end, and what kinds of chunks filled the top 10."""
+    by_id = {item.id: item for item in items}
+    deep = deep_config(spec.config)
+    misses = []
+    for question in run["questions"]:
+        missed = [
+            index
+            for index, group in enumerate(question["groups"])
+            if group["role"] == "essential" and (group["rank"] is None or group["rank"] > MISS_K)
+        ]
+        if not missed:
+            continue
+        item = by_id[question["id"]]
+        result = searcher.search(item.question, deep, spec.filter)
+        chunks = list(getattr(result, "chunks", []))
+        top = chunks[:MISS_K]
+        top_kinds: dict[str, int] = {}
+        for c in top:
+            top_kinds[c.chunk.source_kind] = top_kinds.get(c.chunk.source_kind, 0) + 1
+        essential_count = sum(g["role"] == "essential" for g in question["groups"])
+        for index in missed:
+            group = item.resolved_gold[index]
+            hit = next((c for c in chunks if c.chunk.chunk_id in group.match_ids), None)
+            names = {chunk_id.split("#part")[0] for chunk_id in group.match_ids}
+            sibling = next(
+                (
+                    c.chunk.chunk_id
+                    for c in top
+                    if c.chunk.qualified_name in names and c.chunk.chunk_id not in group.match_ids
+                ),
+                None,
+            )
+            misses.append(
+                {
+                    "id": item.id,
+                    "category": item.category,
+                    "question": item.question,
+                    "group": index,
+                    "essential_groups": essential_count,
+                    "gold": sorted(group.match_ids),
+                    "gold_kinds": sorted({c.source_kind for c in group.chunks}),
+                    "rank": question["groups"][index]["rank"],
+                    "deep_rank": hit.rank if hit else None,
+                    "fused_rank": hit.fused_rank if hit else None,
+                    "list_ranks": dict(hit.ranks) if hit else {},
+                    "top_kinds": top_kinds,
+                    "other_part_in_top": sibling,
+                    "top3": [c.chunk.chunk_id for c in top[:3]],
+                }
+            )
+    return misses
+
+
+def format_misses(misses: Sequence[Mapping[str, Any]], depth: int) -> str:
+    lines = [f"{len(misses)} essential group(s) not in the top {MISS_K}:"]
+    for m in misses:
+        where = (
+            f"final {m['deep_rank']}, fused {m['fused_rank']}, lists {m['list_ranks']}"
+            if m["deep_rank"]
+            else f"not among the {depth} candidates the last stage sees"
+        )
+        kinds = "/".join(m["gold_kinds"])
+        gold = ", ".join(m["gold"][:3]) + (" ..." if len(m["gold"]) > 3 else "")
+        lines += [
+            f"- {m['id']} group {m['group']} of {m['essential_groups']} ({kinds}): {gold}",
+            f"    {where}; top 10 kinds {m['top_kinds']}"
+            + (
+                f"; another part in the top 10: {m['other_part_in_top']}"
+                if m["other_part_in_top"]
+                else ""
+            ),
+            f"    top 3: {', '.join(m['top3'])}",
+        ]
     return "\n".join(lines)

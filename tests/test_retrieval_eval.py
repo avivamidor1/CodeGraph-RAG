@@ -14,6 +14,8 @@ from codegraph.evaluation.retrieval_eval import (
     RunContext,
     RunSpec,
     compare_runs,
+    find_misses,
+    format_misses,
     format_summary,
     read_run,
     read_runs,
@@ -32,6 +34,7 @@ from codegraph.evaluation.retrieval_metrics import (
     paired_difference,
     score_question,
 )
+from codegraph.retrieval.filters import SearchFilter
 from codegraph.retrieval.retriever import RetrievalConfig
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -368,3 +371,134 @@ def test_cli_parses_the_retrieval_commands() -> None:
     assert (args.a, args.b, args.split) == ("a-dense", "b-hybrid", "test")
     args = build_parser().parse_args(["eval", "retrieval-table", "--metric", "mrr@20"])
     assert (args.metric, args.split) == ("mrr@20", "dev")
+
+
+# --- 3.7: the reference searcher and the misses report ------------------------------------------
+
+
+def test_specs_choose_a_searcher() -> None:
+    assert RunSpec(name="x").searcher == "hybrid"
+    assert RunSpec(name="q", searcher="qdrant-bm25").searcher == "qdrant-bm25"
+    with pytest.raises(ValidationError):
+        RunSpec(name="x", searcher="elastic")  # type: ignore[arg-type]
+    specs = read_specs(DATASET / "retrieval-configs.yaml")
+    assert specs["qdrant-bm25"].searcher == "qdrant-bm25"
+    assert not specs["c-rerank50-noheader"].config.header
+
+
+def test_the_reference_collection_needs_building() -> None:
+    from qdrant_client import QdrantClient
+
+    from codegraph.retrieval.qdrant_bm25 import (
+        QdrantBM25Searcher,
+        estimate_avg_len,
+        reference_collection,
+    )
+
+    assert reference_collection("chunks") == "chunks_qdrant_bm25"
+    assert estimate_avg_len(["the solve_dependencies of a request", "x y"]) == pytest.approx(2.0)
+    with pytest.raises(RuntimeError, match="--reference-bm25"):
+        QdrantBM25Searcher(QdrantClient(":memory:"), "chunks")
+
+
+def fake_chunk(chunk_id: str, kind: str = "library") -> SimpleNamespace:
+    return SimpleNamespace(
+        chunk_id=chunk_id, qualified_name=chunk_id.split("#part")[0], source_kind=kind
+    )
+
+
+class DeepSearcher:
+    """Returns a fixed deep ranking, recording the configuration it was asked for."""
+
+    def __init__(self, ids: list[tuple[str, str]]) -> None:
+        self.ids = ids
+        self.configs: list[RetrievalConfig] = []
+
+    def search(self, query: str, config: RetrievalConfig, search_filter: Any) -> SimpleNamespace:
+        self.configs.append(config)
+        chunks = [
+            SimpleNamespace(
+                chunk=fake_chunk(cid, kind), rank=n, fused_rank=n + 5, ranks={"dense": n}
+            )
+            for n, (cid, kind) in enumerate(self.ids, start=1)
+        ]
+        return SimpleNamespace(chunks=chunks)
+
+
+def test_misses_show_where_a_group_ranked(items: list[EvalItem]) -> None:
+    item = by_id(items, "explanation-012")  # essential: a doc section, request_response
+    run = {
+        "questions": [
+            {
+                "id": item.id,
+                "groups": [
+                    {"role": "essential", "rank": None},
+                    {"role": "essential", "rank": 3},
+                    {"role": "supporting", "rank": None},
+                ],
+            },
+            {"id": "lookup-004", "groups": [{"role": "essential", "rank": 1}]},
+        ]
+    }
+    doc = sorted(item.resolved_gold[0].match_ids)[0]
+    ranking = [(f"tests.t{n}", "test") for n in range(11)] + [(doc, "doc")]
+    searcher = DeepSearcher(ranking)
+    spec = RunSpec(name="c", config=RetrievalConfig(rerank=True, rerank_depth=50))
+    (miss,) = find_misses(run, items, searcher, spec)
+    assert searcher.configs[0].top_k == 50  # everything the reranker saw
+    assert (miss["id"], miss["group"], miss["essential_groups"]) == (item.id, 0, 2)
+    assert (miss["deep_rank"], miss["fused_rank"], miss["list_ranks"]) == (12, 17, {"dense": 12})
+    assert miss["top_kinds"] == {"test": 10} and miss["gold_kinds"] == ["doc"]
+    report = format_misses([miss], 50)
+    assert "final 12, fused 17" in report and "top 10 kinds {'test': 10}" in report
+
+    absent = find_misses(run, items, DeepSearcher(ranking[:5]), RunSpec(name="b"))
+    assert absent[0]["deep_rank"] is None
+    assert "not among the 100 candidates" in format_misses(absent, 100)
+
+
+def test_misses_point_out_another_part_of_the_same_definition(items: list[EvalItem]) -> None:
+    item = by_id(items, "explanation-012")
+    run = {
+        "questions": [
+            {
+                "id": item.id,
+                "groups": [
+                    {"role": "essential", "rank": 1},
+                    {"role": "essential", "rank": None},
+                    {"role": "supporting", "rank": None},
+                ],
+            }
+        ]
+    }
+    # A made-up part 9 of request_response shares its qualified name but is not gold.
+    (miss,) = find_misses(
+        run,
+        items,
+        DeepSearcher([("fastapi.routing.request_response#part9", "library")]),
+        RunSpec(name="b"),
+    )
+    assert miss["other_part_in_top"] == "fastapi.routing.request_response#part9"
+
+
+@pytest.mark.integration
+def test_qdrant_bm25_reference_search() -> None:
+    from qdrant_client import QdrantClient
+
+    from codegraph.config import Settings
+    from codegraph.retrieval.qdrant_bm25 import QdrantBM25Searcher, reference_collection
+
+    settings = Settings()
+    client = QdrantClient(url=settings.qdrant_url)
+    if not client.collection_exists(reference_collection(settings.qdrant_collection)):
+        pytest.skip("run 'codegraph index --reference-bm25'")
+    searcher = QdrantBM25Searcher(client, settings.qdrant_collection)
+    result = searcher.search("solve_dependencies", RetrievalConfig(), SearchFilter())
+    assert len(result.chunk_ids) == 20
+    assert any(
+        c.startswith("fastapi.dependencies.utils.solve_dependencies") for c in result.chunk_ids
+    )
+    tests_only = searcher.search(
+        "solve_dependencies", RetrievalConfig(), SearchFilter(source_kinds=("test",))
+    )
+    assert all(c.startswith("tests.") for c in tests_only.chunk_ids)

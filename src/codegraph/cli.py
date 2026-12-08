@@ -15,6 +15,8 @@ Commands:
                             experiment unless --no-trace).
     codegraph eval retrieval-compare A B [--split dev]
                             Paired differences between two saved runs, with intervals.
+    codegraph eval retrieval-misses --config NAME [--split dev]
+                            Where a saved run's missed essential groups ranked, and why.
     codegraph eval retrieval-table [--split dev]
                             A Markdown table of every saved run of a split.
     codegraph index         Embed the chunks and build the Qdrant collection (--dry-run: cost only).
@@ -384,6 +386,8 @@ def _eval_retrieval(args, settings, paths) -> int:  # type: ignore[no-untyped-de
             b = rev.read_run(rev.run_path(paths, args.b, args.split))
             print(rev.compare_runs(a, b))
             return 0
+        if args.eval_command == "retrieval-misses":
+            return _eval_retrieval_misses(args, settings, paths)
         if args.eval_command == "retrieval-table":
             runs = rev.read_runs(rev.results_dir(paths), args.split)
             print(rev.results_table(runs, metric=args.metric))
@@ -392,6 +396,24 @@ def _eval_retrieval(args, settings, paths) -> int:  # type: ignore[no-untyped-de
     except (DatasetError, FileNotFoundError, ValueError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 1
+
+
+def _eval_retrieval_misses(args, settings, paths) -> int:  # type: ignore[no-untyped-def]
+    from codegraph.evaluation import retrieval_eval as rev
+    from codegraph.evaluation.dataset import DatasetError, read_items
+    from codegraph.retrieval.retriever import HybridRetriever
+
+    specs = rev.read_specs(rev.configs_path(paths))
+    if args.config not in specs:
+        raise DatasetError(f"no configuration {args.config!r}")
+    spec = specs[args.config]
+    if spec.searcher != "hybrid":
+        raise DatasetError("the misses report needs the hybrid retriever's candidate ranks")
+    run = rev.read_run(rev.run_path(paths, spec.name, args.split))
+    retriever = HybridRetriever.from_settings(settings)
+    misses = rev.find_misses(run, read_items(paths.items), retriever, spec)
+    print(rev.format_misses(misses, rev.deep_config(spec.config).top_k))
+    return 0
 
 
 def _eval_retrieval_run(args, settings, paths) -> int:  # type: ignore[no-untyped-def]
@@ -424,6 +446,11 @@ def _eval_retrieval_run(args, settings, paths) -> int:  # type: ignore[no-untype
         return 1
     info = read_index_info(retriever.client, retriever.collection)
     assert info is not None and info.fingerprint is not None  # from_collection checked it
+    searcher = retriever
+    if spec.searcher == "qdrant-bm25":
+        from codegraph.retrieval.qdrant_bm25 import QdrantBM25Searcher
+
+        searcher = QdrantBM25Searcher(retriever.client, retriever.collection, langfuse=langfuse)
     backend = (
         rev.LocalBackend()
         if langfuse is None
@@ -448,7 +475,7 @@ def _eval_retrieval_run(args, settings, paths) -> int:  # type: ignore[no-untype
 
     try:
         run = rev.run_retrieval_eval(
-            spec, items, retriever, backend, context, split=args.split, on_question=progress
+            spec, items, searcher, backend, context, split=args.split, on_question=progress
         )
     finally:
         if langfuse is not None:
@@ -493,6 +520,23 @@ def _index(args: argparse.Namespace) -> int:
         print(f"error: {chunks_path} is missing: run 'codegraph chunk'", file=sys.stderr)
         return 1
     chunks = read_chunks(chunks_path)
+    if args.reference_bm25:
+        from codegraph.retrieval.qdrant_bm25 import build_reference_index, reference_collection
+
+        client = QdrantClient(url=settings.qdrant_url, timeout=120)
+        try:
+            avg_len = build_reference_index(
+                client,
+                settings.qdrant_collection,
+                chunks,
+                progress=lambda done, total: print(f"  {done}/{total} chunks", flush=True),
+            )
+            points = client.count(reference_collection(settings.qdrant_collection)).count
+        finally:
+            client.close()
+        name = reference_collection(settings.qdrant_collection)
+        print(f"{name}: {points} points with Qdrant's qdrant/bm25 (avg_len {avg_len:.1f})")
+        return 0 if points == len(chunks) else 1
     langfuse = None if args.dry_run else _optional_langfuse(settings, args.no_trace)
     try:
         embedder = VoyageEmbeddings.from_settings(settings, langfuse=langfuse)
@@ -636,6 +680,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     eval_compare.add_argument("a", help="the baseline configuration's name")
     eval_compare.add_argument("b", help="the configuration compared with it")
+    eval_misses = eval_commands.add_parser(
+        "retrieval-misses", help="where a saved run's missed essential groups ranked, and why"
+    )
+    eval_misses.add_argument("--config", required=True, help="the run's configuration name")
     eval_table = eval_commands.add_parser(
         "retrieval-table", help="a Markdown table of every saved run of a split"
     )
@@ -645,7 +693,7 @@ def build_parser() -> argparse.ArgumentParser:
         choices=["recall@5", "recall@10", "recall@20", "complete@10", "mrr@20"],
         help="the per-category metric (default recall@10)",
     )
-    for sub in (eval_retrieval, eval_compare, eval_table):
+    for sub in (eval_retrieval, eval_compare, eval_table, eval_misses):
         sub.add_argument(
             "--split", default="dev", choices=["dev", "test", "all"], help="default dev"
         )
@@ -659,6 +707,7 @@ def build_parser() -> argparse.ArgumentParser:
         eval_retrieval,
         eval_compare,
         eval_table,
+        eval_misses,
     ):
         sub.add_argument("--no-trace", action="store_true", help="do not send a trace to Langfuse")
         sub.set_defaults(handler=_eval)
@@ -669,6 +718,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     index.add_argument(
         "--dry-run", action="store_true", help="print what would be embedded and its cost"
+    )
+    index.add_argument(
+        "--reference-bm25",
+        action="store_true",
+        help="build only the reference collection for Qdrant's own BM25 (Stage 3.7)",
     )
     index.add_argument("--no-trace", action="store_true", help="do not send a trace to Langfuse")
     index.set_defaults(handler=_index)

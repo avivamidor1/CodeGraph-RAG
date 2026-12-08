@@ -1,0 +1,1111 @@
+{
+ "format": 1,
+ "name": "a-dense-noheader",
+ "description": "Experiment A, voyage-code-4 vectors alone (header off)",
+ "searcher": "hybrid",
+ "split": "dev",
+ "config": {
+  "mode": "dense",
+  "header": false,
+  "prefetch_limit": 100,
+  "rrf_k": 60,
+  "top_k": 20,
+  "rerank": false,
+  "rerank_depth": 50
+ },
+ "filter": {},
+ "dataset": {
+  "name": "fastapi-0124309-v1",
+  "version": "v1",
+  "sha256": "322786f973e97543778ea2e122f3d552875df619d709b889ca3003783303a93a"
+ },
+ "index": {
+  "schema_version": 1,
+  "repo": "fastapi",
+  "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+  "chunks_sha256": "6841377d90b34f6c7afcd5797e972a986836fb59616ebcc1781c45fa6f24df84",
+  "embedding_model": "voyage-code-4",
+  "embedding_dimension": 1024,
+  "bm25_k1": 1.2,
+  "bm25_b": 0.75,
+  "bm25_tokenizer_version": 1
+ },
+ "rerank_models": [],
+ "created_at": "2026-12-08T22:33:21+00:00",
+ "wall_seconds": 0.7,
+ "api_cache": true,
+ "langfuse": {
+  "run_name": "retrieval a-dense-noheader dev 2026-12-08T22:33:21Z",
+  "experiment_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/experiments/results?baseline=c5c2899f210bef5c"
+ },
+ "latency_ms": {
+  "p50": 16.0,
+  "p95": 38.1
+ },
+ "usage": {
+  "embedding": {
+   "texts": 17,
+   "cache_hits": 17,
+   "sent": 0,
+   "requests": 0,
+   "tokens": 0,
+   "cost_usd": 0.0
+  },
+  "rerank": {
+   "calls": 0,
+   "documents": 0,
+   "cache_hits": 0,
+   "requests": 0,
+   "tokens": 0,
+   "cost_usd": 0.0
+  }
+ },
+ "metrics": {
+  "all": {
+   "n": 17,
+   "recall@5": 0.446078431372549,
+   "recall@10": 0.534313725490196,
+   "recall@20": 0.6764705882352942,
+   "complete@10": 0.29411764705882354,
+   "mrr@20": 0.5032090974041439
+  },
+  "about_tests:no": {
+   "n": 16,
+   "recall@5": 0.4114583333333333,
+   "recall@10": 0.5052083333333333,
+   "recall@20": 0.65625,
+   "complete@10": 0.25,
+   "mrr@20": 0.47215966599190284
+  },
+  "about_tests:yes": {
+   "n": 1,
+   "recall@5": 1.0,
+   "recall@10": 1.0,
+   "recall@20": 1.0,
+   "complete@10": 1.0,
+   "mrr@20": 1.0
+  },
+  "answer_in_tests:no": {
+   "n": 16,
+   "recall@5": 0.4114583333333333,
+   "recall@10": 0.5052083333333333,
+   "recall@20": 0.65625,
+   "complete@10": 0.25,
+   "mrr@20": 0.47215966599190284
+  },
+  "answer_in_tests:yes": {
+   "n": 1,
+   "recall@5": 1.0,
+   "recall@10": 1.0,
+   "recall@20": 1.0,
+   "complete@10": 1.0,
+   "mrr@20": 1.0
+  },
+  "category:explanation": {
+   "n": 5,
+   "recall@5": 0.26666666666666666,
+   "recall@10": 0.36666666666666664,
+   "recall@20": 0.36666666666666664,
+   "complete@10": 0.0,
+   "mrr@20": 0.465
+  },
+  "category:lookup": {
+   "n": 4,
+   "recall@5": 1.0,
+   "recall@10": 1.0,
+   "recall@20": 1.0,
+   "complete@10": 1.0,
+   "mrr@20": 0.625
+  },
+  "category:multi_hop": {
+   "n": 3,
+   "recall@5": 0.4166666666666667,
+   "recall@10": 0.6666666666666666,
+   "recall@20": 1.0,
+   "complete@10": 0.0,
+   "mrr@20": 0.8333333333333334
+  },
+  "category:structural": {
+   "n": 5,
+   "recall@5": 0.2,
+   "recall@10": 0.25,
+   "recall@20": 0.5333333333333333,
+   "complete@10": 0.2,
+   "mrr@20": 0.24591093117408908
+  },
+  "split:dev": {
+   "n": 17,
+   "recall@5": 0.446078431372549,
+   "recall@10": 0.534313725490196,
+   "recall@20": 0.6764705882352942,
+   "complete@10": 0.29411764705882354,
+   "mrr@20": 0.5032090974041439
+  }
+ },
+ "questions": [
+  {
+   "id": "lookup-004",
+   "slices": {
+    "category": "lookup",
+    "split": "dev",
+    "answer_in_tests": "no",
+    "about_tests": "no"
+   },
+   "answer_source": "library",
+   "groups": [
+    {
+     "role": "essential",
+     "rank": 1
+    }
+   ],
+   "metrics": {
+    "recall@5": 1.0,
+    "recall@10": 1.0,
+    "recall@20": 1.0,
+    "complete@10": 1.0,
+    "mrr@20": 1.0
+   },
+   "retrieved": [
+    "fastapi.security.api_key.APIKeyBase.make_not_authenticated_error",
+    "tests.test_security_api_key_cookie_description.test_security_api_key_no_key",
+    "tests.test_security_api_key_cookie.test_security_api_key_no_key",
+    "tests.test_security_api_key_header.test_security_api_key_no_key",
+    "tests.test_security_api_key_query.test_security_api_key_no_key",
+    "tests.test_security_api_key_query_description.test_security_api_key_no_key",
+    "tests.test_security_api_key_header_description.test_security_api_key_no_key",
+    "fastapi.security.oauth2.OAuth2.make_not_authenticated_error",
+    "tests.test_security_http_bearer.test_security_http_bearer_no_credentials",
+    "tests.test_security_http_bearer_description.test_security_http_bearer_no_credentials",
+    "tests.test_security_oauth2.test_security_oauth2_password_bearer_no_header",
+    "tests.test_security_openid_connect.test_security_oauth2_password_bearer_no_header",
+    "tests.test_security_openid_connect_description.test_security_oauth2_password_bearer_no_header",
+    "fastapi.security.open_id_connect_url.OpenIdConnect.make_not_authenticated_error",
+    "tests.test_tutorial.test_security.test_tutorial006.test_security_http_basic_no_credentials",
+    "tests.test_tutorial.test_security.test_tutorial007.test_security_http_basic_no_credentials",
+    "tests.test_tutorial.test_security.test_tutorial001.test_no_token",
+    "tests.test_security_http_base.test_security_http_base_no_credentials",
+    "tests.test_security_http_base_description.test_security_http_base_no_credentials",
+    "tests.test_security_api_key_cookie_optional.test_security_api_key_no_key"
+   ],
+   "elapsed_ms": 85.3,
+   "rerank_model": null,
+   "trace_id": "eb4b18a16ba7046f881e05d6159f3cd6"
+  },
+  {
+   "id": "lookup-011",
+   "slices": {
+    "category": "lookup",
+    "split": "dev",
+    "answer_in_tests": "no",
+    "about_tests": "no"
+   },
+   "answer_source": "library",
+   "groups": [
+    {
+     "role": "essential",
+     "rank": 4
+    }
+   ],
+   "metrics": {
+    "recall@5": 1.0,
+    "recall@10": 1.0,
+    "recall@20": 1.0,
+    "complete@10": 1.0,
+    "mrr@20": 0.25
+   },
+   "retrieved": [
+    "fastapi.openapi.utils.get_openapi",
+    "tests.test_tutorial.test_body_nested_models.test_tutorial001_tutorial002_tutorial003.test_openapi_schema",
+    "fastapi.applications.FastAPI.openapi",
+    "fastapi.applications.FastAPI.__init__#part6",
+    "tests.test_additional_properties_bool.test_openapi_schema",
+    "tests.test_regex_deprecated_params.test_openapi_schema",
+    "tests.test_regex_deprecated_body.test_openapi_schema",
+    "tests.test_tutorial.test_request_form_models.test_tutorial001.test_openapi_schema",
+    "tests.test_additional_properties.test_openapi_schema",
+    "tests.test_tutorial.test_request_form_models.test_tutorial002.test_openapi_schema",
+    "tests.test_tutorial.test_security.test_tutorial005.test_openapi_schema#part1",
+    "tests.test_tutorial.test_security.test_tutorial003.test_openapi_schema",
+    "tests.test_tutorial.test_request_forms.test_tutorial001.test_openapi_schema",
+    "tests.test_tutorial.test_query_params_str_validations.test_tutorial010.test_openapi_schema",
+    "tests.test_tutorial.test_response_model.test_tutorial002.test_openapi_schema",
+    "tests.test_tutorial.test_security.test_tutorial004.test_openapi_schema#part1",
+    "tests.test_param_in_path_and_dependency.test_openapi_schema",
+    "tests.test_security_oauth2_optional_description.test_openapi_schema",
+    "tests.test_security_oauth2.test_openapi_schema",
+    "tests.test_modules_same_name_body.test_main.test_openapi_schema"
+   ],
+   "elapsed_ms": 14.4,
+   "rerank_model": null,
+   "trace_id": "016b6cdc3ba06d2428521129e8e0c8c5"
+  },
+  {
+   "id": "lookup-016",
+   "slices": {
+    "category": "lookup",
+    "split": "dev",
+    "answer_in_tests": "no",
+    "about_tests": "no"
+   },
+   "answer_source": "library",
+   "groups": [
+    {
+     "role": "essential",
+     "rank": 4
+    },
+    {
+     "role": "essential",
+     "rank": 1
+    }
+   ],
+   "metrics": {
+    "recall@5": 1.0,
+    "recall@10": 1.0,
+    "recall@20": 1.0,
+    "complete@10": 1.0,
+    "mrr@20": 1.0
+   },
+   "retrieved": [
+    "fastapi.routing.get_request_handler.<locals>.app#part3",
+    "fastapi.routing.get_request_handler#part3",
+    "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_producer_cm",
+    "fastapi.sse",
+    "tests.test_sse#part1",
+    "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_producer_cm.<locals>._keepalive_inserter",
+    "fastapi.routing.get_request_handler.<locals>.app#part2",
+    "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_with_checkpoints",
+    "fastapi.routing.get_request_handler#part2",
+    "tests.test_sse.test_no_keepalive_when_fast",
+    "fastapi.routing.get_request_handler.<locals>.app.<locals>._serialize_sse_item",
+    "fastapi.openapi.utils.get_openapi_path#part2",
+    "tests.test_sse.test_keepalive_ping_async",
+    "fastapi.sse.format_sse_event",
+    "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_producer_cm.<locals>._producer",
+    "tests.test_stream_status_code.sse",
+    "fastapi.routing.get_request_handler.<locals>.app#part4",
+    "docs/en/docs/tutorial/server-sent-events.md#technical-details",
+    "fastapi.sse.ServerSentEvent",
+    "tests.test_sse.test_keepalive_ping_sync"
+   ],
+   "elapsed_ms": 21.8,
+   "rerank_model": null,
+   "trace_id": "a01970141706cf93e9a02a78169d6269"
+  },
+  {
+   "id": "lookup-018",
+   "slices": {
+    "category": "lookup",
+    "split": "dev",
+    "answer_in_tests": "no",
+    "about_tests": "no"
+   },
+   "answer_source": "library",
+   "groups": [
+    {
+     "role": "essential",
+     "rank": 4
+    }
+   ],
+   "metrics": {
+    "recall@5": 1.0,
+    "recall@10": 1.0,
+    "recall@20": 1.0,
+    "complete@10": 1.0,
+    "mrr@20": 0.25
+   },
+   "retrieved": [
+    "fastapi.datastructures.UploadFile",
+    "fastapi.param_functions.File#part1",
+    "fastapi.param_functions.File#part2",
+    "fastapi.datastructures.UploadFile.__get_pydantic_json_schema__",
+    "fastapi._compat.v2._add_swagger_ui_file_format",
+    "tests.test_datastructures",
+    "fastapi.openapi.utils._get_openapi_operation_parameters",
+    "docs_src.request_files.tutorial001_03.create_upload_file",
+    "docs_src.request_files.tutorial001_03_non_an.create_upload_file",
+    "fastapi._compat.v2.create_body_model",
+    "tests.test_tutorial.test_request_files.test_tutorial001.test_openapi_schema#part2",
+    "tests.test_request_params.test_file.test_list.test_list_schema",
+    "tests.test_request_params.test_file.test_optional_list.test_optional_list_schema",
+    "tests.test_request_params.test_file.test_required.read_required_uploadfile",
+    "tests.test_request_params.test_file.test_required.test_required_schema",
+    "fastapi.openapi.models",
+    "tests.test_request_params.test_file.test_optional.test_optional_schema",
+    "tests.test_request_params.test_file.test_list",
+    "tests.test_request_params.test_file.test_list.read_list_uploadfile",
+    "docs_src.request_files.tutorial001_02.create_upload_file"
+   ],
+   "elapsed_ms": 15.2,
+   "rerank_model": null,
+   "trace_id": "194fc53a2e9574f57d8e3a05970d77f8"
+  },
+  {
+   "id": "explanation-002",
+   "slices": {
+    "category": "explanation",
+    "split": "dev",
+    "answer_in_tests": "no",
+    "about_tests": "no"
+   },
+   "answer_source": "library",
+   "groups": [
+    {
+     "role": "essential",
+     "rank": 8
+    },
+    {
+     "role": "essential",
+     "rank": null
+    },
+    {
+     "role": "supporting",
+     "rank": null
+    },
+    {
+     "role": "supporting",
+     "rank": null
+    }
+   ],
+   "metrics": {
+    "recall@5": 0.0,
+    "recall@10": 0.5,
+    "recall@20": 0.5,
+    "complete@10": 0.0,
+    "mrr@20": 0.125
+   },
+   "retrieved": [
+    "fastapi.security.oauth2.OAuth2PasswordBearer",
+    "docs_src.security.tutorial001",
+    "fastapi.security.oauth2.OAuth2AuthorizationCodeBearer.__call__",
+    "fastapi.security.oauth2",
+    "tests.test_security_oauth2_password_bearer_optional",
+    "tests.test_security_oauth2_password_bearer_optional_description",
+    "docs_src.security.tutorial001_non_an",
+    "fastapi.security.oauth2.OAuth2PasswordBearer.__call__",
+    "fastapi.security.http.HTTPBearer.__call__",
+    "fastapi.security.oauth2.OAuth2PasswordBearer.__init__",
+    "docs_src.security.tutorial005.get_current_user",
+    "docs_src.security.tutorial005_non_an.get_current_user",
+    "tests.test_security_openid_connect_description.test_security_oauth2_password_bearer_no_header",
+    "tests.test_security_oauth2.test_security_oauth2_password_bearer_no_header",
+    "tests.test_security_openid_connect.test_security_oauth2_password_bearer_no_header",
+    "tests.test_security_oauth2_optional_description.test_security_oauth2_password_bearer_no_header",
+    "tests.test_security_oauth2_optional.test_security_oauth2_password_bearer_no_header",
+    "tests.test_security_openid_connect_optional.test_security_oauth2_password_bearer_no_header",
+    "docs_src.security.tutorial005",
+    "docs_src.security.tutorial004"
+   ],
+   "elapsed_ms": 9.5,
+   "rerank_model": null,
+   "trace_id": "d9de5af5acf02a460d907e454794f72f"
+  },
+  {
+   "id": "explanation-004",
+   "slices": {
+    "category": "explanation",
+    "split": "dev",
+    "answer_in_tests": "no",
+    "about_tests": "no"
+   },
+   "answer_source": "mixed",
+   "groups": [
+    {
+     "role": "essential",
+     "rank": null
+    },
+    {
+     "role": "essential",
+     "rank": 1
+    },
+    {
+     "role": "supporting",
+     "rank": null
+    }
+   ],
+   "metrics": {
+    "recall@5": 0.5,
+    "recall@10": 0.5,
+    "recall@20": 0.5,
+    "complete@10": 0.0,
+    "mrr@20": 1.0
+   },
+   "retrieved": [
+    "fastapi.dependencies.utils.solve_dependencies#part1",
+    "tests.test_security_scopes.app_fixture.<locals>.get_db",
+    "fastapi.dependencies.utils.get_dependant",
+    "docs_src.dependencies.tutorial007.get_db",
+    "tests.test_tutorial.test_dependencies.test_tutorial010.test_get_db",
+    "tests.test_tutorial.test_dependencies.test_tutorial008.test_get_db",
+    "fastapi.routing#part1",
+    "fastapi.dependencies.utils.solve_dependencies#part2",
+    "fastapi.routing.get_request_handler#part1",
+    "fastapi.params.Depends",
+    "fastapi.concurrency._DependencyConcurrency.get_semaphore",
+    "fastapi.applications.FastAPI.__init__#part7",
+    "tests.test_security_scopes_sub_dependency.app_fixture.<locals>.get_db_session",
+    "tests.test_dependency_after_yield_websockets.dep_session",
+    "tests.test_dependency_after_yield_streaming.dep_session",
+    "tests.test_dependency_yield_except_httpexception.get_database",
+    "tests.test_tutorial.test_dependencies.test_tutorial007.test_get_db",
+    "docs_src.dependencies.tutorial010.MySuperContextManager.__enter__",
+    "fastapi.routing.get_request_handler#part2",
+    "fastapi.dependencies.models"
+   ],
+   "elapsed_ms": 18.4,
+   "rerank_model": null,
+   "trace_id": "75eb0d6acbcebddc8092d582e243804b"
+  },
+  {
+   "id": "explanation-006",
+   "slices": {
+    "category": "explanation",
+    "split": "dev",
+    "answer_in_tests": "no",
+    "about_tests": "no"
+   },
+   "answer_source": "doc",
+   "groups": [
+    {
+     "role": "essential",
+     "rank": null
+    }
+   ],
+   "metrics": {
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@20": 0.0,
+    "complete@10": 0.0,
+    "mrr@20": 0.0
+   },
+   "retrieved": [
+    "fastapi.routing.APIRouter.app",
+    "fastapi.routing.APIRouter._match_low_priority",
+    "fastapi.routing._FrontendRouteGroup._match",
+    "fastapi.routing._EffectiveRouteContext.matches",
+    "fastapi.routing._IncludedRouter._match",
+    "fastapi.routing._FrontendRouteGroup.handle",
+    "fastapi.routing._FrontendRoute.matches_with_path",
+    "fastapi.routing.APIRoute.matches",
+    "fastapi.routing._IncludedRouter.matches",
+    "fastapi.routing.APIRoute.handle",
+    "fastapi.routing._IncludedRouter._build_effective_context",
+    "fastapi.routing._FrontendStaticFiles.get_response",
+    "fastapi.routing.APIRouter.matches",
+    "fastapi.telemetry._api._route_selected",
+    "fastapi.routing._IncludedRouter.effective_candidates",
+    "fastapi.routing.get_request_handler#part1",
+    "tests.test_router_include_context.test_later_full_match_wins_over_earlier_included_partial_match",
+    "fastapi.routing.APIWebSocketRoute.matches",
+    "fastapi.routing._IncludedRouter._handle_selected",
+    "fastapi.routing._frontend_path_specificity"
+   ],
+   "elapsed_ms": 13.2,
+   "rerank_model": null,
+   "trace_id": "bdc8ca24b97304527c6564a33e343792"
+  },
+  {
+   "id": "explanation-008",
+   "slices": {
+    "category": "explanation",
+    "split": "dev",
+    "answer_in_tests": "no",
+    "about_tests": "no"
+   },
+   "answer_source": "mixed",
+   "groups": [
+    {
+     "role": "essential",
+     "rank": null
+    },
+    {
+     "role": "essential",
+     "rank": null
+    },
+    {
+     "role": "essential",
+     "rank": 1
+    },
+    {
+     "role": "supporting",
+     "rank": null
+    }
+   ],
+   "metrics": {
+    "recall@5": 0.3333333333333333,
+    "recall@10": 0.3333333333333333,
+    "recall@20": 0.3333333333333333,
+    "complete@10": 0.0,
+    "mrr@20": 1.0
+   },
+   "retrieved": [
+    "fastapi.routing.serialize_response",
+    "docs_src.extra_models.tutorial001.UserOut",
+    "docs_src.response_model.tutorial003.UserOut",
+    "fastapi.encoders.jsonable_encoder#part2",
+    "fastapi.routing.get_request_handler.<locals>.app#part4",
+    "fastapi.routing.get_request_handler#part4",
+    "fastapi.routing.get_request_handler#part2",
+    "fastapi.routing.get_request_handler.<locals>.app#part2",
+    "fastapi.routing.get_request_handler.<locals>.app.<locals>._serialize_data",
+    "fastapi.encoders.jsonable_encoder#part1",
+    "docs_src.extra_models.tutorial002.UserInDB",
+    "docs_src.extra_models.tutorial001.UserInDB",
+    "docs_src.response_model.tutorial003_01.BaseUser",
+    "fastapi._compat.v2.get_schema_from_model_field",
+    "docs_src.security.tutorial004_non_an.UserInDB",
+    "docs_src.security.tutorial004.UserInDB",
+    "docs_src.security.tutorial003_non_an.UserInDB",
+    "docs_src.security.tutorial003.UserInDB",
+    "docs_src.security.tutorial005.UserInDB",
+    "docs_src.security.tutorial005_non_an.UserInDB"
+   ],
+   "elapsed_ms": 10.2,
+   "rerank_model": null,
+   "trace_id": "1db3581d89c537f438637be74974aa15"
+  },
+  {
+   "id": "explanation-009",
+   "slices": {
+    "category": "explanation",
+    "split": "dev",
+    "answer_in_tests": "no",
+    "about_tests": "no"
+   },
+   "answer_source": "mixed",
+   "groups": [
+    {
+     "role": "essential",
+     "rank": null
+    },
+    {
+     "role": "essential",
+     "rank": 5
+    },
+    {
+     "role": "supporting",
+     "rank": null
+    }
+   ],
+   "metrics": {
+    "recall@5": 0.5,
+    "recall@10": 0.5,
+    "recall@20": 0.5,
+    "complete@10": 0.0,
+    "mrr@20": 0.2
+   },
+   "retrieved": [
+    "fastapi.telemetry._runtime.lifespan",
+    "tests.test_router_events.test_app_lifespan_state",
+    "fastapi.routing.APIRouter.__init__#part3",
+    "tests.test_router_events.test_router_async_generator_lifespan.<locals>.lifespan",
+    "fastapi.applications.FastAPI.on_event",
+    "tests.test_request_body_limits.test_lifespan_and_websockets_are_unaffected",
+    "tests.test_router_events.test_router_sync_generator_lifespan.<locals>.lifespan",
+    "tests.test_router_events.test_router_async_generator_lifespan",
+    "fastapi.routing._DefaultLifespan",
+    "tests.test_request_body_limits.test_lifespan_and_websockets_are_unaffected.<locals>.lifespan",
+    "tests.test_telemetry.test_runtime.test_application_lifespan_errors_still_propagate",
+    "fastapi.routing.APIRouter._startup",
+    "fastapi.routing.APIRouter.add_event_handler",
+    "tests.test_router_events.test_router_nested_lifespan_state.<locals>.lifespan",
+    "tests.test_router_events.test_startup_shutdown_handlers_as_parameters",
+    "fastapi.telemetry._runtime",
+    "fastapi.applications.FastAPI.__call__",
+    "tests.test_router_events.test_router_sync_generator_lifespan",
+    "tests.test_telemetry.test_runtime.test_application_lifespan_errors_still_propagate.<locals>.lifespan",
+    "tests.test_telemetry.test_runtime.test_lifespan_flush_runs_off_event_loop"
+   ],
+   "elapsed_ms": 20.2,
+   "rerank_model": null,
+   "trace_id": "59608325f778c0f6ecfd30b489d761e7"
+  },
+  {
+   "id": "structural-005",
+   "slices": {
+    "category": "structural",
+    "split": "dev",
+    "answer_in_tests": "no",
+    "about_tests": "no"
+   },
+   "answer_source": "library",
+   "groups": [
+    {
+     "role": "essential",
+     "rank": null
+    },
+    {
+     "role": "essential",
+     "rank": null
+    },
+    {
+     "role": "essential",
+     "rank": 19
+    },
+    {
+     "role": "essential",
+     "rank": 20
+    },
+    {
+     "role": "essential",
+     "rank": null
+    },
+    {
+     "role": "essential",
+     "rank": null
+    },
+    {
+     "role": "essential",
+     "rank": null
+    },
+    {
+     "role": "essential",
+     "rank": null
+    }
+   ],
+   "metrics": {
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@20": 0.25,
+    "complete@10": 0.0,
+    "mrr@20": 0.05263157894736842
+   },
+   "retrieved": [
+    "fastapi.applications.FastAPI.api_route",
+    "fastapi.routing.APIRouter.api_route",
+    "fastapi.applications.FastAPI.api_route.<locals>.decorator",
+    "fastapi.routing.APIRouter.api_route.<locals>.decorator",
+    "fastapi.routing.APIRouter.route",
+    "fastapi.routing.APIRouter.route.<locals>.decorator",
+    "fastapi.applications.FastAPI.add_api_route",
+    "fastapi.applications.FastAPI#part2",
+    "fastapi.applications.FastAPI.websocket.<locals>.decorator",
+    "fastapi.applications.FastAPI.websocket_route",
+    "fastapi.routing.APIRouter.websocket.<locals>.decorator",
+    "fastapi.routing.APIRouter.websocket_route",
+    "fastapi.routing.APIRouter.add_api_route",
+    "fastapi.applications.FastAPI.middleware.<locals>.decorator",
+    "fastapi.routing.APIRouter.on_event",
+    "fastapi.applications.FastAPI.websocket_route.<locals>.decorator",
+    "fastapi.routing.APIRouter.websocket_route.<locals>.decorator",
+    "fastapi.routing._APIRouteLike",
+    "fastapi.routing.APIRouter.post#part3",
+    "fastapi.routing.APIRouter.delete#part3"
+   ],
+   "elapsed_ms": 18.8,
+   "rerank_model": null,
+   "trace_id": "1d384e97adcd81575508e509dd369b5a"
+  },
+  {
+   "id": "structural-008",
+   "slices": {
+    "category": "structural",
+    "split": "dev",
+    "answer_in_tests": "no",
+    "about_tests": "no"
+   },
+   "answer_source": "library",
+   "groups": [
+    {
+     "role": "essential",
+     "rank": 19
+    },
+    {
+     "role": "essential",
+     "rank": 10
+    },
+    {
+     "role": "essential",
+     "rank": 17
+    },
+    {
+     "role": "essential",
+     "rank": null
+    }
+   ],
+   "metrics": {
+    "recall@5": 0.0,
+    "recall@10": 0.25,
+    "recall@20": 0.75,
+    "complete@10": 0.0,
+    "mrr@20": 0.1
+   },
+   "retrieved": [
+    "fastapi.security.base",
+    "fastapi.security.http",
+    "fastapi.security.base.SecurityBase",
+    "fastapi.security.oauth2",
+    "fastapi.openapi.models.SecurityBase",
+    "fastapi.security.api_key",
+    "fastapi.dependencies.models._is_security_scheme",
+    "tests.test_security_http_base_optional",
+    "fastapi.security",
+    "fastapi.security.http.HTTPBase",
+    "fastapi.params.Security",
+    "tests.test_security_http_base",
+    "fastapi.dependencies.models._get_security_scheme",
+    "fastapi.security.open_id_connect_url",
+    "fastapi.param_functions.Security",
+    "tests.test_security_http_base_description",
+    "fastapi.security.oauth2.OAuth2",
+    "tests.test_security_websockets",
+    "fastapi.security.api_key.APIKeyBase",
+    "tests.test_security_websockets.test_security_websocket"
+   ],
+   "elapsed_ms": 8.1,
+   "rerank_model": null,
+   "trace_id": "b51ad195b34241778eba0d49a365d6f5"
+  },
+  {
+   "id": "structural-010",
+   "slices": {
+    "category": "structural",
+    "split": "dev",
+    "answer_in_tests": "no",
+    "about_tests": "no"
+   },
+   "answer_source": "library",
+   "groups": [
+    {
+     "role": "essential",
+     "rank": 18
+    },
+    {
+     "role": "essential",
+     "rank": null
+    },
+    {
+     "role": "essential",
+     "rank": 13
+    }
+   ],
+   "metrics": {
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@20": 0.6666666666666666,
+    "complete@10": 0.0,
+    "mrr@20": 0.07692307692307693
+   },
+   "retrieved": [
+    "fastapi.exceptions",
+    "fastapi.exceptions.ValidationException",
+    "docs_src.handling_errors.tutorial004.validation_exception_handler",
+    "docs_src.handling_errors.tutorial005.validation_exception_handler",
+    "docs_src.handling_errors.tutorial006.validation_exception_handler",
+    "tests.test_validation_error_context.request_validation_handler",
+    "tests.test_validation_error_context.response_validation_handler",
+    "fastapi.exception_handlers.request_validation_exception_handler",
+    "tests.test_validation_error_context.websocket_validation_handler",
+    "tests.test_exception_handlers.request_validation_exception_handler",
+    "fastapi.exceptions.HTTPException",
+    "fastapi.exception_handlers",
+    "fastapi.exceptions.ResponseValidationError",
+    "fastapi.exception_handlers.http_exception_handler",
+    "fastapi.telemetry._api._validation_failed",
+    "fastapi.applications",
+    "tests.test_telemetry.test_exceptions.test_handled_exceptions_and_validation_are_not_error_logs",
+    "fastapi.exceptions.RequestValidationError",
+    "fastapi.exception_handlers.websocket_request_validation_exception_handler",
+    "fastapi.exceptions.FastAPIError"
+   ],
+   "elapsed_ms": 16.0,
+   "rerank_model": null,
+   "trace_id": "99000e804aaa58e55c254e28672c09ee"
+  },
+  {
+   "id": "structural-014",
+   "slices": {
+    "category": "structural",
+    "split": "dev",
+    "answer_in_tests": "no",
+    "about_tests": "no"
+   },
+   "answer_source": "example",
+   "groups": [
+    {
+     "role": "essential",
+     "rank": null
+    },
+    {
+     "role": "essential",
+     "rank": null
+    }
+   ],
+   "metrics": {
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@20": 0.0,
+    "complete@10": 0.0,
+    "mrr@20": 0.0
+   },
+   "retrieved": [
+    "tests.test_dependency_paramless.process_auth",
+    "tests.test_security_scopes_dont_propagate.get_scopes",
+    "docs_src.security.tutorial005",
+    "docs_src.security.tutorial005_non_an",
+    "tests.test_dependency_paramless.get_parameterless_with_scopes",
+    "fastapi.param_functions.Security",
+    "tests.test_dependency_paramless",
+    "fastapi.dependencies.models._uses_scopes",
+    "tests.test_security_scopes_dont_propagate",
+    "tests.test_dependency_paramless.get_credentials",
+    "tests.test_security_scopes_dont_propagate.security2",
+    "tests.test_dependency_security_overrides.read_user",
+    "fastapi.security.oauth2.SecurityScopes",
+    "tests.test_dependency_cache.get_scope_counter",
+    "fastapi.dependencies.models._get_oauth_scopes",
+    "tests.test_security_scopes_dont_propagate.security1",
+    "docs_src.security.tutorial005_non_an.login_for_access_token",
+    "docs_src.security.tutorial005.login_for_access_token",
+    "tests.test_security_oauth2_authorization_code_bearer_scopes_openapi.read_with_oauth2_scheme",
+    "tests.test_security_oauth2_authorization_code_bearer_scopes_openapi.create_item"
+   ],
+   "elapsed_ms": 12.6,
+   "rerank_model": null,
+   "trace_id": "518d77800d02df36239cbcf051811c5c"
+  },
+  {
+   "id": "structural-016",
+   "slices": {
+    "category": "structural",
+    "split": "dev",
+    "answer_in_tests": "yes",
+    "about_tests": "yes"
+   },
+   "answer_source": "test",
+   "groups": [
+    {
+     "role": "essential",
+     "rank": 4
+    },
+    {
+     "role": "essential",
+     "rank": 1
+    }
+   ],
+   "metrics": {
+    "recall@5": 1.0,
+    "recall@10": 1.0,
+    "recall@20": 1.0,
+    "complete@10": 1.0,
+    "mrr@20": 1.0
+   },
+   "retrieved": [
+    "tests.test_telemetry.test_background.test_background_task_spans",
+    "tests.test_telemetry.test_background.test_background_task_integrations",
+    "tests.test_telemetry.test_background",
+    "tests.test_response_dependency.test_background_tasks_with_depends_annotated",
+    "tests.test_telemetry.test_background.test_background_task_objects",
+    "tests.test_telemetry.test_http.test_stream_completes_before_background_and_cleanup",
+    "tests.test_telemetry.test_background.test_background_task_failure",
+    "tests.test_telemetry.test_background.test_background_task_settings",
+    "tests.test_dependency_contextmanager.test_background_tasks",
+    "tests.test_frontend.test_frontend_dependency_response_headers_and_background_tasks",
+    "tests.test_dependency_contextmanager",
+    "tests.test_response_dependency",
+    "tests.test_dependency_concurrency.test_capacity_follows_scope_through_streaming_and_background_work",
+    "fastapi.background",
+    "tests.test_dependency_contextmanager.get_context_b_bg",
+    "tests.test_async_dependency_cleanup.test_task_group_dependency_exits_in_its_original_task",
+    "tests.test_telemetry.test_background.test_background_task_spans.<locals>.endpoint",
+    "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.add_background_task",
+    "tests.test_telemetry.test_background.test_background_tasks_outside_request",
+    "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.endpoint"
+   ],
+   "elapsed_ms": 26.1,
+   "rerank_model": null,
+   "trace_id": "f1b4cc0dc579db16cf141bfdbc2ebd9b"
+  },
+  {
+   "id": "multi_hop-003",
+   "slices": {
+    "category": "multi_hop",
+    "split": "dev",
+    "answer_in_tests": "no",
+    "about_tests": "no"
+   },
+   "answer_source": "library",
+   "groups": [
+    {
+     "role": "essential",
+     "rank": 7
+    },
+    {
+     "role": "essential",
+     "rank": 2
+    },
+    {
+     "role": "essential",
+     "rank": 5
+    },
+    {
+     "role": "essential",
+     "rank": 15
+    },
+    {
+     "role": "supporting",
+     "rank": null
+    }
+   ],
+   "metrics": {
+    "recall@5": 0.5,
+    "recall@10": 0.75,
+    "recall@20": 1.0,
+    "complete@10": 0.0,
+    "mrr@20": 0.5
+   },
+   "retrieved": [
+    "fastapi.openapi.utils.get_openapi",
+    "fastapi.applications.FastAPI.openapi",
+    "fastapi.routing.APIRouter.add_route",
+    "tests.test_router_include_context.test_openapi_cache_updates_after_live_route_addition",
+    "fastapi.routing.APIRouter._get_routes_version",
+    "fastapi.openapi.utils.get_openapi_path#part1",
+    "fastapi.applications.FastAPI.setup",
+    "fastapi.openapi.utils.get_fields_from_routes",
+    "fastapi.applications.FastAPI.setup.<locals>.openapi",
+    "fastapi.routing._IncludedRouter.effective_low_priority_routes",
+    "fastapi.routing.APIRouter.app",
+    "fastapi.openapi.utils.get_openapi_path#part2",
+    "fastapi.routing._IncludedRouter.effective_candidates",
+    "fastapi.routing._populate_api_route_state#part2",
+    "fastapi.routing.APIRouter.add_api_route",
+    "fastapi.routing._RouterIncludeContext.combine",
+    "fastapi.routing.APIRouter._contains_router",
+    "tests.benchmarks.utils.generate_openapi",
+    "tests.test_additional_responses_union_duplicate_anyof.test_openapi_schema",
+    "fastapi.routing._EffectiveRouteContext.from_api_route"
+   ],
+   "elapsed_ms": 26.3,
+   "rerank_model": null,
+   "trace_id": "86c38f1b371f7bb778ebaab113098130"
+  },
+  {
+   "id": "multi_hop-008",
+   "slices": {
+    "category": "multi_hop",
+    "split": "dev",
+    "answer_in_tests": "no",
+    "about_tests": "no"
+   },
+   "answer_source": "library",
+   "groups": [
+    {
+     "role": "essential",
+     "rank": 1
+    },
+    {
+     "role": "essential",
+     "rank": 13
+    },
+    {
+     "role": "essential",
+     "rank": 16
+    },
+    {
+     "role": "essential",
+     "rank": 10
+    }
+   ],
+   "metrics": {
+    "recall@5": 0.25,
+    "recall@10": 0.5,
+    "recall@20": 1.0,
+    "complete@10": 0.0,
+    "mrr@20": 1.0
+   },
+   "retrieved": [
+    "fastapi.dependencies.utils.analyze_param#part1",
+    "fastapi.dependencies.utils.request_params_to_args",
+    "fastapi.dependencies.utils._request_param_model_to_args",
+    "fastapi.dependencies.utils.analyze_param#part2",
+    "fastapi.dependencies.utils.get_dependant",
+    "fastapi.dependencies.utils.request_body_to_args",
+    "fastapi.dependencies.utils._get_param_model",
+    "fastapi.routing.get_request_handler#part1",
+    "fastapi.dependencies.utils._get_multidict_value",
+    "fastapi.dependencies.utils.solve_dependencies#part1",
+    "fastapi.param_functions.Query#part1",
+    "fastapi.openapi.utils._get_openapi_operation_parameters",
+    "fastapi.params.Query",
+    "fastapi.dependencies.utils.get_flat_params",
+    "tests.test_request_params.test_field_options.read_query",
+    "fastapi.dependencies.utils.add_param_to_fields",
+    "fastapi.dependencies.utils._get_param_aliases",
+    "tests.test_request_params.test_nullable_and_defaults.test_value_equal_to_default_is_explicitly_set",
+    "fastapi.dependencies.utils._is_form_model_supplied",
+    "fastapi.dependencies.utils._extract_form_items"
+   ],
+   "elapsed_ms": 23.5,
+   "rerank_model": null,
+   "trace_id": "7697638d32fa555131bee42137a1bec0"
+  },
+  {
+   "id": "multi_hop-009",
+   "slices": {
+    "category": "multi_hop",
+    "split": "dev",
+    "answer_in_tests": "no",
+    "about_tests": "no"
+   },
+   "answer_source": "library",
+   "groups": [
+    {
+     "role": "essential",
+     "rank": 7
+    },
+    {
+     "role": "essential",
+     "rank": 1
+    },
+    {
+     "role": "essential",
+     "rank": 2
+    },
+    {
+     "role": "essential",
+     "rank": 14
+    },
+    {
+     "role": "supporting",
+     "rank": null
+    },
+    {
+     "role": "supporting",
+     "rank": 3
+    }
+   ],
+   "metrics": {
+    "recall@5": 0.5,
+    "recall@10": 0.75,
+    "recall@20": 1.0,
+    "complete@10": 0.0,
+    "mrr@20": 1.0
+   },
+   "retrieved": [
+    "fastapi.openapi.utils.get_openapi_path#part1",
+    "fastapi.openapi.utils._get_openapi_security_definitions",
+    "fastapi.openapi.utils._get_openapi_dependency_data",
+    "tests.test_security_oauth2_authorization_code_bearer_scopes_openapi",
+    "fastapi.dependencies.models._uses_scopes",
+    "tests.test_security_oauth2_password_bearer_optional_description",
+    "fastapi.security.oauth2.OAuth2PasswordBearer.__init__",
+    "tests.test_security_oauth2_password_bearer_optional",
+    "tests.test_top_level_security_scheme_in_openapi",
+    "fastapi.security.oauth2",
+    "tests.test_security_oauth2_authorization_code_bearer_scopes_openapi_simple",
+    "docs_src.security.tutorial001",
+    "fastapi.openapi.utils.get_openapi_path#part2",
+    "fastapi.openapi.utils.get_openapi",
+    "fastapi.routing._populate_api_route_state#part2",
+    "tests.test_router_include_context.test_get_openapi_accepts_filtered_route_contexts_with_effective_paths",
+    "tests.test_security_oauth2_optional_description",
+    "fastapi.dependencies.utils.get_dependant",
+    "tests.test_dependency_paramless",
+    "tests.test_security_oauth2_optional"
+   ],
+   "elapsed_ms": 10.7,
+   "rerank_model": null,
+   "trace_id": "c161c9faa5b56cafea53db63d1b860d7"
+  }
+ ]
+}
