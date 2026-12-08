@@ -97,13 +97,15 @@ class Piece:
 def pack(pieces: Sequence[Piece], budget: int) -> list[list[Piece]]:
     """Group consecutive pieces into parts of at most ``budget`` tokens.
 
-    A piece over the budget on its own becomes a part on its own.
+    A piece over the budget on its own becomes a part on its own. A piece of
+    zero tokens (callers use that for blank lines) always joins the current part,
+    so it never becomes a part by itself.
     """
     parts: list[list[Piece]] = []
     current: list[Piece] = []
     total = 0
     for piece in pieces:
-        if current and total + piece.tokens > budget:
+        if current and piece.tokens and total + piece.tokens > budget:
             parts.append(current)
             current, total = [], 0
         current.append(piece)

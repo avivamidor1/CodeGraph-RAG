@@ -1,6 +1,6 @@
 # Stage 1: Parsing and chunking
 
-**Status:** In progress. Sub-tasks done: 1.1–1.5.
+**Status:** In progress. Sub-tasks done: 1.1–1.6.
 
 ## Goal
 A tree-sitter parser that turns the repo into function, method and class chunks with the full metadata schema and the context header. Docs and module docstrings are chunked separately.
@@ -69,6 +69,13 @@ Effort: **medium** for standard sub-tasks, **high** for hard ones that need more
 - **1.5 (done):** module chunks, built with the same skeleton machinery as classes. A module chunk covers the whole file (line 1 to the last line): the docstring, imports, constants, `__all__`, `if TYPE_CHECKING:` blocks and other top-level code as written, and each top-level function or class as a stub. A file gets one when it has a docstring or any top-level statement besides definitions (imports count). Its `docstring` is the module docstring, `is_test` follows the file, and `is_private` follows the module's last name (`fastapi._compat`). The module chunk comes first in each file's chunks.
   - **Results on the pinned repo:** 1,004 module chunks (51 library, 560 test, 385 example). 8 modules are split into 2 parts, among them `fastapi.routing` and `fastapi.dependencies.utils`. 203 files have no module chunk: 186 are empty (mostly `__init__.py`) and 17 hold only definitions. In total: 8,490 chunks, none over the budget, no duplicate IDs.
   - The plan named `fastapi/status.py` as an example of a long module. This release has no such file: `fastapi/__init__.py` re-exports `starlette.status`.
+
+- **1.6 (done):** `codegraph.ingestion.markdown_chunker` splits each page at its H1–H3 headings (`#` lines inside ``` or ~~~ fences are not headings).
+  - **IDs and anchors:** a section uses the explicit MkDocs anchor when its heading has one, and the slug of the heading otherwise. A repeated anchor on a page gets `-2`, `-3`. Text before the first heading is a section with the bare page path as its ID.
+  - **Merging and splitting:** sections under 50 tokens merge into the section before them (typically a heading with only an include line). Sections over the budget split with the same machinery as code. The preferred cut is before an H4–H6 heading, then at a blank line between paragraphs, then at any line outside a fence, and a fence is cut only as a last resort. Blank lines never become a part of their own: `pack` now lets zero-token pieces join the current part.
+  - **References:** both include syntaxes, `{* path hl[..] *}` and the older `{!path!}` / `{!> path!}`. A path is resolved against the page's folder and then each folder above it, and the first existing file wins (for FastAPI that is `docs/en`). Paths outside the repo or to missing files are dropped.
+  - `split_lines` and `line_text` moved to `codegraph.ingestion.lines`, shared by both chunkers.
+  - **Results on the pinned repo:** 159 pages give 1,670 doc chunks in 0.07 seconds: 1,654 sections, 11 of them split into 27 parts. No chunk is over the budget, there are no duplicate IDs, and every chunk's text equals its file lines. Token sizes: p10 65, p50 157, p90 471, max 1,489. Of 2,259 headings, 1,146 have an explicit anchor. Almost all of the rest are in `release-notes.md` (1,041; outside it only 60 H1–H3 headings lack an anchor). **All 306 distinct include targets resolve to files in the repo**, and 398 chunks reference example code.
 
 ## Done when
 Every chunk has a stable qualified-name ID and correct `file:line` ranges, and unit tests pass on sample files. Concretely: `uv run codegraph chunk --check` reports 100% `ast` coverage of definitions, exact line ranges and unique IDs on the pinned repo, and the unit tests pass in CI.

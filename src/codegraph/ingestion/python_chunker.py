@@ -37,6 +37,7 @@ from codegraph.ingestion.chunk import (
     make_chunk_id,
 )
 from codegraph.ingestion.files import SourceFile, is_test_path
+from codegraph.ingestion.lines import line_text, split_lines
 from codegraph.ingestion.parser import ParsedFile, node_lines
 from codegraph.ingestion.skeleton import make_stub, skeleton_units, statement_units
 from codegraph.ingestion.splitting import LineSizes, Piece, pack, split_node_lines
@@ -469,21 +470,6 @@ def chunk_module_name(file: SourceFile) -> str:
         return file.module
     parts = file.path.removesuffix(".py").split("/")
     return ".".join(re.sub(r"\W", "_", part) or "_" for part in parts)
-
-
-def split_lines(source: bytes) -> list[str]:
-    """Lines as tree-sitter counts them (split on ``\\n`` only), keeping the newline,
-    decoded one by one (a UTF-8 character never spans a newline)."""
-    lines = source.split(b"\n")
-    out = [line + b"\n" for line in lines[:-1]]
-    if lines[-1]:
-        out.append(lines[-1])
-    return [line.decode("utf-8", errors="replace") for line in out]
-
-
-def line_text(lines: Sequence[str], start_line: int, end_line: int) -> str:
-    """The exact text of lines ``start_line..end_line`` (1-based, inclusive)."""
-    return "".join(lines[start_line - 1 : end_line])
 
 
 def normalize_whitespace(text: str) -> str:
