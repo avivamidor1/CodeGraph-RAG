@@ -137,6 +137,46 @@ def check_qdrant_index(settings: Settings) -> CheckResult:
     )
 
 
+@guarded("graph")
+def check_graph(settings: Settings) -> CheckResult:
+    """The code graph file exists and was built from the current chunks file."""
+    import json
+
+    from codegraph.graph.build import BUILDER_VERSION
+    from codegraph.graph.schema import SCHEMA_VERSION
+    from codegraph.graph.store import graph_paths
+    from codegraph.ingestion.pipeline import output_paths
+    from codegraph.ingestion.repo import repo_name
+    from codegraph.retrieval.index import file_sha256
+
+    repo = repo_name(settings.target_repo_url)
+    graph_path, stats_path, _ = graph_paths(settings.graph_dir, repo, settings.target_repo_commit)
+    if not graph_path.exists() or not stats_path.exists():
+        return CheckResult(
+            "graph", "warn", f"no graph in {settings.graph_dir}: run 'codegraph graph build'"
+        )
+    stats = json.loads(stats_path.read_text(encoding="utf-8"))
+    chunks_path, _ = output_paths(settings.chunks_dir, repo, settings.target_repo_commit)
+    problems = []
+    if (
+        stats.get("schema_version") != SCHEMA_VERSION
+        or stats.get("builder_version") != BUILDER_VERSION
+    ):
+        problems.append("built by another version of the builder")
+    if not chunks_path.exists():
+        problems.append(f"{chunks_path} is missing")
+    elif stats.get("chunks_sha256") != file_sha256(chunks_path):
+        problems.append("the chunks file changed since the build")
+    if problems:
+        return CheckResult("graph", "fail", "; ".join(problems) + ": run 'codegraph graph build'")
+    return CheckResult(
+        "graph",
+        "pass",
+        f"{stats['nodes']['total']:,} nodes, "
+        f"{sum(e['edges'] for e in stats['edges'].values()):,} edges, from the current chunks",
+    )
+
+
 @guarded("langfuse")
 def check_langfuse(settings: Settings) -> CheckResult:
     from codegraph.tracing import check_connection, get_langfuse
@@ -242,6 +282,7 @@ def check_jev(settings: Settings) -> CheckResult:
 DEFAULT_CHECKS: tuple[Check, ...] = (
     check_qdrant,
     check_qdrant_index,
+    check_graph,
     check_langfuse,
     check_anthropic,
     check_voyage_embed,

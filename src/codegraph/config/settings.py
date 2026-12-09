@@ -62,6 +62,7 @@ class Settings(BaseSettings):
     target_repo_commit: str = "0124309edd2a59c8413716739e267c4f4e6e2d14"  # commit of that tag
     data_dir: Path = Path("data")
     eval_dir: Path = Path("evals")  # evaluation datasets, committed (unlike data/)
+    graph_dir: Path = Path("data/graph")  # the code graph and its stats (Stage 4)
 
     # --- What gets indexed: globs relative to the repo root (Stage 1 decision) ---
     # JSON lists in the environment, for example INDEX_EXCLUDE='["tests/**"]'.

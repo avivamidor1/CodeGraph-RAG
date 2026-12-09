@@ -1,0 +1,190 @@
+{
+  "sub_strata": {
+    "CALLS/high/library": {
+      "correct": 5,
+      "n": 5,
+      "precision": 1.0,
+      "low": 0.5655085052479191,
+      "high": 1.0,
+      "population": 958
+    },
+    "CALLS/high/other": {
+      "correct": 5,
+      "n": 5,
+      "precision": 1.0,
+      "low": 0.5655085052479191,
+      "high": 1.0,
+      "population": 7127
+    },
+    "CALLS/low/library": {
+      "correct": 5,
+      "n": 5,
+      "precision": 1.0,
+      "low": 0.5655085052479191,
+      "high": 1.0,
+      "population": 11
+    },
+    "CALLS/low/other": {
+      "correct": 4,
+      "n": 5,
+      "precision": 0.8,
+      "low": 0.3755282641185388,
+      "high": 0.9637768390302125,
+      "population": 29
+    },
+    "CALLS/medium/library": {
+      "correct": 4,
+      "n": 4,
+      "precision": 1.0,
+      "low": 0.5100999795960008,
+      "high": 1.0,
+      "population": 91
+    },
+    "CALLS/medium/other": {
+      "correct": 5,
+      "n": 5,
+      "precision": 1.0,
+      "low": 0.5655085052479191,
+      "high": 1.0,
+      "population": 4299
+    },
+    "IMPORTS/library": {
+      "correct": 3,
+      "n": 3,
+      "precision": 1.0,
+      "low": 0.43849391955098227,
+      "high": 1.0,
+      "population": 841
+    },
+    "IMPORTS/other": {
+      "correct": 2,
+      "n": 2,
+      "precision": 1.0,
+      "low": 0.34237195288961925,
+      "high": 1.0,
+      "population": 4757
+    },
+    "INHERITS/library": {
+      "correct": 3,
+      "n": 3,
+      "precision": 1.0,
+      "low": 0.43849391955098227,
+      "high": 1.0,
+      "population": 96
+    },
+    "INHERITS/other": {
+      "correct": 2,
+      "n": 2,
+      "precision": 1.0,
+      "low": 0.34237195288961925,
+      "high": 1.0,
+      "population": 758
+    },
+    "REFERENCES/other": {
+      "correct": 9,
+      "n": 9,
+      "precision": 1.0,
+      "low": 0.7008472464490407,
+      "high": 1.0,
+      "population": 458
+    }
+  },
+  "strata": {
+    "CALLS/high": {
+      "correct": 10,
+      "n": 10,
+      "precision": 1.0,
+      "low": 0.5655085052479191,
+      "high": 1.0
+    },
+    "CALLS/low": {
+      "correct": 9,
+      "n": 10,
+      "precision": 0.855,
+      "low": 0.42777283042911834,
+      "high": 0.973738208296904
+    },
+    "CALLS/medium": {
+      "correct": 9,
+      "n": 9,
+      "precision": 1.0,
+      "low": 0.5643599458323554,
+      "high": 1.0
+    },
+    "IMPORTS": {
+      "correct": 5,
+      "n": 5,
+      "precision": 1.0,
+      "low": 0.3568125698889415,
+      "high": 1.0
+    },
+    "INHERITS": {
+      "correct": 5,
+      "n": 5,
+      "precision": 1.0,
+      "low": 0.3531772325143158,
+      "high": 1.0
+    },
+    "REFERENCES": {
+      "correct": 9,
+      "n": 9,
+      "precision": 1.0,
+      "low": 0.7008472464490407,
+      "high": 1.0
+    }
+  },
+  "types": {
+    "CALLS": {
+      "correct": 28,
+      "n": 29,
+      "precision": 0.9995365561326408,
+      "low": 0.5646653887615366,
+      "high": 0.9999160629909609
+    },
+    "IMPORTS": {
+      "correct": 5,
+      "n": 5,
+      "precision": 1.0,
+      "low": 0.3568125698889415,
+      "high": 1.0
+    },
+    "INHERITS": {
+      "correct": 5,
+      "n": 5,
+      "precision": 1.0,
+      "low": 0.3531772325143158,
+      "high": 1.0
+    },
+    "REFERENCES": {
+      "correct": 9,
+      "n": 9,
+      "precision": 1.0,
+      "low": 0.7008472464490407,
+      "high": 1.0
+    }
+  },
+  "overall": {
+    "correct": 47,
+    "n": 48,
+    "precision": 0.9997014157014157,
+    "low": 0.4986782755227702,
+    "high": 0.9999459216644466
+  },
+  "wrong": [
+    {
+      "id": "E30",
+      "stratum": "CALLS/low",
+      "edge": "tests.test_tutorial.test_background_tasks.test_tutorial001.test -> fastapi.datastructures.UploadFile.read",
+      "rules": [
+        "unique_method_name"
+      ],
+      "note": "f comes from open('./log.txt'), a text file: f.read() is the file's read, not UploadFile.read. The name-only fallback's typical error."
+    }
+  ],
+  "builder_version": 2,
+  "sampled_with_builder_version": 1,
+  "dropped": [
+    "E12",
+    "E50"
+  ]
+}

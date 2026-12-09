@@ -20,12 +20,25 @@ Commands:
     codegraph eval retrieval-table [--split dev]
                             A Markdown table of every saved run of a split.
     codegraph index         Embed the chunks and build the Qdrant collection (--dry-run: cost only).
+    codegraph graph build   Build the code graph into data/graph/ (--check: validate it with ast).
+    codegraph graph show NAME
+                            A node's edges in and out, with sites, rules and confidence.
+    codegraph graph sample  Draw the stratified edge sample for hand labeling (Stage 4.7).
+    codegraph graph precision
+                            Edge precision from the labeled sample, with intervals.
+    codegraph graph runtime-check
+                            Compare library INHERITS and imports with the running code.
+    codegraph graph unresolved
+                            Unresolved calls by reason, a review sample, and the Jedi rule.
     codegraph trace test    Send one test trace to Langfuse and print its URL.
     codegraph doctor        Check Qdrant, Langfuse, Anthropic, Voyage and Jev.
 """
 
 import argparse
+import json
 import sys
+import tempfile
+from pathlib import Path
 
 from codegraph.config import MissingSecretError, get_settings
 from codegraph.evaluation.freeze import DEV_SIZE, SPLIT_SEED
@@ -593,6 +606,225 @@ def _index(args: argparse.Namespace) -> int:
     return 0
 
 
+def _graph_build(args: argparse.Namespace) -> int:
+    from codegraph.graph.build import format_summary, run_graph_build
+    from codegraph.ingestion.pipeline import output_paths
+    from codegraph.ingestion.repo import repo_name
+
+    settings = get_settings()
+    try:
+        info = ensure_repo(settings)
+    except RepoPinError as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    repo = repo_name(settings.target_repo_url)
+    chunks_path, _ = output_paths(settings.chunks_dir, repo, info.commit)
+    if not chunks_path.exists():
+        print(f"error: {chunks_path} is missing: run 'codegraph chunk'", file=sys.stderr)
+        return 1
+    common = {
+        "repo": repo,
+        "commit": info.commit,
+        "include": settings.index_include,
+        "exclude": settings.index_exclude,
+        "chunks_path": chunks_path,
+        "graph_dir": settings.graph_dir,
+    }
+    langfuse = _optional_langfuse(settings, args.no_trace)
+    output = run_graph_build(info.path, langfuse=langfuse, **common)
+    print(format_summary(output))
+    if not args.check:
+        return 0
+
+    from codegraph.graph.check import check_build, format_report
+
+    def rebuild():  # type: ignore[no-untyped-def]
+        with tempfile.TemporaryDirectory() as tmp:
+            return run_graph_build(info.path, **{**common, "graph_dir": Path(tmp)}).build
+
+    print("\nChecking the graph against Python's ast:")
+    results = check_build(output.build, rebuild=rebuild)
+    print(format_report(results))
+    return 0 if all(r.passed for r in results) else 1
+
+
+def _graph_show(args: argparse.Namespace) -> int:
+    from codegraph.graph.show import format_node, load_graph
+    from codegraph.ingestion.repo import repo_name
+
+    settings = get_settings()
+    try:
+        store = load_graph(settings)
+    except (FileNotFoundError, RuntimeError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    nodes = store.find_nodes(args.name)
+    if not nodes:
+        print(f"error: no node named {args.name!r}", file=sys.stderr)
+        return 1
+    repo_root = settings.repos_dir / repo_name(settings.target_repo_url)
+    for node in nodes[: args.limit]:
+        text = format_node(
+            store, node, types=args.type, min_confidence=args.min_confidence, repo_root=repo_root
+        )
+        print(text)
+    if len(nodes) > args.limit:
+        print(f"... and {len(nodes) - args.limit} more nodes named {args.name!r}")
+    return 0
+
+
+def _graph_sample_path(settings, version: str) -> Path:  # type: ignore[no-untyped-def]
+    from codegraph.ingestion.repo import repo_name
+
+    stem = f"{repo_name(settings.target_repo_url)}-{settings.target_repo_commit[:7]}"
+    return settings.eval_dir / stem / "graph" / f"edges-{version}.jsonl"
+
+
+def _graph_validate(args: argparse.Namespace) -> int:
+    from codegraph.graph import validate
+    from codegraph.graph.show import load_graph
+    from codegraph.ingestion.repo import repo_name
+
+    settings = get_settings()
+    path = _graph_sample_path(settings, args.version)
+    if args.graph_command == "sample":
+        try:
+            store = load_graph(settings)
+            records, meta = validate.draw_sample(
+                store, settings.repos_dir / repo_name(settings.target_repo_url)
+            )
+            validate.write_sample(path, records, meta)
+        except (FileNotFoundError, FileExistsError, RuntimeError, ValueError) as err:
+            print(f"error: {err}", file=sys.stderr)
+            return 1
+        print(
+            f"Wrote {len(records)} edges to {path}: "
+            + ", ".join(f"{k} {v}" for k, v in meta["allocation"].items())
+        )
+        return 0
+    try:
+        records, meta = validate.read_sample(path)
+        store = load_graph(settings)
+        records, meta, dropped = validate.rescore(records, meta, store)
+        report = validate.precision_report(records, meta)
+    except (FileNotFoundError, RuntimeError, ValueError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    report["builder_version"] = store.fingerprint.builder_version
+    report["sampled_with_builder_version"] = meta["fingerprint"]["builder_version"]
+    report["dropped"] = dropped
+    builder = store.fingerprint.builder_version
+    out = path.with_name(path.name.removesuffix(".jsonl") + f".precision-b{builder}.json")
+    out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    if dropped:
+        print(
+            f"Dropped {len(dropped)} sampled edges the current graph no longer has: "
+            + ", ".join(dropped)
+            + "\n"
+        )
+    print(validate.format_precision(report))
+    print(f"\nwrote {out}")
+    return 0
+
+
+def _graph_runtime_check(args: argparse.Namespace) -> int:
+    from codegraph.graph.build import build_graph
+    from codegraph.graph.runtime_check import format_runtime, run_runtime_check
+    from codegraph.graph.schema import GraphFingerprint
+    from codegraph.ingestion.chunk import read_chunks
+    from codegraph.ingestion.files import discover_files
+    from codegraph.ingestion.pipeline import output_paths
+    from codegraph.ingestion.repo import repo_name
+    from codegraph.retrieval.index import file_sha256
+
+    settings = get_settings()
+    repo = repo_name(settings.target_repo_url)
+    repo_root = settings.repos_dir / repo
+    chunks_path, _ = output_paths(settings.chunks_dir, repo, settings.target_repo_commit)
+    if not chunks_path.exists():
+        print(f"error: {chunks_path} is missing: run 'codegraph chunk'", file=sys.stderr)
+        return 1
+    from codegraph.graph.build import BUILDER_VERSION
+
+    fingerprint = GraphFingerprint(
+        builder_version=BUILDER_VERSION,
+        repo=repo,
+        commit=settings.target_repo_commit,
+        chunks_sha256=file_sha256(chunks_path),
+    )
+    files = discover_files(repo_root, settings.index_include, settings.index_exclude)
+    build = build_graph(files, read_chunks(chunks_path), fingerprint)
+    try:
+        report = run_runtime_check(build, repo_root)
+    except RuntimeError as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    out = _graph_sample_path(settings, "v1").with_name("runtime-check.json")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(report.to_json(), indent=2) + "\n", encoding="utf-8")
+    print(format_runtime(report))
+    print(f"\nwrote {out}")
+    return 0
+
+
+def _graph_unresolved(_: argparse.Namespace) -> int:
+    from codegraph.graph import unresolved
+    from codegraph.graph.store import graph_paths
+    from codegraph.ingestion.repo import repo_name
+
+    settings = get_settings()
+    repo = repo_name(settings.target_repo_url)
+    _, stats_path, unresolved_path = graph_paths(
+        settings.graph_dir, repo, settings.target_repo_commit
+    )
+    if not stats_path.exists() or not unresolved_path.exists():
+        print("error: no graph build found: run 'codegraph graph build'", file=sys.stderr)
+        return 1
+    stats = json.loads(stats_path.read_text(encoding="utf-8"))
+    calls = unresolved.read_unresolved(unresolved_path)
+    report = unresolved.unresolved_report(stats, calls)
+    folder = _graph_sample_path(settings, "v1").parent
+    builder = stats["builder_version"]
+    precision_path = folder / f"edges-v1.precision-b{builder}.json"
+    decision = None
+    if precision_path.exists():
+        precision = json.loads(precision_path.read_text(encoding="utf-8"))
+        decision = unresolved.jedi_decision(report, precision["strata"]["CALLS/low"]["precision"])
+    else:
+        print(f"note: {precision_path.name} is missing: run 'codegraph graph precision'")
+    report["jedi"] = decision
+    out = folder / f"unresolved-b{builder}.json"
+    out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(unresolved.format_report(report, decision))
+
+    review_path = folder / "unresolved-review-v1.jsonl"
+    if not review_path.exists():
+        sample = unresolved.review_sample(calls, settings.repos_dir / repo)
+        review_path.write_text(
+            "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in sample), encoding="utf-8"
+        )
+        print(f"\nwrote {len(sample)} unresolved library sites to review: {review_path}")
+    else:
+        review = unresolved.read_unresolved(review_path)
+        checked = [r for r in review if r["reason_correct"] is not None]
+        right = sum(r["reason_correct"] for r in checked)
+        print(
+            f"\nreview: {right} of {len(checked)} checked reasons are right ({len(review)} sites)"
+        )
+        current = {(c["file_path"], c["line"], c["callee"]) for c in calls}
+        gone = [r["id"] for r in review if (r["file_path"], r["line"], r["callee"]) not in current]
+        if gone:
+            print(f"  no longer unresolved in this build: {', '.join(gone)}")
+        for r in checked:
+            if not r["reason_correct"]:
+                print(
+                    f"  - {r['id']} {r['file_path']}:{r['line']} {r['callee']} "
+                    f"({r['reason']}): {r['note']}"
+                )
+    print(f"wrote {out}")
+    return 0
+
+
 def _doctor(_: argparse.Namespace) -> int:
     from codegraph.doctor import exit_code, format_report, run_doctor
 
@@ -726,6 +958,51 @@ def build_parser() -> argparse.ArgumentParser:
     )
     index.add_argument("--no-trace", action="store_true", help="do not send a trace to Langfuse")
     index.set_defaults(handler=_index)
+
+    graph = commands.add_parser("graph", help="the code graph")
+    graph_commands = graph.add_subparsers(dest="graph_command", required=True)
+    graph_build = graph_commands.add_parser("build", help="build the code graph into data/graph/")
+    graph_build.add_argument(
+        "--check", action="store_true", help="validate the graph with ast and a second build"
+    )
+    graph_build.add_argument(
+        "--no-trace", action="store_true", help="do not send a trace to Langfuse"
+    )
+    graph_build.set_defaults(handler=_graph_build)
+    graph_show = graph_commands.add_parser(
+        "show", help="a node's edges in and out, with sites, rules and confidence"
+    )
+    graph_show.add_argument("name", help="a qualified name, or a short name such as 'get'")
+    graph_show.add_argument(
+        "--type",
+        action="append",
+        choices=["CONTAINS", "IMPORTS", "CALLS", "INHERITS", "REFERENCES"],
+        help="only these edge types (repeatable; default: all)",
+    )
+    graph_show.add_argument(
+        "--min-confidence", default="low", choices=["low", "medium", "high"], help="default low"
+    )
+    graph_show.add_argument(
+        "--limit", type=int, default=5, help="at most this many nodes for a short name"
+    )
+    graph_show.set_defaults(handler=_graph_show)
+    graph_sample = graph_commands.add_parser(
+        "sample", help="draw the stratified edge sample for hand labeling"
+    )
+    graph_precision = graph_commands.add_parser(
+        "precision", help="edge precision from the labeled sample, with intervals"
+    )
+    for sub in (graph_sample, graph_precision):
+        sub.add_argument("--version", default="v1", help="the sample's version (default v1)")
+        sub.set_defaults(handler=_graph_validate)
+    graph_runtime = graph_commands.add_parser(
+        "runtime-check", help="compare library INHERITS and imports with the running code"
+    )
+    graph_runtime.set_defaults(handler=_graph_runtime_check)
+    graph_unresolved = graph_commands.add_parser(
+        "unresolved", help="unresolved calls by reason, a review sample, and the Jedi rule"
+    )
+    graph_unresolved.set_defaults(handler=_graph_unresolved)
 
     doctor = commands.add_parser("doctor", help="check every external service")
     doctor.set_defaults(handler=_doctor)

@@ -1,0 +1,205 @@
+{
+  "sub_strata": {
+    "CALLS/high/library": {
+      "correct": 5,
+      "n": 5,
+      "precision": 1.0,
+      "low": 0.5655085052479191,
+      "high": 1.0,
+      "population": 958
+    },
+    "CALLS/high/other": {
+      "correct": 5,
+      "n": 5,
+      "precision": 1.0,
+      "low": 0.5655085052479191,
+      "high": 1.0,
+      "population": 7127
+    },
+    "CALLS/low/library": {
+      "correct": 5,
+      "n": 5,
+      "precision": 1.0,
+      "low": 0.5655085052479191,
+      "high": 1.0,
+      "population": 12
+    },
+    "CALLS/low/other": {
+      "correct": 4,
+      "n": 5,
+      "precision": 0.8,
+      "low": 0.3755282641185388,
+      "high": 0.9637768390302125,
+      "population": 30
+    },
+    "CALLS/medium/library": {
+      "correct": 4,
+      "n": 5,
+      "precision": 0.8,
+      "low": 0.3755282641185388,
+      "high": 0.9637768390302125,
+      "population": 98
+    },
+    "CALLS/medium/other": {
+      "correct": 5,
+      "n": 5,
+      "precision": 1.0,
+      "low": 0.5655085052479191,
+      "high": 1.0,
+      "population": 4323
+    },
+    "IMPORTS/library": {
+      "correct": 3,
+      "n": 3,
+      "precision": 1.0,
+      "low": 0.43849391955098227,
+      "high": 1.0,
+      "population": 841
+    },
+    "IMPORTS/other": {
+      "correct": 2,
+      "n": 2,
+      "precision": 1.0,
+      "low": 0.34237195288961925,
+      "high": 1.0,
+      "population": 4757
+    },
+    "INHERITS/library": {
+      "correct": 3,
+      "n": 3,
+      "precision": 1.0,
+      "low": 0.43849391955098227,
+      "high": 1.0,
+      "population": 96
+    },
+    "INHERITS/other": {
+      "correct": 2,
+      "n": 2,
+      "precision": 1.0,
+      "low": 0.34237195288961925,
+      "high": 1.0,
+      "population": 758
+    },
+    "REFERENCES/other": {
+      "correct": 9,
+      "n": 10,
+      "precision": 0.9,
+      "low": 0.5958436145024278,
+      "high": 0.9821242504842788,
+      "population": 459
+    }
+  },
+  "strata": {
+    "CALLS/high": {
+      "correct": 10,
+      "n": 10,
+      "precision": 1.0,
+      "low": 0.5655085052479191,
+      "high": 1.0
+    },
+    "CALLS/low": {
+      "correct": 9,
+      "n": 10,
+      "precision": 0.8571428571428572,
+      "low": 0.4298083330126474,
+      "high": 0.9741263135930089
+    },
+    "CALLS/medium": {
+      "correct": 9,
+      "n": 10,
+      "precision": 0.9955666138882606,
+      "low": 0.5612972264352796,
+      "high": 0.9991970437061662
+    },
+    "IMPORTS": {
+      "correct": 5,
+      "n": 5,
+      "precision": 1.0,
+      "low": 0.3568125698889415,
+      "high": 1.0
+    },
+    "INHERITS": {
+      "correct": 5,
+      "n": 5,
+      "precision": 1.0,
+      "low": 0.3531772325143158,
+      "high": 1.0
+    },
+    "REFERENCES": {
+      "correct": 9,
+      "n": 10,
+      "precision": 0.9,
+      "low": 0.5958436145024278,
+      "high": 0.9821242504842788
+    }
+  },
+  "types": {
+    "CALLS": {
+      "correct": 28,
+      "n": 30,
+      "precision": 0.9979598342365317,
+      "low": 0.563570549329481,
+      "high": 0.9996304937357241
+    },
+    "IMPORTS": {
+      "correct": 5,
+      "n": 5,
+      "precision": 1.0,
+      "low": 0.3568125698889415,
+      "high": 1.0
+    },
+    "INHERITS": {
+      "correct": 5,
+      "n": 5,
+      "precision": 1.0,
+      "low": 0.3531772325143158,
+      "high": 1.0
+    },
+    "REFERENCES": {
+      "correct": 9,
+      "n": 10,
+      "precision": 0.9,
+      "low": 0.5958436145024278,
+      "high": 0.9821242504842788
+    }
+  },
+  "overall": {
+    "correct": 47,
+    "n": 50,
+    "precision": 0.9963256076879593,
+    "low": 0.4956177395985643,
+    "high": 0.9993400722734032
+  },
+  "wrong": [
+    {
+      "id": "E12",
+      "stratum": "CALLS/medium",
+      "edge": "fastapi.encoders.jsonable_encoder -> typing.Any.keys",
+      "rules": [
+        "annotation_type"
+      ],
+      "note": "obj is annotated Annotated[Any, ...]; the call is dict.keys (guarded by isinstance(obj, dict)). typing.Any.keys does not exist: an annotation of Any (or another non-class) should give no type."
+    },
+    {
+      "id": "E30",
+      "stratum": "CALLS/low",
+      "edge": "tests.test_tutorial.test_background_tasks.test_tutorial001.test -> fastapi.datastructures.UploadFile.read",
+      "rules": [
+        "unique_method_name"
+      ],
+      "note": "f comes from open('./log.txt'), a text file: f.read() is the file's read, not UploadFile.read. The name-only fallback's typical error."
+    },
+    {
+      "id": "E50",
+      "stratum": "REFERENCES",
+      "edge": "tests.test_tutorial.test_dependencies.test_tutorial008.test_get_db.<locals>.read_root -> types.ModuleType.dependency_c",
+      "rules": [
+        "annotation_type"
+      ],
+      "note": "module is annotated ModuleType; Depends(module.dependency_c) is the docs module's dependency_c function. types.ModuleType.dependency_c does not exist: attributes of a module object should not be looked up on ModuleType."
+    }
+  ],
+  "builder_version": 1,
+  "sampled_with_builder_version": 1,
+  "dropped": []
+}
