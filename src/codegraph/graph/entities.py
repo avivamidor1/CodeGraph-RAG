@@ -56,7 +56,7 @@ MAX_CANDIDATES = 10  # candidates kept in a result
 
 # Library code first: questions are about FastAPI. External names are what the library
 # builds on, so they come before example and test code.
-_SOURCE_ORDER = {"library": 0, "external": 1, "example": 2, "test": 3, "doc": 4}
+SOURCE_ORDER = {"library": 0, "external": 1, "example": 2, "test": 3, "doc": 4}
 
 _PART = re.compile(r"#part\d+$")
 _CALL = re.compile(r"\(\s*\)$")
@@ -308,7 +308,7 @@ class EntityResolver:
         return (
             0 if kind is None or _kind_matches(node.kind, kind) else 1,
             0 if within is None or within_matches(node.id, within) else 1,
-            _SOURCE_ORDER[node.source_kind or "external"],
+            SOURCE_ORDER[node.source_kind or "external"],
             1 if _is_private(node) else 0,
             0 if node.id in self._exported else 1,
             1 if "<locals>" in node.id else 0,
