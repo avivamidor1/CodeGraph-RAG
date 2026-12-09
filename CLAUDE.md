@@ -54,8 +54,8 @@ A portfolio RAG project: ask questions about a Python codebase (FastAPI, pinned 
 | 2. Evaluation dataset v1 | [stage-02](docs/stages/stage-02-eval-dataset.md) | Done, merged |
 | 3. Hybrid retrieval and retrieval evaluation | [stage-03](docs/stages/stage-03-hybrid-retrieval.md) | Done, merged |
 | 4. Code graph | [stage-04](docs/stages/stage-04-code-graph.md) | Done, merged |
-| 5. Graph retrieval tools | [stage-05](docs/stages/stage-05-graph-tools.md) | Done, PR open |
-| 6. Decision layer | [stage-06](docs/stages/stage-06-decision-layer.md) | Not started |
+| 5. Graph retrieval tools | [stage-05](docs/stages/stage-05-graph-tools.md) | Done, merged |
+| 6. Decision layer | [stage-06](docs/stages/stage-06-decision-layer.md) | Planning |
 | 7. LangGraph agent | [stage-07](docs/stages/stage-07-langgraph-agent.md) | Not started |
 | 8. Full evaluation and experiments | [stage-08](docs/stages/stage-08-full-evaluation.md) | Not started |
 | 9. Incremental indexing | [stage-09](docs/stages/stage-09-incremental-indexing.md) | Not started |
