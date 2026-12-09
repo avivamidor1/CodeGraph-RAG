@@ -65,6 +65,7 @@ def test_every_default_check_is_guarded() -> None:
     assert names == [
         "qdrant",
         "qdrant-index",
+        "graph",
         "langfuse",
         "anthropic",
         "voyage-embed",

@@ -20,12 +20,17 @@ Commands:
     codegraph eval retrieval-table [--split dev]
                             A Markdown table of every saved run of a split.
     codegraph index         Embed the chunks and build the Qdrant collection (--dry-run: cost only).
+    codegraph graph build   Build the code graph into data/graph/ (--check: validate it with ast).
+    codegraph graph show NAME
+                            A node's edges in and out, with sites, rules and confidence.
     codegraph trace test    Send one test trace to Langfuse and print its URL.
     codegraph doctor        Check Qdrant, Langfuse, Anthropic, Voyage and Jev.
 """
 
 import argparse
 import sys
+import tempfile
+from pathlib import Path
 
 from codegraph.config import MissingSecretError, get_settings
 from codegraph.evaluation.freeze import DEV_SIZE, SPLIT_SEED
@@ -593,6 +598,73 @@ def _index(args: argparse.Namespace) -> int:
     return 0
 
 
+def _graph_build(args: argparse.Namespace) -> int:
+    from codegraph.graph.build import format_summary, run_graph_build
+    from codegraph.ingestion.pipeline import output_paths
+    from codegraph.ingestion.repo import repo_name
+
+    settings = get_settings()
+    try:
+        info = ensure_repo(settings)
+    except RepoPinError as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    repo = repo_name(settings.target_repo_url)
+    chunks_path, _ = output_paths(settings.chunks_dir, repo, info.commit)
+    if not chunks_path.exists():
+        print(f"error: {chunks_path} is missing: run 'codegraph chunk'", file=sys.stderr)
+        return 1
+    common = {
+        "repo": repo,
+        "commit": info.commit,
+        "include": settings.index_include,
+        "exclude": settings.index_exclude,
+        "chunks_path": chunks_path,
+        "graph_dir": settings.graph_dir,
+    }
+    langfuse = _optional_langfuse(settings, args.no_trace)
+    output = run_graph_build(info.path, langfuse=langfuse, **common)
+    print(format_summary(output))
+    if not args.check:
+        return 0
+
+    from codegraph.graph.check import check_build, format_report
+
+    def rebuild():  # type: ignore[no-untyped-def]
+        with tempfile.TemporaryDirectory() as tmp:
+            return run_graph_build(info.path, **{**common, "graph_dir": Path(tmp)}).build
+
+    print("\nChecking the graph against Python's ast:")
+    results = check_build(output.build, rebuild=rebuild)
+    print(format_report(results))
+    return 0 if all(r.passed for r in results) else 1
+
+
+def _graph_show(args: argparse.Namespace) -> int:
+    from codegraph.graph.show import format_node, load_graph
+    from codegraph.ingestion.repo import repo_name
+
+    settings = get_settings()
+    try:
+        store = load_graph(settings)
+    except (FileNotFoundError, RuntimeError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    nodes = store.find_nodes(args.name)
+    if not nodes:
+        print(f"error: no node named {args.name!r}", file=sys.stderr)
+        return 1
+    repo_root = settings.repos_dir / repo_name(settings.target_repo_url)
+    for node in nodes[: args.limit]:
+        text = format_node(
+            store, node, types=args.type, min_confidence=args.min_confidence, repo_root=repo_root
+        )
+        print(text)
+    if len(nodes) > args.limit:
+        print(f"... and {len(nodes) - args.limit} more nodes named {args.name!r}")
+    return 0
+
+
 def _doctor(_: argparse.Namespace) -> int:
     from codegraph.doctor import exit_code, format_report, run_doctor
 
@@ -726,6 +798,34 @@ def build_parser() -> argparse.ArgumentParser:
     )
     index.add_argument("--no-trace", action="store_true", help="do not send a trace to Langfuse")
     index.set_defaults(handler=_index)
+
+    graph = commands.add_parser("graph", help="the code graph")
+    graph_commands = graph.add_subparsers(dest="graph_command", required=True)
+    graph_build = graph_commands.add_parser("build", help="build the code graph into data/graph/")
+    graph_build.add_argument(
+        "--check", action="store_true", help="validate the graph with ast and a second build"
+    )
+    graph_build.add_argument(
+        "--no-trace", action="store_true", help="do not send a trace to Langfuse"
+    )
+    graph_build.set_defaults(handler=_graph_build)
+    graph_show = graph_commands.add_parser(
+        "show", help="a node's edges in and out, with sites, rules and confidence"
+    )
+    graph_show.add_argument("name", help="a qualified name, or a short name such as 'get'")
+    graph_show.add_argument(
+        "--type",
+        action="append",
+        choices=["CONTAINS", "IMPORTS", "CALLS", "INHERITS", "REFERENCES"],
+        help="only these edge types (repeatable; default: all)",
+    )
+    graph_show.add_argument(
+        "--min-confidence", default="low", choices=["low", "medium", "high"], help="default low"
+    )
+    graph_show.add_argument(
+        "--limit", type=int, default=5, help="at most this many nodes for a short name"
+    )
+    graph_show.set_defaults(handler=_graph_show)
 
     doctor = commands.add_parser("doctor", help="check every external service")
     doctor.set_defaults(handler=_doctor)

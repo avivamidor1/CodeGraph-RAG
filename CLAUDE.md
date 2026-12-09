@@ -52,7 +52,7 @@ A portfolio RAG project: ask questions about a Python codebase (FastAPI, pinned 
 | 1. Parsing and chunking | [stage-01](docs/stages/stage-01-parsing-chunking.md) | Done, merged |
 | 2. Evaluation dataset v1 | [stage-02](docs/stages/stage-02-eval-dataset.md) | Done, merged |
 | 3. Hybrid retrieval and retrieval evaluation | [stage-03](docs/stages/stage-03-hybrid-retrieval.md) | Done, merged |
-| 4. Code graph | [stage-04](docs/stages/stage-04-code-graph.md) | In progress (4.1–4.5 done) |
+| 4. Code graph | [stage-04](docs/stages/stage-04-code-graph.md) | In progress (4.1–4.6 done) |
 | 5. Graph retrieval tools | [stage-05](docs/stages/stage-05-graph-tools.md) | Not started |
 | 6. Decision layer | [stage-06](docs/stages/stage-06-decision-layer.md) | Not started |
 | 7. LangGraph agent | [stage-07](docs/stages/stage-07-langgraph-agent.md) | Not started |

@@ -118,9 +118,10 @@ class ReferencesResult:
 
     calls: Counter[str] = field(default_factory=Counter)  # "resolved", "builtin", "unresolved"
     calls_by_rule: Counter[str] = field(default_factory=Counter)
-    calls_by_kind: Counter[tuple[str, str]] = field(
-        default_factory=Counter
-    )  # (source kind, outcome)
+    # (source kind, outcome)
+    calls_by_kind: Counter[tuple[str, str]] = field(default_factory=Counter)
+    calls_by_file: Counter[str] = field(default_factory=Counter)  # every call seen, per file
+    bases_by_file: Counter[str] = field(default_factory=Counter)  # every base seen, per file
     unresolved: list[UnresolvedCall] = field(default_factory=list)
     bases: int = 0
     resolved_bases: int = 0
@@ -195,6 +196,7 @@ class ReferenceBuilder:
             if base.type in ("keyword_argument", "list_splat", "dictionary_splat", "comment"):
                 continue
             self.result.bases += 1
+            self.result.bases_by_file[info.file.path] += 1
             line = base.start_point[0] + 1
             expression = base.child_by_field_name("value") if base.type == "subscript" else base
             dotted = dotted_name(expression) if expression is not None else None
@@ -356,6 +358,7 @@ class ReferenceBuilder:
             else _Outcome(reason="dynamic_callable")
         )
         kind = info.file.source_kind
+        self.result.calls_by_file[info.file.path] += 1
         if outcome.builtin:
             self.result.calls["builtin"] += 1
             self.result.calls_by_kind[kind, "builtin"] += 1
