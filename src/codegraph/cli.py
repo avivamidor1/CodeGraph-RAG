@@ -28,6 +28,8 @@ Commands:
                             Edge precision from the labeled sample, with intervals.
     codegraph graph runtime-check
                             Compare library INHERITS and imports with the running code.
+    codegraph graph unresolved
+                            Unresolved calls by reason, a review sample, and the Jedi rule.
     codegraph trace test    Send one test trace to Langfuse and print its URL.
     codegraph doctor        Check Qdrant, Langfuse, Anthropic, Voyage and Jev.
 """
@@ -765,6 +767,60 @@ def _graph_runtime_check(args: argparse.Namespace) -> int:
     return 0
 
 
+def _graph_unresolved(_: argparse.Namespace) -> int:
+    from codegraph.graph import unresolved
+    from codegraph.graph.store import graph_paths
+    from codegraph.ingestion.repo import repo_name
+
+    settings = get_settings()
+    repo = repo_name(settings.target_repo_url)
+    _, stats_path, unresolved_path = graph_paths(
+        settings.graph_dir, repo, settings.target_repo_commit
+    )
+    if not stats_path.exists() or not unresolved_path.exists():
+        print("error: no graph build found: run 'codegraph graph build'", file=sys.stderr)
+        return 1
+    stats = json.loads(stats_path.read_text(encoding="utf-8"))
+    calls = unresolved.read_unresolved(unresolved_path)
+    report = unresolved.unresolved_report(stats, calls)
+    folder = _graph_sample_path(settings, "v1").parent
+    builder = stats["builder_version"]
+    precision_path = folder / f"edges-v1.precision-b{builder}.json"
+    decision = None
+    if precision_path.exists():
+        precision = json.loads(precision_path.read_text(encoding="utf-8"))
+        decision = unresolved.jedi_decision(report, precision["strata"]["CALLS/low"]["precision"])
+    else:
+        print(f"note: {precision_path.name} is missing: run 'codegraph graph precision'")
+    report["jedi"] = decision
+    out = folder / f"unresolved-b{builder}.json"
+    out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(unresolved.format_report(report, decision))
+
+    review_path = folder / "unresolved-review-v1.jsonl"
+    if not review_path.exists():
+        sample = unresolved.review_sample(calls, settings.repos_dir / repo)
+        review_path.write_text(
+            "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in sample), encoding="utf-8"
+        )
+        print(f"\nwrote {len(sample)} unresolved library sites to review: {review_path}")
+    else:
+        review = unresolved.read_unresolved(review_path)
+        checked = [r for r in review if r["reason_correct"] is not None]
+        right = sum(r["reason_correct"] for r in checked)
+        print(
+            f"\nreview: {right} of {len(checked)} checked reasons are right ({len(review)} sites)"
+        )
+        for r in checked:
+            if not r["reason_correct"]:
+                print(
+                    f"  - {r['id']} {r['file_path']}:{r['line']} {r['callee']} "
+                    f"({r['reason']}): {r['note']}"
+                )
+    print(f"wrote {out}")
+    return 0
+
+
 def _doctor(_: argparse.Namespace) -> int:
     from codegraph.doctor import exit_code, format_report, run_doctor
 
@@ -939,6 +995,10 @@ def build_parser() -> argparse.ArgumentParser:
         "runtime-check", help="compare library INHERITS and imports with the running code"
     )
     graph_runtime.set_defaults(handler=_graph_runtime_check)
+    graph_unresolved = graph_commands.add_parser(
+        "unresolved", help="unresolved calls by reason, a review sample, and the Jedi rule"
+    )
+    graph_unresolved.set_defaults(handler=_graph_unresolved)
 
     doctor = commands.add_parser("doctor", help="check every external service")
     doctor.set_defaults(handler=_doctor)
