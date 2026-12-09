@@ -89,6 +89,10 @@ class ScopeTable:
     all_names: tuple[str, ...] | None = None  # a module's __all__, when it is a literal
     receiver: str | None = None  # a method's first parameter ("self", "cls"), if any
     instance_attributes: dict[str, list[Binding]] = field(default_factory=dict)  # classes
+    star_sources: list[str] = field(default_factory=list)  # modules of "from x import *" (pass 2)
+    # Line ranges of "except ImportError:" handlers (pass 2): a name bound there is a
+    # fallback, and a binding in the matching try body wins over it.
+    fallback_lines: list[tuple[int, int]] = field(default_factory=list)
 
     def bind(self, binding: Binding) -> None:
         self.bindings.setdefault(binding.name, []).append(binding)
@@ -102,6 +106,14 @@ class ScopeTable:
 
     def binds(self, name: str) -> bool:
         return name in self.bindings
+
+    def sort_bindings(self) -> None:
+        """Put each name's bindings back in source order (pass 2 appends imports)."""
+        for bindings in self.bindings.values():
+            bindings.sort(key=lambda b: b.line)
+
+    def is_fallback(self, binding: Binding) -> bool:
+        return any(start <= binding.line <= end for start, end in self.fallback_lines)
 
 
 def collect_bindings(

@@ -52,14 +52,15 @@ def test_every_file_gets_a_module_node_even_without_a_chunk(built) -> None:
     result, _ = built
     store = result.store
     modules = {n.id: n for n in store.nodes(kind="module")}
-    assert set(modules) == {
+    assert len(modules) == len(list(FIXTURE.rglob("*.py")))
+    assert {
         "pkg",
         "pkg.core",
         "pkg.sub",
         "pkg.sub.tools",
         "tests.test_core",
         "docs_src.tutorial001",
-    }
+    } <= set(modules)
     assert modules["pkg"].chunk_ids == ()  # an empty __init__.py
     assert modules["pkg"].file_path == "pkg/__init__.py"
     assert modules["pkg.core"].chunk_ids == ("pkg.core",)
