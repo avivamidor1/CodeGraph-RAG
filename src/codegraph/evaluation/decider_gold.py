@@ -22,11 +22,12 @@ fails if the file differs.
 
 from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
-from typing import Literal, get_args
+from typing import get_args
 
 import yaml
 from pydantic import BaseModel, ConfigDict
 
+from codegraph.decider.models import TestPolicy
 from codegraph.evaluation.build import DatasetPaths
 from codegraph.evaluation.dataset import (
     AnswerSource,
@@ -41,7 +42,6 @@ from codegraph.ingestion.files import SourceKind
 
 TEST_POLICY_VERSION = "v1"
 
-TestPolicy = Literal["include", "exclude", "only"]
 TEST_POLICIES: tuple[TestPolicy, ...] = get_args(TestPolicy)
 
 POLICY_SOURCE_KINDS: dict[TestPolicy, frozenset[SourceKind]] = {

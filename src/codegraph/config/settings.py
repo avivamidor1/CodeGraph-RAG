@@ -110,6 +110,26 @@ class Settings(BaseSettings):
     # The TypeSafe Models API lists "jev-latest" and "jev-preview". An alias moves
     # over time, so evaluation runs record the concrete model each response reports.
     jev_model: str = "jev-latest"
+    # Tried when the primary backend fails; "none" makes a failure an error instead.
+    decider_fallback: Literal["jev", "llm", "none"] = "llm"
+    # Estimated tokens (characters / 4) of chunk state per request; Jev allows 32k per
+    # question and counted 0.83-1.10x this estimate (Stage 6.1).
+    decider_state_budget_tokens: int = Field(default=24_000, ge=1_000)
+    decider_timeout_s: float = Field(default=30.0, gt=0)
+    # USD per million tokens per usage bucket, keyed by the model a response reports.
+    # Jev: $0.042 input, output free (typesafe.ai/pricing, checked in 6.1). Haiku 5.5: prompts
+    # up to 100K tokens; cache reads 0.1x input, 5-minute cache writes 1.25x.
+    decider_prices_per_mtok: dict[str, dict[str, float]] = Field(
+        default_factory=lambda: {
+            "jev-1.14.0": {"input": 0.042, "output": 0.0},
+            "claude-haiku-5-5": {
+                "input": 0.10,
+                "output": 0.50,
+                "cache_read_input_tokens": 0.01,
+                "cache_creation_input_tokens": 0.125,
+            },
+        }
+    )
 
     # --- Claude models ---
     fast_llm_model: str = "claude-haiku-5-5"  # routing fallback, entity extraction, rewrites
