@@ -1,10 +1,11 @@
 """The decision layer's interfaces (Stage 6.3).
 
-``Decider`` is what the agent calls: four decisions both backends can make. ``QueryWriter``
-produces text (entities, a rewritten query), so it is always an LLM and shared by both
-deciders. ``DeciderBackend`` is what a backend (Jev, Haiku, a test's fake) implements; the
-frame (``codegraph.decider.frame.Decider``) wraps one or more backends with the state budget,
-the cache, tracing, cost and the fallback, so every backend gets them the same way.
+``DeciderProtocol`` is what the agent calls: four decisions both backends can make.
+``QueryWriterProtocol`` produces text (entities, a rewritten query), so it is always an LLM
+and shared by both deciders. ``DeciderBackend`` is what a backend (Jev, Haiku, a test's
+fake) implements; the frame (``codegraph.decider.frame.DecisionFrame``) wraps one or more
+backends with the state budget, the cache, tracing, cost and the fallback, so every backend
+gets them the same way.
 """
 
 from collections.abc import Sequence
@@ -40,11 +41,11 @@ class DeciderProtocol(Protocol):
 
 
 @runtime_checkable
-class QueryWriter(Protocol):
+class QueryWriterProtocol(Protocol):
     def extract_entities(self, question: str) -> EntityExtraction: ...
 
     def rewrite_query(
-        self, question: str, grade: ContextGrade, documents: Sequence[Document]
+        self, question: str, grade: ContextGrade, previous_queries: Sequence[str] = ()
     ) -> RewrittenQuery: ...
 
 

@@ -174,15 +174,41 @@ class ExtractedEntity(BaseModel):
     kind: Literal["name", "description"]  # a code name, or words describing one
 
 
-class EntityExtraction(BaseModel):
+class EntitiesAnswer(BaseModel):
     model_config = _FROZEN
 
     entities: tuple[ExtractedEntity, ...]
-    meta: DecisionMeta
 
 
-class RewrittenQuery(BaseModel):
+class ResolvedEntity(ExtractedEntity):
+    """An extracted name as the code graph's resolver read it (no search, no model)."""
+
+    status: Literal["resolved", "tie", "not_found", "unchecked"] = "unchecked"
+    resolved_to: str | None = None  # the node, when resolved
+    candidates: tuple[str, ...] = ()  # for a tie: the nodes that tie
+
+
+class EntityExtraction(BaseModel):
     model_config = _FROZEN
 
-    query: str = Field(min_length=1)
+    entities: tuple[ResolvedEntity, ...]
+    meta: DecisionMeta
+
+    @property
+    def names(self) -> tuple[str, ...]:
+        return tuple(e.text for e in self.entities if e.kind == "name")
+
+    @property
+    def resolved(self) -> tuple[str, ...]:
+        return tuple(e.resolved_to for e in self.entities if e.resolved_to)
+
+
+class QueryAnswer(BaseModel):
+    model_config = _FROZEN
+
+    query: str = Field(min_length=1)  # a new search query for what is missing
+    entity: str | None = None  # a code name to start graph tools from, if one is clear
+
+
+class RewrittenQuery(QueryAnswer):
     meta: DecisionMeta

@@ -27,9 +27,12 @@ from codegraph.decider import prompts
 from codegraph.decider.frame import CallLog, DeciderError
 from codegraph.decider.models import (
     ChunkGrade,
+    EntitiesAnswer,
+    ExtractedEntity,
     GradeAnswer,
     GroundingAnswer,
     PlanAnswer,
+    QueryAnswer,
     RouteDecision,
     SentenceVerdict,
     SufficiencyDecision,
@@ -73,6 +76,20 @@ class VerdictItem(BaseModel):
 
 class GroundingOutput(BaseModel):
     verdicts: list[VerdictItem]
+
+
+class EntityItem(BaseModel):
+    text: str
+    kind: Literal["name", "description"]
+
+
+class EntitiesOutput(BaseModel):
+    entities: list[EntityItem]
+
+
+class QueryOutput(BaseModel):
+    query: str
+    entity: str | None = Field(default=None, description="a code name to start from, or null")
 
 
 def _usage(usage: Any) -> dict[str, int]:
@@ -228,3 +245,31 @@ class LLMBackend:
                 for i, sentence in enumerate(sentences)
             )
         )
+
+    # --- The query writer's requests (Stage 6.6) ----------------------------------------
+
+    def extract_entities(self, question: str, calls: CallLog) -> EntitiesAnswer:
+        out = self._ask(
+            calls,
+            "extract_entities",
+            prompts.ENTITIES_SYSTEM,
+            f"Question: {question}",
+            EntitiesOutput,
+        )
+        seen: set[tuple[str, str]] = set()
+        entities = []
+        for item in out.entities:
+            text = item.text.strip()
+            if text and (text, item.kind) not in seen:
+                seen.add((text, item.kind))
+                entities.append(ExtractedEntity(text=text, kind=item.kind))
+        return EntitiesAnswer(entities=tuple(entities))
+
+    def rewrite_query(self, context: dict[str, Any], calls: CallLog) -> QueryAnswer:
+        user = json.dumps(context, ensure_ascii=False)
+        out = self._ask(calls, "rewrite_query", prompts.REWRITE_SYSTEM, user, QueryOutput)
+        query = out.query.strip()
+        if not query:
+            raise DeciderError("an empty query", backend=self.name)
+        entity = (out.entity or "").strip() or None
+        return QueryAnswer(query=query, entity=entity)

@@ -170,12 +170,15 @@ class CallLog:
 # --- The decider -------------------------------------------------------------------------
 
 
-class Decider:
-    """The agent's decisions, made by the first backend that succeeds."""
+class DecisionFrame:
+    """Backends in order, the cache, tracing, cost and fallback; shared by ``Decider`` and
+    the query writer (``codegraph.decider.writer``), which differ only in their methods."""
+
+    span_prefix = "decide"
 
     def __init__(
         self,
-        backends: Sequence[DeciderBackend],
+        backends: Sequence[Any],
         *,
         cache: BytesCache | None = None,
         langfuse: Any = None,
@@ -183,7 +186,7 @@ class Decider:
         state_budget_tokens: int = 24_000,
     ) -> None:
         if not backends:
-            raise ValueError("a decider needs at least one backend")
+            raise ValueError("a decision frame needs at least one backend")
         self.backends = tuple(backends)
         self.cache = cache
         self.langfuse = langfuse
@@ -193,6 +196,99 @@ class Decider:
     @property
     def name(self) -> str:
         return "+".join(b.name for b in self.backends)
+
+    # --- The machinery ---
+
+    def _state(self, question: str, documents: Sequence[Document]) -> ContextState:
+        return build_state(question, documents, self.state_budget_tokens)
+
+    def _key(self, method: str, backend: Any, inputs: Mapping[str, Any]) -> str:
+        identity = getattr(backend, "cache_identity", backend.model)
+        text = json.dumps(inputs, sort_keys=True, ensure_ascii=False)
+        return cache_key(_CACHE_FORMAT, method, backend.name, identity, PROMPT_VERSION, text)
+
+    def _decide(
+        self,
+        method: str,
+        *,
+        inputs: Mapping[str, Any],
+        trace_input: Mapping[str, Any],
+        run: Callable[[Any, CallLog], Answer],
+        answer_type: type[Answer],
+        result_type: type[Result],
+        check: Callable[[Answer], None],
+        summary: Callable[[Result], Mapping[str, Any]],
+        cut: tuple[str, ...] = (),
+    ) -> Result:
+        failed: list[str] = []
+        errors: list[str] = []
+        span_name = f"{self.span_prefix}.{method}"
+        with traced_span(self.langfuse, span_name, input=dict(trace_input)) as span:
+            for backend in self.backends:
+                key = self._key(method, backend, inputs)
+                hit = self._read(key)
+                if hit is not None:
+                    answer = answer_type.model_validate(hit["answer"])
+                    meta = DecisionMeta.model_validate(hit["meta"]).model_copy(
+                        update={"cached": True, "fallback_from": tuple(failed)}
+                    )
+                    break
+                log = CallLog(backend.name, langfuse=self.langfuse, prices=self.prices)
+                started = time.perf_counter()
+                try:
+                    answer = run(backend, log)
+                    check(answer)
+                except DeciderError as err:
+                    failed.append(backend.name)
+                    errors.append(str(err))
+                    continue
+                meta = DecisionMeta(
+                    backend=backend.name,
+                    model=log.calls[-1].model if log.calls else backend.model,
+                    calls=tuple(log.calls),
+                    elapsed_ms=round((time.perf_counter() - started) * 1000, 1),
+                    fallback_from=tuple(failed),
+                    prompt_version=PROMPT_VERSION,
+                    cut_chunks=cut,
+                )
+                self._write(key, answer, meta.model_copy(update={"fallback_from": ()}))
+                break
+            else:
+                span.update(level="ERROR", output={"errors": errors})
+                raise DeciderError("every backend failed: " + "; ".join(errors))
+            result = result_type.model_validate({**answer.model_dump(), "meta": meta})
+            span.update(
+                output={
+                    **summary(result),
+                    "backend": meta.backend,
+                    "model": meta.model,
+                    "cached": meta.cached,
+                    "fallback_from": list(meta.fallback_from),
+                    "errors": errors,
+                    "cost_usd": meta.cost_usd,
+                    "elapsed_ms": meta.elapsed_ms,
+                },
+                metadata={"prompt_version": PROMPT_VERSION},
+            )
+        return result
+
+    def _read(self, key: str) -> dict[str, Any] | None:
+        if self.cache is None:
+            return None
+        found = self.cache.get_many([key]).get(key)
+        return json.loads(found) if found is not None else None
+
+    def _write(self, key: str, answer: BaseModel, meta: DecisionMeta) -> None:
+        if self.cache is None:
+            return
+        value = {"answer": answer.model_dump(mode="json"), "meta": meta.model_dump(mode="json")}
+        self.cache.put_many({key: json.dumps(value).encode("utf-8")})
+
+
+class Decider(DecisionFrame):
+    """The agent's decisions, made by the first backend that succeeds."""
+
+    backends: tuple[DeciderBackend, ...]
 
     # --- The four decisions (three methods: plan holds two) ---
 
@@ -272,89 +368,3 @@ class Decider:
             },
             cut=state.cut_ids,
         )
-
-    # --- The machinery ---
-
-    def _state(self, question: str, documents: Sequence[Document]) -> ContextState:
-        return build_state(question, documents, self.state_budget_tokens)
-
-    def _key(self, method: str, backend: DeciderBackend, inputs: Mapping[str, Any]) -> str:
-        identity = getattr(backend, "cache_identity", backend.model)
-        text = json.dumps(inputs, sort_keys=True, ensure_ascii=False)
-        return cache_key(_CACHE_FORMAT, method, backend.name, identity, PROMPT_VERSION, text)
-
-    def _decide(
-        self,
-        method: str,
-        *,
-        inputs: Mapping[str, Any],
-        trace_input: Mapping[str, Any],
-        run: Callable[[DeciderBackend, CallLog], Answer],
-        answer_type: type[Answer],
-        result_type: type[Result],
-        check: Callable[[Answer], None],
-        summary: Callable[[Result], Mapping[str, Any]],
-        cut: tuple[str, ...] = (),
-    ) -> Result:
-        failed: list[str] = []
-        errors: list[str] = []
-        with traced_span(self.langfuse, f"decide.{method}", input=dict(trace_input)) as span:
-            for backend in self.backends:
-                key = self._key(method, backend, inputs)
-                hit = self._read(key)
-                if hit is not None:
-                    answer = answer_type.model_validate(hit["answer"])
-                    meta = DecisionMeta.model_validate(hit["meta"]).model_copy(
-                        update={"cached": True, "fallback_from": tuple(failed)}
-                    )
-                    break
-                log = CallLog(backend.name, langfuse=self.langfuse, prices=self.prices)
-                started = time.perf_counter()
-                try:
-                    answer = run(backend, log)
-                    check(answer)
-                except DeciderError as err:
-                    failed.append(backend.name)
-                    errors.append(str(err))
-                    continue
-                meta = DecisionMeta(
-                    backend=backend.name,
-                    model=log.calls[-1].model if log.calls else backend.model,
-                    calls=tuple(log.calls),
-                    elapsed_ms=round((time.perf_counter() - started) * 1000, 1),
-                    fallback_from=tuple(failed),
-                    prompt_version=PROMPT_VERSION,
-                    cut_chunks=cut,
-                )
-                self._write(key, answer, meta.model_copy(update={"fallback_from": ()}))
-                break
-            else:
-                span.update(level="ERROR", output={"errors": errors})
-                raise DeciderError("every backend failed: " + "; ".join(errors))
-            result = result_type.model_validate({**answer.model_dump(), "meta": meta})
-            span.update(
-                output={
-                    **summary(result),
-                    "backend": meta.backend,
-                    "model": meta.model,
-                    "cached": meta.cached,
-                    "fallback_from": list(meta.fallback_from),
-                    "errors": errors,
-                    "cost_usd": meta.cost_usd,
-                    "elapsed_ms": meta.elapsed_ms,
-                },
-                metadata={"prompt_version": PROMPT_VERSION},
-            )
-        return result
-
-    def _read(self, key: str) -> dict[str, Any] | None:
-        if self.cache is None:
-            return None
-        found = self.cache.get_many([key]).get(key)
-        return json.loads(found) if found is not None else None
-
-    def _write(self, key: str, answer: BaseModel, meta: DecisionMeta) -> None:
-        if self.cache is None:
-            return
-        value = {"answer": answer.model_dump(mode="json"), "meta": meta.model_dump(mode="json")}
-        self.cache.put_many({key: json.dumps(value).encode("utf-8")})

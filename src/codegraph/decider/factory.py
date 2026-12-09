@@ -3,17 +3,23 @@
 ``DECIDER_BACKEND`` picks the primary backend (``jev`` or ``llm``) and ``DECIDER_FALLBACK``
 the one tried when it fails (``llm`` by default, ``none`` to fail instead); a fallback equal
 to the primary is ignored. Backends are imported only when built, so making a decider needs
-only the services it uses. The Jev backend arrives in 6.4 and the Haiku one in 6.5.
+only the services it uses.
+
+``make_query_writer`` builds the query writer: always the ``llm`` backend (Jev writes no
+text), with no fallback, and the code graph's resolver when one is given.
 """
 
 import importlib
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from codegraph.config import Settings, get_settings
 from codegraph.decider.frame import CACHE_FILE, Decider, Prices
 from codegraph.decider.protocols import DeciderBackend
 from codegraph.retrieval.cache import BytesCache
+
+if TYPE_CHECKING:
+    from codegraph.decider.writer import QueryWriter
 
 BackendFactory = Callable[[Settings], DeciderBackend]
 
@@ -67,4 +73,27 @@ def make_decider(
         langfuse=langfuse,
         prices=Prices(settings.decider_prices_per_mtok),
         state_budget_tokens=settings.decider_state_budget_tokens,
+    )
+
+
+def make_query_writer(
+    settings: Settings | None = None,
+    *,
+    langfuse: Any = None,
+    use_cache: bool = True,
+    resolver: Any = None,
+    registry: Mapping[str, str | BackendFactory] | None = None,
+) -> "QueryWriter":
+    """The query writer on the Haiku backend, sharing the decider's cache file and prices."""
+    from codegraph.decider.writer import QueryWriter
+
+    settings = settings or get_settings()
+    registry = BACKENDS if registry is None else registry
+    cache = BytesCache(settings.cache_dir / CACHE_FILE) if use_cache else None
+    return QueryWriter(
+        [_load("llm", registry)(settings)],
+        resolver=resolver,
+        cache=cache,
+        langfuse=langfuse,
+        prices=Prices(settings.decider_prices_per_mtok),
     )

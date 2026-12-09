@@ -7,24 +7,27 @@ and runs in the same frame (``codegraph.decider.frame``): state budget, cache, t
 and fallback. Stage 6.
 """
 
-from codegraph.decider.factory import DeciderConfigError, make_decider
-from codegraph.decider.frame import CallLog, Decider, DeciderError, Prices
+from codegraph.decider.factory import DeciderConfigError, make_decider, make_query_writer
+from codegraph.decider.frame import CallLog, Decider, DeciderError, DecisionFrame, Prices
 from codegraph.decider.models import (
     ChunkGrade,
     ContextGrade,
     DecisionMeta,
+    EntityExtraction,
     GradeAnswer,
     GroundingAnswer,
     GroundingResult,
     ModelCall,
     PlanAnswer,
+    ResolvedEntity,
     RetrievalPlan,
+    RewrittenQuery,
     RouteDecision,
     SentenceVerdict,
     SufficiencyDecision,
     TestsDecision,
 )
-from codegraph.decider.protocols import DeciderBackend, DeciderProtocol, QueryWriter
+from codegraph.decider.protocols import DeciderBackend, DeciderProtocol, QueryWriterProtocol
 from codegraph.decider.state import ContextState, StateError, build_state, split_sentences
 
 __all__ = [
@@ -37,15 +40,19 @@ __all__ = [
     "DeciderConfigError",
     "DeciderError",
     "DeciderProtocol",
+    "DecisionFrame",
     "DecisionMeta",
+    "EntityExtraction",
     "GradeAnswer",
     "GroundingAnswer",
     "GroundingResult",
     "ModelCall",
     "PlanAnswer",
     "Prices",
-    "QueryWriter",
+    "QueryWriterProtocol",
+    "ResolvedEntity",
     "RetrievalPlan",
+    "RewrittenQuery",
     "RouteDecision",
     "SentenceVerdict",
     "StateError",
@@ -53,5 +60,6 @@ __all__ = [
     "TestsDecision",
     "build_state",
     "make_decider",
+    "make_query_writer",
     "split_sentences",
 ]
