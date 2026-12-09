@@ -167,10 +167,17 @@ class LangfuseBackend:
     a time, so the API calls and the caches are used in order.
     """
 
-    def __init__(self, langfuse: Any, dataset_name: str, expected_sha256: str) -> None:
+    def __init__(
+        self,
+        langfuse: Any,
+        dataset_name: str,
+        expected_sha256: str,
+        metrics: Sequence[str] = METRICS,
+    ) -> None:
         self.langfuse = langfuse
         self.dataset_name = dataset_name
         self.expected_sha256 = expected_sha256
+        self.metrics = tuple(metrics)  # scored per item; a None value is left out
 
     def run(self, items, task, *, run_name, description, metadata):  # type: ignore[no-untyped-def]
         from langfuse import Evaluation
@@ -193,16 +200,18 @@ class LangfuseBackend:
             return {**record, "trace_id": self.langfuse.get_current_trace_id()}
 
         def metric_scores(*, output: Mapping[str, Any], **_: Any) -> list[Any]:
-            return [Evaluation(name=m, value=output["metrics"][m]) for m in METRICS]
+            values = {m: output["metrics"].get(m) for m in self.metrics}
+            return [Evaluation(name=m, value=v) for m, v in values.items() if v is not None]
 
         def run_means(*, item_results: Sequence[Any], **_: Any) -> list[Any]:
             outputs = [r.output for r in item_results if isinstance(r.output, Mapping)]
-            return [
-                Evaluation(
-                    name=f"mean {m}", value=float(np.mean([o["metrics"][m] for o in outputs]))
-                )
-                for m in METRICS
-            ]
+            means = []
+            for m in self.metrics:
+                values = [o["metrics"].get(m) for o in outputs]
+                values = [v for v in values if v is not None]
+                if values:
+                    means.append(Evaluation(name=f"mean {m}", value=float(np.mean(values))))
+            return means
 
         result = self.langfuse.run_experiment(
             name=run_name,

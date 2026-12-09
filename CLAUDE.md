@@ -14,6 +14,7 @@ A portfolio RAG project: ask questions about a Python codebase (FastAPI, pinned 
 - **Embeddings:** voyage-code-4, 1024 dimensions. Local alternative: Qwen3-Embedding-0.6B (an optional Stage 8 experiment).
 - **Reranker:** Voyage rerank-3 (rerank-2.5 as a fallback). Local alternative: Qwen3-Reranker-0.6B.
 - **Code graph:** NetworkX behind a `GraphStore` interface, built by deterministic static analysis (no LLM): tree-sitter builds it, Python's `ast` checks it. Node IDs are the chunker's qualified names. Edges: CONTAINS, IMPORTS, CALLS, INHERITS, REFERENCES (every `Depends` form), each site with a rule and a confidence level (high, medium, low). Build with `uv run codegraph graph build [--check]` into `data/graph/` (`GRAPH_DIR`); inspect with `graph show NAME`. Bump `BUILDER_VERSION` when a builder change changes the graph. Stage 4 measured 47 of 48 hand-checked edges correct and every library base and import agreeing with the running code; graph tools default to medium confidence. Jedi was skipped by its rule.
+- **Graph tools:** seven LangChain tools in `codegraph.graph.tools` (`find_entity`, `get_callers`, `get_callees`, `get_subclasses`, `get_bases`, `get_impact`, `get_path`), built by `GraphToolkit`; names resolved without an LLM (hybrid search only for descriptions); each returns an outline plus the chunks as `Document`s, traced as one Langfuse `tool` observation. Try one with `uv run codegraph graph query TOOL NAME`; evaluate with `uv run codegraph eval graph-tools --split dev` (hand-written plans in `evals/fastapi-0124309/graph/tool-plans-v1.yaml`). Stage 5 test essential recall 97.7 on the structural questions, against 82.9 for hybrid search at 10.
 - **Orchestration:** LangChain components, LangGraph agent.
 - **Decisions in the agent:** a `Decider` interface with Jev (TypeSafe, model `jev-latest`, via `typesafe-sdk`) and Haiku 5.5 structured-output implementations. Text-producing steps use Haiku 5.5; final answers use Sonnet 5.5 (`ANSWER_LLM_MODEL`). **Decision:** stay on the cheaper Sonnet 5.5 and Haiku 5.5 until evaluation results show whether Opus 5.5 is worth it; revisit in Stage 8. Record the concrete Jev model each response reports (for example `jev-1.14.0`).
 - **Tracing and evaluation:** the user's existing self-hosted Langfuse (server v4.88, http://localhost:3000), project `graphRAG`, Python SDK v5. Create the client only through `codegraph.tracing.get_langfuse()`. Each model call is recorded once, as our own generation (from Stage 7, Langfuse's LangChain handler); `get_langfuse()` blocks the Anthropic SDK's own OpenTelemetry spans, which would count every call's cost twice. Test with `uv run codegraph trace test`.
@@ -52,8 +53,8 @@ A portfolio RAG project: ask questions about a Python codebase (FastAPI, pinned 
 | 1. Parsing and chunking | [stage-01](docs/stages/stage-01-parsing-chunking.md) | Done, merged |
 | 2. Evaluation dataset v1 | [stage-02](docs/stages/stage-02-eval-dataset.md) | Done, merged |
 | 3. Hybrid retrieval and retrieval evaluation | [stage-03](docs/stages/stage-03-hybrid-retrieval.md) | Done, merged |
-| 4. Code graph | [stage-04](docs/stages/stage-04-code-graph.md) | Done, PR open |
-| 5. Graph retrieval tools | [stage-05](docs/stages/stage-05-graph-tools.md) | Not started |
+| 4. Code graph | [stage-04](docs/stages/stage-04-code-graph.md) | Done, merged |
+| 5. Graph retrieval tools | [stage-05](docs/stages/stage-05-graph-tools.md) | Done, PR open |
 | 6. Decision layer | [stage-06](docs/stages/stage-06-decision-layer.md) | Not started |
 | 7. LangGraph agent | [stage-07](docs/stages/stage-07-langgraph-agent.md) | Not started |
 | 8. Full evaluation and experiments | [stage-08](docs/stages/stage-08-full-evaluation.md) | Not started |

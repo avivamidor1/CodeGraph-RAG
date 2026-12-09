@@ -1,0 +1,1057 @@
+{
+ "format": 1,
+ "plans": "v1",
+ "split": "dev",
+ "dataset": {
+  "name": "fastapi-0124309-v1",
+  "version": "v1",
+  "sha256": "322786f973e97543778ea2e122f3d552875df619d709b889ca3003783303a93a"
+ },
+ "graph": {
+  "schema_version": 1,
+  "builder_version": 3,
+  "repo": "fastapi",
+  "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+  "chunks_sha256": "6841377d90b34f6c7afcd5797e972a986836fb59616ebcc1781c45fa6f24df84"
+ },
+ "hybrid_config": "c-rerank50",
+ "created_at": "2026-12-09T17:00:09+00:00",
+ "wall_seconds": 0.3,
+ "langfuse": {
+  "run_name": "graph-tools plans-v1 dev 2026-12-09T17:00:09Z",
+  "experiment_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/experiments/results?baseline=3bc8b7ac6f57a909"
+ },
+ "metrics": {
+  "structural_graph": {
+   "n": 4,
+   "essential_recall": 1.0,
+   "complete": 1.0,
+   "all_recall": 1.0,
+   "precision": 1.0,
+   "entity": 1.0,
+   "hybrid_recall@10": 0.6875,
+   "hybrid_recall@size": 0.5625
+  },
+  "structural_all": {
+   "n": 5,
+   "essential_recall": 0.8,
+   "complete": 0.8,
+   "all_recall": 0.8,
+   "precision": 0.8,
+   "entity": 0.8,
+   "hybrid_recall@10": 0.75,
+   "hybrid_recall@size": 0.65
+  }
+ },
+ "questions": [
+  {
+   "id": "structural-005",
+   "category": "structural",
+   "split": "dev",
+   "slice": "structural_graph",
+   "graph_answerable": true,
+   "metrics": {
+    "essential_recall": 1.0,
+    "complete": 1.0,
+    "all_recall": 1.0,
+    "precision": 1.0
+   },
+   "entity": 1.0,
+   "groups": [
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.routing.APIRouter.get#part3"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.routing.APIRouter.put#part3"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.routing.APIRouter.post#part3"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.routing.APIRouter.delete#part3"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.routing.APIRouter.options#part3"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.routing.APIRouter.head#part3"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.routing.APIRouter.patch#part3"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.routing.APIRouter.trace#part3"
+     ],
+     "found": true
+    }
+   ],
+   "chunk_ids": [
+    "fastapi.routing.APIRouter.api_route",
+    "fastapi.routing.APIRouter.delete#part3",
+    "fastapi.routing.APIRouter.get#part3",
+    "fastapi.routing.APIRouter.head#part3",
+    "fastapi.routing.APIRouter.options#part3",
+    "fastapi.routing.APIRouter.patch#part3",
+    "fastapi.routing.APIRouter.post#part3",
+    "fastapi.routing.APIRouter.put#part3",
+    "fastapi.routing.APIRouter.trace#part3"
+   ],
+   "nodes": [
+    "fastapi.routing.APIRouter.delete",
+    "fastapi.routing.APIRouter.get",
+    "fastapi.routing.APIRouter.head",
+    "fastapi.routing.APIRouter.options",
+    "fastapi.routing.APIRouter.patch",
+    "fastapi.routing.APIRouter.post",
+    "fastapi.routing.APIRouter.put",
+    "fastapi.routing.APIRouter.trace"
+   ],
+   "outline_tokens": 273,
+   "elapsed_ms": 0.4,
+   "calls": [
+    {
+     "tool": "get_callers",
+     "arguments": {
+      "name": "APIRouter.api_route",
+      "within": "fastapi.routing.APIRouter"
+     },
+     "resolved": [
+      {
+       "status": "resolved",
+       "matched_by": "suffix",
+       "top": "fastapi.routing.APIRouter.api_route"
+      }
+     ],
+     "nodes": [
+      "fastapi.routing.APIRouter.delete",
+      "fastapi.routing.APIRouter.get",
+      "fastapi.routing.APIRouter.head",
+      "fastapi.routing.APIRouter.options",
+      "fastapi.routing.APIRouter.patch",
+      "fastapi.routing.APIRouter.post",
+      "fastapi.routing.APIRouter.put",
+      "fastapi.routing.APIRouter.trace"
+     ],
+     "chunk_ids": [
+      "fastapi.routing.APIRouter.api_route",
+      "fastapi.routing.APIRouter.delete#part3",
+      "fastapi.routing.APIRouter.get#part3",
+      "fastapi.routing.APIRouter.head#part3",
+      "fastapi.routing.APIRouter.options#part3",
+      "fastapi.routing.APIRouter.patch#part3",
+      "fastapi.routing.APIRouter.post#part3",
+      "fastapi.routing.APIRouter.put#part3",
+      "fastapi.routing.APIRouter.trace#part3"
+     ],
+     "total": 8,
+     "truncated": 0,
+     "excluded": 0,
+     "more_at_low": 0,
+     "paths": null,
+     "outline_tokens": 273,
+     "elapsed_ms": 0.4,
+     "outline": "get_callers('APIRouter.api_route')\n  start → fastapi.routing.APIRouter.api_route (method, fastapi/routing.py:3230-3316), by name suffix\n  depth 1; min_confidence=medium, within=fastapi.routing.APIRouter. 8 callers.\n  fastapi.routing.APIRouter.delete  fastapi/routing.py:5224  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.get  fastapi/routing.py:4005  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.head  fastapi/routing.py:6035  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.options  fastapi/routing.py:5627  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.patch  fastapi/routing.py:6443  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.post  fastapi/routing.py:4821  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.put  fastapi/routing.py:4413  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.trace  fastapi/routing.py:6851  calls it [high, self_mro]: return self.api_route("
+    }
+   ],
+   "hybrid": {
+    "recall@10": 0.75,
+    "recall@size": 0.75,
+    "size": 9
+   },
+   "trace_id": "bf94025a997a028133755eb2f4e97030"
+  },
+  {
+   "id": "structural-008",
+   "category": "structural",
+   "split": "dev",
+   "slice": "structural_graph",
+   "graph_answerable": true,
+   "metrics": {
+    "essential_recall": 1.0,
+    "complete": 1.0,
+    "all_recall": 1.0,
+    "precision": 1.0
+   },
+   "entity": 1.0,
+   "groups": [
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.security.api_key.APIKeyBase"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.security.http.HTTPBase"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.security.oauth2.OAuth2"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.security.open_id_connect_url.OpenIdConnect"
+     ],
+     "found": true
+    }
+   ],
+   "chunk_ids": [
+    "fastapi.security.base.SecurityBase",
+    "fastapi.security.api_key.APIKeyBase",
+    "fastapi.security.http.HTTPBase",
+    "fastapi.security.oauth2.OAuth2",
+    "fastapi.security.open_id_connect_url.OpenIdConnect"
+   ],
+   "nodes": [
+    "fastapi.security.api_key.APIKeyBase",
+    "fastapi.security.http.HTTPBase",
+    "fastapi.security.oauth2.OAuth2",
+    "fastapi.security.open_id_connect_url.OpenIdConnect"
+   ],
+   "outline_tokens": 193,
+   "elapsed_ms": 1.3,
+   "calls": [
+    {
+     "tool": "get_subclasses",
+     "arguments": {
+      "name": "SecurityBase",
+      "depth": 1,
+      "within": "fastapi.security"
+     },
+     "resolved": [
+      {
+       "status": "resolved",
+       "matched_by": "short_name",
+       "top": "fastapi.security.base.SecurityBase"
+      }
+     ],
+     "nodes": [
+      "fastapi.security.api_key.APIKeyBase",
+      "fastapi.security.http.HTTPBase",
+      "fastapi.security.oauth2.OAuth2",
+      "fastapi.security.open_id_connect_url.OpenIdConnect"
+     ],
+     "chunk_ids": [
+      "fastapi.security.base.SecurityBase",
+      "fastapi.security.api_key.APIKeyBase",
+      "fastapi.security.http.HTTPBase",
+      "fastapi.security.oauth2.OAuth2",
+      "fastapi.security.open_id_connect_url.OpenIdConnect"
+     ],
+     "total": 4,
+     "truncated": 0,
+     "excluded": 0,
+     "more_at_low": 0,
+     "paths": null,
+     "outline_tokens": 193,
+     "elapsed_ms": 1.3,
+     "outline": "get_subclasses('SecurityBase')\n  start → fastapi.security.base.SecurityBase (class, fastapi/security/base.py:4-6), by short name; also matched: fastapi.openapi.models.SecurityBase\n  depth 1; min_confidence=medium, within=fastapi.security. 4 subclasses.\n  fastapi.security.api_key.APIKeyBase  fastapi/security/api_key.py:11  subclass [high, scope]: class APIKeyBase(SecurityBase):\n  fastapi.security.http.HTTPBase  fastapi/security/http.py:69  subclass [high, scope]: class HTTPBase(SecurityBase):\n  fastapi.security.oauth2.OAuth2  fastapi/security/oauth2.py:330  subclass [high, scope]: class OAuth2(SecurityBase):\n  fastapi.security.open_id_connect_url.OpenIdConnect  fastapi/security/open_id_connect_url.py:11  subclass [high, scope]: class OpenIdConnect(SecurityBase):"
+    }
+   ],
+   "hybrid": {
+    "recall@10": 1.0,
+    "recall@size": 0.5,
+    "size": 5
+   },
+   "trace_id": "bb685a21bcbcb899a0d1b19ac9f2bd3d"
+  },
+  {
+   "id": "structural-010",
+   "category": "structural",
+   "split": "dev",
+   "slice": "structural_graph",
+   "graph_answerable": true,
+   "metrics": {
+    "essential_recall": 1.0,
+    "complete": 1.0,
+    "all_recall": 1.0,
+    "precision": 1.0
+   },
+   "entity": 1.0,
+   "groups": [
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.exceptions.RequestValidationError"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.exceptions.WebSocketRequestValidationError"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.exceptions.ResponseValidationError"
+     ],
+     "found": true
+    }
+   ],
+   "chunk_ids": [
+    "fastapi.exceptions.ValidationException",
+    "fastapi.exceptions.RequestValidationError",
+    "fastapi.exceptions.ResponseValidationError",
+    "fastapi.exceptions.WebSocketRequestValidationError"
+   ],
+   "nodes": [
+    "fastapi.exceptions.RequestValidationError",
+    "fastapi.exceptions.ResponseValidationError",
+    "fastapi.exceptions.WebSocketRequestValidationError"
+   ],
+   "outline_tokens": 169,
+   "elapsed_ms": 0.4,
+   "calls": [
+    {
+     "tool": "get_subclasses",
+     "arguments": {
+      "name": "ValidationException",
+      "source_kinds": [
+       "library"
+      ]
+     },
+     "resolved": [
+      {
+       "status": "resolved",
+       "matched_by": "short_name",
+       "top": "fastapi.exceptions.ValidationException"
+      }
+     ],
+     "nodes": [
+      "fastapi.exceptions.RequestValidationError",
+      "fastapi.exceptions.ResponseValidationError",
+      "fastapi.exceptions.WebSocketRequestValidationError"
+     ],
+     "chunk_ids": [
+      "fastapi.exceptions.ValidationException",
+      "fastapi.exceptions.RequestValidationError",
+      "fastapi.exceptions.ResponseValidationError",
+      "fastapi.exceptions.WebSocketRequestValidationError"
+     ],
+     "total": 3,
+     "truncated": 0,
+     "excluded": 0,
+     "more_at_low": 0,
+     "paths": null,
+     "outline_tokens": 169,
+     "elapsed_ms": 0.4,
+     "outline": "get_subclasses('ValidationException')\n  start → fastapi.exceptions.ValidationException (class, fastapi/exceptions.py:174-209), by short name\n  depth 1; min_confidence=medium, source_kinds=['library']. 3 subclasses.\n  fastapi.exceptions.RequestValidationError  fastapi/exceptions.py:212  subclass [high, scope]: class RequestValidationError(ValidationException):\n  fastapi.exceptions.ResponseValidationError  fastapi/exceptions.py:234  subclass [high, scope]: class ResponseValidationError(ValidationException):\n  fastapi.exceptions.WebSocketRequestValidationError  fastapi/exceptions.py:224  subclass [high, scope]: class WebSocketRequestValidationError(ValidationException):"
+    }
+   ],
+   "hybrid": {
+    "recall@10": 1.0,
+    "recall@size": 1.0,
+    "size": 4
+   },
+   "trace_id": "732f7a3a8ae5d96e31e7b6fb99835fa1"
+  },
+  {
+   "id": "structural-014",
+   "category": "structural",
+   "split": "dev",
+   "slice": "structural_graph",
+   "graph_answerable": true,
+   "metrics": {
+    "essential_recall": 1.0,
+    "complete": 1.0,
+    "all_recall": 1.0,
+    "precision": 1.0
+   },
+   "entity": 1.0,
+   "groups": [
+    {
+     "role": "essential",
+     "any_of": [
+      "docs_src.security.tutorial005.get_current_active_user",
+      "docs_src.security.tutorial005_non_an.get_current_active_user"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "docs_src.security.tutorial005.read_own_items",
+      "docs_src.security.tutorial005_non_an.read_own_items"
+     ],
+     "found": true
+    }
+   ],
+   "chunk_ids": [
+    "fastapi.param_functions.Security",
+    "docs_src.security.tutorial005.get_current_active_user",
+    "docs_src.security.tutorial005.read_own_items",
+    "docs_src.security.tutorial005_non_an.get_current_active_user",
+    "docs_src.security.tutorial005_non_an.read_own_items"
+   ],
+   "nodes": [
+    "docs_src.security.tutorial005.get_current_active_user",
+    "docs_src.security.tutorial005.read_own_items",
+    "docs_src.security.tutorial005_non_an.get_current_active_user",
+    "docs_src.security.tutorial005_non_an.read_own_items"
+   ],
+   "outline_tokens": 288,
+   "elapsed_ms": 1.4,
+   "calls": [
+    {
+     "tool": "get_callers",
+     "arguments": {
+      "name": "Security",
+      "contexts": [
+       "signature"
+      ],
+      "within": "docs_src.security"
+     },
+     "resolved": [
+      {
+       "status": "resolved",
+       "matched_by": "short_name",
+       "top": "fastapi.param_functions.Security"
+      }
+     ],
+     "nodes": [
+      "docs_src.security.tutorial005.get_current_active_user",
+      "docs_src.security.tutorial005.read_own_items",
+      "docs_src.security.tutorial005_non_an.get_current_active_user",
+      "docs_src.security.tutorial005_non_an.read_own_items"
+     ],
+     "chunk_ids": [
+      "fastapi.param_functions.Security",
+      "docs_src.security.tutorial005.get_current_active_user",
+      "docs_src.security.tutorial005.read_own_items",
+      "docs_src.security.tutorial005_non_an.get_current_active_user",
+      "docs_src.security.tutorial005_non_an.read_own_items"
+     ],
+     "total": 4,
+     "truncated": 0,
+     "excluded": 48,
+     "more_at_low": 0,
+     "paths": null,
+     "outline_tokens": 288,
+     "elapsed_ms": 1.4,
+     "outline": "get_callers('Security')\n  start → fastapi.param_functions.Security (function, fastapi/param_functions.py:2517-2605), by short name; also matched: fastapi.params.Security\n  depth 1; min_confidence=medium, contexts=['signature'], within=docs_src.security. 4 callers; 48 more found outside the filters.\n  docs_src.security.tutorial005.get_current_active_user  docs_src/security/tutorial005.py:144  calls it in its signature [high, scope]: current_user: Annotated[User, Security(get_current_user, scopes=[\"me\"])],\n  docs_src.security.tutorial005.read_own_items  docs_src/security/tutorial005.py:175  calls it in its signature [high, scope]: current_user: Annotated[User, Security(get_current_active_user, scopes=[\"items\"])],\n  docs_src.security.tutorial005_non_an.get_current_active_user  docs_src/security/tutorial005_non_an.py:143  calls it in its signature [high, scope]: current_user: User = Security(get_current_user, scopes=[\"me\"]),\n  docs_src.security.tutorial005_non_an.read_own_items  docs_src/security/tutorial005_non_an.py:172  calls it in its signature [high, scope]: current_user: User = Security(get_current_active_user, scopes=[\"items\"]),"
+    }
+   ],
+   "hybrid": {
+    "recall@10": 0.0,
+    "recall@size": 0.0,
+    "size": 5
+   },
+   "trace_id": "dc80e3d6164aff983d56dd04d784f2ae"
+  },
+  {
+   "id": "structural-016",
+   "category": "structural",
+   "split": "dev",
+   "slice": "structural_other",
+   "graph_answerable": false,
+   "metrics": {
+    "essential_recall": 0.0,
+    "complete": 0.0,
+    "all_recall": 0.0,
+    "precision": 0.0
+   },
+   "entity": 0.0,
+   "groups": [
+    {
+     "role": "essential",
+     "any_of": [
+      "tests.test_response_dependency.test_background_tasks_with_depends_annotated"
+     ],
+     "found": false
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "tests.test_telemetry.test_background.test_background_task_spans"
+     ],
+     "found": false
+    }
+   ],
+   "chunk_ids": [
+    "fastapi.background.BackgroundTasks.add_task",
+    "tests.test_dependency_concurrency.test_capacity_follows_scope_through_streaming_and_background_work.<locals>.endpoint",
+    "tests.test_dependency_contextmanager.get_context_b_bg",
+    "tests.test_dependency_contextmanager.get_sync_context_b_bg",
+    "tests.test_frontend.test_frontend_dependency_response_headers_and_background_tasks.<locals>.frontend_dependency",
+    "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.add_background_task",
+    "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.endpoint",
+    "tests.test_telemetry.test_background.test_background_task_failure.<locals>.endpoint",
+    "tests.test_telemetry.test_background.test_background_task_integrations.<locals>.endpoint",
+    "tests.test_telemetry.test_background.test_background_task_objects",
+    "tests.test_telemetry.test_background.test_background_task_settings.<locals>.endpoint",
+    "tests.test_telemetry.test_background.test_background_task_spans.<locals>.dependency",
+    "tests.test_telemetry.test_background.test_background_task_spans.<locals>.endpoint",
+    "tests.test_telemetry.test_background.test_background_tasks_outside_request",
+    "tests.test_telemetry.test_http.test_stream_completes_before_background_and_cleanup.<locals>.endpoint"
+   ],
+   "nodes": [
+    "tests.test_dependency_concurrency.test_capacity_follows_scope_through_streaming_and_background_work.<locals>.endpoint",
+    "tests.test_dependency_contextmanager.get_context_b_bg",
+    "tests.test_dependency_contextmanager.get_sync_context_b_bg",
+    "tests.test_frontend.test_frontend_dependency_response_headers_and_background_tasks.<locals>.frontend_dependency",
+    "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.add_background_task",
+    "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.endpoint",
+    "tests.test_telemetry.test_background.test_background_task_failure.<locals>.endpoint",
+    "tests.test_telemetry.test_background.test_background_task_integrations.<locals>.endpoint",
+    "tests.test_telemetry.test_background.test_background_task_objects",
+    "tests.test_telemetry.test_background.test_background_task_settings.<locals>.endpoint",
+    "tests.test_telemetry.test_background.test_background_task_spans.<locals>.dependency",
+    "tests.test_telemetry.test_background.test_background_task_spans.<locals>.endpoint",
+    "tests.test_telemetry.test_background.test_background_tasks_outside_request",
+    "tests.test_telemetry.test_http.test_stream_completes_before_background_and_cleanup.<locals>.endpoint"
+   ],
+   "outline_tokens": 142,
+   "elapsed_ms": 0.4,
+   "calls": [
+    {
+     "tool": "get_callers",
+     "arguments": {
+      "name": "BackgroundTasks.add_task",
+      "source_kinds": [
+       "test"
+      ]
+     },
+     "resolved": [
+      {
+       "status": "resolved",
+       "matched_by": "suffix",
+       "top": "fastapi.background.BackgroundTasks.add_task"
+      }
+     ],
+     "nodes": [
+      "tests.test_dependency_concurrency.test_capacity_follows_scope_through_streaming_and_background_work.<locals>.endpoint",
+      "tests.test_dependency_contextmanager.get_context_b_bg",
+      "tests.test_dependency_contextmanager.get_sync_context_b_bg",
+      "tests.test_frontend.test_frontend_dependency_response_headers_and_background_tasks.<locals>.frontend_dependency",
+      "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.add_background_task",
+      "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.endpoint",
+      "tests.test_telemetry.test_background.test_background_task_failure.<locals>.endpoint",
+      "tests.test_telemetry.test_background.test_background_task_integrations.<locals>.endpoint",
+      "tests.test_telemetry.test_background.test_background_task_objects",
+      "tests.test_telemetry.test_background.test_background_task_settings.<locals>.endpoint",
+      "tests.test_telemetry.test_background.test_background_task_spans.<locals>.dependency",
+      "tests.test_telemetry.test_background.test_background_task_spans.<locals>.endpoint",
+      "tests.test_telemetry.test_background.test_background_tasks_outside_request",
+      "tests.test_telemetry.test_http.test_stream_completes_before_background_and_cleanup.<locals>.endpoint"
+     ],
+     "chunk_ids": [
+      "fastapi.background.BackgroundTasks.add_task",
+      "tests.test_dependency_concurrency.test_capacity_follows_scope_through_streaming_and_background_work.<locals>.endpoint",
+      "tests.test_dependency_contextmanager.get_context_b_bg",
+      "tests.test_dependency_contextmanager.get_sync_context_b_bg",
+      "tests.test_frontend.test_frontend_dependency_response_headers_and_background_tasks.<locals>.frontend_dependency",
+      "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.add_background_task",
+      "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.endpoint",
+      "tests.test_telemetry.test_background.test_background_task_failure.<locals>.endpoint",
+      "tests.test_telemetry.test_background.test_background_task_integrations.<locals>.endpoint",
+      "tests.test_telemetry.test_background.test_background_task_objects",
+      "tests.test_telemetry.test_background.test_background_task_settings.<locals>.endpoint",
+      "tests.test_telemetry.test_background.test_background_task_spans.<locals>.dependency",
+      "tests.test_telemetry.test_background.test_background_task_spans.<locals>.endpoint",
+      "tests.test_telemetry.test_background.test_background_tasks_outside_request",
+      "tests.test_telemetry.test_http.test_stream_completes_before_background_and_cleanup.<locals>.endpoint"
+     ],
+     "total": 14,
+     "truncated": 0,
+     "excluded": 5,
+     "more_at_low": 0,
+     "paths": null,
+     "outline_tokens": 142,
+     "elapsed_ms": 0.4,
+     "outline": "get_callers('BackgroundTasks.add_task')\n  start → fastapi.background.BackgroundTasks.add_task (method, fastapi/background.py:41-62), by name suffix; also matched: starlette.background.BackgroundTasks.add_task\n  depth 1; min_confidence=medium, source_kinds=['test']. 14 callers; 5 more found outside the filters.\n  tests, by module (14):\n    tests.test_telemetry.test_background: 7\n    tests.test_dependency_contextmanager: 2\n    tests.test_response_dependency: 2\n    tests.test_dependency_concurrency: 1\n    tests.test_frontend: 1\n    tests.test_telemetry.test_http: 1"
+    }
+   ],
+   "hybrid": {
+    "recall@10": 1.0,
+    "recall@size": 1.0,
+    "size": 15
+   },
+   "trace_id": "eeb12c70db579800edd61bfaa959ccf8"
+  }
+ ],
+ "entity_check": {
+  "entities": 24,
+  "summary": {
+   "short": {
+    "correct": 19,
+    "tie": 5
+   },
+   "dotted": {
+    "correct": 24
+   },
+   "reexport": {
+    "correct": 13
+   }
+  },
+  "rows": [
+   {
+    "entity": "fastapi.applications.FastAPI",
+    "form": "short",
+    "written": "FastAPI",
+    "outcome": "correct",
+    "top": "fastapi.applications.FastAPI"
+   },
+   {
+    "entity": "fastapi.applications.FastAPI",
+    "form": "dotted",
+    "written": "applications.FastAPI",
+    "outcome": "correct",
+    "top": "fastapi.applications.FastAPI"
+   },
+   {
+    "entity": "fastapi.applications.FastAPI",
+    "form": "reexport",
+    "written": "fastapi.FastAPI",
+    "outcome": "correct",
+    "top": "fastapi.applications.FastAPI"
+   },
+   {
+    "entity": "fastapi.applications.FastAPI.get",
+    "form": "short",
+    "written": "get",
+    "outcome": "tie",
+    "top": null
+   },
+   {
+    "entity": "fastapi.applications.FastAPI.get",
+    "form": "dotted",
+    "written": "FastAPI.get",
+    "outcome": "correct",
+    "top": "fastapi.applications.FastAPI.get"
+   },
+   {
+    "entity": "fastapi.applications.FastAPI.on_event",
+    "form": "short",
+    "written": "on_event",
+    "outcome": "tie",
+    "top": null
+   },
+   {
+    "entity": "fastapi.applications.FastAPI.on_event",
+    "form": "dotted",
+    "written": "FastAPI.on_event",
+    "outcome": "correct",
+    "top": "fastapi.applications.FastAPI.on_event"
+   },
+   {
+    "entity": "fastapi.background.BackgroundTasks",
+    "form": "short",
+    "written": "BackgroundTasks",
+    "outcome": "correct",
+    "top": "fastapi.background.BackgroundTasks"
+   },
+   {
+    "entity": "fastapi.background.BackgroundTasks",
+    "form": "dotted",
+    "written": "background.BackgroundTasks",
+    "outcome": "correct",
+    "top": "fastapi.background.BackgroundTasks"
+   },
+   {
+    "entity": "fastapi.background.BackgroundTasks",
+    "form": "reexport",
+    "written": "fastapi.BackgroundTasks",
+    "outcome": "correct",
+    "top": "fastapi.background.BackgroundTasks"
+   },
+   {
+    "entity": "fastapi.datastructures.UploadFile",
+    "form": "short",
+    "written": "UploadFile",
+    "outcome": "correct",
+    "top": "fastapi.datastructures.UploadFile"
+   },
+   {
+    "entity": "fastapi.datastructures.UploadFile",
+    "form": "dotted",
+    "written": "datastructures.UploadFile",
+    "outcome": "correct",
+    "top": "fastapi.datastructures.UploadFile"
+   },
+   {
+    "entity": "fastapi.datastructures.UploadFile",
+    "form": "reexport",
+    "written": "fastapi.UploadFile",
+    "outcome": "correct",
+    "top": "fastapi.datastructures.UploadFile"
+   },
+   {
+    "entity": "fastapi.dependencies.utils.get_dependant",
+    "form": "short",
+    "written": "get_dependant",
+    "outcome": "correct",
+    "top": "fastapi.dependencies.utils.get_dependant"
+   },
+   {
+    "entity": "fastapi.dependencies.utils.get_dependant",
+    "form": "dotted",
+    "written": "utils.get_dependant",
+    "outcome": "correct",
+    "top": "fastapi.dependencies.utils.get_dependant"
+   },
+   {
+    "entity": "fastapi.dependencies.utils.solve_dependencies",
+    "form": "short",
+    "written": "solve_dependencies",
+    "outcome": "correct",
+    "top": "fastapi.dependencies.utils.solve_dependencies"
+   },
+   {
+    "entity": "fastapi.dependencies.utils.solve_dependencies",
+    "form": "dotted",
+    "written": "utils.solve_dependencies",
+    "outcome": "correct",
+    "top": "fastapi.dependencies.utils.solve_dependencies"
+   },
+   {
+    "entity": "fastapi.encoders.jsonable_encoder",
+    "form": "short",
+    "written": "jsonable_encoder",
+    "outcome": "correct",
+    "top": "fastapi.encoders.jsonable_encoder"
+   },
+   {
+    "entity": "fastapi.encoders.jsonable_encoder",
+    "form": "dotted",
+    "written": "encoders.jsonable_encoder",
+    "outcome": "correct",
+    "top": "fastapi.encoders.jsonable_encoder"
+   },
+   {
+    "entity": "fastapi.exceptions.HTTPException",
+    "form": "short",
+    "written": "HTTPException",
+    "outcome": "correct",
+    "top": "fastapi.exceptions.HTTPException"
+   },
+   {
+    "entity": "fastapi.exceptions.HTTPException",
+    "form": "dotted",
+    "written": "exceptions.HTTPException",
+    "outcome": "correct",
+    "top": "fastapi.exceptions.HTTPException"
+   },
+   {
+    "entity": "fastapi.exceptions.HTTPException",
+    "form": "reexport",
+    "written": "fastapi.HTTPException",
+    "outcome": "correct",
+    "top": "fastapi.exceptions.HTTPException"
+   },
+   {
+    "entity": "fastapi.exceptions.ValidationException",
+    "form": "short",
+    "written": "ValidationException",
+    "outcome": "correct",
+    "top": "fastapi.exceptions.ValidationException"
+   },
+   {
+    "entity": "fastapi.exceptions.ValidationException",
+    "form": "dotted",
+    "written": "exceptions.ValidationException",
+    "outcome": "correct",
+    "top": "fastapi.exceptions.ValidationException"
+   },
+   {
+    "entity": "fastapi.param_functions.Header",
+    "form": "short",
+    "written": "Header",
+    "outcome": "correct",
+    "top": "fastapi.param_functions.Header"
+   },
+   {
+    "entity": "fastapi.param_functions.Header",
+    "form": "dotted",
+    "written": "param_functions.Header",
+    "outcome": "correct",
+    "top": "fastapi.param_functions.Header"
+   },
+   {
+    "entity": "fastapi.param_functions.Header",
+    "form": "reexport",
+    "written": "fastapi.Header",
+    "outcome": "correct",
+    "top": "fastapi.param_functions.Header"
+   },
+   {
+    "entity": "fastapi.param_functions.Security",
+    "form": "short",
+    "written": "Security",
+    "outcome": "correct",
+    "top": "fastapi.param_functions.Security"
+   },
+   {
+    "entity": "fastapi.param_functions.Security",
+    "form": "dotted",
+    "written": "param_functions.Security",
+    "outcome": "correct",
+    "top": "fastapi.param_functions.Security"
+   },
+   {
+    "entity": "fastapi.param_functions.Security",
+    "form": "reexport",
+    "written": "fastapi.Security",
+    "outcome": "correct",
+    "top": "fastapi.param_functions.Security"
+   },
+   {
+    "entity": "fastapi.params.Param",
+    "form": "short",
+    "written": "Param",
+    "outcome": "correct",
+    "top": "fastapi.params.Param"
+   },
+   {
+    "entity": "fastapi.params.Param",
+    "form": "dotted",
+    "written": "params.Param",
+    "outcome": "correct",
+    "top": "fastapi.params.Param"
+   },
+   {
+    "entity": "fastapi.routing.APIRouter",
+    "form": "short",
+    "written": "APIRouter",
+    "outcome": "correct",
+    "top": "fastapi.routing.APIRouter"
+   },
+   {
+    "entity": "fastapi.routing.APIRouter",
+    "form": "dotted",
+    "written": "routing.APIRouter",
+    "outcome": "correct",
+    "top": "fastapi.routing.APIRouter"
+   },
+   {
+    "entity": "fastapi.routing.APIRouter",
+    "form": "reexport",
+    "written": "fastapi.APIRouter",
+    "outcome": "correct",
+    "top": "fastapi.routing.APIRouter"
+   },
+   {
+    "entity": "fastapi.routing.APIRouter.api_route",
+    "form": "short",
+    "written": "api_route",
+    "outcome": "tie",
+    "top": null
+   },
+   {
+    "entity": "fastapi.routing.APIRouter.api_route",
+    "form": "dotted",
+    "written": "APIRouter.api_route",
+    "outcome": "correct",
+    "top": "fastapi.routing.APIRouter.api_route"
+   },
+   {
+    "entity": "fastapi.security.base.SecurityBase",
+    "form": "short",
+    "written": "SecurityBase",
+    "outcome": "tie",
+    "top": null
+   },
+   {
+    "entity": "fastapi.security.base.SecurityBase",
+    "form": "dotted",
+    "written": "base.SecurityBase",
+    "outcome": "correct",
+    "top": "fastapi.security.base.SecurityBase"
+   },
+   {
+    "entity": "fastapi.security.http.HTTPBase",
+    "form": "short",
+    "written": "HTTPBase",
+    "outcome": "tie",
+    "top": null
+   },
+   {
+    "entity": "fastapi.security.http.HTTPBase",
+    "form": "dotted",
+    "written": "http.HTTPBase",
+    "outcome": "correct",
+    "top": "fastapi.security.http.HTTPBase"
+   },
+   {
+    "entity": "fastapi.security.http.HTTPBasic",
+    "form": "short",
+    "written": "HTTPBasic",
+    "outcome": "correct",
+    "top": "fastapi.security.http.HTTPBasic"
+   },
+   {
+    "entity": "fastapi.security.http.HTTPBasic",
+    "form": "dotted",
+    "written": "http.HTTPBasic",
+    "outcome": "correct",
+    "top": "fastapi.security.http.HTTPBasic"
+   },
+   {
+    "entity": "fastapi.security.http.HTTPBasic",
+    "form": "reexport",
+    "written": "fastapi.security.HTTPBasic",
+    "outcome": "correct",
+    "top": "fastapi.security.http.HTTPBasic"
+   },
+   {
+    "entity": "fastapi.security.http.HTTPDigest",
+    "form": "short",
+    "written": "HTTPDigest",
+    "outcome": "correct",
+    "top": "fastapi.security.http.HTTPDigest"
+   },
+   {
+    "entity": "fastapi.security.http.HTTPDigest",
+    "form": "dotted",
+    "written": "http.HTTPDigest",
+    "outcome": "correct",
+    "top": "fastapi.security.http.HTTPDigest"
+   },
+   {
+    "entity": "fastapi.security.http.HTTPDigest",
+    "form": "reexport",
+    "written": "fastapi.security.HTTPDigest",
+    "outcome": "correct",
+    "top": "fastapi.security.http.HTTPDigest"
+   },
+   {
+    "entity": "fastapi.security.oauth2.OAuth2PasswordBearer",
+    "form": "short",
+    "written": "OAuth2PasswordBearer",
+    "outcome": "correct",
+    "top": "fastapi.security.oauth2.OAuth2PasswordBearer"
+   },
+   {
+    "entity": "fastapi.security.oauth2.OAuth2PasswordBearer",
+    "form": "dotted",
+    "written": "oauth2.OAuth2PasswordBearer",
+    "outcome": "correct",
+    "top": "fastapi.security.oauth2.OAuth2PasswordBearer"
+   },
+   {
+    "entity": "fastapi.security.oauth2.OAuth2PasswordBearer",
+    "form": "reexport",
+    "written": "fastapi.security.OAuth2PasswordBearer",
+    "outcome": "correct",
+    "top": "fastapi.security.oauth2.OAuth2PasswordBearer"
+   },
+   {
+    "entity": "fastapi.security.oauth2.OAuth2PasswordRequestForm",
+    "form": "short",
+    "written": "OAuth2PasswordRequestForm",
+    "outcome": "correct",
+    "top": "fastapi.security.oauth2.OAuth2PasswordRequestForm"
+   },
+   {
+    "entity": "fastapi.security.oauth2.OAuth2PasswordRequestForm",
+    "form": "dotted",
+    "written": "oauth2.OAuth2PasswordRequestForm",
+    "outcome": "correct",
+    "top": "fastapi.security.oauth2.OAuth2PasswordRequestForm"
+   },
+   {
+    "entity": "fastapi.security.oauth2.OAuth2PasswordRequestForm",
+    "form": "reexport",
+    "written": "fastapi.security.OAuth2PasswordRequestForm",
+    "outcome": "correct",
+    "top": "fastapi.security.oauth2.OAuth2PasswordRequestForm"
+   },
+   {
+    "entity": "fastapi.security.oauth2.OAuth2PasswordRequestFormStrict",
+    "form": "short",
+    "written": "OAuth2PasswordRequestFormStrict",
+    "outcome": "correct",
+    "top": "fastapi.security.oauth2.OAuth2PasswordRequestFormStrict"
+   },
+   {
+    "entity": "fastapi.security.oauth2.OAuth2PasswordRequestFormStrict",
+    "form": "dotted",
+    "written": "oauth2.OAuth2PasswordRequestFormStrict",
+    "outcome": "correct",
+    "top": "fastapi.security.oauth2.OAuth2PasswordRequestFormStrict"
+   },
+   {
+    "entity": "fastapi.security.oauth2.OAuth2PasswordRequestFormStrict",
+    "form": "reexport",
+    "written": "fastapi.security.OAuth2PasswordRequestFormStrict",
+    "outcome": "correct",
+    "top": "fastapi.security.oauth2.OAuth2PasswordRequestFormStrict"
+   },
+   {
+    "entity": "fastapi.security.oauth2.SecurityScopes",
+    "form": "short",
+    "written": "SecurityScopes",
+    "outcome": "correct",
+    "top": "fastapi.security.oauth2.SecurityScopes"
+   },
+   {
+    "entity": "fastapi.security.oauth2.SecurityScopes",
+    "form": "dotted",
+    "written": "oauth2.SecurityScopes",
+    "outcome": "correct",
+    "top": "fastapi.security.oauth2.SecurityScopes"
+   },
+   {
+    "entity": "fastapi.security.oauth2.SecurityScopes",
+    "form": "reexport",
+    "written": "fastapi.security.SecurityScopes",
+    "outcome": "correct",
+    "top": "fastapi.security.oauth2.SecurityScopes"
+   },
+   {
+    "entity": "fastapi.security.utils.get_authorization_scheme_param",
+    "form": "short",
+    "written": "get_authorization_scheme_param",
+    "outcome": "correct",
+    "top": "fastapi.security.utils.get_authorization_scheme_param"
+   },
+   {
+    "entity": "fastapi.security.utils.get_authorization_scheme_param",
+    "form": "dotted",
+    "written": "utils.get_authorization_scheme_param",
+    "outcome": "correct",
+    "top": "fastapi.security.utils.get_authorization_scheme_param"
+   }
+  ]
+ }
+}

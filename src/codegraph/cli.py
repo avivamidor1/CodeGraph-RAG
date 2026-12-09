@@ -19,10 +19,16 @@ Commands:
                             Where a saved run's missed essential groups ranked, and why.
     codegraph eval retrieval-table [--split dev]
                             A Markdown table of every saved run of a split.
+    codegraph eval graph-tools [--split dev]
+                            Run the graph tools' plans on the structural questions, score
+                            them, compare with configuration C, and check entity resolution.
     codegraph index         Embed the chunks and build the Qdrant collection (--dry-run: cost only).
     codegraph graph build   Build the code graph into data/graph/ (--check: validate it with ast).
     codegraph graph show NAME
                             A node's edges in and out, with sites, rules and confidence.
+    codegraph graph query TOOL NAME [--to NAME] [--depth N] [--within P] ...
+                            Run one graph tool (get_callers, get_path, ...) and print its
+                            outline and chunk ids (traced unless --no-trace).
     codegraph graph sample  Draw the stratified edge sample for hand labeling (Stage 4.7).
     codegraph graph precision
                             Edge precision from the labeled sample, with intervals.
@@ -122,11 +128,13 @@ def _eval(args: argparse.Namespace) -> int:
     from codegraph.ingestion.repo import repo_name
 
     settings = get_settings()
-    if args.eval_command.startswith("retrieval"):
+    if args.eval_command == "graph-tools" or args.eval_command.startswith("retrieval"):
         # These read the items file and the index, not the repo or the chunks file.
         paths = DatasetPaths.for_repo(
             settings.eval_dir, repo_name(settings.target_repo_url), settings.target_repo_commit
         )
+        if args.eval_command == "graph-tools":
+            return _eval_graph_tools(args, settings, paths)
         return _eval_retrieval(args, settings, paths)
     try:
         info = ensure_repo(settings)
@@ -411,6 +419,70 @@ def _eval_retrieval(args, settings, paths) -> int:  # type: ignore[no-untyped-de
         return 1
 
 
+def _eval_graph_tools(args, settings, paths) -> int:  # type: ignore[no-untyped-def]
+    from codegraph.evaluation import graph_tools_eval as gte
+    from codegraph.evaluation import retrieval_eval as rev
+    from codegraph.evaluation.dataset import DatasetError, read_items
+    from codegraph.evaluation.freeze import frozen_change, read_manifest
+    from codegraph.evaluation.tool_plans import check_tool_plans, read_tool_plans, tool_plans_path
+    from codegraph.evaluation.upload import dataset_name
+    from codegraph.graph.store import GraphMismatchError
+    from codegraph.graph.tools import GraphToolkit
+
+    try:
+        manifest = read_manifest(paths.manifest)
+        if manifest is None:
+            raise DatasetError(f"{paths.manifest} is missing: the dataset must be frozen")
+        if frozen_change(paths.manifest, paths.items.read_text(encoding="utf-8")) is not None:
+            raise DatasetError(f"{paths.items} no longer matches its manifest's hash")
+        items = read_items(paths.items)
+        name = dataset_name(manifest)
+        plans = read_tool_plans(tool_plans_path(paths))
+        check_tool_plans(plans, items, name)
+        langfuse = _optional_langfuse(settings, args.no_trace)
+        toolkit = GraphToolkit.from_settings(settings, langfuse=langfuse, search=not args.no_search)
+    except (DatasetError, FileNotFoundError, GraphMismatchError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    backend = (
+        rev.LocalBackend()
+        if langfuse is None
+        else rev.LangfuseBackend(langfuse, name, manifest["sha256"], metrics=gte.GRAPH_METRICS)
+    )
+    done = [0]
+
+    def progress(record: dict) -> None:  # type: ignore[type-arg]
+        done[0] += 1
+        recall = record["metrics"]["essential_recall"]
+        print(f"  {done[0]:>3} {record['id']:<16} essential recall {recall:.2f}", flush=True)
+
+    try:
+        run = gte.run_graph_tools_eval(
+            toolkit,
+            plans,
+            items,
+            backend,
+            split=args.split,
+            dataset={"name": name, "version": manifest["version"], "sha256": manifest["sha256"]},
+            hybrid_run=gte.read_hybrid_run(paths, args.split),
+            on_question=progress,
+        )
+    finally:
+        if langfuse is not None:
+            langfuse.flush()
+    run["entity_check"] = gte.entity_check(toolkit.resolver, items)
+    path = gte.graph_run_path(paths, args.split)
+    rev.write_run(path, run)
+    print()
+    print(gte.format_run(run))
+    print()
+    print(gte.format_misses(run))
+    print()
+    print(gte.format_entity_check(run["entity_check"]))
+    print(f"\nwrote {path}")
+    return 0
+
+
 def _eval_retrieval_misses(args, settings, paths) -> int:  # type: ignore[no-untyped-def]
     from codegraph.evaluation import retrieval_eval as rev
     from codegraph.evaluation.dataset import DatasetError, read_items
@@ -673,6 +745,52 @@ def _graph_show(args: argparse.Namespace) -> int:
     return 0
 
 
+def _graph_query(args: argparse.Namespace) -> int:
+    from pydantic import ValidationError
+
+    from codegraph.graph.store import GraphMismatchError
+    from codegraph.graph.tools import GraphToolkit
+
+    settings = get_settings()
+    langfuse = _optional_langfuse(settings, args.no_trace)
+    try:
+        toolkit = GraphToolkit.from_settings(settings, langfuse=langfuse, search=not args.no_search)
+    except (FileNotFoundError, GraphMismatchError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    arguments: dict = {}
+    if args.tool == "get_path":
+        if not args.to:
+            print("error: get_path needs --to TARGET", file=sys.stderr)
+            return 2
+        arguments.update(source=args.name, target=args.to, max_hops=args.max_hops)
+    else:
+        arguments.update(name=args.name, kind=args.kind)
+    if args.tool != "find_entity":
+        arguments.update(min_confidence=args.min_confidence, contexts=args.context)
+    if args.tool not in ("find_entity", "get_path"):
+        arguments.update(
+            depth=args.depth, source_kinds=args.source_kind, within=args.within, limit=args.limit
+        )
+    if args.no_references and args.tool in ("get_callers", "get_callees", "get_path"):
+        arguments["include_references"] = False
+    arguments = {k: v for k, v in arguments.items() if v is not None}
+    try:
+        context = toolkit.call(args.tool, **arguments)
+    except ValidationError as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 2
+    finally:
+        if langfuse is not None:
+            langfuse.flush()
+    print(context.content)
+    print()
+    print(f"chunks ({len(context.chunk_ids)}):")
+    for chunk_id in context.chunk_ids:
+        print(f"  {chunk_id}")
+    return 0
+
+
 def _graph_sample_path(settings, version: str) -> Path:  # type: ignore[no-untyped-def]
     from codegraph.ingestion.repo import repo_name
 
@@ -907,6 +1025,17 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="embed and rerank without the disk cache, to measure real latency and cost",
     )
+    eval_graph = eval_commands.add_parser(
+        "graph-tools", help="run the graph tools' plans on the structural questions and score them"
+    )
+    eval_graph.add_argument("--split", default="dev", choices=["dev", "test", "all"])
+    eval_graph.add_argument(
+        "--no-search", action="store_true", help="no hybrid-search fallback for names"
+    )
+    eval_graph.add_argument(
+        "--no-trace", action="store_true", help="run locally, without a Langfuse experiment"
+    )
+    eval_graph.set_defaults(handler=_eval)
     eval_compare = eval_commands.add_parser(
         "retrieval-compare", help="paired differences between two saved runs (b minus a)"
     )
@@ -986,6 +1115,53 @@ def build_parser() -> argparse.ArgumentParser:
         "--limit", type=int, default=5, help="at most this many nodes for a short name"
     )
     graph_show.set_defaults(handler=_graph_show)
+    graph_query = graph_commands.add_parser(
+        "query", help="run one graph tool and print its outline and chunk ids"
+    )
+    graph_query.add_argument(
+        "tool",
+        choices=[
+            "find_entity",
+            "get_callers",
+            "get_callees",
+            "get_subclasses",
+            "get_bases",
+            "get_impact",
+            "get_path",
+        ],
+    )
+    graph_query.add_argument("name", help="a name or a description; get_path's source")
+    graph_query.add_argument("--to", help="get_path's target")
+    graph_query.add_argument(
+        "--kind", choices=["module", "class", "function", "method", "external"]
+    )
+    graph_query.add_argument("--depth", type=int)
+    graph_query.add_argument("--max-hops", type=int)
+    graph_query.add_argument("--min-confidence", choices=["low", "medium", "high"])
+    graph_query.add_argument(
+        "--context",
+        action="append",
+        choices=["body", "decorator", "signature", "class_body", "module"],
+        help="where calls count (repeatable; default body, decorator, module)",
+    )
+    graph_query.add_argument(
+        "--source-kind",
+        action="append",
+        choices=["library", "test", "example"],
+        help="only list these (repeatable; default all)",
+    )
+    graph_query.add_argument("--within", help="only list nodes under this qualified-name prefix")
+    graph_query.add_argument("--limit", type=int)
+    graph_query.add_argument(
+        "--no-references", action="store_true", help="do not count Depends/Security as calls"
+    )
+    graph_query.add_argument(
+        "--no-search", action="store_true", help="no hybrid-search fallback for names"
+    )
+    graph_query.add_argument(
+        "--no-trace", action="store_true", help="do not send a trace to Langfuse"
+    )
+    graph_query.set_defaults(handler=_graph_query)
     graph_sample = graph_commands.add_parser(
         "sample", help="draw the stratified edge sample for hand labeling"
     )

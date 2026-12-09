@@ -1,6 +1,6 @@
 # Stage 4: Building and validating the code graph
 
-**Status:** Done (4.1–4.8 and 4.10; 4.9 skipped by its rule), pull request open.
+**Status:** Done (4.1–4.8 and 4.10; 4.9 skipped by its rule), merged.
 
 ## Goal
 The three-pass builder (definitions, imports, references) with resolution rules, confidence levels on edges, External nodes for code outside the repo, and REFERENCES edges for `Depends`. The graph is saved to a file and sits behind the `GraphStore` interface (NetworkX).

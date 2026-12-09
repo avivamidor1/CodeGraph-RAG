@@ -107,6 +107,11 @@ class RetrievalConfig(BaseModel):
 TEST_GROUP = ":test"  # suffix of the candidate lists searched among test chunks only
 
 
+# Configuration C, the default chosen in Stage 3: hybrid, rerank-3 over the top 50 fused,
+# the context header on, test chunks unweighted.
+DEFAULT_CONFIG = RetrievalConfig(mode="hybrid", rerank=True, rerank_depth=50)
+
+
 def quota_filters(search_filter: SearchFilter) -> tuple[SearchFilter, SearchFilter]:
     """The filter for everything but test chunks, and the one for test chunks only."""
     if search_filter.source_kinds or "test" in search_filter.exclude_source_kinds:
