@@ -117,6 +117,23 @@ def test_every_call_in_the_calls_fixture(builder) -> None:
     assert calls_in(builder, "pkg/calls.py") == EXPECTED_CALLS
 
 
+def test_annotations_that_name_no_class_give_no_type(builder) -> None:
+    # Any, ModuleType and Callable: a member looked up on them would be invented (4.7)
+    rows = calls_in(builder, "pkg/no_types.py")
+    assert {r for r in rows if r[0] in (10, 11, 12)} == {
+        # Store defines keys(), and so does dict: ambiguous, not a guess
+        (10, "pkg.no_types.no_types", "?value.keys", "ambiguous_method", "body"),
+        (11, "pkg.no_types.no_types", "?mod.anything", "unknown_receiver", "body"),
+        # two fixture classes define method(): no single target by name either
+        (12, "pkg.no_types.no_types", "?fn.method", "ambiguous_method", "body"),
+    }
+    assert not any(
+        builder.store.has_node(n) for n in ("typing.Any.keys", "types.ModuleType.anything")
+    )
+    # only Store defines keys(), but dicts have keys() too: the name fallback refuses it
+    assert (28, "pkg.no_types.builtin_named", "?value.keys", "ambiguous_method", "body") in rows
+
+
 def test_builtins_and_literal_receivers_get_no_edge(builder) -> None:
     rows = calls_in(builder, "pkg/calls.py")
     lines = {row[0] for row in rows}

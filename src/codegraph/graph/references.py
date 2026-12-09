@@ -76,6 +76,25 @@ _BUILTIN_TYPES = frozenset(
     | {"Dict", "List", "Set", "FrozenSet", "Tuple"}
 )
 _BUILTIN_LITERALS = _LITERAL_TYPES - {"none", "true", "false"}
+# Methods of builtin types (keys, get, append, lower): a call by such a name on an
+# unknown receiver may well be on a dict, list or str, so the name fallback refuses it.
+BUILTIN_METHOD_NAMES = frozenset(
+    name
+    for builtin_type in (dict, list, str, set, frozenset, tuple, bytes, bytearray, int, float)
+    for name in dir(builtin_type)
+    if not name.startswith("__")
+)
+# Names that describe a value without being a class whose methods it has: a member
+# looked up on them would be invented (Any.keys, ModuleType.dependency_c; Stage 4.7).
+NOT_TYPES = frozenset(
+    {
+        "typing.Any",
+        "typing_extensions.Any",
+        "types.ModuleType",
+        "typing.Callable",
+        "collections.abc.Callable",
+    }
+)
 
 BaseReason = Literal["not_a_class", "unbound", "dynamic"]
 
@@ -310,7 +329,7 @@ class ReferenceBuilder:
         return None
 
     def _is_type(self, found: Resolution) -> bool:
-        if not found.resolved or found.target is None:
+        if not found.resolved or found.target is None or found.target in NOT_TYPES:
             return False
         if found.kind == "external":
             return True
@@ -546,8 +565,12 @@ class ReferenceBuilder:
 
     def by_name(self, name: str) -> _Outcome:
         """The low-confidence fallback: one class in the repo defines ``name`` as a
-        method, and no class holds an attribute of that name."""
+        method, no class holds an attribute of that name, and no builtin type has a
+        method of that name."""
         owners = self._methods_by_name.get(name, {})
+        if owners and name in BUILTIN_METHOD_NAMES:
+            # a builtin type is one more class defining the name (d.keys() on a dict)
+            return _Outcome(reason="ambiguous_method", candidates=len(owners) + 1)
         if len(owners) == 1 and name not in self._attribute_names:
             (method,) = owners.values()
             return _Outcome(_Callee(method, "unique_method_name"))

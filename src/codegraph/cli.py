@@ -702,12 +702,24 @@ def _graph_validate(args: argparse.Namespace) -> int:
         return 0
     try:
         records, meta = validate.read_sample(path)
+        store = load_graph(settings)
+        records, meta, dropped = validate.rescore(records, meta, store)
         report = validate.precision_report(records, meta)
-    except (FileNotFoundError, ValueError) as err:
+    except (FileNotFoundError, RuntimeError, ValueError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 1
-    out = path.with_name(path.name.removesuffix(".jsonl") + ".precision.json")
+    report["builder_version"] = store.fingerprint.builder_version
+    report["sampled_with_builder_version"] = meta["fingerprint"]["builder_version"]
+    report["dropped"] = dropped
+    builder = store.fingerprint.builder_version
+    out = path.with_name(path.name.removesuffix(".jsonl") + f".precision-b{builder}.json")
     out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    if dropped:
+        print(
+            f"Dropped {len(dropped)} sampled edges the current graph no longer has: "
+            + ", ".join(dropped)
+            + "\n"
+        )
     print(validate.format_precision(report))
     print(f"\nwrote {out}")
     return 0

@@ -67,7 +67,7 @@ def test_writes_the_graph_stats_and_unresolved_calls(output: GraphOutput) -> Non
     assert calls["total"] == calls["resolved"] + calls["builtin"] + calls["unresolved"]
     assert stats["edges"]["CALLS"]["sites"] == sum(len(e.sites) for e in loaded.edges("CALLS"))
     assert set(stats["edges"]) == {"CONTAINS", "IMPORTS", "CALLS", "INHERITS", "REFERENCES"}
-    assert stats["depends"]["calls"] == 18
+    assert stats["depends"]["calls"] == 19
     assert set(stats["seconds"]) == {"definitions", "imports", "references", "depends", "write"}
     unresolved = output.unresolved_path.read_text().splitlines()
     assert len(unresolved) == calls["unresolved"]
@@ -137,7 +137,7 @@ def test_build_is_traced_with_a_span_per_pass(tmp_path: Path) -> None:
 def test_summary_mentions_the_key_numbers(output: GraphOutput) -> None:
     text = format_summary(output)
     assert text.startswith("Built the code graph of fastapi@0124309")
-    assert "CALLS edges by confidence" in text and "Depends calls: 18" in text
+    assert "CALLS edges by confidence" in text and "Depends calls: 19" in text
 
 
 def test_show_prints_edges_with_sites_and_source_lines(output: GraphOutput) -> None:

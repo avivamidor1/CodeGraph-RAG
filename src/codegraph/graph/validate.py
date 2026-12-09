@@ -180,6 +180,51 @@ def read_sample(path: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     return records, meta
 
 
+# --- re-scoring against a newer graph ----------------------------------------------
+
+
+def rescore(
+    records: Sequence[dict[str, Any]], meta: dict[str, Any], store: NetworkXGraphStore
+) -> tuple[list[dict[str, Any]], dict[str, Any], list[str]]:
+    """The sample as it stands against ``store``: (records, meta, dropped IDs).
+
+    A sampled edge the graph no longer has is dropped: when a builder change only
+    removes edges, the rest is still a random sample of what remains. Edge counts
+    come from ``store``. An edge whose sites or stratum changed needs a new label,
+    so it raises.
+    """
+    kept, dropped, changed = [], [], []
+    for record in records:
+        edge = next(
+            (
+                e
+                for e in store.out_edges(record["source"], [record["type"]])
+                if e.target == record["target"]
+            ),
+            None,
+        )
+        if edge is None:
+            dropped.append(record["id"])
+            continue
+        sampled = [{k: v for k, v in s.items() if k != "text"} for s in record["sites"]]
+        current = [s.model_dump(mode="json", exclude_none=True) for s in edge.sites]
+        if stratum_name(stratum_of(edge)) != record["stratum"] or any(
+            s not in current for s in sampled
+        ):
+            changed.append(record["id"])
+        kept.append(record)
+    if changed:
+        raise ValueError(f"these sampled edges changed and need new labels: {', '.join(changed)}")
+    sizes = {key: len(edges) for key, edges in populations(store).items()}
+    new_meta = {
+        **meta,
+        "populations": {f"{stratum_name(k[:2])}/{k[2]}": n for k, n in sorted(sizes.items())},
+        "rescored_against": store.fingerprint.model_dump(),
+        "dropped": dropped,
+    }
+    return kept, new_meta, dropped
+
+
 # --- precision -------------------------------------------------------------------
 
 
@@ -258,9 +303,15 @@ def precision_report(records: Sequence[dict[str, Any]], meta: dict[str, Any]) ->
 def format_precision(report: dict[str, Any]) -> str:
     """Markdown tables of the report."""
 
+    def percent(value: float, all_correct: bool) -> str:
+        # never print 100.0 for a figure that is not: 99.97 shows as 99.9
+        text = f"{100 * value:.1f}"
+        return "99.9" if text == "100.0" and not all_correct else text
+
     def row(name: str, e: dict[str, Any], population: str = "") -> str:
+        point = percent(e["precision"], e["correct"] == e["n"])
         return (
-            f"| {name} | {e['correct']}/{e['n']} | {100 * e['precision']:.1f} | "
+            f"| {name} | {e['correct']}/{e['n']} | {point} | "
             f"{100 * e['low']:.1f} to {100 * e['high']:.1f} |{population}"
         )
 

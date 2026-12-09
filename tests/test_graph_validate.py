@@ -14,6 +14,7 @@ from codegraph.graph.runtime_check import (
     format_runtime,
 )
 from codegraph.graph.schema import GraphFingerprint
+from codegraph.graph.store import NetworkXGraphStore
 from codegraph.ingestion.files import discover_files
 from codegraph.ingestion.pipeline import chunk_files
 
@@ -94,6 +95,39 @@ def test_sample_is_deterministic_and_refuses_to_overwrite(build, tmp_path: Path)
         validate.write_sample(path, first, meta)
 
 
+def test_rescore_drops_removed_edges_and_refuses_changed_ones(build) -> None:
+    original = dict(validate.ALLOCATION)
+    try:
+        for key in validate.ALLOCATION:
+            validate.ALLOCATION[key] = 1
+        records, meta = validate.draw_sample(build.store, FIXTURE)
+    finally:
+        validate.ALLOCATION.clear()
+        validate.ALLOCATION.update(original)
+    kept, new_meta, dropped = validate.rescore(records, meta, build.store)
+    assert kept == records and dropped == [] and new_meta["populations"] == meta["populations"]
+
+    # a graph without the first sampled edge: it is dropped, and the counts follow
+    data = build.store.to_node_link()
+    first = records[0]
+    data["edges"] = [
+        e
+        for e in data["edges"]
+        if (e["source"], e["target"], e["key"]) != (first["source"], first["target"], first["type"])
+    ]
+    smaller = NetworkXGraphStore.from_node_link(data)
+    kept, new_meta, dropped = validate.rescore(records, meta, smaller)
+    assert dropped == [first["id"]] and len(kept) == len(records) - 1
+    key = f"{first['stratum']}/{first['group']}"
+    assert new_meta["populations"][key] == meta["populations"][key] - 1
+
+    # a sampled edge whose sites changed needs a new label
+    changed = [dict(r) for r in records]
+    changed[1]["sites"] = [{**changed[1]["sites"][0], "line": 99999}]
+    with pytest.raises(ValueError, match=changed[1]["id"]):
+        validate.rescore(changed, meta, build.store)
+
+
 # --- precision -------------------------------------------------------------------
 
 
@@ -139,6 +173,9 @@ def test_precision_is_weighted_by_population() -> None:
     assert report["wrong"][0]["id"] == "E09"
     text = validate.format_precision(report)
     assert "| CALLS/high/other | 4/5 | 80.0 |" in text and "E09" in text
+    # 99.97% is not 100%: a figure with a wrong edge never prints as 100.0
+    report["overall"] = {"correct": 28, "n": 29, "precision": 0.9997, "low": 0.5, "high": 1.0}
+    assert "| 28/29 | 99.9 |" in validate.format_precision(report)
 
 
 def test_precision_needs_every_label() -> None:

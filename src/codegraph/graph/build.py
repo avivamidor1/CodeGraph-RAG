@@ -32,8 +32,9 @@ from codegraph.ingestion.files import SourceFile, discover_files
 from codegraph.retrieval.index import file_sha256
 from codegraph.tracing import traced_span
 
-# Bump when a change to the builder changes the graph it writes.
-BUILDER_VERSION = 1
+# Bump when a change to the builder changes the graph it writes. 2 (Stage 4.7): Any,
+# ModuleType and Callable give no type; no name fallback on builtin types' method names.
+BUILDER_VERSION = 2
 TOP_UNRESOLVED = 20
 
 

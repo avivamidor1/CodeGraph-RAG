@@ -92,9 +92,12 @@ def test_unresolved_and_other_depends_calls(built) -> None:
     assert {(u.line, u.dependency, u.reason) for u in result.unresolved} == {
         (46, "lambda: 1", "dynamic"),
         (47, "not_defined", "unbound"),
+        # pkg/no_types.py: an attribute of a ModuleType parameter gives no type
+        (16, "mod.dependency_c", "dynamic"),
     }
-    # 18 calls resolve to Depends or Security; Depends_local(get_db) is not one of them
-    assert result.calls == 18
+    # 19 calls resolve to Depends or Security (18 in pkg/deps.py, 1 in pkg/no_types.py);
+    # Depends_local(get_db) is not one of them
+    assert result.calls == 19
     assert result.referenced == 15  # the alias's one call serves two parameters
     assert result.other == 1  # probe = Depends(get_db) is in no recognized position
     assert result.sites_by_form == {
