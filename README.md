@@ -11,7 +11,7 @@ A LangGraph agent routes each question, retrieves, checks that the context is re
 
 The target codebase is [FastAPI](https://github.com/fastapi/fastapi), pinned to release `0.165.2`.
 
-> **Status:** Stages 0–4 of 13 done: foundations, parsing and chunking, the evaluation dataset, hybrid retrieval with its evaluation, and the code graph with its validation. See [the plan](docs/HLevelP.md) and [progress](CLAUDE.md#progress).
+> **Status:** Stages 0–5 of 13 done: foundations, parsing and chunking, the evaluation dataset, hybrid retrieval with its evaluation, the code graph with its validation, and the graph retrieval tools with theirs. See [the plan](docs/HLevelP.md) and [progress](CLAUDE.md#progress).
 
 ## Stack
 
@@ -68,6 +68,7 @@ PASS  jev            model jev-1.14.0: route=structural (confidence 0.98)
 | `uv run codegraph index` | Embeds the chunks and builds the Qdrant collection (`--dry-run` prints the cost first; `--recreate` rebuilds; `--reference-bm25` builds only the collection for Qdrant's own BM25, a comparison row) |
 | `uv run codegraph graph build` | Builds the code graph into `data/graph/`: the graph, its stats and its unresolved calls (traced in Langfuse; `--no-trace` to skip). `--check` validates it file by file against Python's own `ast` and checks that a second build is byte-identical |
 | `uv run codegraph graph show NAME` | A node's edges in and out, by type, with confidence, rule and the source line of each site (`--type`, `--min-confidence`); `NAME` is a qualified name or a short one such as `get` |
+| `uv run codegraph graph query TOOL NAME` | Runs one graph tool (`find_entity`, `get_callers`, `get_callees`, `get_subclasses`, `get_bases`, `get_impact`, `get_path NAME --to TARGET`) and prints its outline and chunk ids; `--depth`, `--min-confidence`, `--context`, `--source-kind`, `--within`, `--limit`, `--no-references`, `--no-search`, `--no-trace` |
 | `uv run codegraph graph sample` | Draws the stratified sample of 50 edges for hand labeling (seed 4); never overwrites a labeled sample |
 | `uv run codegraph graph precision` | Edge precision from the labeled sample, scored against the current graph, with intervals |
 | `uv run codegraph graph runtime-check` | Compares every library INHERITS edge and imported name with the running FastAPI, in a throwaway uv environment with FastAPI's own dependencies |
@@ -79,6 +80,7 @@ PASS  jev            model jev-1.14.0: route=structural (confidence 0.98)
 | `uv run codegraph eval upload` | Uploads the frozen version to Langfuse, reads it back and compares it item by item |
 | `uv run codegraph eval generate` | Drafts candidate questions with Claude (`DATASET_LLM_MODEL`); `--dry-run` shows the seeds. Not used for v1 |
 | `uv run codegraph eval retrieval --config NAME` | Runs a named configuration from `retrieval-configs.yaml` over a split (`--split dev`, the default, or `test`), scores it and saves the run; a Langfuse experiment on the dataset. `--no-cache` measures real latency and cost |
+| `uv run codegraph eval graph-tools` | Runs the hand-written tool-call plans (`graph/tool-plans-v1.yaml`) on the structural questions of a split (`--split dev`, the default, or `test`), scores them next to configuration C, checks entity resolution, and saves the run; a Langfuse experiment on the dataset |
 | `uv run codegraph eval retrieval-compare A B` | Paired differences between two saved runs per metric and category, with 95% bootstrap intervals |
 | `uv run codegraph eval retrieval-misses --config NAME` | For each essential evidence group a run missed in its top 10: where it ranked in each list, and what filled the top 10 |
 | `uv run codegraph eval retrieval-table` | A Markdown table of every saved run of a split, built from the run files alone |
@@ -195,6 +197,39 @@ Measuring found three builder errors, each fixed and measured again: annotations
 
 The labeled sample, the runtime check and every result file are in [evals/fastapi-0124309/graph](evals/fastapi-0124309/graph); the method and the full numbers are in [the Stage 4 file](docs/stages/stage-04-code-graph.md).
 
+## Graph tools
+
+Seven LangChain tools read the code graph, each taking a name as a person writes it:
+
+| Tool | Answers | Follows |
+|---|---|---|
+| `find_entity` | Which code does this name or description mean? | Entity resolution only |
+| `get_callers` / `get_callees` | Who calls X, what X calls | CALLS, and `Depends`/`Security` declarations (FastAPI calls a dependency on its declarer's behalf) |
+| `get_subclasses` / `get_bases` | What inherits from X, what X inherits from | INHERITS, Starlette and other outside classes included |
+| `get_impact` | What could break if X changes | Callers, dependency users and subclasses together, two steps |
+| `get_path` | How does A reach B | Calls, dependencies, a function's own inner definitions (a returned decorator) and a class's `__init__`; the 3 shortest chains |
+
+A name is resolved without an LLM: the exact qualified name, then re-exports read from the graph's imports (`fastapi.Depends` is `fastapi.param_functions.Depends`), then a dotted suffix (`APIRouter.get`), then the short name, and for a description, hybrid search. Several matches are ranked by fixed rules (library first, the public API first, inside the tool's `within` scope first); a true tie (`get` is both `FastAPI.get` and `APIRouter.get`) is returned as a choice, not guessed. Every traversal is limited in depth, defaults to medium confidence and above, and says how many more results exist at low confidence. A call in a definition's signature or decorators (`Security(...)`, `@app.get(...)`) counts as that definition's, although Python runs it in the enclosing scope.
+
+Each tool returns LangChain's `content_and_artifact`: a short outline for the LLM (each result with its `file:line`, the confidence and the source line of the call; tests summed by module; capped at 1,500 tokens) and the chunks as `Document`s with the same metadata as hybrid search, each turned into the part of a split definition that holds the call. Every call is one Langfuse `tool` observation.
+
+```text
+get_callers('Security')
+  start → fastapi.param_functions.Security (function, fastapi/param_functions.py:2517-2605), by short name; also matched: fastapi.params.Security
+  depth 1; min_confidence=medium, contexts=['signature'], within=docs_src.security. 4 callers; 48 more found outside the filters.
+  docs_src.security.tutorial005.get_current_active_user  docs_src/security/tutorial005.py:144  calls it in its signature [high, scope]: current_user: Annotated[User, Security(get_current_user, scopes=["me"])],
+  ...
+```
+
+**Results** on the structural questions, with the calls a good planner would make written by hand before any tool existed (planning is measured with the agent in Stage 8):
+
+| Split | Questions | Essential recall | Complete | Precision | Hybrid C, recall@10 | Hybrid C, at the graph's result size |
+|---|---|---|---|---|---|---|
+| dev | 4 | 100.0 | 4 of 4 | 100.0 | 68.8 | 56.2 |
+| **test** | **11** | **97.7** | **10 of 11** | **91.8** | **82.9** | **73.2** |
+
+The tools pull ahead where the answer is a whole set across many files (the 10 library callers of `jsonable_encoder`: hybrid search finds 2 in its top 10). The one test miss is a test that passes `HTTPDigest` as a value and builds it later, the graph's known gap for callables used as values; the same gap stops `get_path` from `FastAPI.get` to `APIRoute` at `route_class(...)`. Entity resolution alone finds all 24 dataset entities from their last two dotted parts and all 13 from their public re-export; 5 short names are true ties. Outlines have a median of about 160 tokens, and a call takes under 2 ms, except the first `get_path` (about 0.3 s, building its hop graph) and the search fallback. Details in [the Stage 5 file](docs/stages/stage-05-graph-tools.md#results); the run files are in [evals/fastapi-0124309/results/graph-tools](evals/fastapi-0124309/results/graph-tools).
+
 ## Configuration
 
 All settings are environment variables, read from `.env`; [.env.example](.env.example) lists every one. Model and provider choices (embedding model, reranker, decision backend, Claude models) are settings, so experiments can switch them without code changes.
@@ -218,7 +253,8 @@ src/codegraph/
   config/       settings and secrets
   ingestion/    repo cloning, file discovery, tree-sitter parsing, chunking, checks
   graph/        the code graph: schema and NetworkX store, the three passes, build and checks,
-                precision sampling, the runtime check, the unresolved report
+                precision sampling, the runtime check, the unresolved report; and the graph
+                tools: entity resolution, traversals, paths, outlines, the LangChain tools
   retrieval/    BM25, embeddings, the Qdrant index, hybrid search, reranking, filters
   decider/      Jev and LLM decision backends
   agent/        LangGraph agent
@@ -229,5 +265,6 @@ docs/
   HLevelP.md    high-level plan and decisions
   stages/       one file per stage, with its sub-tasks
 evals/          evaluation datasets, their labeling guide, retrieval configurations and run files,
-                and the code graph's labeled edge sample and validation results
+                the code graph's labeled edge sample and validation results, and the graph
+                tools' plans and run files
 ```
