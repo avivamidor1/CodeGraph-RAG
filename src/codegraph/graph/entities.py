@@ -124,6 +124,7 @@ class Resolution:
     status: Status
     candidates: tuple[Candidate, ...] = ()
     total: int = 0  # candidates found, before the cap
+    tied: int = 0  # for a tie: how many candidates share the best rank
     search_error: str | None = None
 
     @property
@@ -325,17 +326,16 @@ class EntityResolver:
         ranked: bool,
     ) -> Resolution:
         ordered = sorted(candidates, key=lambda c: (self._rank_key(c.node, prefs), c.node.id))
-        tie = (
-            ranked
-            and len(ordered) > 1
-            and self._rank_key(ordered[0].node, prefs) == self._rank_key(ordered[1].node, prefs)
-        )
+        best = self._rank_key(ordered[0].node, prefs)
+        tied = sum(1 for c in ordered if self._rank_key(c.node, prefs) == best)
+        tie = ranked and tied > 1
         return Resolution(
             query=text,
             name=name,
             status="tie" if tie else "resolved",
             candidates=tuple(ordered[: self.max_candidates]),
             total=len(ordered),
+            tied=tied if tie else 0,
         )
 
     def _node(self, node_id: str) -> Node:
