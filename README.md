@@ -11,7 +11,7 @@ A LangGraph agent routes each question, retrieves, checks that the context is re
 
 The target codebase is [FastAPI](https://github.com/fastapi/fastapi), pinned to release `0.165.2`.
 
-> **Status:** Stages 0–3 of 13 done: foundations, parsing and chunking, the evaluation dataset, and hybrid retrieval with its evaluation. See [the plan](docs/HLevelP.md) and [progress](CLAUDE.md#progress).
+> **Status:** Stages 0–4 of 13 done: foundations, parsing and chunking, the evaluation dataset, hybrid retrieval with its evaluation, and the code graph with its validation. See [the plan](docs/HLevelP.md) and [progress](CLAUDE.md#progress).
 
 ## Stack
 
@@ -40,6 +40,7 @@ uv run codegraph repo clone      # fetch FastAPI at the pinned release
 uv run codegraph chunk           # chunk it into data/chunks/
 uv run codegraph index --dry-run # what embedding the chunks would cost (about $0.41, inside Voyage's free tokens)
 uv run codegraph index           # embed and build the Qdrant collection
+uv run codegraph graph build     # build the code graph into data/graph/ (about 3 seconds)
 ```
 
 `codegraph doctor` makes one cheap call to each service and prints a pass, warn or fail line for each:
@@ -47,6 +48,7 @@ uv run codegraph index           # embed and build the Qdrant collection
 ```
 PASS  qdrant         v1.20.3 at http://localhost:6335, 2 collection(s)
 PASS  qdrant-index   'codegraph_chunks': 10160 points, voyage-code-4 (1024 dims), commit 0124309
+PASS  graph          9,151 nodes, 26,666 edges, from the current chunks
 PASS  langfuse       keys accepted at http://localhost:3000
 PASS  anthropic      key valid; models: claude-haiku-5-5 (Claude Haiku 5.5), claude-sonnet-5-5 (Claude Sonnet 5.5)
 PASS  voyage-embed   voyage-code-4: 1024-dim vector (17 tokens)
@@ -58,12 +60,18 @@ PASS  jev            model jev-1.14.0: route=structural (confidence 0.98)
 
 | Command | What it does |
 |---|---|
-| `uv run codegraph doctor` | Checks Qdrant (and that the index matches the chunks), Langfuse, Anthropic, Voyage and Jev |
+| `uv run codegraph doctor` | Checks Qdrant (and that the index matches the chunks), the code graph (built from the current chunks), Langfuse, Anthropic, Voyage and Jev |
 | `uv run codegraph repo clone` | Checks out the target repo at the pinned tag and verifies the commit |
 | `uv run codegraph trace test` | Sends one test trace to Langfuse and prints its link |
 | `uv run codegraph chunk` | Chunks the pinned repo into `data/chunks/` (traced in Langfuse; `--no-trace` to skip) |
 | `uv run codegraph chunk --check` | Chunks, then validates the chunks against the repo and Python's own `ast` |
 | `uv run codegraph index` | Embeds the chunks and builds the Qdrant collection (`--dry-run` prints the cost first; `--recreate` rebuilds; `--reference-bm25` builds only the collection for Qdrant's own BM25, a comparison row) |
+| `uv run codegraph graph build` | Builds the code graph into `data/graph/`: the graph, its stats and its unresolved calls (traced in Langfuse; `--no-trace` to skip). `--check` validates it file by file against Python's own `ast` and checks that a second build is byte-identical |
+| `uv run codegraph graph show NAME` | A node's edges in and out, by type, with confidence, rule and the source line of each site (`--type`, `--min-confidence`); `NAME` is a qualified name or a short one such as `get` |
+| `uv run codegraph graph sample` | Draws the stratified sample of 50 edges for hand labeling (seed 4); never overwrites a labeled sample |
+| `uv run codegraph graph precision` | Edge precision from the labeled sample, scored against the current graph, with intervals |
+| `uv run codegraph graph runtime-check` | Compares every library INHERITS edge and imported name with the running FastAPI, in a throwaway uv environment with FastAPI's own dependencies |
+| `uv run codegraph graph unresolved` | Unresolved calls by source kind and reason, the most frequent ones, a review sample, and the Jedi decision |
 | `uv run codegraph eval build` | Builds `evals/fastapi-0124309/v1.jsonl` from `questions.yaml` and the chunks (refuses to change a frozen version) |
 | `uv run codegraph eval check` | Checks every question against the chunks and prints the mix; `--strict` also fails on unmet targets |
 | `uv run codegraph eval split` | Assigns dev or test to questions without a split (stratified by category, seed 2) |
@@ -155,6 +163,38 @@ Embeddings and rerank scores are cached on disk, so a re-run costs nothing. Each
 
 The full tables, the dev choices and the analysis of misses are in [the Stage 3 file](docs/stages/stage-03-hybrid-retrieval.md#results-first-table-37); every run file is in [evals/fastapi-0124309/results/retrieval](evals/fastapi-0124309/results/retrieval), and `uv run codegraph eval retrieval-table --split test` rebuilds the table from them.
 
+## Code graph
+
+`uv run codegraph graph build` turns the same Python files the chunks come from (library, tests and docs examples) into a NetworkX graph in about 3 seconds, by deterministic static analysis: no LLM, no running code. Node IDs are the chunker's qualified names (`fastapi.routing.APIRouter.get`), so a node leads straight back to its chunks. It is built in three passes:
+
+1. **Definitions:** a node per module, class, function and method, with CONTAINS edges. Each file is parsed once with the chunker's own tree-sitter walk.
+2. **Imports:** every import form (relative, aliased, star with `__all__`, inside functions, under `TYPE_CHECKING`, in `try/except ImportError`), with re-export chains followed to the definition: `from fastapi import Depends` leads to `fastapi.param_functions.Depends`. Code outside the repo becomes an External node named as imported (`starlette.routing.Route`).
+3. **References:** INHERITS (with a C3 method resolution order per class), CALLS from the scope each call runs in, and REFERENCES for every `Depends(...)` and `Security(...)`, in all their forms: a default, `Annotated[...]`, an alias, `Depends()` with no argument, `dependencies=[...]`, and callable instances such as `Depends(oauth2_scheme)`.
+
+Every edge records the sites that produced it, each with its line, the rule that resolved it and a confidence level:
+
+- **high:** through definitions and imports, `self.m` and `cls.m` along the class's MRO, `super().m`.
+- **medium:** the receiver's type inferred in one step, from a constructor (`client = TestClient(app)`) or an annotation (`request: Request`).
+- **low:** the receiver's type is unknown, but exactly one class in the repo defines the method, and no builtin type has a method of that name.
+
+A call nothing resolves is recorded with one of four reasons: `dynamic_callable` (a callable stored in a variable), `ambiguous_method`, `unknown_receiver` or `unbound_name`. Builtins are counted but get no edges.
+
+**On FastAPI:** 9,151 nodes and 26,666 edges: 7,240 CONTAINS, 5,598 IMPORTS, 12,516 CALLS (8,085 high, 4,391 medium, 40 low), 854 INHERITS and 458 REFERENCES. Of the 23,228 calls, 17,302 resolve, 1,670 are builtins and 4,256 are unresolved; `--check` accounts for every one of them, file by file, against Python's own `ast`.
+
+**How good is it?**
+
+| Measure | Result |
+|---|---|
+| Edge precision on 50 hand-checked edges (stratified by type and confidence; 2 later removed by a fix) | **47 of 48 correct.** High 10/10, medium 9/9, INHERITS 5/5, IMPORTS 5/5, REFERENCES 9/9, low 9/10 |
+| Library INHERITS edges against the running code | **124 of 124** classes agree |
+| Library imports against the running code | **805 of 805** imported names agree |
+| Unresolved calls, library code | 14.3% of non-builtin calls (12.2% without calls through stored callables) |
+| Unresolved calls, tests | 21.9%, mostly two steps from a known type (`response = client.get(...)`, then `response.json()`) |
+
+Measuring found three builder errors, each fixed and measured again: annotations such as `Any` and `ModuleType` were used as types, inventing members like `typing.Any.keys` (32 edges removed); the name-only fallback sent a dict's `keys()` to the one class in the repo with a `keys` method; and in `path = path.rstrip("/")` the right side saw the assignment being made instead of the parameter. Low confidence stays the weak level, as its name says: graph tools should default to medium and above. Resolving more calls with Jedi was planned only if the library's unresolved share passed 15%; at 12.2% it was skipped.
+
+The labeled sample, the runtime check and every result file are in [evals/fastapi-0124309/graph](evals/fastapi-0124309/graph); the method and the full numbers are in [the Stage 4 file](docs/stages/stage-04-code-graph.md).
+
 ## Configuration
 
 All settings are environment variables, read from `.env`; [.env.example](.env.example) lists every one. Model and provider choices (embedding model, reranker, decision backend, Claude models) are settings, so experiments can switch them without code changes.
@@ -177,7 +217,8 @@ CI runs lint, the format check and the unit tests on every pull request. Tests t
 src/codegraph/
   config/       settings and secrets
   ingestion/    repo cloning, file discovery, tree-sitter parsing, chunking, checks
-  graph/        code knowledge graph and graph tools
+  graph/        the code graph: schema and NetworkX store, the three passes, build and checks,
+                precision sampling, the runtime check, the unresolved report
   retrieval/    BM25, embeddings, the Qdrant index, hybrid search, reranking, filters
   decider/      Jev and LLM decision backends
   agent/        LangGraph agent
@@ -187,5 +228,6 @@ src/codegraph/
 docs/
   HLevelP.md    high-level plan and decisions
   stages/       one file per stage, with its sub-tasks
-evals/          evaluation datasets, their labeling guide, retrieval configurations and run files
+evals/          evaluation datasets, their labeling guide, retrieval configurations and run files,
+                and the code graph's labeled edge sample and validation results
 ```

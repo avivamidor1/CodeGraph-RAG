@@ -1,6 +1,6 @@
 # Stage 4: Building and validating the code graph
 
-**Status:** In progress (4.1–4.8 done; 4.9 skipped by its rule).
+**Status:** Done (4.1–4.8 and 4.10; 4.9 skipped by its rule), pull request open.
 
 ## Goal
 The three-pass builder (definitions, imports, references) with resolution rules, confidence levels on edges, External nodes for code outside the repo, and REFERENCES edges for `Depends`. The graph is saved to a file and sits behind the `GraphStore` interface (NetworkX).
@@ -64,7 +64,7 @@ Effort: **medium** for standard sub-tasks, **high** for hard ones that need more
 | 4.7 ✅ | **Validation: edge precision** | `uv run codegraph graph sample` draws the 50 stratified edges (fixed seed) into `evals/fastapi-0124309/graph/edges-v1.jsonl`, each with its sites' source lines and the target's definition. Each edge is labeled `correct` or `wrong` with a note, by reading the source. `uv run codegraph graph precision` reports per-stratum precision with Wilson intervals and the stratum-weighted overall figure. Plus the runtime check of INHERITS and imports in library code against the pinned FastAPI imported in a throwaway uv environment, with every disagreement listed | high |
 | 4.8 ✅ | **Validation: unresolved calls** | The unresolved rate by reason and source kind, the 20 most frequent unresolved names, and 20 random unresolved library sites read by hand to confirm their reasons. Apply the Jedi rule from the decisions and record the outcome. Results tables go into this file | medium |
 | 4.9 ⏭ | **(Optional) Jedi for low-confidence and unresolved calls** | Only if the rule says so, or if you want it regardless. Jedi in an optional dependency group; `Script.goto` and `infer` on low-confidence and `unknown_receiver` or `ambiguous_method` sites only, recorded with rule `jedi`. Precision before and after on the same strata (re-labeling only the edges that changed) and the unresolved rate after | high |
-| 4.10 | **Update the docs** | README (the `graph` commands, the graph design, the results), `docs/HLevelP.md` (node IDs shared with chunks, tree-sitter building with `ast` checking, External naming, the confidence levels, the validation results), `.env.example` (`GRAPH_DIR`), the Stage 5 file (what the store offers and the confidence filter's default), the progress table in `CLAUDE.md` | medium |
+| 4.10 ✅ | **Update the docs** | README (the `graph` commands, the graph design, the results), `docs/HLevelP.md` (node IDs shared with chunks, tree-sitter building with `ast` checking, External naming, the confidence levels, the validation results), `.env.example` (`GRAPH_DIR`), the Stage 5 file (what the store offers and the confidence filter's default), the progress table in `CLAUDE.md` | medium |
 
 ## Progress notes
 - **4.1 (done):** `networkx` 3.7 added; new setting `GRAPH_DIR` (`data/graph`).
@@ -166,6 +166,21 @@ Effort: **medium** for standard sub-tasks, **high** for hard ones that need more
   - **Jedi rule:** the library's share without `dynamic_callable` is 12.4% (run Jedi if above 15%), and CALLS low precision is 85.5% weighted (run if below 80%). **Jedi is skipped.** Both misses above would lower the share further, so they do not change the decision.
   - **Fix and re-measurement (builder version 3).** Both misses were fixed: (1) a use now sees only bindings from **earlier** lines (`Resolver.pick`; 4.3 had "at or before the line"), so in `x = x.method()` the right side's `x` is the previous binding; (2) `x += y` keeps `x`'s type: type inference and the builtin check look through an augmented assignment to the binding before it (`ReferenceBuilder.effective`). Diffed edge by edge against builder 2: **1 edge added, none removed or changed**, `_FrontendStaticFiles.get_response` → External `starlette.datastructures.URL.replace` at medium (`url = URL(scope=scope)` then `url = url.replace(...)` on the next line: the same pattern as U18), checked by hand and correct. Unresolved calls, diffed: 4 fewer (U08 and U18 now builtins, `errors.extend` after `errors = []` and `errors += ...` a builtin, `url.replace` resolved) and 1 more: `endpoint = f"{endpoint.removesuffix('/')}..."` in `telemetry/_runtime.py` had been a builtin by accident (it took the f-string being assigned on that line); it now takes the earlier `endpoint = os.getenv(...)`, whose type is not inferred, so it is honestly `unknown_receiver`. No sampled edge changed, so precision stays 47 of 48 (`edges-v1.precision-b3.json`); INHERITS and IMPORTS did not change, so the runtime check stands. Library: 3,279 calls, 594 builtin, 2,300 resolved, 385 unresolved (64 dynamic, 101 ambiguous, 220 unknown receiver), **share 14.3%, without dynamic 12.2%** (`unresolved-b3.json`); tests and examples unchanged. CALLS edges: 8,085 high, 4,391 medium, 40 low. The Jedi decision is unchanged: skip. `graph unresolved` now also lists reviewed sites that are no longer unresolved (U08, U18).
   - **Tests:** 4 in `tests/test_graph_unresolved.py` (shares by kind and reason, the share without dynamic, the Jedi rule both ways, a seeded library-only review sample, the CLI), plus the two patterns in `pkg/no_types.py` with a test in `tests/test_graph_references.py`, and the line-of-use test in `tests/test_graph_imports.py` now checks the strictly-earlier rule. Full suite: 597 passing.
+- **4.10 (done):** README (the `graph` commands, a Code graph section with the design and the results, the doctor line, the status), `docs/HLevelP.md` (the code graph decision in full and a Stage 4 results row; the Stage 4 outcome), the Stage 5 file (what the store offers, the site contexts, the confidence filter's default of medium, the known gaps), `CLAUDE.md` (the code graph decision and the progress table). `.env.example` already had `GRAPH_DIR` from 4.1.
+
+## Results
+Builder version 3, on FastAPI 0.165.2 (0124309):
+
+| Measure | Result |
+|---|---|
+| Graph | 9,151 nodes (1,199 modules, 977 classes, 5,860 functions, 403 methods, 712 External); 26,666 edges (CONTAINS 7,240, IMPORTS 5,598, CALLS 12,516, INHERITS 854, REFERENCES 458); built in about 3 s |
+| `graph build --check` | Every definition, call (23,228), base (878) and imported name (5,622) accounted for against `ast`, file by file; a second build byte-identical |
+| Edge precision (50 sampled, 2 removed by the 4.7 fix) | 47 of 48 correct; CALLS high 10/10, medium 9/9, low 9/10; INHERITS 5/5; IMPORTS 5/5; REFERENCES 9/9. Weighted by edge counts 99.9% (conservative bounds 49.9 to 100) |
+| Runtime check, library | INHERITS 124 of 124 classes; imports 805 of 805 names |
+| Unresolved calls (share of non-builtin calls) | library 14.3% (12.2% without `dynamic_callable`), tests 21.9%, examples 7.6% |
+| `Depends` | 508 calls; 446 became REFERENCES sites, 23 unresolved (dynamic), 39 in no declaration position |
+| Jedi (4.9) | Skipped: 12.2% is under the 15% threshold and low precision (85.5%) is over 80% |
+| Builder errors found by measuring | 3, each fixed and measured again (4.7: `Any`/`ModuleType` used as types, and the name fallback on builtin method names; 4.8: a use seeing the binding made on its own line, and `+=` losing the type) |
 
 ## Done when
 The graph's quality is measured and documented.
