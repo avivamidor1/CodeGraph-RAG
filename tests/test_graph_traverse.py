@@ -238,3 +238,32 @@ def test_fixture_dependency_users_with_scopes(fixture_store: NetworkXGraphStore)
     endpoint = next(h for h in result.hits if h.node.id == "pkg.deps.endpoint_a")
     assert endpoint.edge_type == "REFERENCES"
     assert ("me", "items") in {s.scopes for s in endpoint.sites}
+
+
+# --- impact -----------------------------------------------------------------------------
+
+
+def test_impact_follows_calls_references_and_inheritance() -> None:
+    result = traverse(STORE, "lib.m.C", "impact", depth=2)
+    hits = {h.node.id: h for h in result.hits}
+    assert hits["lib.m.D"].edge_type == "INHERITS"
+    assert hits["lib.m.make"].edge_type == "CALLS"
+    assert (hits["lib.m.E"].distance, hits["lib.m.E"].parent) == (2, "lib.m.D")
+    assert result.depth == 2
+
+
+def test_impact_defaults_to_two_steps_and_counts_before_the_cap() -> None:
+    result = traverse(STORE, "lib.m.f", "impact", filters=TraversalFilters(limit=2))
+    assert result.depth == 2
+    assert result.total == 6 and len(result.hits) == 2
+    assert result.counts == {
+        1: {"example": 1, "library": 2, "test": 1},
+        2: {"library": 2},
+    }
+    assert result.test_modules == {"tests.t": 1}
+    assert result.trace_view()["counts"] == {"1": result.counts[1], "2": result.counts[2]}
+
+
+def test_impact_of_init_counts_constructor_calls() -> None:
+    result = traverse(STORE, "lib.m.C.__init__", "impact")
+    assert {"lib.m.make", "lib.m.D.__init__"} <= set(_ids(result))

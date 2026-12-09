@@ -1,4 +1,4 @@
-"""Traversals over the code graph: callers, callees, subclasses and bases (Stage 5.3).
+"""Traversals over the code graph: callers, callees, subclasses, bases and impact (5.3, 5.4).
 
 Each traversal is a breadth-first search from one node over a filtered set of edges,
 limited in depth. Every node found keeps its distance, the node it was reached from,
@@ -27,14 +27,23 @@ expanded again. ``get_callers`` on ``C.__init__`` also starts from the class ``C
 already CALLS edges to it). Calls through an override (a call to ``HTTPBase.__call__``
 reaching ``HTTPBearer.__call__``) are not inferred.
 
+**Impact** (``get_impact``) follows CALLS, REFERENCES and INHERITS in-edges together,
+two steps by default: what could break if the start changes. Its callers, the functions
+that declare it as a dependency, its subclasses, and then the same for each of those (a
+subclass's constructor calls, a caller's callers). For a class it counts the class
+itself, not each of its methods: ask about the method that changes. Impact is mostly
+tests, so a result also counts every listed node by distance and source kind, and the
+tests by module, before the cap: the outline can then say "tests.test_x: 6 functions"
+instead of naming them.
+
 When the minimum confidence is above ``low``, the same search is run again at ``low``
 and the result says how many more nodes it would list (``more_at_low``), so the agent
 knows whether asking again is worth it.
 """
 
-from collections import deque
+from collections import Counter, deque
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from codegraph.graph.entities import SOURCE_ORDER
@@ -49,7 +58,7 @@ from codegraph.graph.tool_spec import (
     within_matches,
 )
 
-Relation = Literal["callers", "callees", "subclasses", "bases"]
+Relation = Literal["callers", "callees", "subclasses", "bases", "impact"]
 Direction = Literal["in", "out"]
 
 # relation -> (the tool it backs, the direction edges are followed)
@@ -58,6 +67,7 @@ RELATIONS: dict[str, tuple[str, Direction]] = {
     "callees": ("get_callees", "out"),
     "subclasses": ("get_subclasses", "in"),
     "bases": ("get_bases", "out"),
+    "impact": ("get_impact", "in"),
 }
 
 
@@ -134,6 +144,10 @@ class Traversal:
     total: int  # nodes that passed the filters, before the cap
     excluded: int  # nodes found but not listed because of source_kinds or within
     more_at_low: int | None = None  # extra listed nodes at min_confidence low
+    # Every listed node before the cap: {distance: {source kind or "external": count}}
+    counts: dict[int, dict[str, int]] = field(default_factory=dict)
+    # Listed test nodes before the cap, by module
+    test_modules: dict[str, int] = field(default_factory=dict)
 
     @property
     def truncated(self) -> int:
@@ -150,10 +164,14 @@ class Traversal:
             "truncated": self.truncated,
             "excluded": self.excluded,
             "more_at_low": self.more_at_low,
+            "counts": {str(d): kinds for d, kinds in self.counts.items()},
+            "test_modules": self.test_modules,
         }
 
 
 def edge_types(relation: str, include_references: bool) -> tuple[str, ...]:
+    if relation == "impact":
+        return ("CALLS", "REFERENCES", "INHERITS")
     if relation in ("callers", "callees"):
         return ("CALLS", "REFERENCES") if include_references else ("CALLS",)
     return ("INHERITS",)
@@ -208,9 +226,9 @@ def order_key(hit: Hit) -> tuple[int, int, str]:
 
 
 def seeds_for(store: GraphStore, start: Node, relation: str) -> list[str]:
-    """The start, plus its class when the callers of an ``__init__`` are asked for."""
+    """The start, plus its class when the callers (or impact) of an ``__init__`` are asked for."""
     seeds = [start.id]
-    if relation == "callers" and start.kind == "method" and start.name == "__init__":
+    if relation in ("callers", "impact") and start.kind == "method" and start.name == "__init__":
         owner = store.node(start.id.rsplit(".", 1)[0])
         if owner is not None and owner.kind == "class":
             seeds.append(owner.id)
@@ -225,7 +243,7 @@ def traverse(
     depth: int | None = None,
     filters: TraversalFilters | None = None,
 ) -> Traversal:
-    """Callers, callees, subclasses or bases of ``start`` (a node id), to ``depth``."""
+    """Callers, callees, subclasses, bases or impact of ``start`` (a node id), to ``depth``."""
     tool, direction = RELATIONS[relation]
     default_depth, max_depth = DEPTH[tool]
     depth = default_depth if depth is None else depth
@@ -244,6 +262,10 @@ def traverse(
         low = TraversalFilters(**{**filters.__dict__, "min_confidence": "low"})
         at_low = search(store, seeds, direction, types, depth, low)
         more_at_low = sum(1 for h in at_low.values() if filters.lists(h.node)) - len(listed)
+    counts: dict[int, Counter[str]] = {}
+    for hit in listed:
+        counts.setdefault(hit.distance, Counter())[hit.node.source_kind or "external"] += 1
+    test_modules = Counter(h.node.module for h in listed if h.node.source_kind == "test")
     return Traversal(
         relation=relation,
         start=node,
@@ -253,4 +275,6 @@ def traverse(
         total=len(listed),
         excluded=len(found) - len(listed),
         more_at_low=more_at_low,
+        counts={d: dict(sorted(c.items())) for d, c in sorted(counts.items())},
+        test_modules=dict(sorted(test_modules.items(), key=lambda kv: (-kv[1], kv[0] or ""))),
     )
