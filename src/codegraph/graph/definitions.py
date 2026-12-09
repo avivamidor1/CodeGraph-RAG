@@ -192,17 +192,20 @@ def _add_scopes(info: ModuleInfo, scopes: dict[str, ScopeTable]) -> None:
                 table.receiver = first_parameter(definition.node)
             on_attribute = None
             if class_table is not None and table.receiver is not None:
-                on_attribute = _instance_attribute_recorder(class_table, table.receiver)
+                on_attribute = _instance_attribute_recorder(class_table, table.receiver, table.id)
             if body is not None:
                 collect_bindings(body, table, definition_ids, on_attribute=on_attribute)
         scopes[definition.qualified_name] = table
 
 
 def _instance_attribute_recorder(
-    class_table: ScopeTable, receiver: str
+    class_table: ScopeTable, receiver: str, method: str
 ) -> Callable[[Binding, TSNode], None]:
+    """Record ``self.x = ...`` in the class's table, noting the method it is in."""
+
     def record(binding: Binding, obj: TSNode) -> None:
         if obj.type == "identifier" and (obj.text or b"").decode() == receiver:
+            binding.data["scope"] = method
             class_table.bind_attribute(binding)
 
     return record

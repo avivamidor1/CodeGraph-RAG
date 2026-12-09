@@ -96,7 +96,7 @@ EDGE_RULES: dict[str, frozenset[str]] = {
             "unique_method_name",
         }
     ),
-    "INHERITS": frozenset({"scope", "module_attribute"}),
+    "INHERITS": frozenset({"scope", "module_attribute", "class_attribute"}),
     # Depends() with no argument points at the annotation's class, resolved by "scope" too
     "REFERENCES": frozenset({"scope", "module_attribute", "class_attribute"}),
 }
