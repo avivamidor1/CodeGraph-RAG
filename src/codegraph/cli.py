@@ -811,6 +811,10 @@ def _graph_unresolved(_: argparse.Namespace) -> int:
         print(
             f"\nreview: {right} of {len(checked)} checked reasons are right ({len(review)} sites)"
         )
+        current = {(c["file_path"], c["line"], c["callee"]) for c in calls}
+        gone = [r["id"] for r in review if (r["file_path"], r["line"], r["callee"]) not in current]
+        if gone:
+            print(f"  no longer unresolved in this build: {', '.join(gone)}")
         for r in checked:
             if not r["reason_correct"]:
                 print(

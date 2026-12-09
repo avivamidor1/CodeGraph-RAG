@@ -34,7 +34,8 @@ from codegraph.tracing import traced_span
 
 # Bump when a change to the builder changes the graph it writes. 2 (Stage 4.7): Any,
 # ModuleType and Callable give no type; no name fallback on builtin types' method names.
-BUILDER_VERSION = 2
+# 3 (Stage 4.8): a use sees only bindings from earlier lines; x += y keeps x's type.
+BUILDER_VERSION = 3
 TOP_UNRESOLVED = 20
 
 

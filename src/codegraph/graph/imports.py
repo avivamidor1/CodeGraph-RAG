@@ -213,11 +213,14 @@ class Resolver:
 
     @staticmethod
     def pick(table: ScopeTable, bindings: list[Binding], line: int | None) -> Binding:
-        """The binding in effect: the last one (at or before ``line`` when given),
-        with ``except ImportError`` fallbacks losing to any other binding."""
+        """The binding in effect: the last one (before ``line`` when given), with
+        ``except ImportError`` fallbacks losing to any other binding.
+
+        Strictly before: in ``path = path.rstrip("/")`` the right side's ``path`` is
+        the earlier binding, not the assignment being made on that line (4.8)."""
         preferred = [b for b in bindings if not table.is_fallback(b)] or bindings
         if line is not None:
-            before = [b for b in preferred if b.line <= line]
+            before = [b for b in preferred if b.line < line]
             if before:
                 return before[-1]
         return preferred[-1]

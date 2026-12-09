@@ -220,11 +220,12 @@ def test_resolution_details(built) -> None:
 
 
 def test_line_of_use_picks_the_binding_in_effect(built) -> None:
+    # a use sees bindings from earlier lines only: on the += line, total is still the first
     resolver = built[1]
     table = resolver.scopes["pkg.core.helper"]
     assign, augmented = table.lookup("total")
-    early = resolver.resolve_name("pkg.core.helper", "total", augmented.line - 1)
-    late = resolver.resolve_name("pkg.core.helper", "total", augmented.line)
+    early = resolver.resolve_name("pkg.core.helper", "total", augmented.line)
+    late = resolver.resolve_name("pkg.core.helper", "total", augmented.line + 1)
     assert early.binding is assign and late.binding is augmented
 
 

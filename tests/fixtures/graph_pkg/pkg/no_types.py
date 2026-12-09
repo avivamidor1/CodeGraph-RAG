@@ -26,3 +26,18 @@ class Store:
 
 def builtin_named(value):
     return value.keys()
+
+
+def same_line(path: str):
+    path = path.rstrip("/")
+    return path
+
+
+def augmented():
+    message = "start"
+    message += helper_text()
+    return message.rstrip()
+
+
+def helper_text():
+    return "x"

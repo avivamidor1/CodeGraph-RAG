@@ -134,6 +134,14 @@ def test_annotations_that_name_no_class_give_no_type(builder) -> None:
     assert (28, "pkg.no_types.builtin_named", "?value.keys", "ambiguous_method", "body") in rows
 
 
+def test_a_use_sees_earlier_bindings_and_augmented_keeps_the_type(builder) -> None:
+    # path = path.rstrip("/"): the right side's path is the str parameter, a builtin;
+    # message += ... keeps the str from message = "start" (Stage 4.8)
+    lines = {row[0] for row in calls_in(builder, "pkg/no_types.py")}
+    assert 32 not in lines and 39 not in lines
+    assert 38 in lines  # helper_text() itself is a call to a function in the module
+
+
 def test_builtins_and_literal_receivers_get_no_edge(builder) -> None:
     rows = calls_in(builder, "pkg/calls.py")
     lines = {row[0] for row in rows}

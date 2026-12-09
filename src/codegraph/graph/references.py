@@ -299,8 +299,22 @@ class ReferenceBuilder:
 
     # --- types -----------------------------------------------------------------
 
+    def effective(self, binding: Binding, scope: str) -> Binding:
+        """``x += y`` keeps x's type: the binding before it that gave x its value (4.8)."""
+        if not binding.data.get("augmented") or scope not in self.scopes:
+            return binding
+        earlier = [
+            b
+            for b in self.scopes[scope].lookup(binding.name)
+            if b.line < binding.line
+            and not b.data.get("augmented")
+            and b.kind in ("assign", "parameter", "target")
+        ]
+        return earlier[-1] if earlier else binding
+
     def binding_type(self, binding: Binding, scope: str, depth: int = 0) -> tuple[str, str] | None:
         """(class or External, rule) for a binding's value, in one inference step."""
+        binding = self.effective(binding, scope)
         if binding.annotation is not None:
             name = annotation_name(binding.annotation)
             if name is not None:
@@ -465,7 +479,7 @@ class ReferenceBuilder:
                 typed = self.binding_type(found.binding, found.scope)
                 if typed is not None:
                     return self._typed_call(typed, rest[0])
-                if _has_builtin_type(found.binding):
+                if _has_builtin_type(self.effective(found.binding, found.scope)):
                     return _Outcome(builtin=True)
             return self.by_name(rest[-1])
         return _Outcome(reason="unbound_name")
