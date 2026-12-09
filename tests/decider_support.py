@@ -1,9 +1,15 @@
-"""Test helpers for the decision layer: a recording Langfuse and a scripted backend."""
+"""Test helpers for the decision layer: a recording Langfuse, a scripted backend, and
+recorded service responses."""
 
+import hashlib
+import json
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
+from pathlib import Path
 from typing import Any
 
+import httpx2
+import pytest
 from langchain_core.documents import Document
 
 from codegraph.decider import (
@@ -176,3 +182,59 @@ ANSWER = (
     "(fastapi/exception_handlers.py:20-26). It is registered with setdefault in "
     "FastAPI.__init__ (fastapi/applications.py:1026-1032)."
 )
+
+
+# --- Recorded service responses ----------------------------------------------------------------
+
+
+def request_key(request: httpx2.Request) -> str:
+    """The request's path and its JSON body, canonical: what a recording is looked up by."""
+    body = json.loads(request.content or b"{}")
+    text = request.url.path + "\n" + json.dumps(body, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+class Recordings:
+    """Real responses keyed by request, served by an ``httpx2.MockTransport`` handler.
+
+    In record mode, a request without a recording goes to the real service and is saved
+    (``save``); otherwise it fails and says how to record, so a changed request is never
+    answered with a stale response. Only missing recordings are ever fetched.
+    """
+
+    def __init__(self, path: Path, *, record: bool, how: str, id_header: str = "") -> None:
+        self.path = path
+        self.how = how
+        self.id_header = id_header
+        self.entries: dict[str, Any] = (
+            json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        )
+        self.real = httpx2.HTTPTransport() if record else None
+        self.changed = False
+
+    def handle(self, request: httpx2.Request) -> httpx2.Response:
+        key = request_key(request)
+        if self.real is not None and key not in self.entries:
+            response = self.real.handle_request(request)
+            response.read()
+            self.entries[key] = {
+                "status": response.status_code,
+                "request_id": response.headers.get(self.id_header) if self.id_header else None,
+                "body": json.loads(response.content),
+            }
+            self.changed = True
+        entry = self.entries.get(key)
+        if entry is None:
+            pytest.fail(f"no recorded response for this request: {self.how}")
+        headers = {"content-type": "application/json"}
+        if entry["request_id"]:
+            headers[self.id_header] = entry["request_id"]
+        return httpx2.Response(entry["status"], json=entry["body"], headers=headers)
+
+    def save(self) -> None:
+        if self.changed:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            self.path.write_text(
+                json.dumps(self.entries, indent=1, sort_keys=True, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )

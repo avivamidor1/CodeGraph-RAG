@@ -10,8 +10,6 @@ A request with no recording fails and says so, so a changed request is never ans
 a stale response.
 """
 
-import hashlib
-import json
 import os
 from collections.abc import Callable
 from pathlib import Path
@@ -25,63 +23,21 @@ from codegraph.config import MissingSecretError, Settings
 from codegraph.decider import Decider, DeciderError, Prices
 from codegraph.decider.jev import JevBackend, _noul
 from tests.decider_contract import DeciderContract
-from tests.decider_support import ANSWER, DOCUMENTS, QUESTION, RecordingLangfuse
+from tests.decider_support import ANSWER, DOCUMENTS, QUESTION, RecordingLangfuse, Recordings
 
 RECORDINGS = Path(__file__).parent / "fixtures" / "jev" / "recorded-v1.json"
 RECORD = os.environ.get("CODEGRAPH_RECORD_JEV") == "1"
 MODEL = "jev-latest"
 
 
-def _key(request: httpx2.Request) -> str:
-    body = json.loads(request.content or b"{}")
-    text = request.url.path + "\n" + json.dumps(body, sort_keys=True, ensure_ascii=False)
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
-
-
-class Recordings:
-    """Recorded responses by request; in record mode, real requests fill it."""
-
-    def __init__(self) -> None:
-        self.entries: dict[str, Any] = (
-            json.loads(RECORDINGS.read_text(encoding="utf-8")) if RECORDINGS.exists() else {}
-        )
-        self.real = httpx2.HTTPTransport() if RECORD else None
-        self.changed = False
-
-    def handle(self, request: httpx2.Request) -> httpx2.Response:
-        key = _key(request)
-        if self.real is not None and key not in self.entries:
-            response = self.real.handle_request(request)
-            response.read()
-            self.entries[key] = {
-                "status": response.status_code,
-                "request_id": response.headers.get("x-typesafe-request-id"),
-                "body": json.loads(response.content),
-            }
-            self.changed = True
-        entry = self.entries.get(key)
-        if entry is None:
-            pytest.fail(
-                "no recorded Jev response for this request: "
-                "record with CODEGRAPH_RECORD_JEV=1 and a TypeSafe key"
-            )
-        headers = {"content-type": "application/json"}
-        if entry["request_id"]:
-            headers["x-typesafe-request-id"] = entry["request_id"]
-        return httpx2.Response(entry["status"], json=entry["body"], headers=headers)
-
-    def save(self) -> None:
-        if self.changed:
-            RECORDINGS.parent.mkdir(parents=True, exist_ok=True)
-            RECORDINGS.write_text(
-                json.dumps(self.entries, indent=1, sort_keys=True, ensure_ascii=False) + "\n",
-                encoding="utf-8",
-            )
-
-
 @pytest.fixture(scope="module")
 def recordings():  # type: ignore[no-untyped-def]
-    store = Recordings()
+    store = Recordings(
+        RECORDINGS,
+        record=RECORD,
+        how="record with CODEGRAPH_RECORD_JEV=1 and a TypeSafe key",
+        id_header="x-typesafe-request-id",
+    )
     yield store
     store.save()
 

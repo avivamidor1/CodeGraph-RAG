@@ -116,6 +116,10 @@ class Settings(BaseSettings):
     # question and counted 0.83-1.10x this estimate (Stage 6.1).
     decider_state_budget_tokens: int = Field(default=24_000, ge=1_000)
     decider_timeout_s: float = Field(default=30.0, gt=0)
+    # The Haiku decider (Stage 6.5): the cheap end by default; 6.7 checks it on dev.
+    decider_llm_effort: Literal["low", "medium", "high", "xhigh", "max"] = "low"
+    decider_llm_thinking: Literal["adaptive", "disabled"] = "disabled"
+    decider_llm_max_tokens: int = Field(default=4096, ge=256)
     # USD per million tokens per usage bucket, keyed by the model a response reports.
     # Jev: $0.042 input, output free (typesafe.ai/pricing, checked in 6.1). Haiku 5.5: prompts
     # up to 100K tokens; cache reads 0.1x input, 5-minute cache writes 1.25x.
