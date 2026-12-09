@@ -10,6 +10,16 @@ Commands:
     codegraph eval freeze   Freeze the dataset version: record the items file's hash.
     codegraph eval upload   Upload the frozen version to Langfuse and read it back.
     codegraph eval generate Draft candidate questions with an LLM (--dry-run: show the seeds).
+    codegraph eval retrieval --config NAME [--split dev]
+                            Run a named retrieval configuration and score it (a Langfuse
+                            experiment unless --no-trace).
+    codegraph eval retrieval-compare A B [--split dev]
+                            Paired differences between two saved runs, with intervals.
+    codegraph eval retrieval-misses --config NAME [--split dev]
+                            Where a saved run's missed essential groups ranked, and why.
+    codegraph eval retrieval-table [--split dev]
+                            A Markdown table of every saved run of a split.
+    codegraph index         Embed the chunks and build the Qdrant collection (--dry-run: cost only).
     codegraph trace test    Send one test trace to Langfuse and print its URL.
     codegraph doctor        Check Qdrant, Langfuse, Anthropic, Voyage and Jev.
 """
@@ -99,6 +109,12 @@ def _eval(args: argparse.Namespace) -> int:
     from codegraph.ingestion.repo import repo_name
 
     settings = get_settings()
+    if args.eval_command.startswith("retrieval"):
+        # These read the items file and the index, not the repo or the chunks file.
+        paths = DatasetPaths.for_repo(
+            settings.eval_dir, repo_name(settings.target_repo_url), settings.target_repo_commit
+        )
+        return _eval_retrieval(args, settings, paths)
     try:
         info = ensure_repo(settings)
     except RepoPinError as err:
@@ -360,6 +376,116 @@ def _eval_generate(args, settings, paths, chunks, file_lines, repo: str, commit:
     return 0
 
 
+def _eval_retrieval(args, settings, paths) -> int:  # type: ignore[no-untyped-def]
+    from codegraph.evaluation import retrieval_eval as rev
+    from codegraph.evaluation.dataset import DatasetError
+
+    try:
+        if args.eval_command == "retrieval-compare":
+            a = rev.read_run(rev.run_path(paths, args.a, args.split))
+            b = rev.read_run(rev.run_path(paths, args.b, args.split))
+            print(rev.compare_runs(a, b))
+            return 0
+        if args.eval_command == "retrieval-misses":
+            return _eval_retrieval_misses(args, settings, paths)
+        if args.eval_command == "retrieval-table":
+            runs = rev.read_runs(rev.results_dir(paths), args.split)
+            print(rev.results_table(runs, metric=args.metric))
+            return 0
+        return _eval_retrieval_run(args, settings, paths)
+    except (DatasetError, FileNotFoundError, ValueError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+
+
+def _eval_retrieval_misses(args, settings, paths) -> int:  # type: ignore[no-untyped-def]
+    from codegraph.evaluation import retrieval_eval as rev
+    from codegraph.evaluation.dataset import DatasetError, read_items
+    from codegraph.retrieval.retriever import HybridRetriever
+
+    specs = rev.read_specs(rev.configs_path(paths))
+    if args.config not in specs:
+        raise DatasetError(f"no configuration {args.config!r}")
+    spec = specs[args.config]
+    if spec.searcher != "hybrid":
+        raise DatasetError("the misses report needs the hybrid retriever's candidate ranks")
+    run = rev.read_run(rev.run_path(paths, spec.name, args.split))
+    retriever = HybridRetriever.from_settings(settings)
+    misses = rev.find_misses(run, read_items(paths.items), retriever, spec)
+    print(rev.format_misses(misses, rev.deep_config(spec.config).top_k))
+    return 0
+
+
+def _eval_retrieval_run(args, settings, paths) -> int:  # type: ignore[no-untyped-def]
+    from codegraph.evaluation import retrieval_eval as rev
+    from codegraph.evaluation.dataset import DatasetError, read_items
+    from codegraph.evaluation.freeze import frozen_change, read_manifest
+    from codegraph.evaluation.upload import dataset_name
+    from codegraph.retrieval.index import read_index_info
+    from codegraph.retrieval.retriever import HybridRetriever
+
+    specs = rev.read_specs(rev.configs_path(paths))
+    if args.config not in specs:
+        raise DatasetError(f"no configuration {args.config!r}; known: {', '.join(specs)}")
+    spec = specs[args.config]
+    manifest = read_manifest(paths.manifest)
+    if manifest is None:
+        raise DatasetError(f"{paths.manifest} is missing: the dataset must be frozen")
+    if frozen_change(paths.manifest, paths.items.read_text(encoding="utf-8")) is not None:
+        raise DatasetError(f"{paths.items} no longer matches its manifest's hash")
+    items = read_items(paths.items)
+    name = dataset_name(manifest)
+
+    langfuse = _optional_langfuse(settings, args.no_trace)
+    try:
+        retriever = HybridRetriever.from_settings(
+            settings, langfuse=langfuse, use_cache=not args.no_cache
+        )
+    except MissingSecretError as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    info = read_index_info(retriever.client, retriever.collection)
+    assert info is not None and info.fingerprint is not None  # from_collection checked it
+    searcher = retriever
+    if spec.searcher == "qdrant-bm25":
+        from codegraph.retrieval.qdrant_bm25 import QdrantBM25Searcher
+
+        searcher = QdrantBM25Searcher(retriever.client, retriever.collection, langfuse=langfuse)
+    backend = (
+        rev.LocalBackend()
+        if langfuse is None
+        else rev.LangfuseBackend(langfuse, name, manifest["sha256"])
+    )
+    embedder, reranker = retriever.embedder, retriever.reranker
+    context = rev.RunContext(
+        dataset={"name": name, "version": manifest["version"], "sha256": manifest["sha256"]},
+        index=info.fingerprint.model_dump(),
+        usage=lambda: {
+            "embedding": embedder.usage.as_dict(),  # type: ignore[attr-defined]
+            "rerank": reranker.usage.as_dict() if reranker else {},
+        },
+        api_cache=not args.no_cache,
+    )
+    done = [0]
+
+    def progress(record: dict) -> None:  # type: ignore[type-arg]
+        done[0] += 1
+        found = [g["rank"] for g in record["groups"] if g["role"] == "essential"]
+        print(f"  {done[0]:>3} {record['id']:<16} essential ranks {found}", flush=True)
+
+    try:
+        run = rev.run_retrieval_eval(
+            spec, items, searcher, backend, context, split=args.split, on_question=progress
+        )
+    finally:
+        if langfuse is not None:
+            langfuse.flush()
+    path = rev.run_path(paths, spec.name, args.split)
+    rev.write_run(path, run)
+    print(rev.format_summary(run, path))
+    return 0
+
+
 def _optional_langfuse(settings, no_trace: bool):  # type: ignore[no-untyped-def]
     if no_trace:
         return None
@@ -370,6 +496,101 @@ def _optional_langfuse(settings, no_trace: bool):  # type: ignore[no-untyped-def
     except MissingSecretError as err:
         print(f"warning: not tracing this run: {err}", file=sys.stderr)
         return None
+
+
+def _index(args: argparse.Namespace) -> int:
+    from qdrant_client import QdrantClient
+
+    from codegraph.ingestion.chunk import read_chunks
+    from codegraph.ingestion.pipeline import output_paths
+    from codegraph.ingestion.repo import repo_name
+    from codegraph.retrieval.embeddings import VoyageEmbeddings
+    from codegraph.retrieval.index import (
+        IndexFingerprint,
+        IndexMismatchError,
+        build_index,
+        file_sha256,
+        plan_index,
+    )
+
+    settings = get_settings()
+    repo, commit = repo_name(settings.target_repo_url), settings.target_repo_commit
+    chunks_path, _ = output_paths(settings.chunks_dir, repo, commit)
+    if not chunks_path.exists():
+        print(f"error: {chunks_path} is missing: run 'codegraph chunk'", file=sys.stderr)
+        return 1
+    chunks = read_chunks(chunks_path)
+    if args.reference_bm25:
+        from codegraph.retrieval.qdrant_bm25 import build_reference_index, reference_collection
+
+        client = QdrantClient(url=settings.qdrant_url, timeout=120)
+        try:
+            avg_len = build_reference_index(
+                client,
+                settings.qdrant_collection,
+                chunks,
+                progress=lambda done, total: print(f"  {done}/{total} chunks", flush=True),
+            )
+            points = client.count(reference_collection(settings.qdrant_collection)).count
+        finally:
+            client.close()
+        name = reference_collection(settings.qdrant_collection)
+        print(f"{name}: {points} points with Qdrant's qdrant/bm25 (avg_len {avg_len:.1f})")
+        return 0 if points == len(chunks) else 1
+    langfuse = None if args.dry_run else _optional_langfuse(settings, args.no_trace)
+    try:
+        embedder = VoyageEmbeddings.from_settings(settings, langfuse=langfuse)
+    except MissingSecretError as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+
+    plan = plan_index(chunks, embedder)
+    cost = "unknown" if plan.cost_usd is None else f"${plan.cost_usd:.2f}"
+    print(
+        f"{plan.chunks} chunks -> {plan.texts} texts to embed with {settings.embedding_model} "
+        f"({settings.embedding_dimension} dims): {plan.cached} cached, "
+        f"{plan.texts - plan.cached} to send, {plan.tokens_to_send:,} tokens, {cost} at list price"
+    )
+    if args.dry_run:
+        return 0
+
+    fingerprint = IndexFingerprint(
+        repo=repo,
+        commit=commit,
+        chunks_sha256=file_sha256(chunks_path),
+        embedding_model=settings.embedding_model,
+        embedding_dimension=settings.embedding_dimension,
+        bm25_k1=settings.bm25_k1,
+        bm25_b=settings.bm25_b,
+    )
+    client = QdrantClient(url=settings.qdrant_url, timeout=120)
+    try:
+        report = build_index(
+            client,
+            settings.qdrant_collection,
+            chunks,
+            embedder,
+            fingerprint,
+            recreate=args.recreate,
+            langfuse=langfuse,
+            progress=lambda done, total: print(f"  {done}/{total} chunks", flush=True),
+        )
+    except IndexMismatchError as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    finally:
+        client.close()
+        if langfuse is not None:
+            langfuse.flush()
+    usage = report.embedding
+    print(
+        f"{report.collection}: {report.points} points "
+        f"({'created' if report.recreated else 'updated'}); "
+        f"sent {usage['sent']} texts in {usage['requests']} requests, "
+        f"{usage['tokens']:,} tokens, ${usage['cost_usd']:.4f}; "
+        f"checked {len(report.checked_ids)} chunks read back unchanged"
+    )
+    return 0
 
 
 def _doctor(_: argparse.Namespace) -> int:
@@ -443,9 +664,68 @@ def build_parser() -> argparse.ArgumentParser:
     eval_generate.add_argument(
         "--show-prompt", action="store_true", help="with --dry-run, print the first prompt"
     )
-    for sub in (eval_build, eval_check, eval_split, eval_freeze, eval_upload, eval_generate):
+    eval_retrieval = eval_commands.add_parser(
+        "retrieval", help="run a named retrieval configuration over a split and score it"
+    )
+    eval_retrieval.add_argument(
+        "--config", required=True, help="a name from retrieval-configs.yaml"
+    )
+    eval_retrieval.add_argument(
+        "--no-cache",
+        action="store_true",
+        help="embed and rerank without the disk cache, to measure real latency and cost",
+    )
+    eval_compare = eval_commands.add_parser(
+        "retrieval-compare", help="paired differences between two saved runs (b minus a)"
+    )
+    eval_compare.add_argument("a", help="the baseline configuration's name")
+    eval_compare.add_argument("b", help="the configuration compared with it")
+    eval_misses = eval_commands.add_parser(
+        "retrieval-misses", help="where a saved run's missed essential groups ranked, and why"
+    )
+    eval_misses.add_argument("--config", required=True, help="the run's configuration name")
+    eval_table = eval_commands.add_parser(
+        "retrieval-table", help="a Markdown table of every saved run of a split"
+    )
+    eval_table.add_argument(
+        "--metric",
+        default="recall@10",
+        choices=["recall@5", "recall@10", "recall@20", "complete@10", "mrr@20"],
+        help="the per-category metric (default recall@10)",
+    )
+    for sub in (eval_retrieval, eval_compare, eval_table, eval_misses):
+        sub.add_argument(
+            "--split", default="dev", choices=["dev", "test", "all"], help="default dev"
+        )
+    for sub in (
+        eval_build,
+        eval_check,
+        eval_split,
+        eval_freeze,
+        eval_upload,
+        eval_generate,
+        eval_retrieval,
+        eval_compare,
+        eval_table,
+        eval_misses,
+    ):
         sub.add_argument("--no-trace", action="store_true", help="do not send a trace to Langfuse")
         sub.set_defaults(handler=_eval)
+
+    index = commands.add_parser("index", help="embed the chunks and build the Qdrant collection")
+    index.add_argument(
+        "--recreate", action="store_true", help="drop the collection first and build it anew"
+    )
+    index.add_argument(
+        "--dry-run", action="store_true", help="print what would be embedded and its cost"
+    )
+    index.add_argument(
+        "--reference-bm25",
+        action="store_true",
+        help="build only the reference collection for Qdrant's own BM25 (Stage 3.7)",
+    )
+    index.add_argument("--no-trace", action="store_true", help="do not send a trace to Langfuse")
+    index.set_defaults(handler=_index)
 
     doctor = commands.add_parser("doctor", help="check every external service")
     doctor.set_defaults(handler=_doctor)

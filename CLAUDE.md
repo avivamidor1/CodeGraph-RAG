@@ -10,8 +10,8 @@ A portfolio RAG project: ask questions about a Python codebase (FastAPI, pinned 
 ## Key decisions (details in docs/HLevelP.md)
 - **Scope:** one main repo (FastAPI, pinned to release 0.165.2, commit 0124309), Python only. Clone with `uv run codegraph repo clone`. A held-out second repo (for example httpx) only in Stage 11.
 - **Chunking:** tree-sitter, one chunk per function, method or class (classes and modules as skeletons), plus Markdown doc sections, with a full metadata schema and a context header stored apart from the source. `qualified_name` follows Python's `__qualname__` (`@2` for repeats) and is what the code graph uses; `chunk_id` adds `#partN` for chunks split at the 1,500-token budget. Gold answers name a `qualified_name` (any part matches), or a `#partN` `chunk_id` when only one part holds the evidence. Run with `uv run codegraph chunk` (`--check` validates against Python's `ast`). Tests, the docs' example apps and the English docs are indexed with a `source_kind`; test chunks outnumber library chunks about 9 to 1, which Stage 3 measures.
-- **Retrieval:** hybrid search (BM25 plus dense vectors, merged with RRF), then a reranker, with metadata filters. Stored in Qdrant.
-- **Embeddings:** voyage-code-4. Local alternative: Qwen3-Embedding-0.6B.
+- **Retrieval:** hybrid search (BM25 plus dense vectors, merged with RRF), then a reranker, with metadata filters. Stored in Qdrant: one collection (`QDRANT_COLLECTION`), four named vectors (dense and BM25, with and without the context header), built by `uv run codegraph index`. BM25 uses our code-aware tokenizer; RRF (k = 60) runs in our code. Default from Stage 3: hybrid, rerank-3 over the top 50, header on, test chunks included unweighted (test-split recall@10 78.9). Retrieval runs are evaluated with `uv run codegraph eval retrieval --config NAME` (configurations in `evals/fastapi-0124309/retrieval-configs.yaml`, run files in `results/retrieval/`). Embeddings and rerank scores are cached in `data/cache/`.
+- **Embeddings:** voyage-code-4, 1024 dimensions. Local alternative: Qwen3-Embedding-0.6B (an optional Stage 8 experiment).
 - **Reranker:** Voyage rerank-3 (rerank-2.5 as a fallback). Local alternative: Qwen3-Reranker-0.6B.
 - **Code graph:** NetworkX behind a `GraphStore` interface, built by deterministic static analysis (no LLM). Edges: CONTAINS, IMPORTS, CALLS, INHERITS, REFERENCES, each with a confidence level.
 - **Orchestration:** LangChain components, LangGraph agent.
@@ -50,8 +50,8 @@ A portfolio RAG project: ask questions about a Python codebase (FastAPI, pinned 
 |---|---|---|
 | 0. Foundations and setup | [stage-00](docs/stages/stage-00-foundations.md) | Done, merged |
 | 1. Parsing and chunking | [stage-01](docs/stages/stage-01-parsing-chunking.md) | Done, merged |
-| 2. Evaluation dataset v1 | [stage-02](docs/stages/stage-02-eval-dataset.md) | Done, PR open |
-| 3. Hybrid retrieval and retrieval evaluation | [stage-03](docs/stages/stage-03-hybrid-retrieval.md) | Not started |
+| 2. Evaluation dataset v1 | [stage-02](docs/stages/stage-02-eval-dataset.md) | Done, merged |
+| 3. Hybrid retrieval and retrieval evaluation | [stage-03](docs/stages/stage-03-hybrid-retrieval.md) | Done, PR open |
 | 4. Code graph | [stage-04](docs/stages/stage-04-code-graph.md) | Not started |
 | 5. Graph retrieval tools | [stage-05](docs/stages/stage-05-graph-tools.md) | Not started |
 | 6. Decision layer | [stage-06](docs/stages/stage-06-decision-layer.md) | Not started |

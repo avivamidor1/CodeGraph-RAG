@@ -11,7 +11,7 @@ A LangGraph agent routes each question, retrieves, checks that the context is re
 
 The target codebase is [FastAPI](https://github.com/fastapi/fastapi), pinned to release `0.165.2`.
 
-> **Status:** Stages 0–2 of 13 done: foundations, parsing and chunking, and the evaluation dataset. See [the plan](docs/HLevelP.md) and [progress](CLAUDE.md#progress).
+> **Status:** Stages 0–3 of 13 done: foundations, parsing and chunking, the evaluation dataset, and hybrid retrieval with its evaluation. See [the plan](docs/HLevelP.md) and [progress](CLAUDE.md#progress).
 
 ## Stack
 
@@ -37,12 +37,16 @@ cp .env.example .env             # then fill in the keys
 docker compose up -d             # start Qdrant on localhost:6335
 uv run codegraph doctor          # check every service
 uv run codegraph repo clone      # fetch FastAPI at the pinned release
+uv run codegraph chunk           # chunk it into data/chunks/
+uv run codegraph index --dry-run # what embedding the chunks would cost (about $0.41, inside Voyage's free tokens)
+uv run codegraph index           # embed and build the Qdrant collection
 ```
 
 `codegraph doctor` makes one cheap call to each service and prints a pass, warn or fail line for each:
 
 ```
-PASS  qdrant         v1.20.3 at http://localhost:6335, 0 collection(s)
+PASS  qdrant         v1.20.3 at http://localhost:6335, 2 collection(s)
+PASS  qdrant-index   'codegraph_chunks': 10160 points, voyage-code-4 (1024 dims), commit 0124309
 PASS  langfuse       keys accepted at http://localhost:3000
 PASS  anthropic      key valid; models: claude-haiku-5-5 (Claude Haiku 5.5), claude-sonnet-5-5 (Claude Sonnet 5.5)
 PASS  voyage-embed   voyage-code-4: 1024-dim vector (17 tokens)
@@ -54,17 +58,22 @@ PASS  jev            model jev-1.14.0: route=structural (confidence 0.98)
 
 | Command | What it does |
 |---|---|
-| `uv run codegraph doctor` | Checks Qdrant, Langfuse, Anthropic, Voyage and Jev |
+| `uv run codegraph doctor` | Checks Qdrant (and that the index matches the chunks), Langfuse, Anthropic, Voyage and Jev |
 | `uv run codegraph repo clone` | Checks out the target repo at the pinned tag and verifies the commit |
 | `uv run codegraph trace test` | Sends one test trace to Langfuse and prints its link |
 | `uv run codegraph chunk` | Chunks the pinned repo into `data/chunks/` (traced in Langfuse; `--no-trace` to skip) |
 | `uv run codegraph chunk --check` | Chunks, then validates the chunks against the repo and Python's own `ast` |
+| `uv run codegraph index` | Embeds the chunks and builds the Qdrant collection (`--dry-run` prints the cost first; `--recreate` rebuilds; `--reference-bm25` builds only the collection for Qdrant's own BM25, a comparison row) |
 | `uv run codegraph eval build` | Builds `evals/fastapi-0124309/v1.jsonl` from `questions.yaml` and the chunks (refuses to change a frozen version) |
 | `uv run codegraph eval check` | Checks every question against the chunks and prints the mix; `--strict` also fails on unmet targets |
 | `uv run codegraph eval split` | Assigns dev or test to questions without a split (stratified by category, seed 2) |
 | `uv run codegraph eval freeze` | Records the items file's sha256 in `v1.manifest.json` after a strict check |
 | `uv run codegraph eval upload` | Uploads the frozen version to Langfuse, reads it back and compares it item by item |
 | `uv run codegraph eval generate` | Drafts candidate questions with Claude (`DATASET_LLM_MODEL`); `--dry-run` shows the seeds. Not used for v1 |
+| `uv run codegraph eval retrieval --config NAME` | Runs a named configuration from `retrieval-configs.yaml` over a split (`--split dev`, the default, or `test`), scores it and saves the run; a Langfuse experiment on the dataset. `--no-cache` measures real latency and cost |
+| `uv run codegraph eval retrieval-compare A B` | Paired differences between two saved runs per metric and category, with 95% bootstrap intervals |
+| `uv run codegraph eval retrieval-misses --config NAME` | For each essential evidence group a run missed in its top 10: where it ranked in each list, and what filled the top 10 |
+| `uv run codegraph eval retrieval-table` | A Markdown table of every saved run of a split, built from the run files alone |
 
 All `eval` commands are traced in Langfuse; pass `--no-trace` to skip.
 
@@ -119,6 +128,33 @@ Every later stage is measured on [evals/fastapi-0124309](evals/fastapi-0124309),
 - Prompts and settings are tuned on **dev** only; reported numbers and the CI gate use **test**.
 - `v1.jsonl` is frozen by its sha256 in `v1.manifest.json`; fixes go into a v2. The same version is the Langfuse dataset `fastapi-0124309-v1`, whose metadata holds that hash.
 
+## Retrieval
+
+`uv run codegraph index` puts every chunk into one Qdrant collection with four vectors: `voyage-code-4` embeddings and BM25 sparse vectors, each of the header plus the source and of the source alone, so the context header is a switch at query time. A search then runs:
+
+1. **Candidates:** the top 100 by dense vectors and the top 100 by BM25, from one Qdrant call, with any metadata filter (source kind, chunk kind, module, file) applied inside each search. BM25 uses a tokenizer made for code, which keeps `solve_dependencies` whole and also splits it into `solve` and `dependencies`; Qdrant applies the IDF.
+2. **Fusion:** reciprocal rank fusion (k = 60), done in Python so test chunks can be weighted (Qdrant's own RRF gives the same scores, which a test checks).
+3. **Reranking:** Voyage `rerank-3` scores the top 50 and reorders them.
+
+Embeddings and rerank scores are cached on disk, so a re-run costs nothing. Each step is a span under one `retrieve` observation in Langfuse. The default configuration, chosen on the dev split, is hybrid plus reranking over the top 50 with the header on and no special handling of test chunks.
+
+**Results on the 48 answerable test questions** (recall@10 is the share of a question's essential evidence found in the top 10; complete@10, the share of questions with all of it there):
+
+| Configuration | recall@10 | complete@10 | MRR@20 | multi-hop recall@10 | p50 latency |
+|---|---|---|---|---|---|
+| BM25 alone | 44.6 | 29.2 | 36.5 | 12.5 | 26 ms |
+| A: dense vectors | 62.1 | 39.6 | 49.9 | 41.7 | 270 ms |
+| B: hybrid (dense + BM25, RRF) | 60.9 | 47.9 | 44.2 | 24.3 | 278 ms |
+| **C: B + rerank-3 over the top 50** | **78.9** | **60.4** | **72.3** | **46.5** | 789 ms |
+
+- The reranker is the step that matters: +18.0 recall@10 over B (95% interval +8.9 to +27.4). Adding BM25 to dense vectors does not help on its own (−1.1, within noise), but it widens the pool the reranker sorts.
+- The context header clearly helps BM25 (+6.8) and the reranker's MRR (+7.9).
+- Our code-aware BM25 is no better than Qdrant's stemmed BM25 on these questions (−0.5): a measured non-result.
+- Test chunks are 64% of the index but 27% of the top 10 for questions not answered from tests. Hiding them unless a question is about tests costs 19 points on the questions answered from the tests, so they stay in.
+- Multi-hop questions stay weak: the middle links of a chain are rarely named in the question. That is the code graph's job (Stages 4–5).
+
+The full tables, the dev choices and the analysis of misses are in [the Stage 3 file](docs/stages/stage-03-hybrid-retrieval.md#results-first-table-37); every run file is in [evals/fastapi-0124309/results/retrieval](evals/fastapi-0124309/results/retrieval), and `uv run codegraph eval retrieval-table --split test` rebuilds the table from them.
+
 ## Configuration
 
 All settings are environment variables, read from `.env`; [.env.example](.env.example) lists every one. Model and provider choices (embedding model, reranker, decision backend, Claude models) are settings, so experiments can switch them without code changes.
@@ -142,7 +178,7 @@ src/codegraph/
   config/       settings and secrets
   ingestion/    repo cloning, file discovery, tree-sitter parsing, chunking, checks
   graph/        code knowledge graph and graph tools
-  retrieval/    hybrid search and reranking
+  retrieval/    BM25, embeddings, the Qdrant index, hybrid search, reranking, filters
   decider/      Jev and LLM decision backends
   agent/        LangGraph agent
   evaluation/   evaluation harness and experiments
@@ -151,5 +187,5 @@ src/codegraph/
 docs/
   HLevelP.md    high-level plan and decisions
   stages/       one file per stage, with its sub-tasks
-evals/          evaluation datasets and their labeling guide
+evals/          evaluation datasets, their labeling guide, retrieval configurations and run files
 ```
