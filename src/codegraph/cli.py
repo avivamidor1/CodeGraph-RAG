@@ -22,6 +22,9 @@ Commands:
     codegraph eval graph-tools [--split dev]
                             Run the graph tools' plans on the structural questions, score
                             them, compare with configuration C, and check entity resolution.
+    codegraph eval decider-gold [--check]
+                            Derive the decision layer's test-policy gold from the dataset
+                            into decider/test-policy-v1.yaml (--check: fail if it differs).
     codegraph index         Embed the chunks and build the Qdrant collection (--dry-run: cost only).
     codegraph graph build   Build the code graph into data/graph/ (--check: validate it with ast).
     codegraph graph show NAME
@@ -128,6 +131,8 @@ def _eval(args: argparse.Namespace) -> int:
     from codegraph.ingestion.repo import repo_name
 
     settings = get_settings()
+    if args.eval_command == "decider-gold":
+        return _eval_decider_gold(args, settings)
     if args.eval_command == "graph-tools" or args.eval_command.startswith("retrieval"):
         # These read the items file and the index, not the repo or the chunks file.
         paths = DatasetPaths.for_repo(
@@ -417,6 +422,47 @@ def _eval_retrieval(args, settings, paths) -> int:  # type: ignore[no-untyped-de
     except (DatasetError, FileNotFoundError, ValueError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 1
+
+
+def _eval_decider_gold(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Derive the test-policy gold (Stage 6.1) from the frozen items and the chunks file."""
+    from codegraph.evaluation import decider_gold as dg
+    from codegraph.evaluation.build import DatasetPaths
+    from codegraph.evaluation.dataset import DatasetError, read_items
+    from codegraph.evaluation.freeze import frozen_change, read_manifest
+    from codegraph.evaluation.upload import dataset_name
+    from codegraph.ingestion.chunk import iter_chunks
+    from codegraph.ingestion.pipeline import output_paths
+    from codegraph.ingestion.repo import repo_name
+
+    repo = repo_name(settings.target_repo_url)
+    paths = DatasetPaths.for_repo(settings.eval_dir, repo, settings.target_repo_commit)
+    chunks_path, _ = output_paths(settings.chunks_dir, repo, settings.target_repo_commit)
+    target = dg.test_policy_path(paths)
+    try:
+        manifest = read_manifest(paths.manifest)
+        if manifest is None:
+            raise DatasetError(f"{paths.manifest} is missing: the dataset must be frozen")
+        if frozen_change(paths.manifest, paths.items.read_text(encoding="utf-8")) is not None:
+            raise DatasetError(f"{paths.items} no longer matches its manifest's hash")
+        if not chunks_path.exists():
+            raise DatasetError(f"{chunks_path} is missing: run 'codegraph chunk'")
+        labels = dg.derive_all(read_items(paths.items), dg.kind_lookup(iter_chunks(chunks_path)))
+        text = dg.dump_test_policy(labels, dataset_name(manifest))
+    except (DatasetError, FileNotFoundError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    if args.check:
+        if not target.exists() or target.read_text(encoding="utf-8") != text:
+            print(f"error: {target} differs from the labels derived now", file=sys.stderr)
+            return 1
+        print(f"{target} matches the dataset ({len(labels)} questions)")
+    else:
+        dg.write_test_policy(target, labels, dataset_name(manifest))
+        print(f"Wrote {len(labels)} test-policy labels to {target}")
+    for split, row in sorted(dg.summarize(labels).items()):
+        print(f"  {split}: " + ", ".join(f"{k} {v}" for k, v in row.items()))
+    return 0
 
 
 def _eval_graph_tools(args, settings, paths) -> int:  # type: ignore[no-untyped-def]
@@ -1036,6 +1082,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-trace", action="store_true", help="run locally, without a Langfuse experiment"
     )
     eval_graph.set_defaults(handler=_eval)
+    eval_decider_gold = eval_commands.add_parser(
+        "decider-gold", help="derive the decision layer's test-policy gold from the dataset"
+    )
+    eval_decider_gold.add_argument(
+        "--check", action="store_true", help="fail if the committed file differs; write nothing"
+    )
+    eval_decider_gold.set_defaults(handler=_eval)
     eval_compare = eval_commands.add_parser(
         "retrieval-compare", help="paired differences between two saved runs (b minus a)"
     )
