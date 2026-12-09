@@ -97,8 +97,12 @@ EDGE_RULES: dict[str, frozenset[str]] = {
         }
     ),
     "INHERITS": frozenset({"scope", "module_attribute", "class_attribute"}),
-    # Depends() with no argument points at the annotation's class, resolved by "scope" too
-    "REFERENCES": frozenset({"scope", "module_attribute", "class_attribute"}),
+    # Depends() with no argument points at the annotation's class, resolved by "scope" too;
+    # a callable instance (Depends(oauth2_scheme)) points at its class's __call__, typed
+    # in one step like a call's receiver
+    "REFERENCES": frozenset(
+        {"scope", "module_attribute", "class_attribute", "constructor_type", "annotation_type"}
+    ),
 }
 
 # Site fields that only one edge type may carry.

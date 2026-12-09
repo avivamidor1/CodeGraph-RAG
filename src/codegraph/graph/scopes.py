@@ -138,7 +138,7 @@ def collect_parameters(definition: Node, table: ScopeTable) -> None:
     if params is None:
         return
     for param in params.named_children:
-        name_node, annotation, default = _parameter_parts(param)
+        name_node, annotation, default = parameter_parts(param)
         if name_node is None:
             continue
         table.bind(
@@ -161,7 +161,7 @@ def first_parameter(definition: Node) -> str | None:
     for param in params.named_children:
         if param.type in ("keyword_separator", "positional_separator", "comment"):
             return None
-        name_node, _, _ = _parameter_parts(param)
+        name_node, _, _ = parameter_parts(param)
         if name_node is None or _is_splat(param):
             return None
         return _text(name_node)
@@ -345,7 +345,7 @@ class _Collector:
         # subscripts and anything else bind no name
 
 
-def _parameter_parts(param: Node) -> tuple[Node | None, Node | None, Node | None]:
+def parameter_parts(param: Node) -> tuple[Node | None, Node | None, Node | None]:
     """(name node, annotation, default) of one parameter."""
     kind = param.type
     if kind == "identifier":
@@ -364,7 +364,7 @@ def _parameter_parts(param: Node) -> tuple[Node | None, Node | None, Node | None
         first = param.named_children[0] if param.named_child_count else None
         annotation = _unwrap_type(param.child_by_field_name("type"))
         if first is not None and first.type in ("list_splat_pattern", "dictionary_splat_pattern"):
-            first, _, _ = _parameter_parts(first)
+            first, _, _ = parameter_parts(first)
         return first, annotation, None
     return None, None, None
 

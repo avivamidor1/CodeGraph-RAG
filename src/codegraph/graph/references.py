@@ -79,6 +79,17 @@ _BUILTIN_LITERALS = _LITERAL_TYPES - {"none", "true", "false"}
 
 BaseReason = Literal["not_a_class", "unbound", "dynamic"]
 
+# What "Depends" and "Security" must resolve to for a call to declare a dependency: in
+# FastAPI's own repo, its definitions; in an app that uses FastAPI, the External names.
+DEPENDS_TARGETS: dict[str, str] = {
+    "fastapi.Depends": "Depends",
+    "fastapi.Security": "Security",
+    "fastapi.param_functions.Depends": "Depends",
+    "fastapi.param_functions.Security": "Security",
+    "fastapi.params.Depends": "Depends",
+    "fastapi.params.Security": "Security",
+}
+
 
 @dataclass(frozen=True)
 class UnresolvedBase:
@@ -143,6 +154,8 @@ class ReferenceBuilder:
         self.resolver = resolver
         self.result = ReferencesResult()
         self.bases: dict[str, list[str]] = {}  # class -> resolved bases, in order
+        # Depends(...) and Security(...) calls, by (file, node id): "Depends" or "Security"
+        self.depends_calls: dict[tuple[str, int], str] = {}
         self._mro: dict[str, list[str]] = {}
         # method name -> {class: method node}; nodes come sorted, so "m@2" (the later
         # definition, which wins in Python) replaces "m"
@@ -184,7 +197,7 @@ class ReferenceBuilder:
             self.result.bases += 1
             line = base.start_point[0] + 1
             expression = base.child_by_field_name("value") if base.type == "subscript" else base
-            dotted = _dotted(expression) if expression is not None else None
+            dotted = dotted_name(expression) if expression is not None else None
             if dotted is None:
                 self._unresolved_base(class_id, info, line, base, "dynamic")
                 continue
@@ -278,7 +291,7 @@ class ReferenceBuilder:
             return None
         if value.type == "call":
             function = value.child_by_field_name("function")
-            dotted = _dotted(function) if function is not None else None
+            dotted = dotted_name(function) if function is not None else None
             if dotted is not None:
                 found = self.resolver.resolve(scope, dotted, binding.line)
                 # An External's kind is unknown: only a capitalized name (PEP 8's class
@@ -356,6 +369,8 @@ class ReferenceBuilder:
             self.store.add_site(
                 scope, target, "CALLS", Site(line=line, rule=outcome.callee.rule, context=context)
             )
+            if target in DEPENDS_TARGETS:
+                self.depends_calls[info.file.path, call.id] = DEPENDS_TARGETS[target]
             self.result.calls["resolved"] += 1
             self.result.calls_by_kind[kind, "resolved"] += 1
             self.result.calls_by_rule[outcome.callee.rule] += 1
@@ -387,7 +402,7 @@ class ReferenceBuilder:
                 return self._super_call(scope, attr)
             if receiver is not None and receiver.type in _LITERAL_TYPES:
                 return _Outcome(builtin=True)
-        dotted = _dotted(function)
+        dotted = dotted_name(function)
         if dotted is None:
             if function.type == "attribute":
                 return self.by_name(_text(function.child_by_field_name("attribute")))
@@ -617,7 +632,7 @@ def annotation_name(node: TSNode) -> str | None:
     if kind == "type" and node.named_child_count == 1:
         return annotation_name(node.named_children[0])
     if kind in ("identifier", "attribute"):
-        return _dotted(node)
+        return dotted_name(node)
     if kind == "string":
         content = "".join(_text(c) for c in node.named_children if c.type == "string_content")
         parts = content.strip().split(".")
@@ -640,7 +655,7 @@ def annotation_name(node: TSNode) -> str | None:
 def _wrapped(head: TSNode | None, arguments: list[TSNode]) -> str | None:
     if head is None:
         return None
-    name = (_dotted(head) or "").rsplit(".", 1)[-1]
+    name = (dotted_name(head) or "").rsplit(".", 1)[-1]
     if name in _OPTIONAL_WRAPPERS and arguments:
         return annotation_name(arguments[0])
     if name == "Union":
@@ -677,7 +692,7 @@ def _annotation_head(node: TSNode) -> str | None:
     if node.type == "type" and node.named_child_count == 1:
         return _annotation_head(node.named_children[0])
     if node.type in ("identifier", "attribute"):
-        return (_dotted(node) or "").rsplit(".", 1)[-1]
+        return (dotted_name(node) or "").rsplit(".", 1)[-1]
     if node.type == "generic_type":
         head = next((c for c in node.named_children if c.type in ("identifier", "attribute")), None)
         return _annotation_head(head) if head is not None else None
@@ -733,13 +748,13 @@ def _target_names(node: TSNode | None) -> set[str]:
     return names
 
 
-def _dotted(node: TSNode | None) -> str | None:
+def dotted_name(node: TSNode | None) -> str | None:
     if node is None:
         return None
     if node.type == "identifier":
         return _text(node)
     if node.type == "attribute":
-        base = _dotted(node.child_by_field_name("object"))
+        base = dotted_name(node.child_by_field_name("object"))
         attr = node.child_by_field_name("attribute")
         return f"{base}.{_text(attr)}" if base is not None and attr is not None else None
     return None
