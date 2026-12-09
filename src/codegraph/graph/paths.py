@@ -3,7 +3,8 @@
 A path follows these hops, each read from the graph with the traversal filters
 (``min_confidence``, ``contexts``, ``include_references``) applied to its sites:
 
-- **CALLS**: the source calls the target;
+- **CALLS**: the source calls the target (a call in a definition's signature or
+  decorators counts as that definition's, as in the traversals);
 - **REFERENCES**: the source declares the target as a dependency (``Depends`` or
   ``Security``), so FastAPI calls it on the source's behalf;
 - **CONTAINS** into the source's own ``<locals>``: a closure such as
@@ -30,7 +31,7 @@ import networkx as nx
 from codegraph.graph.schema import Node, Site
 from codegraph.graph.store import GraphStore
 from codegraph.graph.tool_spec import MAX_HOPS
-from codegraph.graph.traverse import TraversalFilters
+from codegraph.graph.traverse import SiteOwners, TraversalFilters
 
 HopType = Literal["CALLS", "REFERENCES", "CONTAINS", "CONSTRUCTS"]
 MAX_PATHS = 3
@@ -105,11 +106,16 @@ class PathFinder:
             if current is None or _PRIORITY.index(kind) < _PRIORITY.index(current[0]):
                 hops[(source, target)] = (kind, sites)
 
+        owners = SiteOwners(self.store)
         for edge in self.store.edges():
             if edge.type == "CALLS" or (edge.type == "REFERENCES" and filters.include_references):
-                sites = tuple(s for s in edge.sites if filters.keeps_site(edge.type, s))
-                if sites:
-                    add(edge.source, edge.target, edge.type, sites)
+                groups: dict[str, list[Site]] = {}
+                for site in edge.sites:
+                    if filters.keeps_site(edge.type, site):
+                        owner = owners.owner(edge.source, edge.type, site)
+                        groups.setdefault(owner, []).append(site)
+                for owner, sites in groups.items():
+                    add(owner, edge.target, edge.type, tuple(sites))
             elif edge.type == "CONTAINS" and _is_own_local(edge.source, edge.target):
                 add(edge.source, edge.target, "CONTAINS", edge.sites)
         for node in self.store.nodes("class"):

@@ -19,6 +19,9 @@ Commands:
                             Where a saved run's missed essential groups ranked, and why.
     codegraph eval retrieval-table [--split dev]
                             A Markdown table of every saved run of a split.
+    codegraph eval graph-tools [--split dev]
+                            Run the graph tools' plans on the structural questions, score
+                            them, compare with configuration C, and check entity resolution.
     codegraph index         Embed the chunks and build the Qdrant collection (--dry-run: cost only).
     codegraph graph build   Build the code graph into data/graph/ (--check: validate it with ast).
     codegraph graph show NAME
@@ -125,11 +128,13 @@ def _eval(args: argparse.Namespace) -> int:
     from codegraph.ingestion.repo import repo_name
 
     settings = get_settings()
-    if args.eval_command.startswith("retrieval"):
+    if args.eval_command == "graph-tools" or args.eval_command.startswith("retrieval"):
         # These read the items file and the index, not the repo or the chunks file.
         paths = DatasetPaths.for_repo(
             settings.eval_dir, repo_name(settings.target_repo_url), settings.target_repo_commit
         )
+        if args.eval_command == "graph-tools":
+            return _eval_graph_tools(args, settings, paths)
         return _eval_retrieval(args, settings, paths)
     try:
         info = ensure_repo(settings)
@@ -412,6 +417,70 @@ def _eval_retrieval(args, settings, paths) -> int:  # type: ignore[no-untyped-de
     except (DatasetError, FileNotFoundError, ValueError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 1
+
+
+def _eval_graph_tools(args, settings, paths) -> int:  # type: ignore[no-untyped-def]
+    from codegraph.evaluation import graph_tools_eval as gte
+    from codegraph.evaluation import retrieval_eval as rev
+    from codegraph.evaluation.dataset import DatasetError, read_items
+    from codegraph.evaluation.freeze import frozen_change, read_manifest
+    from codegraph.evaluation.tool_plans import check_tool_plans, read_tool_plans, tool_plans_path
+    from codegraph.evaluation.upload import dataset_name
+    from codegraph.graph.store import GraphMismatchError
+    from codegraph.graph.tools import GraphToolkit
+
+    try:
+        manifest = read_manifest(paths.manifest)
+        if manifest is None:
+            raise DatasetError(f"{paths.manifest} is missing: the dataset must be frozen")
+        if frozen_change(paths.manifest, paths.items.read_text(encoding="utf-8")) is not None:
+            raise DatasetError(f"{paths.items} no longer matches its manifest's hash")
+        items = read_items(paths.items)
+        name = dataset_name(manifest)
+        plans = read_tool_plans(tool_plans_path(paths))
+        check_tool_plans(plans, items, name)
+        langfuse = _optional_langfuse(settings, args.no_trace)
+        toolkit = GraphToolkit.from_settings(settings, langfuse=langfuse, search=not args.no_search)
+    except (DatasetError, FileNotFoundError, GraphMismatchError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    backend = (
+        rev.LocalBackend()
+        if langfuse is None
+        else rev.LangfuseBackend(langfuse, name, manifest["sha256"], metrics=gte.GRAPH_METRICS)
+    )
+    done = [0]
+
+    def progress(record: dict) -> None:  # type: ignore[type-arg]
+        done[0] += 1
+        recall = record["metrics"]["essential_recall"]
+        print(f"  {done[0]:>3} {record['id']:<16} essential recall {recall:.2f}", flush=True)
+
+    try:
+        run = gte.run_graph_tools_eval(
+            toolkit,
+            plans,
+            items,
+            backend,
+            split=args.split,
+            dataset={"name": name, "version": manifest["version"], "sha256": manifest["sha256"]},
+            hybrid_run=gte.read_hybrid_run(paths, args.split),
+            on_question=progress,
+        )
+    finally:
+        if langfuse is not None:
+            langfuse.flush()
+    run["entity_check"] = gte.entity_check(toolkit.resolver, items)
+    path = gte.graph_run_path(paths, args.split)
+    rev.write_run(path, run)
+    print()
+    print(gte.format_run(run))
+    print()
+    print(gte.format_misses(run))
+    print()
+    print(gte.format_entity_check(run["entity_check"]))
+    print(f"\nwrote {path}")
+    return 0
 
 
 def _eval_retrieval_misses(args, settings, paths) -> int:  # type: ignore[no-untyped-def]
@@ -956,6 +1025,17 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="embed and rerank without the disk cache, to measure real latency and cost",
     )
+    eval_graph = eval_commands.add_parser(
+        "graph-tools", help="run the graph tools' plans on the structural questions and score them"
+    )
+    eval_graph.add_argument("--split", default="dev", choices=["dev", "test", "all"])
+    eval_graph.add_argument(
+        "--no-search", action="store_true", help="no hybrid-search fallback for names"
+    )
+    eval_graph.add_argument(
+        "--no-trace", action="store_true", help="run locally, without a Langfuse experiment"
+    )
+    eval_graph.set_defaults(handler=_eval)
     eval_compare = eval_commands.add_parser(
         "retrieval-compare", help="paired differences between two saved runs (b minus a)"
     )

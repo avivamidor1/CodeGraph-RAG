@@ -1,0 +1,1949 @@
+{
+ "format": 1,
+ "plans": "v1",
+ "split": "test",
+ "dataset": {
+  "name": "fastapi-0124309-v1",
+  "version": "v1",
+  "sha256": "322786f973e97543778ea2e122f3d552875df619d709b889ca3003783303a93a"
+ },
+ "graph": {
+  "schema_version": 1,
+  "builder_version": 3,
+  "repo": "fastapi",
+  "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+  "chunks_sha256": "6841377d90b34f6c7afcd5797e972a986836fb59616ebcc1781c45fa6f24df84"
+ },
+ "hybrid_config": "c-rerank50",
+ "created_at": "2026-12-09T17:00:12+00:00",
+ "wall_seconds": 1.4,
+ "langfuse": {
+  "run_name": "graph-tools plans-v1 test 2026-12-09T17:00:12Z",
+  "experiment_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/experiments/results?baseline=11dd80ca4d072a33"
+ },
+ "metrics": {
+  "structural_graph": {
+   "n": 11,
+   "essential_recall": 0.9772727272727273,
+   "complete": 0.9090909090909091,
+   "all_recall": 0.9772727272727273,
+   "precision": 0.9178719008264463,
+   "entity": 1.0,
+   "hybrid_recall@10": 0.8287878787878789,
+   "hybrid_recall@size": 0.7318181818181819
+  },
+  "structural_all": {
+   "n": 11,
+   "essential_recall": 0.9772727272727273,
+   "complete": 0.9090909090909091,
+   "all_recall": 0.9772727272727273,
+   "precision": 0.9178719008264463,
+   "entity": 1.0,
+   "hybrid_recall@10": 0.8287878787878789,
+   "hybrid_recall@size": 0.7318181818181819
+  },
+  "path_check": {
+   "n": 1,
+   "essential_recall": 0.0,
+   "complete": 0.0,
+   "all_recall": 0.0,
+   "precision": null,
+   "entity": 1.0,
+   "hybrid_recall@10": 0.25,
+   "hybrid_recall@size": 0.25
+  }
+ },
+ "questions": [
+  {
+   "id": "structural-001",
+   "category": "structural",
+   "split": "test",
+   "slice": "structural_graph",
+   "graph_answerable": true,
+   "metrics": {
+    "essential_recall": 1.0,
+    "complete": 1.0,
+    "all_recall": 1.0,
+    "precision": 1.0
+   },
+   "entity": 1.0,
+   "groups": [
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.routing.get_request_handler.<locals>.app#part1"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.routing.get_websocket_app.<locals>.app"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.routing._FrontendRouteGroup._solve_dependencies"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.dependencies.utils.solve_dependencies#part1"
+     ],
+     "found": true
+    }
+   ],
+   "chunk_ids": [
+    "fastapi.dependencies.utils.solve_dependencies#part1",
+    "fastapi.routing._FrontendRouteGroup._solve_dependencies",
+    "fastapi.routing.get_request_handler.<locals>.app#part1",
+    "fastapi.routing.get_websocket_app.<locals>.app"
+   ],
+   "nodes": [
+    "fastapi.dependencies.utils.solve_dependencies",
+    "fastapi.routing._FrontendRouteGroup._solve_dependencies",
+    "fastapi.routing.get_request_handler.<locals>.app",
+    "fastapi.routing.get_websocket_app.<locals>.app"
+   ],
+   "outline_tokens": 197,
+   "elapsed_ms": 0.4,
+   "calls": [
+    {
+     "tool": "get_callers",
+     "arguments": {
+      "name": "solve_dependencies"
+     },
+     "resolved": [
+      {
+       "status": "resolved",
+       "matched_by": "short_name",
+       "top": "fastapi.dependencies.utils.solve_dependencies"
+      }
+     ],
+     "nodes": [
+      "fastapi.dependencies.utils.solve_dependencies",
+      "fastapi.routing._FrontendRouteGroup._solve_dependencies",
+      "fastapi.routing.get_request_handler.<locals>.app",
+      "fastapi.routing.get_websocket_app.<locals>.app"
+     ],
+     "chunk_ids": [
+      "fastapi.dependencies.utils.solve_dependencies#part1",
+      "fastapi.routing._FrontendRouteGroup._solve_dependencies",
+      "fastapi.routing.get_request_handler.<locals>.app#part1",
+      "fastapi.routing.get_websocket_app.<locals>.app"
+     ],
+     "total": 4,
+     "truncated": 0,
+     "excluded": 0,
+     "more_at_low": 0,
+     "paths": null,
+     "outline_tokens": 197,
+     "elapsed_ms": 0.4,
+     "outline": "get_callers('solve_dependencies')\n  start → fastapi.dependencies.utils.solve_dependencies (function, fastapi/dependencies/utils.py:668-826), by short name\n  depth 1; min_confidence=medium. 4 callers.\n  fastapi.dependencies.utils.solve_dependencies  fastapi/dependencies/utils.py:723  calls itself [high, scope]: solved_result = await solve_dependencies(\n  fastapi.routing._FrontendRouteGroup._solve_dependencies  fastapi/routing.py:2392  calls it [high, scope]: solved_result = await solve_dependencies(\n  fastapi.routing.get_request_handler.<locals>.app  fastapi/routing.py:529  calls it [high, scope]: solved_result = await solve_dependencies(\n  fastapi.routing.get_websocket_app.<locals>.app  fastapi/routing.py:848  calls it [high, scope]: solved_result = await solve_dependencies("
+    }
+   ],
+   "hybrid": {
+    "recall@10": 1.0,
+    "recall@size": 1.0,
+    "size": 4
+   },
+   "trace_id": "c0d9c0cd545d2b6319a81932adc1e525"
+  },
+  {
+   "id": "structural-002",
+   "category": "structural",
+   "split": "test",
+   "slice": "structural_graph",
+   "graph_answerable": true,
+   "metrics": {
+    "essential_recall": 1.0,
+    "complete": 1.0,
+    "all_recall": 1.0,
+    "precision": 1.0
+   },
+   "entity": 1.0,
+   "groups": [
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.security.http.HTTPBasic"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.security.http.HTTPBearer"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.security.http.HTTPDigest"
+     ],
+     "found": true
+    }
+   ],
+   "chunk_ids": [
+    "fastapi.security.http.HTTPBase",
+    "fastapi.security.http.HTTPBasic",
+    "fastapi.security.http.HTTPBearer",
+    "fastapi.security.http.HTTPDigest"
+   ],
+   "nodes": [
+    "fastapi.security.http.HTTPBasic",
+    "fastapi.security.http.HTTPBearer",
+    "fastapi.security.http.HTTPDigest"
+   ],
+   "outline_tokens": 149,
+   "elapsed_ms": 0.3,
+   "calls": [
+    {
+     "tool": "get_subclasses",
+     "arguments": {
+      "name": "HTTPBase",
+      "within": "fastapi.security"
+     },
+     "resolved": [
+      {
+       "status": "resolved",
+       "matched_by": "short_name",
+       "top": "fastapi.security.http.HTTPBase"
+      }
+     ],
+     "nodes": [
+      "fastapi.security.http.HTTPBasic",
+      "fastapi.security.http.HTTPBearer",
+      "fastapi.security.http.HTTPDigest"
+     ],
+     "chunk_ids": [
+      "fastapi.security.http.HTTPBase",
+      "fastapi.security.http.HTTPBasic",
+      "fastapi.security.http.HTTPBearer",
+      "fastapi.security.http.HTTPDigest"
+     ],
+     "total": 3,
+     "truncated": 0,
+     "excluded": 0,
+     "more_at_low": 0,
+     "paths": null,
+     "outline_tokens": 149,
+     "elapsed_ms": 0.3,
+     "outline": "get_subclasses('HTTPBase')\n  start → fastapi.security.http.HTTPBase (class, fastapi/security/http.py:69-104), by short name; also matched: fastapi.openapi.models.HTTPBase\n  depth 1; min_confidence=medium, within=fastapi.security. 3 subclasses.\n  fastapi.security.http.HTTPBasic  fastapi/security/http.py:107  subclass [high, scope]: class HTTPBasic(HTTPBase):\n  fastapi.security.http.HTTPBearer  fastapi/security/http.py:224  subclass [high, scope]: class HTTPBearer(HTTPBase):\n  fastapi.security.http.HTTPDigest  fastapi/security/http.py:323  subclass [high, scope]: class HTTPDigest(HTTPBase):"
+    }
+   ],
+   "hybrid": {
+    "recall@10": 1.0,
+    "recall@size": 0.6666666666666666,
+    "size": 4
+   },
+   "trace_id": "c74a306d8d86d1436751109956c4cc8d"
+  },
+  {
+   "id": "structural-003",
+   "category": "structural",
+   "split": "test",
+   "slice": "structural_graph",
+   "graph_answerable": true,
+   "metrics": {
+    "essential_recall": 1.0,
+    "complete": 1.0,
+    "all_recall": 1.0,
+    "precision": 1.0
+   },
+   "entity": 1.0,
+   "groups": [
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.security.http.HTTPBase.__call__"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.security.http.HTTPBasic.__call__"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.security.http.HTTPBearer.__call__"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.security.http.HTTPDigest.__call__"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.security.oauth2.OAuth2PasswordBearer.__call__"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.security.oauth2.OAuth2AuthorizationCodeBearer.__call__"
+     ],
+     "found": true
+    }
+   ],
+   "chunk_ids": [
+    "fastapi.security.utils.get_authorization_scheme_param",
+    "fastapi.security.http.HTTPBase.__call__",
+    "fastapi.security.http.HTTPBasic.__call__",
+    "fastapi.security.http.HTTPBearer.__call__",
+    "fastapi.security.http.HTTPDigest.__call__",
+    "fastapi.security.oauth2.OAuth2AuthorizationCodeBearer.__call__",
+    "fastapi.security.oauth2.OAuth2PasswordBearer.__call__"
+   ],
+   "nodes": [
+    "fastapi.security.http.HTTPBase.__call__",
+    "fastapi.security.http.HTTPBasic.__call__",
+    "fastapi.security.http.HTTPBearer.__call__",
+    "fastapi.security.http.HTTPDigest.__call__",
+    "fastapi.security.oauth2.OAuth2AuthorizationCodeBearer.__call__",
+    "fastapi.security.oauth2.OAuth2PasswordBearer.__call__"
+   ],
+   "outline_tokens": 314,
+   "elapsed_ms": 0.2,
+   "calls": [
+    {
+     "tool": "get_callers",
+     "arguments": {
+      "name": "get_authorization_scheme_param",
+      "within": "fastapi.security"
+     },
+     "resolved": [
+      {
+       "status": "resolved",
+       "matched_by": "short_name",
+       "top": "fastapi.security.utils.get_authorization_scheme_param"
+      }
+     ],
+     "nodes": [
+      "fastapi.security.http.HTTPBase.__call__",
+      "fastapi.security.http.HTTPBasic.__call__",
+      "fastapi.security.http.HTTPBearer.__call__",
+      "fastapi.security.http.HTTPDigest.__call__",
+      "fastapi.security.oauth2.OAuth2AuthorizationCodeBearer.__call__",
+      "fastapi.security.oauth2.OAuth2PasswordBearer.__call__"
+     ],
+     "chunk_ids": [
+      "fastapi.security.utils.get_authorization_scheme_param",
+      "fastapi.security.http.HTTPBase.__call__",
+      "fastapi.security.http.HTTPBasic.__call__",
+      "fastapi.security.http.HTTPBearer.__call__",
+      "fastapi.security.http.HTTPDigest.__call__",
+      "fastapi.security.oauth2.OAuth2AuthorizationCodeBearer.__call__",
+      "fastapi.security.oauth2.OAuth2PasswordBearer.__call__"
+     ],
+     "total": 6,
+     "truncated": 0,
+     "excluded": 0,
+     "more_at_low": 0,
+     "paths": null,
+     "outline_tokens": 314,
+     "elapsed_ms": 0.2,
+     "outline": "get_callers('get_authorization_scheme_param')\n  start → fastapi.security.utils.get_authorization_scheme_param (function, fastapi/security/utils.py:1-7), by short name\n  depth 1; min_confidence=medium, within=fastapi.security. 6 callers.\n  fastapi.security.http.HTTPBase.__call__  fastapi/security/http.py:98  calls it [high, scope]: scheme, credentials = get_authorization_scheme_param(authorization)\n  fastapi.security.http.HTTPBasic.__call__  fastapi/security/http.py:208  calls it [high, scope]: scheme, param = get_authorization_scheme_param(authorization)\n  fastapi.security.http.HTTPBearer.__call__  fastapi/security/http.py:309  calls it [high, scope]: scheme, credentials = get_authorization_scheme_param(authorization)\n  fastapi.security.http.HTTPDigest.__call__  fastapi/security/http.py:412  calls it [high, scope]: scheme, credentials = get_authorization_scheme_param(authorization)\n  fastapi.security.oauth2.OAuth2AuthorizationCodeBearer.__call__  fastapi/security/oauth2.py:644  calls it [high, scope]: scheme, param = get_authorization_scheme_param(authorization)\n  fastapi.security.oauth2.OAuth2PasswordBearer.__call__  fastapi/security/oauth2.py:538  calls it [high, scope]: scheme, param = get_authorization_scheme_param(authorization)"
+    }
+   ],
+   "hybrid": {
+    "recall@10": 1.0,
+    "recall@size": 1.0,
+    "size": 7
+   },
+   "trace_id": "143fea0345491374cac8debf1f7fe68c"
+  },
+  {
+   "id": "structural-004",
+   "category": "structural",
+   "split": "test",
+   "slice": "structural_graph",
+   "graph_answerable": true,
+   "metrics": {
+    "essential_recall": 1.0,
+    "complete": 1.0,
+    "all_recall": 1.0,
+    "precision": 0.9090909090909091
+   },
+   "entity": 1.0,
+   "groups": [
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.routing.serialize_response"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.routing.get_request_handler.<locals>.app.<locals>._serialize_data"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.routing.get_request_handler.<locals>.app.<locals>._serialize_sse_item"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.exception_handlers.request_validation_exception_handler"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.exception_handlers.websocket_request_validation_exception_handler"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.openapi.utils.get_openapi"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.openapi.utils._get_openapi_security_definitions"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.openapi.utils._get_openapi_operation_parameters"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.openapi.utils.get_openapi_operation_request_body"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.openapi.docs.get_swagger_ui_html"
+     ],
+     "found": true
+    }
+   ],
+   "chunk_ids": [
+    "fastapi.encoders.jsonable_encoder#part1",
+    "fastapi.encoders.jsonable_encoder#part2",
+    "fastapi.exception_handlers.request_validation_exception_handler",
+    "fastapi.exception_handlers.websocket_request_validation_exception_handler",
+    "fastapi.openapi.docs.get_swagger_ui_html",
+    "fastapi.openapi.utils._get_openapi_operation_parameters",
+    "fastapi.openapi.utils._get_openapi_security_definitions",
+    "fastapi.openapi.utils.get_openapi",
+    "fastapi.openapi.utils.get_openapi_operation_request_body",
+    "fastapi.routing.get_request_handler.<locals>.app.<locals>._serialize_data",
+    "fastapi.routing.get_request_handler.<locals>.app.<locals>._serialize_sse_item",
+    "fastapi.routing.serialize_response"
+   ],
+   "nodes": [
+    "fastapi.encoders.jsonable_encoder",
+    "fastapi.exception_handlers.request_validation_exception_handler",
+    "fastapi.exception_handlers.websocket_request_validation_exception_handler",
+    "fastapi.openapi.docs.get_swagger_ui_html",
+    "fastapi.openapi.utils._get_openapi_operation_parameters",
+    "fastapi.openapi.utils._get_openapi_security_definitions",
+    "fastapi.openapi.utils.get_openapi",
+    "fastapi.openapi.utils.get_openapi_operation_request_body",
+    "fastapi.routing.get_request_handler.<locals>.app.<locals>._serialize_data",
+    "fastapi.routing.get_request_handler.<locals>.app.<locals>._serialize_sse_item",
+    "fastapi.routing.serialize_response"
+   ],
+   "outline_tokens": 517,
+   "elapsed_ms": 0.6,
+   "calls": [
+    {
+     "tool": "get_callers",
+     "arguments": {
+      "name": "jsonable_encoder",
+      "source_kinds": [
+       "library"
+      ]
+     },
+     "resolved": [
+      {
+       "status": "resolved",
+       "matched_by": "short_name",
+       "top": "fastapi.encoders.jsonable_encoder"
+      }
+     ],
+     "nodes": [
+      "fastapi.encoders.jsonable_encoder",
+      "fastapi.exception_handlers.request_validation_exception_handler",
+      "fastapi.exception_handlers.websocket_request_validation_exception_handler",
+      "fastapi.openapi.docs.get_swagger_ui_html",
+      "fastapi.openapi.utils._get_openapi_operation_parameters",
+      "fastapi.openapi.utils._get_openapi_security_definitions",
+      "fastapi.openapi.utils.get_openapi",
+      "fastapi.openapi.utils.get_openapi_operation_request_body",
+      "fastapi.routing.get_request_handler.<locals>.app.<locals>._serialize_data",
+      "fastapi.routing.get_request_handler.<locals>.app.<locals>._serialize_sse_item",
+      "fastapi.routing.serialize_response"
+     ],
+     "chunk_ids": [
+      "fastapi.encoders.jsonable_encoder#part1",
+      "fastapi.encoders.jsonable_encoder#part2",
+      "fastapi.exception_handlers.request_validation_exception_handler",
+      "fastapi.exception_handlers.websocket_request_validation_exception_handler",
+      "fastapi.openapi.docs.get_swagger_ui_html",
+      "fastapi.openapi.utils._get_openapi_operation_parameters",
+      "fastapi.openapi.utils._get_openapi_security_definitions",
+      "fastapi.openapi.utils.get_openapi",
+      "fastapi.openapi.utils.get_openapi_operation_request_body",
+      "fastapi.routing.get_request_handler.<locals>.app.<locals>._serialize_data",
+      "fastapi.routing.get_request_handler.<locals>.app.<locals>._serialize_sse_item",
+      "fastapi.routing.serialize_response"
+     ],
+     "total": 11,
+     "truncated": 0,
+     "excluded": 31,
+     "more_at_low": 0,
+     "paths": null,
+     "outline_tokens": 517,
+     "elapsed_ms": 0.6,
+     "outline": "get_callers('jsonable_encoder')\n  start → fastapi.encoders.jsonable_encoder (function, fastapi/encoders.py:129-366), by short name\n  depth 1; min_confidence=medium, source_kinds=['library']. 11 callers; 31 more found outside the filters.\n  fastapi.encoders.jsonable_encoder  fastapi/encoders.py:253, 262, 298 (+3)  calls itself [high, scope]: return jsonable_encoder(\n  fastapi.exception_handlers.request_validation_exception_handler  fastapi/exception_handlers.py:25  calls it [high, scope]: content={\"detail\": jsonable_encoder(exc.errors())},\n  fastapi.exception_handlers.websocket_request_validation_exception_handler  fastapi/exception_handlers.py:33  calls it [high, scope]: code=WS_1008_POLICY_VIOLATION, reason=jsonable_encoder(exc.errors())\n  fastapi.openapi.docs.get_swagger_ui_html  fastapi/openapi/docs.py:172, 186  calls it [high, scope]: html += f\"{_html_safe_json(key)}: {_html_safe_json(jsonable_encoder(value))},\\n\"\n  fastapi.openapi.utils._get_openapi_operation_parameters  fastapi/openapi/utils.py:214, 216  calls it [high, scope]: parameter[\"examples\"] = jsonable_encoder(openapi_examples)\n  fastapi.openapi.utils._get_openapi_security_definitions  fastapi/openapi/utils.py:140  calls it [high, scope]: security_definition = jsonable_encoder(\n  fastapi.openapi.utils.get_openapi  fastapi/openapi/utils.py:663  calls it [high, scope]: return jsonable_encoder(OpenAPI(**output), by_alias=True, exclude_none=True)  # type: ignore[no-any…\n  fastapi.openapi.utils.get_openapi_operation_request_body  fastapi/openapi/utils.py:249, 253  calls it [high, scope]: request_media_content[\"examples\"] = jsonable_encoder(\n  fastapi.routing.get_request_handler.<locals>.app.<locals>._serialize_data  fastapi/routing.py:568  calls it [high, scope]: data = jsonable_encoder(data)\n  fastapi.routing.get_request_handler.<locals>.app.<locals>._serialize_sse_item  fastapi/routing.py:591  calls it [high, scope]: jsonable_encoder(item.data)\n  fastapi.routing.serialize_response  fastapi/routing.py:370  calls it [high, scope]: return jsonable_encoder(response_content)"
+    }
+   ],
+   "hybrid": {
+    "recall@10": 0.2,
+    "recall@size": 0.3,
+    "size": 12
+   },
+   "trace_id": "03597945e8842b4eddd0b736250689ff"
+  },
+  {
+   "id": "structural-006",
+   "category": "structural",
+   "split": "test",
+   "slice": "structural_graph",
+   "graph_answerable": true,
+   "metrics": {
+    "essential_recall": 1.0,
+    "complete": 1.0,
+    "all_recall": 1.0,
+    "precision": 1.0
+   },
+   "entity": 1.0,
+   "groups": [
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.dependencies.utils.get_parameterless_sub_dependant"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.dependencies.utils.get_dependant"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.dependencies.utils.solve_dependencies#part1"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.routing._build_dependant_with_parameterless_dependencies"
+     ],
+     "found": true
+    }
+   ],
+   "chunk_ids": [
+    "fastapi.dependencies.utils.get_dependant",
+    "fastapi.dependencies.utils.get_parameterless_sub_dependant",
+    "fastapi.dependencies.utils.solve_dependencies#part1",
+    "fastapi.routing._build_dependant_with_parameterless_dependencies"
+   ],
+   "nodes": [
+    "fastapi.dependencies.utils.get_dependant",
+    "fastapi.dependencies.utils.get_parameterless_sub_dependant",
+    "fastapi.dependencies.utils.solve_dependencies",
+    "fastapi.routing._build_dependant_with_parameterless_dependencies"
+   ],
+   "outline_tokens": 214,
+   "elapsed_ms": 0.2,
+   "calls": [
+    {
+     "tool": "get_callers",
+     "arguments": {
+      "name": "get_dependant",
+      "source_kinds": [
+       "library"
+      ]
+     },
+     "resolved": [
+      {
+       "status": "resolved",
+       "matched_by": "short_name",
+       "top": "fastapi.dependencies.utils.get_dependant"
+      }
+     ],
+     "nodes": [
+      "fastapi.dependencies.utils.get_dependant",
+      "fastapi.dependencies.utils.get_parameterless_sub_dependant",
+      "fastapi.dependencies.utils.solve_dependencies",
+      "fastapi.routing._build_dependant_with_parameterless_dependencies"
+     ],
+     "chunk_ids": [
+      "fastapi.dependencies.utils.get_dependant",
+      "fastapi.dependencies.utils.get_parameterless_sub_dependant",
+      "fastapi.dependencies.utils.solve_dependencies#part1",
+      "fastapi.routing._build_dependant_with_parameterless_dependencies"
+     ],
+     "total": 4,
+     "truncated": 0,
+     "excluded": 5,
+     "more_at_low": 0,
+     "paths": null,
+     "outline_tokens": 214,
+     "elapsed_ms": 0.2,
+     "outline": "get_callers('get_dependant')\n  start → fastapi.dependencies.utils.get_dependant (function, fastapi/dependencies/utils.py:302-380), by short name\n  depth 1; min_confidence=medium, source_kinds=['library']. 4 callers; 5 more found outside the filters.\n  fastapi.dependencies.utils.get_dependant  fastapi/dependencies/utils.py:354  calls itself [high, scope]: sub_dependant = get_dependant(\n  fastapi.dependencies.utils.get_parameterless_sub_dependant  fastapi/dependencies/utils.py:152  calls it [high, scope]: return get_dependant(\n  fastapi.dependencies.utils.solve_dependencies  fastapi/dependencies/utils.py:714  calls it [high, scope]: use_sub_dependant = get_dependant(\n  fastapi.routing._build_dependant_with_parameterless_dependencies  fastapi/routing.py:933  calls it [high, scope]: dependant = get_dependant(path=path, call=call, scope=\"function\")"
+    }
+   ],
+   "hybrid": {
+    "recall@10": 1.0,
+    "recall@size": 1.0,
+    "size": 4
+   },
+   "trace_id": "a624adadea9b4368b7d9cc9885626f2c"
+  },
+  {
+   "id": "structural-007",
+   "category": "structural",
+   "split": "test",
+   "slice": "structural_graph",
+   "graph_answerable": true,
+   "metrics": {
+    "essential_recall": 1.0,
+    "complete": 1.0,
+    "all_recall": 1.0,
+    "precision": 1.0
+   },
+   "entity": null,
+   "groups": [
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.exception_handlers.http_exception_handler"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.routing.get_request_handler.<locals>.app#part4"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.routing._populate_api_route_state#part2"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.openapi.utils.get_openapi_path#part2"
+     ],
+     "found": true
+    },
+    {
+     "role": "supporting",
+     "any_of": [
+      "fastapi.utils.is_body_allowed_for_status_code"
+     ],
+     "found": true
+    }
+   ],
+   "chunk_ids": [
+    "fastapi.utils.is_body_allowed_for_status_code",
+    "fastapi.exception_handlers.http_exception_handler",
+    "fastapi.openapi.utils.get_openapi_path#part2",
+    "fastapi.routing._populate_api_route_state#part2",
+    "fastapi.routing.get_request_handler.<locals>.app#part4"
+   ],
+   "nodes": [
+    "fastapi.exception_handlers.http_exception_handler",
+    "fastapi.openapi.utils.get_openapi_path",
+    "fastapi.routing._populate_api_route_state",
+    "fastapi.routing.get_request_handler.<locals>.app"
+   ],
+   "outline_tokens": 252,
+   "elapsed_ms": 867.1,
+   "calls": [
+    {
+     "tool": "get_callers",
+     "arguments": {
+      "name": "check whether a response status code is allowed to have a body",
+      "source_kinds": [
+       "library"
+      ]
+     },
+     "resolved": [
+      {
+       "status": "resolved",
+       "matched_by": "search",
+       "top": "fastapi.utils.is_body_allowed_for_status_code"
+      }
+     ],
+     "nodes": [
+      "fastapi.exception_handlers.http_exception_handler",
+      "fastapi.openapi.utils.get_openapi_path",
+      "fastapi.routing._populate_api_route_state",
+      "fastapi.routing.get_request_handler.<locals>.app"
+     ],
+     "chunk_ids": [
+      "fastapi.utils.is_body_allowed_for_status_code",
+      "fastapi.exception_handlers.http_exception_handler",
+      "fastapi.openapi.utils.get_openapi_path#part2",
+      "fastapi.routing._populate_api_route_state#part2",
+      "fastapi.routing.get_request_handler.<locals>.app#part4"
+     ],
+     "total": 4,
+     "truncated": 0,
+     "excluded": 0,
+     "more_at_low": 0,
+     "paths": null,
+     "outline_tokens": 252,
+     "elapsed_ms": 867.1,
+     "outline": "get_callers('check whether a response status code is allowed to have a body')\n  start → fastapi.utils.is_body_allowed_for_status_code (function, fastapi/utils.py:26-40), by search; also matched: fastapi.routing._populate_api_route_state, fastapi.exception_handlers.http_exception_handler\n  depth 1; min_confidence=medium, source_kinds=['library']. 4 callers.\n  fastapi.exception_handlers.http_exception_handler  fastapi/exception_handlers.py:13  calls it [high, scope]: if not is_body_allowed_for_status_code(exc.status_code):\n  fastapi.openapi.utils.get_openapi_path  fastapi/openapi/utils.py:411  calls it [high, scope]: if is_body_allowed_for_status_code(route.status_code):\n  fastapi.routing._populate_api_route_state  fastapi/routing.py:1134, 1195  calls it [high, scope]: assert is_body_allowed_for_status_code(additional_status_code), (\n  fastapi.routing.get_request_handler.<locals>.app  fastapi/routing.py:806  calls it [high, scope]: if not is_body_allowed_for_status_code(response.status_code):"
+    }
+   ],
+   "hybrid": {
+    "recall@10": 1.0,
+    "recall@size": 0.75,
+    "size": 5
+   },
+   "trace_id": "061beca0be3f13a5a32ce22f8238517f"
+  },
+  {
+   "id": "structural-009",
+   "category": "structural",
+   "split": "test",
+   "slice": "structural_graph",
+   "graph_answerable": true,
+   "metrics": {
+    "essential_recall": 1.0,
+    "complete": 1.0,
+    "all_recall": 1.0,
+    "precision": 1.0
+   },
+   "entity": 1.0,
+   "groups": [
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.params.Path"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.params.Query"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.params.Header"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.params.Cookie"
+     ],
+     "found": true
+    }
+   ],
+   "chunk_ids": [
+    "fastapi.params.Param",
+    "fastapi.params.Cookie",
+    "fastapi.params.Header",
+    "fastapi.params.Path",
+    "fastapi.params.Query"
+   ],
+   "nodes": [
+    "fastapi.params.Cookie",
+    "fastapi.params.Header",
+    "fastapi.params.Path",
+    "fastapi.params.Query"
+   ],
+   "outline_tokens": 157,
+   "elapsed_ms": 0.7,
+   "calls": [
+    {
+     "tool": "get_subclasses",
+     "arguments": {
+      "name": "Param",
+      "within": "fastapi.params"
+     },
+     "resolved": [
+      {
+       "status": "resolved",
+       "matched_by": "short_name",
+       "top": "fastapi.params.Param"
+      }
+     ],
+     "nodes": [
+      "fastapi.params.Cookie",
+      "fastapi.params.Header",
+      "fastapi.params.Path",
+      "fastapi.params.Query"
+     ],
+     "chunk_ids": [
+      "fastapi.params.Param",
+      "fastapi.params.Cookie",
+      "fastapi.params.Header",
+      "fastapi.params.Path",
+      "fastapi.params.Query"
+     ],
+     "total": 4,
+     "truncated": 0,
+     "excluded": 0,
+     "more_at_low": 0,
+     "paths": null,
+     "outline_tokens": 157,
+     "elapsed_ms": 0.7,
+     "outline": "get_subclasses('Param')\n  start → fastapi.params.Param (class, fastapi/params.py:28-140), by short name\n  depth 1; min_confidence=medium, within=fastapi.params. 4 subclasses.\n  fastapi.params.Cookie  fastapi/params.py:411  subclass [high, scope]: class Cookie(Param):  # type: ignore[misc]\n  fastapi.params.Header  fastapi/params.py:321  subclass [high, scope]: class Header(Param):  # type: ignore[misc]\n  fastapi.params.Path  fastapi/params.py:143  subclass [high, scope]: class Path(Param):  # type: ignore[misc]\n  fastapi.params.Query  fastapi/params.py:233  subclass [high, scope]: class Query(Param):  # type: ignore[misc]"
+    }
+   ],
+   "hybrid": {
+    "recall@10": 1.0,
+    "recall@size": 0.75,
+    "size": 5
+   },
+   "trace_id": "286fb33069e9b19057e1008835caf54d"
+  },
+  {
+   "id": "structural-011",
+   "category": "structural",
+   "split": "test",
+   "slice": "structural_graph",
+   "graph_answerable": true,
+   "metrics": {
+    "essential_recall": 1.0,
+    "complete": 1.0,
+    "all_recall": 1.0,
+    "precision": 1.0
+   },
+   "entity": null,
+   "groups": [
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.routing.APIRoute"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.routing.APIWebSocketRoute"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.routing.APIRouter#part1"
+     ],
+     "found": true
+    }
+   ],
+   "chunk_ids": [
+    "fastapi.routing.APIRoute",
+    "fastapi.routing.APIWebSocketRoute",
+    "fastapi.routing.APIRouter#part1"
+   ],
+   "nodes": [
+    "fastapi.routing.APIRoute",
+    "fastapi.routing.APIWebSocketRoute",
+    "fastapi.routing.APIRouter"
+   ],
+   "outline_tokens": 347,
+   "elapsed_ms": 2.0,
+   "calls": [
+    {
+     "tool": "get_subclasses",
+     "arguments": {
+      "name": "starlette.routing.Route",
+      "within": "fastapi.routing"
+     },
+     "resolved": [
+      {
+       "status": "resolved",
+       "matched_by": "exact",
+       "top": "starlette.routing.Route"
+      }
+     ],
+     "nodes": [
+      "fastapi.routing.APIRoute"
+     ],
+     "chunk_ids": [
+      "fastapi.routing.APIRoute"
+     ],
+     "total": 1,
+     "truncated": 0,
+     "excluded": 0,
+     "more_at_low": 0,
+     "paths": null,
+     "outline_tokens": 78,
+     "elapsed_ms": 1.4,
+     "outline": "get_subclasses('starlette.routing.Route')\n  start → starlette.routing.Route (external, (outside the repo)), by exact name\n  depth 1; min_confidence=medium, within=fastapi.routing. 1 subclasses.\n  fastapi.routing.APIRoute  fastapi/routing.py:1217  subclass [high, module_attribute]: class APIRoute(routing.Route):"
+    },
+    {
+     "tool": "get_subclasses",
+     "arguments": {
+      "name": "starlette.routing.WebSocketRoute",
+      "within": "fastapi.routing"
+     },
+     "resolved": [
+      {
+       "status": "resolved",
+       "matched_by": "exact",
+       "top": "starlette.routing.WebSocketRoute"
+      }
+     ],
+     "nodes": [
+      "fastapi.routing.APIWebSocketRoute"
+     ],
+     "chunk_ids": [
+      "fastapi.routing.APIWebSocketRoute"
+     ],
+     "total": 1,
+     "truncated": 0,
+     "excluded": 0,
+     "more_at_low": 0,
+     "paths": null,
+     "outline_tokens": 89,
+     "elapsed_ms": 0.2,
+     "outline": "get_subclasses('starlette.routing.WebSocketRoute')\n  start → starlette.routing.WebSocketRoute (external, (outside the repo)), by exact name\n  depth 1; min_confidence=medium, within=fastapi.routing. 1 subclasses.\n  fastapi.routing.APIWebSocketRoute  fastapi/routing.py:872  subclass [high, module_attribute]: class APIWebSocketRoute(routing.WebSocketRoute):"
+    },
+    {
+     "tool": "get_subclasses",
+     "arguments": {
+      "name": "starlette.routing.Router",
+      "within": "fastapi.routing"
+     },
+     "resolved": [
+      {
+       "status": "resolved",
+       "matched_by": "exact",
+       "top": "starlette.routing.Router"
+      }
+     ],
+     "nodes": [
+      "fastapi.routing.APIRouter"
+     ],
+     "chunk_ids": [
+      "fastapi.routing.APIRouter#part1"
+     ],
+     "total": 1,
+     "truncated": 0,
+     "excluded": 0,
+     "more_at_low": 0,
+     "paths": null,
+     "outline_tokens": 80,
+     "elapsed_ms": 0.1,
+     "outline": "get_subclasses('starlette.routing.Router')\n  start → starlette.routing.Router (external, (outside the repo)), by exact name\n  depth 1; min_confidence=medium, within=fastapi.routing. 1 subclasses.\n  fastapi.routing.APIRouter  fastapi/routing.py:2413  subclass [high, module_attribute]: class APIRouter(routing.Router):"
+    },
+    {
+     "tool": "get_subclasses",
+     "arguments": {
+      "name": "starlette.routing.Mount",
+      "within": "fastapi.routing"
+     },
+     "resolved": [
+      {
+       "status": "resolved",
+       "matched_by": "exact",
+       "top": "starlette.routing.Mount"
+      }
+     ],
+     "nodes": [],
+     "chunk_ids": [],
+     "total": 0,
+     "truncated": 0,
+     "excluded": 0,
+     "more_at_low": 0,
+     "paths": null,
+     "outline_tokens": 50,
+     "elapsed_ms": 0.1,
+     "outline": "get_subclasses('starlette.routing.Mount')\n  start → starlette.routing.Mount (external, (outside the repo)), by exact name\n  depth 1; min_confidence=medium, within=fastapi.routing. 0 subclasses.\n  none"
+    },
+    {
+     "tool": "get_subclasses",
+     "arguments": {
+      "name": "starlette.routing.Host",
+      "within": "fastapi.routing"
+     },
+     "resolved": [
+      {
+       "status": "resolved",
+       "matched_by": "exact",
+       "top": "starlette.routing.Host"
+      }
+     ],
+     "nodes": [],
+     "chunk_ids": [],
+     "total": 0,
+     "truncated": 0,
+     "excluded": 0,
+     "more_at_low": 0,
+     "paths": null,
+     "outline_tokens": 50,
+     "elapsed_ms": 0.2,
+     "outline": "get_subclasses('starlette.routing.Host')\n  start → starlette.routing.Host (external, (outside the repo)), by exact name\n  depth 1; min_confidence=medium, within=fastapi.routing. 0 subclasses.\n  none"
+    }
+   ],
+   "hybrid": {
+    "recall@10": 0.6666666666666666,
+    "recall@size": 0.3333333333333333,
+    "size": 3
+   },
+   "trace_id": "3f0996f788344b61d309bea59b5e0d95"
+  },
+  {
+   "id": "structural-012",
+   "category": "structural",
+   "split": "test",
+   "slice": "structural_graph",
+   "graph_answerable": true,
+   "metrics": {
+    "essential_recall": 1.0,
+    "complete": 1.0,
+    "all_recall": 1.0,
+    "precision": 1.0
+   },
+   "entity": null,
+   "groups": [
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.routing.APIRouter.add_route"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.routing.APIRouter.add_websocket_route"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.routing.APIRouter.frontend"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.routing.APIRouter.add_api_route"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.routing.APIRouter.add_api_websocket_route"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.routing.APIRouter.include_router#part2"
+     ],
+     "found": true
+    },
+    {
+     "role": "supporting",
+     "any_of": [
+      "fastapi.routing.APIRouter._mark_routes_changed"
+     ],
+     "found": true
+    }
+   ],
+   "chunk_ids": [
+    "fastapi.routing.APIRouter._mark_routes_changed",
+    "fastapi.routing.APIRouter.add_api_route",
+    "fastapi.routing.APIRouter.add_api_websocket_route",
+    "fastapi.routing.APIRouter.add_route",
+    "fastapi.routing.APIRouter.add_websocket_route",
+    "fastapi.routing.APIRouter.frontend",
+    "fastapi.routing.APIRouter.include_router#part2"
+   ],
+   "nodes": [
+    "fastapi.routing.APIRouter.add_api_route",
+    "fastapi.routing.APIRouter.add_api_websocket_route",
+    "fastapi.routing.APIRouter.add_route",
+    "fastapi.routing.APIRouter.add_websocket_route",
+    "fastapi.routing.APIRouter.frontend",
+    "fastapi.routing.APIRouter.include_router"
+   ],
+   "outline_tokens": 278,
+   "elapsed_ms": 36.4,
+   "calls": [
+    {
+     "tool": "get_callers",
+     "arguments": {
+      "name": "bump the router's routes version",
+      "within": "fastapi.routing.APIRouter"
+     },
+     "resolved": [
+      {
+       "status": "resolved",
+       "matched_by": "search",
+       "top": "fastapi.routing.APIRouter._mark_routes_changed"
+      }
+     ],
+     "nodes": [
+      "fastapi.routing.APIRouter.add_api_route",
+      "fastapi.routing.APIRouter.add_api_websocket_route",
+      "fastapi.routing.APIRouter.add_route",
+      "fastapi.routing.APIRouter.add_websocket_route",
+      "fastapi.routing.APIRouter.frontend",
+      "fastapi.routing.APIRouter.include_router"
+     ],
+     "chunk_ids": [
+      "fastapi.routing.APIRouter._mark_routes_changed",
+      "fastapi.routing.APIRouter.add_api_route",
+      "fastapi.routing.APIRouter.add_api_websocket_route",
+      "fastapi.routing.APIRouter.add_route",
+      "fastapi.routing.APIRouter.add_websocket_route",
+      "fastapi.routing.APIRouter.frontend",
+      "fastapi.routing.APIRouter.include_router#part2"
+     ],
+     "total": 6,
+     "truncated": 0,
+     "excluded": 3,
+     "more_at_low": 0,
+     "paths": null,
+     "outline_tokens": 278,
+     "elapsed_ms": 36.4,
+     "outline": "get_callers(\"bump the router's routes version\")\n  start → fastapi.routing.APIRouter._mark_routes_changed (method, fastapi/routing.py:2760-2761), by search; also matched: fastapi.routing.APIRouter._get_routes_version, fastapi.routing.APIRouter.__init__\n  depth 1; min_confidence=medium, within=fastapi.routing.APIRouter. 6 callers; 3 more found outside the filters.\n  fastapi.routing.APIRouter.add_api_route  fastapi/routing.py:3228  calls it [high, self_mro]: self._mark_routes_changed()\n  fastapi.routing.APIRouter.add_api_websocket_route  fastapi/routing.py:3338  calls it [high, self_mro]: self._mark_routes_changed()\n  fastapi.routing.APIRouter.add_route  fastapi/routing.py:2809  calls it [high, self_mro]: self._mark_routes_changed()\n  fastapi.routing.APIRouter.add_websocket_route  fastapi/routing.py:2818  calls it [high, self_mro]: self._mark_routes_changed()\n  fastapi.routing.APIRouter.frontend  fastapi/routing.py:2907  calls it [high, self_mro]: self._mark_routes_changed()\n  fastapi.routing.APIRouter.include_router  fastapi/routing.py:3621  calls it [high, self_mro]: self._mark_routes_changed()"
+    }
+   ],
+   "hybrid": {
+    "recall@10": 0.5,
+    "recall@size": 0.5,
+    "size": 7
+   },
+   "trace_id": "8c0a97a351435ab65dd60bb2c67ac51a"
+  },
+  {
+   "id": "structural-013",
+   "category": "structural",
+   "split": "test",
+   "slice": "structural_graph",
+   "graph_answerable": true,
+   "metrics": {
+    "essential_recall": 1.0,
+    "complete": 1.0,
+    "all_recall": 1.0,
+    "precision": 0.1875
+   },
+   "entity": null,
+   "groups": [
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.dependencies.utils.solve_dependencies#part1"
+     ],
+     "found": true
+    },
+    {
+     "role": "supporting",
+     "any_of": [
+      "fastapi.dependencies.utils.request_params_to_args"
+     ],
+     "found": true
+    },
+    {
+     "role": "supporting",
+     "any_of": [
+      "fastapi.dependencies.utils.request_body_to_args"
+     ],
+     "found": true
+    }
+   ],
+   "chunk_ids": [
+    "fastapi.dependencies.utils.solve_dependencies#part1",
+    "fastapi.dependencies.utils.solve_dependencies#part2",
+    "fastapi.background.BackgroundTasks",
+    "fastapi.dependencies.models._get_cache_key",
+    "fastapi.dependencies.models._get_oauth_scopes",
+    "fastapi.dependencies.models._is_async_gen_callable",
+    "fastapi.dependencies.models._is_coroutine_callable",
+    "fastapi.dependencies.models._is_gen_callable",
+    "fastapi.dependencies.utils.SolvedDependency",
+    "fastapi.dependencies.utils._solve_generator",
+    "fastapi.dependencies.utils.get_dependant",
+    "fastapi.dependencies.utils.request_body_to_args",
+    "fastapi.dependencies.utils.request_params_to_args",
+    "fastapi.security.oauth2.SecurityScopes"
+   ],
+   "nodes": [
+    "fastapi.background.BackgroundTasks",
+    "fastapi.dependencies.models._get_cache_key",
+    "fastapi.dependencies.models._get_oauth_scopes",
+    "fastapi.dependencies.models._is_async_gen_callable",
+    "fastapi.dependencies.models._is_coroutine_callable",
+    "fastapi.dependencies.models._is_gen_callable",
+    "fastapi.dependencies.utils.SolvedDependency",
+    "fastapi.dependencies.utils._solve_generator",
+    "fastapi.dependencies.utils.get_dependant",
+    "fastapi.dependencies.utils.request_body_to_args",
+    "fastapi.dependencies.utils.request_params_to_args",
+    "fastapi.dependencies.utils.solve_dependencies",
+    "fastapi.security.oauth2.SecurityScopes",
+    "starlette.concurrency.run_in_threadpool",
+    "starlette.responses.Response",
+    "typing.cast"
+   ],
+   "outline_tokens": 724,
+   "elapsed_ms": 33.4,
+   "calls": [
+    {
+     "tool": "get_callees",
+     "arguments": {
+      "name": "resolve an endpoint's dependencies",
+      "source_kinds": [
+       "library"
+      ]
+     },
+     "resolved": [
+      {
+       "status": "resolved",
+       "matched_by": "search",
+       "top": "fastapi.dependencies.utils.solve_dependencies"
+      }
+     ],
+     "nodes": [
+      "fastapi.background.BackgroundTasks",
+      "fastapi.dependencies.models._get_cache_key",
+      "fastapi.dependencies.models._get_oauth_scopes",
+      "fastapi.dependencies.models._is_async_gen_callable",
+      "fastapi.dependencies.models._is_coroutine_callable",
+      "fastapi.dependencies.models._is_gen_callable",
+      "fastapi.dependencies.utils.SolvedDependency",
+      "fastapi.dependencies.utils._solve_generator",
+      "fastapi.dependencies.utils.get_dependant",
+      "fastapi.dependencies.utils.request_body_to_args",
+      "fastapi.dependencies.utils.request_params_to_args",
+      "fastapi.dependencies.utils.solve_dependencies",
+      "fastapi.security.oauth2.SecurityScopes",
+      "starlette.concurrency.run_in_threadpool",
+      "starlette.responses.Response",
+      "typing.cast"
+     ],
+     "chunk_ids": [
+      "fastapi.dependencies.utils.solve_dependencies#part1",
+      "fastapi.dependencies.utils.solve_dependencies#part2",
+      "fastapi.background.BackgroundTasks",
+      "fastapi.dependencies.models._get_cache_key",
+      "fastapi.dependencies.models._get_oauth_scopes",
+      "fastapi.dependencies.models._is_async_gen_callable",
+      "fastapi.dependencies.models._is_coroutine_callable",
+      "fastapi.dependencies.models._is_gen_callable",
+      "fastapi.dependencies.utils.SolvedDependency",
+      "fastapi.dependencies.utils._solve_generator",
+      "fastapi.dependencies.utils.get_dependant",
+      "fastapi.dependencies.utils.request_body_to_args",
+      "fastapi.dependencies.utils.request_params_to_args",
+      "fastapi.security.oauth2.SecurityScopes"
+     ],
+     "total": 16,
+     "truncated": 0,
+     "excluded": 0,
+     "more_at_low": 1,
+     "paths": null,
+     "outline_tokens": 724,
+     "elapsed_ms": 33.4,
+     "outline": "get_callees(\"resolve an endpoint's dependencies\")\n  start → fastapi.dependencies.utils.solve_dependencies (function, fastapi/dependencies/utils.py:668-826), by search; also matched: fastapi.routing.get_websocket_app.<locals>.app, fastapi.routing.get_request_handler.<locals>.app\n  depth 1; min_confidence=medium, source_kinds=['library']. 16 callees; 1 more at low confidence.\n  fastapi.background.BackgroundTasks  fastapi/dependencies/utils.py:812  called [high, scope]: background_tasks = BackgroundTasks()\n  fastapi.dependencies.models._get_cache_key  fastapi/dependencies/utils.py:739  called [high, scope]: sub_dependant_cache_key = _get_cache_key(\n  fastapi.dependencies.models._get_oauth_scopes  fastapi/dependencies/utils.py:718, 818  called [high, scope]: parent_oauth_scopes=_get_oauth_scopes(dependant=sub_dependant),\n  fastapi.dependencies.models._is_async_gen_callable  fastapi/dependencies/utils.py:745  called [high, scope]: elif _is_gen_callable(use_sub_dependant.call) or _is_async_gen_callable(\n  fastapi.dependencies.models._is_coroutine_callable  fastapi/dependencies/utils.py:757  called [high, scope]: elif _is_coroutine_callable(use_sub_dependant.call):\n  fastapi.dependencies.models._is_gen_callable  fastapi/dependencies/utils.py:745  called [high, scope]: elif _is_gen_callable(use_sub_dependant.call) or _is_async_gen_callable(\n  fastapi.dependencies.utils.SolvedDependency  fastapi/dependencies/utils.py:820  called [high, scope]: return SolvedDependency(\n  fastapi.dependencies.utils._solve_generator  fastapi/dependencies/utils.py:751  called [high, scope]: solved = await _solve_generator(\n  fastapi.dependencies.utils.get_dependant  fastapi/dependencies/utils.py:714  called [high, scope]: use_sub_dependant = get_dependant(\n  fastapi.dependencies.utils.request_body_to_args  fastapi/dependencies/utils.py:797  called [high, scope]: ) = await request_body_to_args(  # body_params checked above\n  fastapi.dependencies.utils.request_params_to_args  fastapi/dependencies/utils.py:773, 776, 780 (+1)  called [high, scope]: path_values, path_errors = request_params_to_args(\n  fastapi.dependencies.utils.solve_dependencies  fastapi/dependencies/utils.py:723  calls itself [high, scope]: solved_result = await solve_dependencies(\n  fastapi.security.oauth2.SecurityScopes  fastapi/dependencies/utils.py:817  called [high, scope]: values[dependant.security_scopes_param_name] = SecurityScopes(\n  starlette.concurrency.run_in_threadpool  fastapi/dependencies/utils.py:765, 768  called [high, scope]  (outside the repo): solved = await run_in_threadpool(call, **solved_result.values)\n  starlette.responses.Response  fastapi/dependencies/utils.py:694  called [high, scope]  (outside the repo): response = Response()\n  typing.cast  fastapi/dependencies/utils.py:702  called [high, scope]  (outside the repo): sub_dependant.call = cast(Callable[..., Any], sub_dependant.call)"
+    }
+   ],
+   "hybrid": {
+    "recall@10": 1.0,
+    "recall@size": 1.0,
+    "size": 14
+   },
+   "trace_id": "ed3983045822a0b84cec728caa1cb7fb"
+  },
+  {
+   "id": "structural-015",
+   "category": "structural",
+   "split": "test",
+   "slice": "structural_graph",
+   "graph_answerable": true,
+   "metrics": {
+    "essential_recall": 0.75,
+    "complete": 0.0,
+    "all_recall": 0.75,
+    "precision": 1.0
+   },
+   "entity": 1.0,
+   "groups": [
+    {
+     "role": "essential",
+     "any_of": [
+      "tests.test_security_http_digest"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "tests.test_security_http_digest_description"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "tests.test_security_http_digest_optional"
+     ],
+     "found": true
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "tests.test_security_websockets.test_security_websocket"
+     ],
+     "found": false
+    }
+   ],
+   "chunk_ids": [
+    "fastapi.security.http.HTTPDigest",
+    "tests.test_security_http_digest",
+    "tests.test_security_http_digest_description",
+    "tests.test_security_http_digest_optional"
+   ],
+   "nodes": [
+    "tests.test_security_http_digest",
+    "tests.test_security_http_digest_description",
+    "tests.test_security_http_digest_optional"
+   ],
+   "outline_tokens": 162,
+   "elapsed_ms": 1.5,
+   "calls": [
+    {
+     "tool": "get_callers",
+     "arguments": {
+      "name": "HTTPDigest",
+      "source_kinds": [
+       "test"
+      ]
+     },
+     "resolved": [
+      {
+       "status": "resolved",
+       "matched_by": "short_name",
+       "top": "fastapi.security.http.HTTPDigest"
+      }
+     ],
+     "nodes": [
+      "tests.test_security_http_digest",
+      "tests.test_security_http_digest_description",
+      "tests.test_security_http_digest_optional"
+     ],
+     "chunk_ids": [
+      "fastapi.security.http.HTTPDigest",
+      "tests.test_security_http_digest",
+      "tests.test_security_http_digest_description",
+      "tests.test_security_http_digest_optional"
+     ],
+     "total": 3,
+     "truncated": 0,
+     "excluded": 0,
+     "more_at_low": 0,
+     "paths": null,
+     "outline_tokens": 162,
+     "elapsed_ms": 1.5,
+     "outline": "get_callers('HTTPDigest')\n  start → fastapi.security.http.HTTPDigest (class, fastapi/security/http.py:323-423), by short name\n  depth 1; min_confidence=medium, source_kinds=['test']. 3 callers.\n  tests.test_security_http_digest  tests/test_security_http_digest.py:8  calls it [high, scope]: security = HTTPDigest()\n  tests.test_security_http_digest_description  tests/test_security_http_digest_description.py:8  calls it [high, scope]: security = HTTPDigest(description=\"HTTPDigest scheme\")\n  tests.test_security_http_digest_optional  tests/test_security_http_digest_optional.py:8  calls it [high, scope]: security = HTTPDigest(auto_error=False)"
+    }
+   ],
+   "hybrid": {
+    "recall@10": 0.75,
+    "recall@size": 0.75,
+    "size": 4
+   },
+   "trace_id": "01f820e97b7f34f57c531988eb690111"
+  },
+  {
+   "id": "multi_hop-012",
+   "category": "multi_hop",
+   "split": "test",
+   "slice": "path_check",
+   "graph_answerable": true,
+   "metrics": {
+    "essential_recall": 0.0,
+    "complete": 0.0,
+    "all_recall": 0.0,
+    "precision": null
+   },
+   "entity": 1.0,
+   "groups": [
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.applications.FastAPI.get#part3"
+     ],
+     "found": false
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.routing.APIRouter.get#part3"
+     ],
+     "found": false
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.routing.APIRouter.api_route.<locals>.decorator"
+     ],
+     "found": false
+    },
+    {
+     "role": "essential",
+     "any_of": [
+      "fastapi.routing.APIRouter.add_api_route"
+     ],
+     "found": false
+    }
+   ],
+   "chunk_ids": [],
+   "nodes": [],
+   "outline_tokens": 98,
+   "elapsed_ms": 289.6,
+   "calls": [
+    {
+     "tool": "get_path",
+     "arguments": {
+      "source": "FastAPI.get",
+      "target": "APIRoute"
+     },
+     "resolved": [
+      {
+       "status": "resolved",
+       "matched_by": "suffix",
+       "top": "fastapi.applications.FastAPI.get"
+      },
+      {
+       "status": "resolved",
+       "matched_by": "short_name",
+       "top": "fastapi.routing.APIRoute"
+      }
+     ],
+     "nodes": [],
+     "chunk_ids": [],
+     "total": null,
+     "truncated": null,
+     "excluded": null,
+     "more_at_low": null,
+     "paths": 0,
+     "outline_tokens": 98,
+     "elapsed_ms": 289.6,
+     "outline": "get_path('FastAPI.get' → 'APIRoute')\n  source → fastapi.applications.FastAPI.get (method, fastapi/applications.py:1796-2193), by name suffix\n  target → fastapi.routing.APIRoute (class, fastapi/routing.py:1217-1376), by short name\n  at most 6 hops; min_confidence=medium. 0 shortest paths.\n  No path within 6 hops at these filters.\n  None exists at any length or confidence in the code graph."
+    }
+   ],
+   "hybrid": {
+    "recall@10": 0.25,
+    "recall@size": 0.25,
+    "size": 1
+   },
+   "trace_id": "8b51e6a74f465114e498e12537e40441"
+  }
+ ],
+ "entity_check": {
+  "entities": 24,
+  "summary": {
+   "short": {
+    "correct": 19,
+    "tie": 5
+   },
+   "dotted": {
+    "correct": 24
+   },
+   "reexport": {
+    "correct": 13
+   }
+  },
+  "rows": [
+   {
+    "entity": "fastapi.applications.FastAPI",
+    "form": "short",
+    "written": "FastAPI",
+    "outcome": "correct",
+    "top": "fastapi.applications.FastAPI"
+   },
+   {
+    "entity": "fastapi.applications.FastAPI",
+    "form": "dotted",
+    "written": "applications.FastAPI",
+    "outcome": "correct",
+    "top": "fastapi.applications.FastAPI"
+   },
+   {
+    "entity": "fastapi.applications.FastAPI",
+    "form": "reexport",
+    "written": "fastapi.FastAPI",
+    "outcome": "correct",
+    "top": "fastapi.applications.FastAPI"
+   },
+   {
+    "entity": "fastapi.applications.FastAPI.get",
+    "form": "short",
+    "written": "get",
+    "outcome": "tie",
+    "top": null
+   },
+   {
+    "entity": "fastapi.applications.FastAPI.get",
+    "form": "dotted",
+    "written": "FastAPI.get",
+    "outcome": "correct",
+    "top": "fastapi.applications.FastAPI.get"
+   },
+   {
+    "entity": "fastapi.applications.FastAPI.on_event",
+    "form": "short",
+    "written": "on_event",
+    "outcome": "tie",
+    "top": null
+   },
+   {
+    "entity": "fastapi.applications.FastAPI.on_event",
+    "form": "dotted",
+    "written": "FastAPI.on_event",
+    "outcome": "correct",
+    "top": "fastapi.applications.FastAPI.on_event"
+   },
+   {
+    "entity": "fastapi.background.BackgroundTasks",
+    "form": "short",
+    "written": "BackgroundTasks",
+    "outcome": "correct",
+    "top": "fastapi.background.BackgroundTasks"
+   },
+   {
+    "entity": "fastapi.background.BackgroundTasks",
+    "form": "dotted",
+    "written": "background.BackgroundTasks",
+    "outcome": "correct",
+    "top": "fastapi.background.BackgroundTasks"
+   },
+   {
+    "entity": "fastapi.background.BackgroundTasks",
+    "form": "reexport",
+    "written": "fastapi.BackgroundTasks",
+    "outcome": "correct",
+    "top": "fastapi.background.BackgroundTasks"
+   },
+   {
+    "entity": "fastapi.datastructures.UploadFile",
+    "form": "short",
+    "written": "UploadFile",
+    "outcome": "correct",
+    "top": "fastapi.datastructures.UploadFile"
+   },
+   {
+    "entity": "fastapi.datastructures.UploadFile",
+    "form": "dotted",
+    "written": "datastructures.UploadFile",
+    "outcome": "correct",
+    "top": "fastapi.datastructures.UploadFile"
+   },
+   {
+    "entity": "fastapi.datastructures.UploadFile",
+    "form": "reexport",
+    "written": "fastapi.UploadFile",
+    "outcome": "correct",
+    "top": "fastapi.datastructures.UploadFile"
+   },
+   {
+    "entity": "fastapi.dependencies.utils.get_dependant",
+    "form": "short",
+    "written": "get_dependant",
+    "outcome": "correct",
+    "top": "fastapi.dependencies.utils.get_dependant"
+   },
+   {
+    "entity": "fastapi.dependencies.utils.get_dependant",
+    "form": "dotted",
+    "written": "utils.get_dependant",
+    "outcome": "correct",
+    "top": "fastapi.dependencies.utils.get_dependant"
+   },
+   {
+    "entity": "fastapi.dependencies.utils.solve_dependencies",
+    "form": "short",
+    "written": "solve_dependencies",
+    "outcome": "correct",
+    "top": "fastapi.dependencies.utils.solve_dependencies"
+   },
+   {
+    "entity": "fastapi.dependencies.utils.solve_dependencies",
+    "form": "dotted",
+    "written": "utils.solve_dependencies",
+    "outcome": "correct",
+    "top": "fastapi.dependencies.utils.solve_dependencies"
+   },
+   {
+    "entity": "fastapi.encoders.jsonable_encoder",
+    "form": "short",
+    "written": "jsonable_encoder",
+    "outcome": "correct",
+    "top": "fastapi.encoders.jsonable_encoder"
+   },
+   {
+    "entity": "fastapi.encoders.jsonable_encoder",
+    "form": "dotted",
+    "written": "encoders.jsonable_encoder",
+    "outcome": "correct",
+    "top": "fastapi.encoders.jsonable_encoder"
+   },
+   {
+    "entity": "fastapi.exceptions.HTTPException",
+    "form": "short",
+    "written": "HTTPException",
+    "outcome": "correct",
+    "top": "fastapi.exceptions.HTTPException"
+   },
+   {
+    "entity": "fastapi.exceptions.HTTPException",
+    "form": "dotted",
+    "written": "exceptions.HTTPException",
+    "outcome": "correct",
+    "top": "fastapi.exceptions.HTTPException"
+   },
+   {
+    "entity": "fastapi.exceptions.HTTPException",
+    "form": "reexport",
+    "written": "fastapi.HTTPException",
+    "outcome": "correct",
+    "top": "fastapi.exceptions.HTTPException"
+   },
+   {
+    "entity": "fastapi.exceptions.ValidationException",
+    "form": "short",
+    "written": "ValidationException",
+    "outcome": "correct",
+    "top": "fastapi.exceptions.ValidationException"
+   },
+   {
+    "entity": "fastapi.exceptions.ValidationException",
+    "form": "dotted",
+    "written": "exceptions.ValidationException",
+    "outcome": "correct",
+    "top": "fastapi.exceptions.ValidationException"
+   },
+   {
+    "entity": "fastapi.param_functions.Header",
+    "form": "short",
+    "written": "Header",
+    "outcome": "correct",
+    "top": "fastapi.param_functions.Header"
+   },
+   {
+    "entity": "fastapi.param_functions.Header",
+    "form": "dotted",
+    "written": "param_functions.Header",
+    "outcome": "correct",
+    "top": "fastapi.param_functions.Header"
+   },
+   {
+    "entity": "fastapi.param_functions.Header",
+    "form": "reexport",
+    "written": "fastapi.Header",
+    "outcome": "correct",
+    "top": "fastapi.param_functions.Header"
+   },
+   {
+    "entity": "fastapi.param_functions.Security",
+    "form": "short",
+    "written": "Security",
+    "outcome": "correct",
+    "top": "fastapi.param_functions.Security"
+   },
+   {
+    "entity": "fastapi.param_functions.Security",
+    "form": "dotted",
+    "written": "param_functions.Security",
+    "outcome": "correct",
+    "top": "fastapi.param_functions.Security"
+   },
+   {
+    "entity": "fastapi.param_functions.Security",
+    "form": "reexport",
+    "written": "fastapi.Security",
+    "outcome": "correct",
+    "top": "fastapi.param_functions.Security"
+   },
+   {
+    "entity": "fastapi.params.Param",
+    "form": "short",
+    "written": "Param",
+    "outcome": "correct",
+    "top": "fastapi.params.Param"
+   },
+   {
+    "entity": "fastapi.params.Param",
+    "form": "dotted",
+    "written": "params.Param",
+    "outcome": "correct",
+    "top": "fastapi.params.Param"
+   },
+   {
+    "entity": "fastapi.routing.APIRouter",
+    "form": "short",
+    "written": "APIRouter",
+    "outcome": "correct",
+    "top": "fastapi.routing.APIRouter"
+   },
+   {
+    "entity": "fastapi.routing.APIRouter",
+    "form": "dotted",
+    "written": "routing.APIRouter",
+    "outcome": "correct",
+    "top": "fastapi.routing.APIRouter"
+   },
+   {
+    "entity": "fastapi.routing.APIRouter",
+    "form": "reexport",
+    "written": "fastapi.APIRouter",
+    "outcome": "correct",
+    "top": "fastapi.routing.APIRouter"
+   },
+   {
+    "entity": "fastapi.routing.APIRouter.api_route",
+    "form": "short",
+    "written": "api_route",
+    "outcome": "tie",
+    "top": null
+   },
+   {
+    "entity": "fastapi.routing.APIRouter.api_route",
+    "form": "dotted",
+    "written": "APIRouter.api_route",
+    "outcome": "correct",
+    "top": "fastapi.routing.APIRouter.api_route"
+   },
+   {
+    "entity": "fastapi.security.base.SecurityBase",
+    "form": "short",
+    "written": "SecurityBase",
+    "outcome": "tie",
+    "top": null
+   },
+   {
+    "entity": "fastapi.security.base.SecurityBase",
+    "form": "dotted",
+    "written": "base.SecurityBase",
+    "outcome": "correct",
+    "top": "fastapi.security.base.SecurityBase"
+   },
+   {
+    "entity": "fastapi.security.http.HTTPBase",
+    "form": "short",
+    "written": "HTTPBase",
+    "outcome": "tie",
+    "top": null
+   },
+   {
+    "entity": "fastapi.security.http.HTTPBase",
+    "form": "dotted",
+    "written": "http.HTTPBase",
+    "outcome": "correct",
+    "top": "fastapi.security.http.HTTPBase"
+   },
+   {
+    "entity": "fastapi.security.http.HTTPBasic",
+    "form": "short",
+    "written": "HTTPBasic",
+    "outcome": "correct",
+    "top": "fastapi.security.http.HTTPBasic"
+   },
+   {
+    "entity": "fastapi.security.http.HTTPBasic",
+    "form": "dotted",
+    "written": "http.HTTPBasic",
+    "outcome": "correct",
+    "top": "fastapi.security.http.HTTPBasic"
+   },
+   {
+    "entity": "fastapi.security.http.HTTPBasic",
+    "form": "reexport",
+    "written": "fastapi.security.HTTPBasic",
+    "outcome": "correct",
+    "top": "fastapi.security.http.HTTPBasic"
+   },
+   {
+    "entity": "fastapi.security.http.HTTPDigest",
+    "form": "short",
+    "written": "HTTPDigest",
+    "outcome": "correct",
+    "top": "fastapi.security.http.HTTPDigest"
+   },
+   {
+    "entity": "fastapi.security.http.HTTPDigest",
+    "form": "dotted",
+    "written": "http.HTTPDigest",
+    "outcome": "correct",
+    "top": "fastapi.security.http.HTTPDigest"
+   },
+   {
+    "entity": "fastapi.security.http.HTTPDigest",
+    "form": "reexport",
+    "written": "fastapi.security.HTTPDigest",
+    "outcome": "correct",
+    "top": "fastapi.security.http.HTTPDigest"
+   },
+   {
+    "entity": "fastapi.security.oauth2.OAuth2PasswordBearer",
+    "form": "short",
+    "written": "OAuth2PasswordBearer",
+    "outcome": "correct",
+    "top": "fastapi.security.oauth2.OAuth2PasswordBearer"
+   },
+   {
+    "entity": "fastapi.security.oauth2.OAuth2PasswordBearer",
+    "form": "dotted",
+    "written": "oauth2.OAuth2PasswordBearer",
+    "outcome": "correct",
+    "top": "fastapi.security.oauth2.OAuth2PasswordBearer"
+   },
+   {
+    "entity": "fastapi.security.oauth2.OAuth2PasswordBearer",
+    "form": "reexport",
+    "written": "fastapi.security.OAuth2PasswordBearer",
+    "outcome": "correct",
+    "top": "fastapi.security.oauth2.OAuth2PasswordBearer"
+   },
+   {
+    "entity": "fastapi.security.oauth2.OAuth2PasswordRequestForm",
+    "form": "short",
+    "written": "OAuth2PasswordRequestForm",
+    "outcome": "correct",
+    "top": "fastapi.security.oauth2.OAuth2PasswordRequestForm"
+   },
+   {
+    "entity": "fastapi.security.oauth2.OAuth2PasswordRequestForm",
+    "form": "dotted",
+    "written": "oauth2.OAuth2PasswordRequestForm",
+    "outcome": "correct",
+    "top": "fastapi.security.oauth2.OAuth2PasswordRequestForm"
+   },
+   {
+    "entity": "fastapi.security.oauth2.OAuth2PasswordRequestForm",
+    "form": "reexport",
+    "written": "fastapi.security.OAuth2PasswordRequestForm",
+    "outcome": "correct",
+    "top": "fastapi.security.oauth2.OAuth2PasswordRequestForm"
+   },
+   {
+    "entity": "fastapi.security.oauth2.OAuth2PasswordRequestFormStrict",
+    "form": "short",
+    "written": "OAuth2PasswordRequestFormStrict",
+    "outcome": "correct",
+    "top": "fastapi.security.oauth2.OAuth2PasswordRequestFormStrict"
+   },
+   {
+    "entity": "fastapi.security.oauth2.OAuth2PasswordRequestFormStrict",
+    "form": "dotted",
+    "written": "oauth2.OAuth2PasswordRequestFormStrict",
+    "outcome": "correct",
+    "top": "fastapi.security.oauth2.OAuth2PasswordRequestFormStrict"
+   },
+   {
+    "entity": "fastapi.security.oauth2.OAuth2PasswordRequestFormStrict",
+    "form": "reexport",
+    "written": "fastapi.security.OAuth2PasswordRequestFormStrict",
+    "outcome": "correct",
+    "top": "fastapi.security.oauth2.OAuth2PasswordRequestFormStrict"
+   },
+   {
+    "entity": "fastapi.security.oauth2.SecurityScopes",
+    "form": "short",
+    "written": "SecurityScopes",
+    "outcome": "correct",
+    "top": "fastapi.security.oauth2.SecurityScopes"
+   },
+   {
+    "entity": "fastapi.security.oauth2.SecurityScopes",
+    "form": "dotted",
+    "written": "oauth2.SecurityScopes",
+    "outcome": "correct",
+    "top": "fastapi.security.oauth2.SecurityScopes"
+   },
+   {
+    "entity": "fastapi.security.oauth2.SecurityScopes",
+    "form": "reexport",
+    "written": "fastapi.security.SecurityScopes",
+    "outcome": "correct",
+    "top": "fastapi.security.oauth2.SecurityScopes"
+   },
+   {
+    "entity": "fastapi.security.utils.get_authorization_scheme_param",
+    "form": "short",
+    "written": "get_authorization_scheme_param",
+    "outcome": "correct",
+    "top": "fastapi.security.utils.get_authorization_scheme_param"
+   },
+   {
+    "entity": "fastapi.security.utils.get_authorization_scheme_param",
+    "form": "dotted",
+    "written": "utils.get_authorization_scheme_param",
+    "outcome": "correct",
+    "top": "fastapi.security.utils.get_authorization_scheme_param"
+   }
+  ]
+ }
+}

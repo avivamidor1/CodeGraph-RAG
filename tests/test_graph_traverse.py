@@ -267,3 +267,53 @@ def test_impact_defaults_to_two_steps_and_counts_before_the_cap() -> None:
 def test_impact_of_init_counts_constructor_calls() -> None:
     result = traverse(STORE, "lib.m.C.__init__", "impact")
     assert {"lib.m.make", "lib.m.D.__init__"} <= set(_ids(result))
+
+
+# --- declaration sites ----------------------------------------------------------------
+
+
+def _declarations_store() -> NetworkXGraphStore:
+    """lib.m's module code holds view's decorator (line 100) and a call in view's
+    signature (line 101); line 120 is plain module code."""
+    store = NetworkXGraphStore(FINGERPRINT)
+    store.add_node(module("lib.m", "lib/m.py", end=200))
+    store.add_node(definition("lib.m.view", "function", "lib.m", "lib/m.py", (100, 110)))
+    store.add_node(definition("lib.m.dep", "function", "lib.m", "lib/m.py", (10, 15)))
+    store.add_node(definition("lib.m.route", "function", "lib.m", "lib/m.py", (20, 25)))
+    store.add_site("lib.m", "lib.m.view", "CONTAINS", Site(line=100, rule="definition"))
+    store.add_site("lib.m", "lib.m.dep", "CONTAINS", Site(line=10, rule="definition"))
+    store.add_site("lib.m", "lib.m.route", "CONTAINS", Site(line=20, rule="definition"))
+    store.add_site("lib.m", "lib.m.route", "CALLS", _call(100, context="decorator"))
+    store.add_site("lib.m", "lib.m.dep", "CALLS", _call(101, context="signature"))
+    store.add_site("lib.m", "lib.m.dep", "CALLS", _call(120, context="module"))
+    return store
+
+
+DECLARATIONS = _declarations_store()
+
+
+def test_a_decorator_call_is_credited_to_the_decorated_definition() -> None:
+    result = traverse(DECLARATIONS, "lib.m.route", "callers")
+    (hit,) = result.hits
+    assert (hit.node.id, hit.edge_source, [s.line for s in hit.sites]) == (
+        "lib.m.view",
+        "lib.m.view",
+        [100],
+    )
+
+
+def test_a_signature_call_is_credited_and_module_code_is_not() -> None:
+    filters = TraversalFilters(contexts=("body", "decorator", "module", "signature"))
+    hits = {
+        h.node.id: h for h in traverse(DECLARATIONS, "lib.m.dep", "callers", filters=filters).hits
+    }
+    assert [s.line for s in hits["lib.m.view"].sites] == [101]
+    assert [s.line for s in hits["lib.m"].sites] == [120]
+    # by default signature calls do not count, so only the module-level call is left
+    assert _ids(traverse(DECLARATIONS, "lib.m.dep", "callers")) == ["lib.m"]
+
+
+def test_callees_follow_the_credit() -> None:
+    assert _ids(traverse(DECLARATIONS, "lib.m.view", "callees")) == ["lib.m.route"]
+    # the module keeps only what is its own
+    assert _ids(traverse(DECLARATIONS, "lib.m", "callees")) == ["lib.m.dep"]

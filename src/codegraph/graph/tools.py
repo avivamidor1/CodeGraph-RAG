@@ -272,14 +272,14 @@ class GraphToolkit:
         with traced_span(self.langfuse, tool, as_type="tool", input=given) as span:
             context, trace = self._run(tool, args)
             elapsed = (time.perf_counter() - started) * 1000
-            span.update(
-                output={
-                    **trace,
-                    "chunk_ids": context.chunk_ids,
-                    "outline_tokens": estimate_tokens(context.content),
-                    "elapsed_ms": round(elapsed, 1),
-                }
-            )
+            output = {
+                **trace,
+                "chunk_ids": context.chunk_ids,
+                "outline_tokens": estimate_tokens(context.content),
+                "elapsed_ms": round(elapsed, 1),
+            }
+            span.update(output=output)
+        context.trace = output
         return context
 
     def _run(self, tool: str, args: Any) -> tuple[GraphContext, dict[str, Any]]:

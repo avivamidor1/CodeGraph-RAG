@@ -24,7 +24,10 @@ each call happens and how sure the graph is about it.
 in the graph. A node can be its own caller (recursion); it is listed once and not
 expanded again. ``get_callers`` on ``C.__init__`` also starts from the class ``C``, so
 ``C(...)`` calls count as calls of its ``__init__`` (``super().__init__`` calls are
-already CALLS edges to it). Calls through an override (a call to ``HTTPBase.__call__``
+already CALLS edges to it). A call in a definition's signature or decorators (a
+``Depends(...)``/``Security(...)`` declaration, ``@app.get(...)``) is credited to that
+definition, not to the enclosing scope where Python runs it (``SiteOwners``; added in
+5.7). Calls through an override (a call to ``HTTPBase.__call__``
 reaching ``HTTPBearer.__call__``) are not inferred.
 
 **Impact** (``get_impact``) follows CALLS, REFERENCES and INHERITS in-edges together,
@@ -47,7 +50,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from codegraph.graph.entities import SOURCE_ORDER
-from codegraph.graph.schema import Node, Site, at_least
+from codegraph.graph.schema import Edge, Node, Site, at_least
 from codegraph.graph.store import GraphStore
 from codegraph.graph.tool_spec import (
     DEFAULT_CONTEXTS,
@@ -177,6 +180,83 @@ def edge_types(relation: str, include_references: bool) -> tuple[str, ...]:
     return ("INHERITS",)
 
 
+DECLARATION_CONTEXTS = ("signature", "decorator")
+
+
+class SiteOwners:
+    """Credits a call in a definition's signature or decorators to that definition.
+
+    Python evaluates decorators, defaults and annotations in the enclosing scope, and the
+    graph records them there: ``Security(get_current_user)`` in a parameter of
+    ``read_own_items`` is a call made by the module. A reader asking who declares
+    ``Security`` means ``read_own_items``, and its chunk holds the line, while the
+    module's skeleton chunk does not. So the tools credit such a site to the enclosing
+    scope's direct child whose lines (decorators included) contain it; the graph itself
+    keeps Python's scope. Other sites stay with the edge's source.
+    """
+
+    def __init__(self, store: GraphStore) -> None:
+        self.store = store
+        self._children: dict[str, list[Node]] = {}
+        self._parent: dict[str, str | None] = {}
+
+    def children(self, node_id: str) -> list[Node]:
+        if node_id not in self._children:
+            found = []
+            for edge in self.store.out_edges(node_id, ["CONTAINS"]):
+                child = self.store.node(edge.target)
+                if child is not None and child.kind != "module":
+                    found.append(child)
+            self._children[node_id] = found
+        return self._children[node_id]
+
+    def parent(self, node_id: str) -> str | None:
+        if node_id not in self._parent:
+            edges = self.store.in_edges(node_id, ["CONTAINS"])
+            self._parent[node_id] = edges[0].source if edges else None
+        return self._parent[node_id]
+
+    def owner(self, source: str, edge_type: str, site: Site) -> str:
+        if edge_type != "CALLS" or site.context not in DECLARATION_CONTEXTS:
+            return source
+        for child in self.children(source):
+            assert child.start_line is not None and child.end_line is not None
+            if child.start_line <= site.line <= child.end_line:
+                return child.id
+        return source
+
+    def out_sites(
+        self, node_id: str, types: tuple[str, ...]
+    ) -> list[tuple[Edge, tuple[Site, ...]]]:
+        """The node's outgoing edges with the sites credited to it: its own, less those
+        credited to a child, plus its parent's declaration sites credited to it."""
+        found: list[tuple[Edge, tuple[Site, ...]]] = []
+        for edge in self.store.out_edges(node_id, types):
+            own = tuple(s for s in edge.sites if self.owner(node_id, edge.type, s) == node_id)
+            if own:
+                found.append((edge, own))
+        parent = self.parent(node_id)
+        if parent is not None and "CALLS" in types:
+            for edge in self.store.out_edges(parent, ["CALLS"]):
+                mine = tuple(s for s in edge.sites if self.owner(parent, edge.type, s) == node_id)
+                if mine:
+                    found.append((edge, mine))
+        return found
+
+    def in_sites(
+        self, node_id: str, types: tuple[str, ...]
+    ) -> list[tuple[Edge, str, tuple[Site, ...]]]:
+        """The node's incoming edges, each split by the node its sites are credited to."""
+        found: list[tuple[Edge, str, tuple[Site, ...]]] = []
+        for edge in self.store.in_edges(node_id, types):
+            groups: dict[str, list[Site]] = {}
+            for site in edge.sites:
+                groups.setdefault(self.owner(edge.source, edge.type, site), []).append(site)
+            for owner, sites in groups.items():
+                found.append((edge, owner, tuple(sites)))
+        return found
+
+
 def search(
     store: GraphStore,
     seeds: Sequence[str],
@@ -184,13 +264,15 @@ def search(
     types: Iterable[str],
     depth: int,
     filters: TraversalFilters,
+    owners: SiteOwners | None = None,
 ) -> dict[str, Hit]:
     """Breadth-first search from ``seeds``; every node found, listed or not, by id.
 
     A seed is found again only through an edge (recursion), and is never expanded twice.
-    External nodes are not expanded.
+    External nodes are not expanded. Declaration sites are credited as ``SiteOwners`` says.
     """
     wanted = tuple(types)
+    owners = owners or SiteOwners(store)
     hits: dict[str, Hit] = {}
     expanded = set(seeds)
     frontier = deque((seed, 0) for seed in seeds)
@@ -198,22 +280,24 @@ def search(
         current, distance = frontier.popleft()
         if distance == depth:
             continue
-        edges = (
-            store.in_edges(current, wanted)
-            if direction == "in"
-            else store.out_edges(current, wanted)
-        )
-        for edge in edges:
-            sites = tuple(s for s in edge.sites if filters.keeps_site(edge.type, s))
-            if not sites:
-                continue
-            neighbour = edge.source if direction == "in" else edge.target
-            if neighbour in hits:
+        if direction == "in":
+            steps = [
+                (owner, edge.type, owner, edge.target, sites)
+                for edge, owner, sites in owners.in_sites(current, wanted)
+            ]
+        else:
+            steps = [
+                (edge.target, edge.type, current, edge.target, sites)
+                for edge, sites in owners.out_sites(current, wanted)
+            ]
+        for neighbour, edge_type, edge_source, edge_target, all_sites in steps:
+            sites = tuple(s for s in all_sites if filters.keeps_site(edge_type, s))
+            if not sites or neighbour in hits:
                 continue
             node = store.node(neighbour)
             assert node is not None
             hits[neighbour] = Hit(
-                node, distance + 1, current, edge.type, edge.source, edge.target, sites
+                node, distance + 1, current, edge_type, edge_source, edge_target, sites
             )
             if neighbour not in expanded and node.kind != "external":
                 expanded.add(neighbour)
@@ -255,12 +339,13 @@ def traverse(
         raise KeyError(f"no node {start!r} in the graph")
     seeds = seeds_for(store, node, relation)
     types = edge_types(relation, filters.include_references)
-    found = search(store, seeds, direction, types, depth, filters)
+    owners = SiteOwners(store)
+    found = search(store, seeds, direction, types, depth, filters, owners)
     listed = sorted((h for h in found.values() if filters.lists(h.node)), key=order_key)
     more_at_low = None
     if filters.min_confidence != "low":
         low = TraversalFilters(**{**filters.__dict__, "min_confidence": "low"})
-        at_low = search(store, seeds, direction, types, depth, low)
+        at_low = search(store, seeds, direction, types, depth, low, owners)
         more_at_low = sum(1 for h in at_low.values() if filters.lists(h.node)) - len(listed)
     counts: dict[int, Counter[str]] = {}
     for hit in listed:

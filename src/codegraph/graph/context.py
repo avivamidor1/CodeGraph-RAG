@@ -122,6 +122,8 @@ def _trim(text: str) -> str:
 class GraphContext:
     content: str  # the outline
     documents: list[Document] = field(default_factory=list)
+    nodes: list[str] = field(default_factory=list)  # the result's nodes, start excluded
+    trace: dict[str, Any] = field(default_factory=dict)  # what the tool call recorded
 
     @property
     def chunk_ids(self) -> list[str]:
@@ -309,7 +311,14 @@ def _hit_phrase(hit: Hit) -> str:
         return _depends(hit.sites) if reached_backwards else "dependency declared"
     if hit.edge_type == "INHERITS":
         return "subclass" if reached_backwards else "base"
-    return "calls it" if reached_backwards else "called"
+    if reached_backwards:
+        contexts = {s.context for s in hit.sites}
+        if contexts == {"signature"}:
+            return "calls it in its signature"
+        if contexts == {"decorator"}:
+            return "calls it in a decorator"
+        return "calls it"
+    return "called"
 
 
 def _hit_line(hit: Hit, chunks: ChunkStore, store: GraphStore) -> str:
@@ -392,7 +401,9 @@ def traversal_context(
         tail.append(f"  tests, by module ({sum(traversal.test_modules.values())}):")
         for module, count in traversal.test_modules.items():
             tail.append(f"    {module}: {count}")
-    return GraphContext(_cap(head, lines, tail), documents.build())
+    return GraphContext(
+        _cap(head, lines, tail), documents.build(), nodes=[h.node.id for h in traversal.hits]
+    )
 
 
 # --- paths ----------------------------------------------------------------------------
@@ -480,4 +491,7 @@ def path_context(
             chunks.first_part(result.target),
             {"node": result.target.id, "relation": "path", "path": number, "hop": len(path)},
         )
-    return GraphContext(_cap(head, lines, []), documents.build())
+    on_paths = [hop.target.id for path in result.paths for hop in path]
+    return GraphContext(
+        _cap(head, lines, []), documents.build(), nodes=list(dict.fromkeys(on_paths))
+    )

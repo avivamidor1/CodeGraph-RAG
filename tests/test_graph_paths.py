@@ -160,3 +160,10 @@ def test_fixture_path_through_a_constructor(tmp_path_factory: pytest.TempPathFac
     result = PathFinder(store).find("pkg.core.Router.make", "pkg.core.Base.__init__")
     assert result.paths, result
     assert [h.type for h in result.paths[0]][:2] == ["CALLS", "CONSTRUCTS"]
+
+
+def test_a_path_starts_from_a_decorated_definition() -> None:
+    from tests.test_graph_traverse import DECLARATIONS
+
+    result = PathFinder(DECLARATIONS).find("lib.m.view", "lib.m.route")
+    assert [_route(p) for p in result.paths] == [["view", "route"]]
