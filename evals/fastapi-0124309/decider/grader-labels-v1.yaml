@@ -1,0 +1,1899 @@
+# Context-grader labels (Stage 6.2): configuration C's top 5 per question.
+# by: gold = a gold chunk, relevant by rule; by: hand = labeled by reading the
+# question, its reference answer and the chunk. relevant: evidence for a claim of the
+# answer; partial: same subject, background only; irrelevant: no help.
+version: v1
+dataset: fastapi-0124309-v1
+config: c-rerank50
+questions:
+- id: lookup-001
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.exception_handlers.request_validation_exception_handler
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: docs_src.handling_errors.tutorial005.validation_exception_handler
+    label: partial
+    by: hand
+    reason: a custom handler from the docs that also returns 422 with detail; shows an override, not the
+      default handler
+  - rank: 3
+    chunk_id: tests.test_request_params.test_body.test_nullable_and_defaults.test_validation_error_body_for_missing_and_null
+    label: partial
+    by: hand
+    reason: a test with its own handler for validation errors; same subject, not the default behavior
+  - rank: 4
+    chunk_id: docs_src.handling_errors.tutorial004.validation_exception_handler
+    label: partial
+    by: hand
+    reason: a docs example that overrides the handler to return 400 plain text; background on the handler,
+      not the default
+  - rank: 5
+    chunk_id: tests.test_telemetry.test_data.test_validation_data_without_tracing
+    label: irrelevant
+    by: hand
+    reason: a telemetry test about logged validation data, nothing on the response
+- id: lookup-002
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.exception_handlers.http_exception_handler
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: docs/en/docs/tutorial/response-status-code.md#about-http-status-codes
+    label: partial
+    by: hand
+    reason: the HTTP rule that 304 must not have a body, but not FastAPI's handler or its status list
+  - rank: 3
+    chunk_id: docs/en/docs/tutorial/handling-errors.md#the-resulting-response
+    label: partial
+    by: hand
+    reason: the docs' JSON response for a 404 HTTPException; the default body in general, not the no-body
+      case
+  - rank: 4
+    chunk_id: docs/en/docs/tutorial/handling-errors.md#override-the-httpexception-error-handler
+    label: irrelevant
+    by: hand
+    reason: how to override the HTTPException handler; says nothing about the default for 304
+  - rank: 5
+    chunk_id: tests.test_exception_handlers.http_exception_handler
+    label: irrelevant
+    by: hand
+    reason: a test's own exception handler returning fixed JSON
+- id: lookup-003
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: tests.test_dependency_overrides.test_override_with_sub__main_depends_q_foo
+    label: relevant
+    by: hand
+    reason: 'the same check as the gold tests: with the override, the route without k answers 422 missing
+      query k'
+  - rank: 2
+    chunk_id: tests.test_dependency_overrides.test_override_with_sub_router_depends_q_foo
+    label: relevant
+    by: hand
+    reason: 'the same check for router dependencies: 422 missing query k under the override'
+  - rank: 3
+    chunk_id: tests.test_dependency_overrides.test_override_with_sub_router_depends
+    label: relevant
+    by: gold
+  - rank: 4
+    chunk_id: tests.test_dependency_overrides.test_override_with_sub_main_depends
+    label: relevant
+    by: gold
+  - rank: 5
+    chunk_id: tests.test_dependency_overrides.test_override_with_sub_decorator_depends_q_foo
+    label: relevant
+    by: hand
+    reason: 'the same check for a decorator dependency: 422 missing query k under the override'
+- id: lookup-004
+  split: dev
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.security.api_key.APIKeyBase.make_not_authenticated_error
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: tests.test_security_api_key_header_description.test_security_api_key_no_key
+    label: relevant
+    by: hand
+    reason: asserts 401, detail "Not authenticated" and WWW-Authenticate APIKey for a missing key
+  - rank: 3
+    chunk_id: tests.test_security_api_key_header.test_security_api_key_no_key
+    label: relevant
+    by: hand
+    reason: asserts 401, detail "Not authenticated" and WWW-Authenticate APIKey for a missing key
+  - rank: 4
+    chunk_id: tests.test_security_api_key_query_description.test_security_api_key_no_key
+    label: relevant
+    by: hand
+    reason: asserts 401, detail "Not authenticated" and WWW-Authenticate APIKey for a missing key
+  - rank: 5
+    chunk_id: tests.test_security_api_key_query.test_security_api_key_no_key
+    label: relevant
+    by: hand
+    reason: asserts 401, detail "Not authenticated" and WWW-Authenticate APIKey for a missing key
+- id: lookup-005
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.telemetry._asgi.NativeTelemetry.__init__
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: tests.test_telemetry.test_http.test_known_http_methods_override
+    label: relevant
+    by: hand
+    reason: sets OTEL_INSTRUMENTATION_HTTP_KNOWN_METHODS and checks stripping and the fallback for ""
+      and blanks
+  - rank: 3
+    chunk_id: fastapi.telemetry._asgi.NativeTelemetry.__call__#part1
+    label: partial
+    by: hand
+    reason: the telemetry middleware's call; same subsystem, not where the variable is read
+  - rank: 4
+    chunk_id: fastapi.telemetry._api
+    label: partial
+    by: hand
+    reason: defines _HTTP_METHODS, the default set the answer names, but no claim rests on its contents
+  - rank: 5
+    chunk_id: tests.test_telemetry.test_runtime.test_empty_environment_uses_defaults
+    label: irrelevant
+    by: hand
+    reason: empty OTLP exporter variables, not the known-methods variable
+- id: lookup-006
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: tests.test_jsonable_encoder.test_decimal_encoder_infinity
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: tests.test_jsonable_encoder.test_decimal_encoder_nan
+    label: partial
+    by: hand
+    reason: the sibling test for Decimal NaN, not infinity
+  - rank: 3
+    chunk_id: tests.test_jsonable_encoder
+    label: partial
+    by: hand
+    reason: the test module's skeleton; names the tests but shows no infinity check
+  - rank: 4
+    chunk_id: tests.test_jsonable_encoder.test_decimal_encoder_int
+    label: partial
+    by: hand
+    reason: the sibling test for an integer Decimal
+  - rank: 5
+    chunk_id: tests.test_jsonable_encoder.test_decimal_encoder_float
+    label: partial
+    by: hand
+    reason: the sibling test for a float Decimal
+- id: lookup-007
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: tests.test_upload_file_read_position.test_bytes_dependency_preserves_upload_file_for_endpoint
+    label: partial
+    by: hand
+    reason: a related upload test where no dependency reads first; not the nonzero-position case
+  - rank: 2
+    chunk_id: tests.test_upload_file_read_position.test_automatic_file_read_preserves_nonzero_position
+    label: relevant
+    by: gold
+  - rank: 3
+    chunk_id: tests.test_upload_file_read_position.test_bytes_dependency_preserves_upload_file_for_endpoint.<locals>.upload
+    label: partial
+    by: hand
+    reason: the endpoint inside that related test
+  - rank: 4
+    chunk_id: tests.test_upload_file_read_position
+    label: partial
+    by: hand
+    reason: the test module's skeleton; names the right test without its body
+  - rank: 5
+    chunk_id: fastapi.dependencies.utils._read_file_bytes
+    label: partial
+    by: hand
+    reason: _read_file_bytes restores the position, the mechanism behind the answer, which the answer
+      does not claim
+- id: lookup-008
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.encoders.decimal_encoder
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: tests.test_jsonable_encoder.test_decimal_encoder_float
+    label: relevant
+    by: hand
+    reason: the test shows a non-integer Decimal encoded as a float
+  - rank: 3
+    chunk_id: fastapi.encoders
+    label: relevant
+    by: hand
+    reason: the module maps Decimal to decimal_encoder in ENCODERS_BY_TYPE, which is how Decimals get
+      there
+  - rank: 4
+    chunk_id: tests.test_jsonable_encoder.test_decimal_encoder_int
+    label: relevant
+    by: hand
+    reason: the test shows an integer Decimal encoded as an int
+  - rank: 5
+    chunk_id: tests.test_jsonable_encoder
+    label: partial
+    by: hand
+    reason: the test module's skeleton; names the Decimal tests without their bodies
+- id: lookup-009
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: docs/en/docs/tutorial/header-params.md#automatic-conversion
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: docs/en/docs/tutorial/header-param-models.md#disable-convert-underscores
+    label: relevant
+    by: hand
+    reason: states the same underscore-to-hyphen conversion, convert_underscores=False and the proxy warning,
+      for header models
+  - rank: 3
+    chunk_id: tests.test_header_cookie_optional_models.test_header_aliases_are_literal_and_case_insensitive
+    label: partial
+    by: hand
+    reason: header aliases in models; same subject, not the conversion the answer describes
+  - rank: 4
+    chunk_id: tests.test_header_cookie_optional_models.test_header_conversion_is_per_optional_model
+    label: relevant
+    by: hand
+    reason: shows a converted header read as X-ID and convert_underscores=False reading X_ID
+  - rank: 5
+    chunk_id: tests.test_header_cookie_optional_models.test_header_model_parameter_default_and_required_group
+    label: relevant
+    by: hand
+    reason: shows a field x_request_id read from the X-Request-ID header
+- id: lookup-010
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.openapi.docs.get_swagger_ui_html
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: docs_src.custom_docs_ui.tutorial001.custom_swagger_ui_html
+    label: partial
+    by: hand
+    reason: a docs example that overrides the Swagger UI URLs with unpkg; not the defaults
+  - rank: 3
+    chunk_id: tests.test_tutorial.test_custom_docs_ui.test_tutorial001.test_swagger_ui_html
+    label: partial
+    by: hand
+    reason: tests the unpkg override, not the default URLs
+  - rank: 4
+    chunk_id: docs_src.custom_docs_ui.tutorial002.custom_swagger_ui_html
+    label: partial
+    by: hand
+    reason: a docs example serving Swagger UI from /static; not the defaults
+  - rank: 5
+    chunk_id: tests.test_tutorial.test_custom_docs_ui.test_tutorial002.test_swagger_ui_html
+    label: partial
+    by: hand
+    reason: tests the /static override, not the default URLs
+- id: lookup-011
+  split: dev
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.applications.FastAPI.__init__#part6
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: fastapi.openapi.utils.get_openapi
+    label: relevant
+    by: hand
+    reason: get_openapi writes openapi_version, default "3.1.0", into the schema as a string
+  - rank: 3
+    chunk_id: fastapi.applications.FastAPI.openapi
+    label: partial
+    by: hand
+    reason: FastAPI.openapi passes openapi_version on; same mechanism, no claim rests on it
+  - rank: 4
+    chunk_id: docs/en/docs/tutorial/first-steps.md#openapi
+    label: irrelevant
+    by: hand
+    reason: a general introduction to OpenAPI, nothing on the version
+  - rank: 5
+    chunk_id: fastapi.applications.FastAPI.__init__#part5
+    label: partial
+    by: hand
+    reason: FastAPI's parameters, noting webhooks need OpenAPI 3.1.0; background on 3.1 features
+- id: lookup-012
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.security.http.HTTPBasic.__call__
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: tests.test_security_http_basic_optional.test_security_http_basic_invalid_credentials
+    label: relevant
+    by: hand
+    reason: with HTTPBasic optional (auto_error=False), invalid base64 still gives 401 "Not authenticated"
+  - rank: 3
+    chunk_id: tests.test_tutorial.test_security.test_tutorial006.test_security_http_basic_invalid_credentials
+    label: partial
+    by: hand
+    reason: invalid base64 gives 401, but for a tutorial without auto_error=False
+  - rank: 4
+    chunk_id: tests.test_tutorial.test_security.test_tutorial007.test_security_http_basic_invalid_credentials
+    label: partial
+    by: hand
+    reason: invalid base64 gives 401, but for a tutorial without auto_error=False
+  - rank: 5
+    chunk_id: tests.test_security_http_basic_realm_description.test_security_http_basic_invalid_credentials
+    label: partial
+    by: hand
+    reason: invalid base64 gives 401 with a realm, without auto_error=False
+- id: lookup-013
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.security.oauth2.OAuth2PasswordRequestFormStrict
+    label: relevant
+    by: hand
+    reason: the class docstring says the strict form requires grant_type "password" while the other makes
+      it optional
+  - rank: 2
+    chunk_id: fastapi.security.oauth2.OAuth2PasswordRequestFormStrict.__init__
+    label: relevant
+    by: gold
+  - rank: 3
+    chunk_id: docs/en/docs/tutorial/security/simple-oauth2.md#oauth2passwordrequestform
+    label: relevant
+    by: gold
+  - rank: 4
+    chunk_id: fastapi.security.oauth2.OAuth2PasswordRequestForm.__init__
+    label: relevant
+    by: hand
+    reason: OAuth2PasswordRequestForm declares grant_type optional (default None)
+  - rank: 5
+    chunk_id: fastapi.security.oauth2
+    label: partial
+    by: hand
+    reason: the module's skeleton, listing both classes without their fields
+- id: lookup-014
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.utils.generate_operation_id_for_path
+    label: partial
+    by: hand
+    reason: a deprecated helper with the same name-path-method recipe, not what FastAPI uses
+  - rank: 2
+    chunk_id: fastapi.openapi.utils.generate_operation_id
+    label: partial
+    by: hand
+    reason: a deprecated helper, not used internally
+  - rank: 3
+    chunk_id: docs/en/docs/advanced/generate-clients.md#client-method-names
+    label: relevant
+    by: hand
+    reason: the docs say the operation ID is built from the function name, the path and the HTTP method
+  - rank: 4
+    chunk_id: fastapi.utils.generate_unique_id
+    label: relevant
+    by: gold
+  - rank: 5
+    chunk_id: fastapi.openapi.utils.get_openapi_operation_metadata
+    label: partial
+    by: hand
+    reason: shows operationId taken from the route's unique_id; where it is used, not how it is built
+- id: lookup-015
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.openapi.utils.get_openapi_path#part3
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: docs/en/docs/advanced/additional-responses.md#additional-response-with-model
+    label: partial
+    by: hand
+    reason: declaring extra responses yourself; background on responses, not the automatic 422
+  - rank: 3
+    chunk_id: tests.test_additional_responses_default_validationerror.test_openapi_schema
+    label: relevant
+    by: hand
+    reason: a schema test showing the 422 "Validation Error" response with HTTPValidationError added without
+      being declared
+  - rank: 4
+    chunk_id: tests.test_application.test_openapi_schema#part1
+    label: partial
+    by: hand
+    reason: an OpenAPI snapshot whose shown routes have no 422; same subject, no evidence
+  - rank: 5
+    chunk_id: fastapi.openapi.utils.get_openapi_path#part2
+    label: partial
+    by: hand
+    reason: the neighbouring part of get_openapi_path, building other responses
+- id: lookup-016
+  split: dev
+  chunks:
+  - rank: 1
+    chunk_id: docs/en/docs/tutorial/server-sent-events.md#technical-details
+    label: relevant
+    by: hand
+    reason: the docs say a keep-alive ping comment is sent every 15 seconds without messages
+  - rank: 2
+    chunk_id: fastapi.sse
+    label: relevant
+    by: gold
+  - rank: 3
+    chunk_id: fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_producer_cm
+    label: relevant
+    by: gold
+  - rank: 4
+    chunk_id: fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_producer_cm.<locals>._keepalive_inserter
+    label: relevant
+    by: gold
+  - rank: 5
+    chunk_id: fastapi.routing.get_request_handler.<locals>.app#part3
+    label: relevant
+    by: gold
+- id: lookup-017
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: docs/en/docs/advanced/request-body-limits.md#set-limits-for-form-fields-and-files
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: fastapi._form_limits._FormLimits
+    label: partial
+    by: hand
+    reason: the limits' fields without their defaults or what happens when exceeded
+  - rank: 3
+    chunk_id: tests.test_tutorial.test_request_body_limits.test_tutorial002.test_form_limits
+    label: relevant
+    by: hand
+    reason: going over a field-size or field-count limit returns 400
+  - rank: 4
+    chunk_id: tests.test_form_limits.test_dependency_parses_once_and_preserves_body_limit
+    label: relevant
+    by: hand
+    reason: an extra field over max_fields returns 400
+  - rank: 5
+    chunk_id: tests.test_form_limits.test_nested_and_reused_router_limits
+    label: relevant
+    by: hand
+    reason: limits set on the app, routers, include_router and a path operation, with 400 when exceeded
+- id: lookup-018
+  split: dev
+  chunks:
+  - rank: 1
+    chunk_id: tests.test_tutorial.test_request_files.test_tutorial001_03.test_openapi_schema#part2
+    label: relevant
+    by: hand
+    reason: 'the UploadFile schema in a snapshot: string, format binary, contentMediaType application/octet-stream'
+  - rank: 2
+    chunk_id: tests.test_tutorial.test_request_files.test_tutorial001_03.test_openapi_schema#part1
+    label: partial
+    by: hand
+    reason: the paths half of the same snapshot; references the body schema without the file field
+  - rank: 3
+    chunk_id: tests.test_tutorial.test_request_files.test_tutorial001.test_openapi_schema#part2
+    label: partial
+    by: hand
+    reason: the paths of another upload snapshot; the file field's schema is not in this part
+  - rank: 4
+    chunk_id: tests.test_tutorial.test_request_files.test_tutorial001_02.test_openapi_schema#part1
+    label: partial
+    by: hand
+    reason: the paths of another upload snapshot; the file field's schema is not in this part
+  - rank: 5
+    chunk_id: fastapi.datastructures.UploadFile.__get_pydantic_json_schema__
+    label: relevant
+    by: gold
+- id: lookup-019
+  split: dev
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.routing._IncludedRouter._handle_selected
+    label: irrelevant
+    by: hand
+    reason: request dispatch in included routers; nothing on rate limits
+  - rank: 2
+    chunk_id: docs_src.custom_request_and_route.tutorial003
+    label: irrelevant
+    by: hand
+    reason: a custom route class that times requests; no rate limiting
+  - rank: 3
+    chunk_id: fastapi.routing.APIRoute.__init__
+    label: partial
+    by: hand
+    reason: APIRoute's parameters, which have no rate limit; weak support for the absence
+  - rank: 4
+    chunk_id: fastapi.routing._apply_router_form_limits
+    label: irrelevant
+    by: hand
+    reason: form-parsing limits, not request rates
+  - rank: 5
+    chunk_id: fastapi.routing.APIRouter.add_api_route
+    label: partial
+    by: hand
+    reason: add_api_route's parameters, which have no rate limit; weak support for the absence
+- id: lookup-020
+  split: dev
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.applications.FastAPI.get#part3
+    label: partial
+    by: hand
+    reason: FastAPI.get's parameters, which have no cache option; weak support for the absence
+  - rank: 2
+    chunk_id: fastapi.param_functions.Depends
+    label: relevant
+    by: hand
+    reason: 'Depends'' use_cache: dependency results are reused within a request, the only caching the
+      answer names'
+  - rank: 3
+    chunk_id: fastapi.applications.FastAPI.get#part1
+    label: partial
+    by: hand
+    reason: FastAPI.get's parameters, which have no cache option; weak support for the absence
+  - rank: 4
+    chunk_id: fastapi.param_functions.Security
+    label: irrelevant
+    by: hand
+    reason: Security's scopes; nothing on response caching
+  - rank: 5
+    chunk_id: docs_src.settings.app02.main
+    label: partial
+    by: hand
+    reason: a docs example caching settings with lru_cache, caching in your own code but not of responses
+- id: explanation-001
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: docs/en/docs/tutorial/body-multiple-params.md#embed-a-single-body-parameter
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: docs/en/docs/tutorial/body-multiple-params.md#multiple-body-parameters
+    label: relevant
+    by: hand
+    reason: the docs show bodies embedded under parameter names when there is more than one body parameter
+  - rank: 3
+    chunk_id: fastapi.param_functions.Body#part1
+    label: relevant
+    by: hand
+    reason: 'Body''s embed: the parameter becomes a key in the body, and this happens automatically for
+      several bodies'
+  - rank: 4
+    chunk_id: docs/en/docs/tutorial/body-multiple-params.md#singular-values-in-body
+    label: partial
+    by: hand
+    reason: singular values in the body; same page and mechanism, not the embedding rule
+  - rank: 5
+    chunk_id: fastapi.dependencies.utils._should_embed_body_fields
+    label: relevant
+    by: gold
+- id: explanation-002
+  split: dev
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.security.oauth2.OAuth2PasswordBearer.__call__
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: tests.test_security_oauth2_password_bearer_optional.read_items
+    label: partial
+    by: hand
+    reason: an endpoint handling a None token from an optional scheme; the dependency's result is not
+      shown
+  - rank: 3
+    chunk_id: tests.test_security_oauth2_password_bearer_optional_description.read_items
+    label: partial
+    by: hand
+    reason: an endpoint handling a None token from an optional scheme; the dependency's result is not
+      shown
+  - rank: 4
+    chunk_id: tests.test_security_oauth2_password_bearer_optional.test_no_token
+    label: relevant
+    by: hand
+    reason: with an optional bearer scheme, a request without a token gets None (200), not a 401
+  - rank: 5
+    chunk_id: tests.test_security_oauth2_password_bearer_optional_description.test_no_token
+    label: relevant
+    by: hand
+    reason: with an optional bearer scheme, a request without a token gets None (200), not a 401
+- id: explanation-003
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: docs/en/docs/tutorial/background-tasks.md#caveat
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: docs/en/docs/tutorial/background-tasks.md#background-tasks
+    label: relevant
+    by: hand
+    reason: background tasks run after the response, with email notifications as the example
+  - rank: 3
+    chunk_id: fastapi.background.BackgroundTasks
+    label: relevant
+    by: gold
+  - rank: 4
+    chunk_id: docs/en/docs/tutorial/background-tasks.md#dependency-injection
+    label: partial
+    by: hand
+    reason: background tasks through dependency injection; same feature, not the BackgroundTasks or Celery
+      choice
+  - rank: 5
+    chunk_id: docs/en/docs/reference/background.md#background-tasks-backgroundtasks
+    label: relevant
+    by: hand
+    reason: the reference says BackgroundTasks schedules work after the response is sent
+- id: explanation-004
+  split: dev
+  chunks:
+  - rank: 1
+    chunk_id: docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: docs/en/docs/release-notes.md#0280-2019-06-05
+    label: relevant
+    by: hand
+    reason: 'the release note: dependencies are cached per request, use_cache=False disables it'
+  - rank: 3
+    chunk_id: fastapi.param_functions.Depends
+    label: relevant
+    by: hand
+    reason: 'Depends'' use_cache: reused within a request by default, False to call it again'
+  - rank: 4
+    chunk_id: fastapi.param_functions.Security
+    label: partial
+    by: hand
+    reason: Security, which shares the dependency machinery; its cache option is not in view
+  - rank: 5
+    chunk_id: docs/en/docs/advanced/advanced-dependencies.md#dependencies-that-need-more-than-one-resource
+    label: partial
+    by: hand
+    reason: use_cache=False together with concurrency limits; same option, a different topic
+- id: explanation-005
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: docs/en/docs/tutorial/handling-errors.md#use-the-requestvalidationerror-body
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: docs_src.handling_errors.tutorial006
+    label: relevant
+    by: hand
+    reason: the docs example registers the handler for Starlette's HTTPException, as the answer advises
+  - rank: 3
+    chunk_id: docs_src.handling_errors.tutorial004
+    label: relevant
+    by: hand
+    reason: the docs example registers the handler for Starlette's HTTPException, as the answer advises
+  - rank: 4
+    chunk_id: docs/en/docs/tutorial/handling-errors.md#install-custom-exception-handlers
+    label: partial
+    by: hand
+    reason: how to install custom exception handlers in general; not the FastAPI-or-Starlette choice
+  - rank: 5
+    chunk_id: fastapi.exceptions.HTTPException
+    label: relevant
+    by: gold
+- id: explanation-006
+  split: dev
+  chunks:
+  - rank: 1
+    chunk_id: docs/en/docs/tutorial/path-params.md#order-matters
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: docs_src.path_params.tutorial003
+    label: relevant
+    by: hand
+    reason: the docs example declaring /users/me before /users/{user_id}, the fix the answer gives
+  - rank: 3
+    chunk_id: fastapi.routing._FrontendRouteGroup._match
+    label: irrelevant
+    by: hand
+    reason: matching for frontend routes by specificity, not how path operations are matched
+  - rank: 4
+    chunk_id: docs_src.path_params.tutorial003.read_user_me
+    label: partial
+    by: hand
+    reason: the /users/me endpoint alone, without the ordering
+  - rank: 5
+    chunk_id: tests.test_route_scope.get_user
+    label: irrelevant
+    by: hand
+    reason: a test endpoint at /users/{user_id} about the route scope
+- id: explanation-007
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: docs/en/docs/tutorial/query-params-str-validations.md#query-parameter-list-multiple-values
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: docs/en/docs/tutorial/query-params-str-validations.md#query-parameter-list-multiple-values-with-defaults
+    label: partial
+    by: hand
+    reason: list query parameters with defaults; same feature, not why a bare list becomes a body
+  - rank: 3
+    chunk_id: tests.test_request_params.test_nullable_and_defaults.test_nullable_list_default_and_repeated_values
+    label: partial
+    by: hand
+    reason: a test of list parameters across Query, Header, Form and Body; no claim rests on it
+  - rank: 4
+    chunk_id: docs/en/docs/tutorial/body-multiple-params.md#singular-values-in-body
+    label: relevant
+    by: hand
+    reason: the docs say a singular value without a marker is taken as a query parameter
+  - rank: 5
+    chunk_id: docs_src.query_params_str_validations.tutorial011.read_items
+    label: relevant
+    by: hand
+    reason: the docs example declaring list[str] with Query(), the fix the answer gives
+- id: explanation-008
+  split: dev
+  chunks:
+  - rank: 1
+    chunk_id: docs/en/docs/tutorial/response-model.md#type-annotations-and-tooling
+    label: partial
+    by: hand
+    reason: sets up the BaseUser and UserIn scenario without saying what the response holds
+  - rank: 2
+    chunk_id: docs/en/docs/tutorial/response-model.md#return-the-same-input-data
+    label: partial
+    by: hand
+    reason: returning the input model with its password; the problem the feature solves, not the answer
+  - rank: 3
+    chunk_id: docs_src.response_model.tutorial003_01.UserIn
+    label: partial
+    by: hand
+    reason: the UserIn subclass with a password field, the scenario only
+  - rank: 4
+    chunk_id: tests.test_tutorial.test_response_model.test_tutorial003_01.test_openapi_schema
+    label: relevant
+    by: hand
+    reason: the schema shows a UserIn endpoint whose response model is BaseUser, from the return annotation
+  - rank: 5
+    chunk_id: docs/en/docs/tutorial/response-model.md#fastapi-data-filtering
+    label: relevant
+    by: gold
+- id: explanation-009
+  split: dev
+  chunks:
+  - rank: 1
+    chunk_id: docs/en/docs/advanced/events.md#alternative-events-deprecated
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: docs/en/docs/release-notes.md#features-48
+    label: partial
+    by: hand
+    reason: the release note introducing lifespan as superseding the events; not that the two cannot be
+      mixed
+  - rank: 3
+    chunk_id: tests.test_router_events.test_router_events
+    label: partial
+    by: hand
+    reason: a test using the deprecated on_event handlers; same feature, no claim rests on it
+  - rank: 4
+    chunk_id: docs/en/docs/advanced/events.md#startup-event
+    label: partial
+    by: hand
+    reason: how to declare a startup event; background only
+  - rank: 5
+    chunk_id: fastapi.applications.FastAPI.on_event
+    label: relevant
+    by: gold
+- id: explanation-010
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: docs/en/docs/tutorial/cors.md#wildcards
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: docs/en/docs/tutorial/cors.md#use-corsmiddleware
+    label: relevant
+    by: gold
+  - rank: 3
+    chunk_id: docs/en/docs/tutorial/cors.md#steps
+    label: partial
+    by: hand
+    reason: the CORS steps and allowed origins; background, nothing on wildcards and credentials
+  - rank: 4
+    chunk_id: docs_src.cors.tutorial001
+    label: partial
+    by: hand
+    reason: the docs example listing origins with credentials on; it still uses "*" for methods and headers,
+      so it is no evidence for the answer's rule
+  - rank: 5
+    chunk_id: docs/en/docs/tutorial/cors.md#origin
+    label: partial
+    by: hand
+    reason: what an origin is; background only
+- id: explanation-011
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: docs/en/docs/advanced/request-body-limits.md#set-a-default-for-a-router
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: docs/en/docs/advanced/request-body-limits.md#request-body-limits
+    label: relevant
+    by: gold
+  - rank: 3
+    chunk_id: tests.test_request_body_limits.test_limits_when_middleware_reads_the_body
+    label: relevant
+    by: hand
+    reason: a route's limit overrides its router's, a route without one inherits it, and too large a body
+      gets 413
+  - rank: 4
+    chunk_id: docs/en/docs/advanced/request-body-limits.md#what-counts-toward-the-limit
+    label: relevant
+    by: gold
+  - rank: 5
+    chunk_id: tests.test_request_body_limits.test_nested_limit_precedence
+    label: relevant
+    by: hand
+    reason: the precedence of app, router, include and route limits, with 413 over the limit
+- id: explanation-012
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: docs/en/docs/tutorial/dependencies/dependencies-with-yield.md#dependencies-with-yield-and-except
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: docs/en/docs/tutorial/dependencies/dependencies-with-yield.md#always-raise-in-dependencies-with-yield-and-except
+    label: relevant
+    by: gold
+  - rank: 3
+    chunk_id: docs/en/docs/release-notes.md#breaking-changes-21
+    label: relevant
+    by: hand
+    reason: 'the release note: dependencies with yield and except must raise again'
+  - rank: 4
+    chunk_id: docs/en/docs/advanced/advanced-dependencies.md#dependencies-with-yield-and-except-technical-details
+    label: partial
+    by: hand
+    reason: why the forwarding was removed in 0.110.0; background for the answer's claim
+  - rank: 5
+    chunk_id: docs/en/docs/release-notes.md#breaking-changes-24
+    label: partial
+    by: hand
+    reason: an older release note on exceptions in yield dependencies; history, not current behaviour
+- id: explanation-013
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: docs/en/docs/advanced/websockets.md#using-depends-and-others
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: tests.test_security_websockets.test_security_websocket
+    label: partial
+    by: hand
+    reason: security classes tested on WebSockets; same subject, not Depends, Query or Cookie or rejecting
+      a connection
+  - rank: 3
+    chunk_id: docs_src.websockets_.tutorial002_non_an
+    label: partial
+    by: hand
+    reason: the docs example module's skeleton, imports and HTML; the dependency's body is not in it
+  - rank: 4
+    chunk_id: docs_src.websockets_.tutorial002
+    label: partial
+    by: hand
+    reason: the docs example module's skeleton, imports and HTML; the dependency's body is not in it
+  - rank: 5
+    chunk_id: docs_src.websockets_.tutorial002.websocket_endpoint
+    label: relevant
+    by: hand
+    reason: a WebSocket endpoint taking a path parameter, a query parameter and a Depends dependency
+- id: explanation-014
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: docs/en/docs/tutorial/security/simple-oauth2.md#oauth2passwordrequestform
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: docs/en/docs/tutorial/security/first-steps.md#use-it
+    label: relevant
+    by: hand
+    reason: the docs say OAuth2PasswordBearer becomes a security scheme because it inherits from OAuth2
+      and SecurityBase
+  - rank: 3
+    chunk_id: fastapi.security.oauth2.OAuth2PasswordBearer.__init__
+    label: partial
+    by: hand
+    reason: OAuth2PasswordBearer's parameters; same class, not why it is a scheme
+  - rank: 4
+    chunk_id: tests.test_security_oauth2_password_bearer_optional_description.test_openapi_schema
+    label: partial
+    by: hand
+    reason: a schema showing OAuth2PasswordBearer as a security scheme, without the reason
+  - rank: 5
+    chunk_id: docs/en/docs/reference/security/index.md#security-tools
+    label: partial
+    by: hand
+    reason: the list of security tools, OAuth2PasswordRequestForm among them; background, slightly misleading
+- id: explanation-015
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: docs/en/docs/advanced/advanced-dependencies.md#dependencies-with-yield-and-scope
+    label: relevant
+    by: hand
+    reason: with scope="function" the exit code runs before the response is sent, with "request" after
+      it
+  - rank: 2
+    chunk_id: docs/en/docs/tutorial/dependencies/dependencies-with-yield.md#early-exit-and-scope
+    label: relevant
+    by: hand
+    reason: the same timing of function and request scope, from the tutorial
+  - rank: 3
+    chunk_id: tests.test_dependency_yield_scope
+    label: partial
+    by: hand
+    reason: the test module's skeleton, with the dependency declarations but not the tests' bodies
+  - rank: 4
+    chunk_id: tests.test_dependency_yield_scope.test_app_level_dep_scope_function
+    label: relevant
+    by: gold
+  - rank: 5
+    chunk_id: docs/en/docs/release-notes.md#dependencies-with-yield-httpexception-and-background-tasks
+    label: partial
+    by: hand
+    reason: the release note allowing HTTPException after yield; background, not the scope difference
+- id: explanation-016
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.param_functions.Security
+    label: partial
+    by: hand
+    reason: Security's scopes parameter; same subject, not the cache key
+  - rank: 2
+    chunk_id: docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times
+    label: partial
+    by: hand
+    reason: dependencies are cached per request; general rule, not why scoped declarations differ
+  - rank: 3
+    chunk_id: tests.test_dependency_cache.get_scope_counter
+    label: relevant
+    by: gold
+  - rank: 4
+    chunk_id: docs/en/docs/release-notes.md#0280-2019-06-05
+    label: partial
+    by: hand
+    reason: the release note adding the per-request cache; general, not the scopes
+  - rank: 5
+    chunk_id: tests.test_dependency_cache
+    label: relevant
+    by: hand
+    reason: the module shows get_scope_counter declaring Security(dep_counter) once plain and twice with
+      scopes
+- id: explanation-017
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: docs/en/docs/release-notes.md#0300-2019-06-20
+    label: partial
+    by: hand
+    reason: Pydantic's ORM mode with external ORMs; background, not a built-in mapper
+  - rank: 2
+    chunk_id: docs/en/docs/features.md#pydantic-features
+    label: partial
+    by: hand
+    reason: FastAPI works with external Pydantic-based ORMs; background for the answer
+  - rank: 3
+    chunk_id: docs/en/docs/tutorial/sql-databases.md#create-models
+    label: partial
+    by: hand
+    reason: SQLModel, a separate library, maps a model to a table; the example the answer names, not FastAPI's
+  - rank: 4
+    chunk_id: tests.test_read_with_orm_mode.test_read_with_orm_mode
+    label: partial
+    by: hand
+    reason: a test reading attributes from ORM-like objects; background
+  - rank: 5
+    chunk_id: docs/en/docs/tutorial/sql-databases.md#sql-relational-databases
+    label: relevant
+    by: hand
+    reason: the docs say FastAPI does not require a database and you can use any SQL or NoSQL library
+- id: explanation-018
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: docs/en/docs/deployment/docker.md#running-on-startup-and-restarts
+    label: irrelevant
+    by: hand
+    reason: restarting containers; nothing on scheduled jobs
+  - rank: 2
+    chunk_id: docs/en/docs/reference/background.md#background-tasks-backgroundtasks
+    label: relevant
+    by: hand
+    reason: BackgroundTasks runs work after the response is sent, which the answer names as what FastAPI
+      offers
+  - rank: 3
+    chunk_id: docs/en/docs/deployment/concepts.md#in-a-remote-server
+    label: irrelevant
+    by: hand
+    reason: keeping a server process running; nothing on scheduled jobs
+  - rank: 4
+    chunk_id: docs/en/docs/deployment/concepts.md#example-tools-to-restart-automatically
+    label: irrelevant
+    by: hand
+    reason: tools that restart processes; nothing on scheduled jobs
+  - rank: 5
+    chunk_id: tests.test_telemetry.test_runtime.test_real_otlp_export_and_repeated_lifespans
+    label: irrelevant
+    by: hand
+    reason: a telemetry test across lifespans; nothing on scheduled jobs
+- id: structural-001
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.dependencies.utils.solve_dependencies#part1
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: fastapi.routing.get_request_handler#part2
+    label: relevant
+    by: gold
+  - rank: 3
+    chunk_id: fastapi.routing.get_websocket_app.<locals>.app
+    label: relevant
+    by: gold
+  - rank: 4
+    chunk_id: fastapi.routing._FrontendRouteGroup._solve_dependencies
+    label: relevant
+    by: gold
+  - rank: 5
+    chunk_id: fastapi.routing.get_websocket_app
+    label: relevant
+    by: gold
+- id: structural-002
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.security.http
+    label: relevant
+    by: hand
+    reason: the module skeleton shows the class lines HTTPBasic(HTTPBase) and HTTPBearer(HTTPBase)
+  - rank: 2
+    chunk_id: fastapi.security.http.HTTPBasic
+    label: relevant
+    by: gold
+  - rank: 3
+    chunk_id: fastapi.security.http.HTTPBearer
+    label: relevant
+    by: gold
+  - rank: 4
+    chunk_id: fastapi.security.http.HTTPBase
+    label: partial
+    by: hand
+    reason: HTTPBase itself, the base the question names
+  - rank: 5
+    chunk_id: fastapi.security.http.HTTPDigest
+    label: relevant
+    by: gold
+- id: structural-003
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.security.http.HTTPBase.__call__
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: fastapi.security.oauth2.OAuth2PasswordBearer.__call__
+    label: relevant
+    by: gold
+  - rank: 3
+    chunk_id: fastapi.security.oauth2.OAuth2AuthorizationCodeBearer.__call__
+    label: relevant
+    by: gold
+  - rank: 4
+    chunk_id: fastapi.security.http.HTTPBearer.__call__
+    label: relevant
+    by: gold
+  - rank: 5
+    chunk_id: fastapi.security.http.HTTPDigest.__call__
+    label: relevant
+    by: gold
+- id: structural-004
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.encoders.jsonable_encoder#part2
+    label: partial
+    by: hand
+    reason: jsonable_encoder's own body; its recursive calls are excluded by the question
+  - rank: 2
+    chunk_id: fastapi.routing.get_request_handler#part2
+    label: relevant
+    by: gold
+  - rank: 3
+    chunk_id: fastapi.routing.get_request_handler.<locals>.app#part2
+    label: relevant
+    by: gold
+  - rank: 4
+    chunk_id: fastapi.encoders.jsonable_encoder#part1
+    label: partial
+    by: hand
+    reason: jsonable_encoder's signature; the function the question names, not a caller
+  - rank: 5
+    chunk_id: docs_src.encoder.tutorial001.update_item
+    label: partial
+    by: hand
+    reason: a docs example calling jsonable_encoder; not a FastAPI function
+- id: structural-005
+  split: dev
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.routing.APIRouter.api_route
+    label: partial
+    by: hand
+    reason: api_route, the method the decorators delegate to, not a decorator
+  - rank: 2
+    chunk_id: fastapi.routing.APIRouter.api_route.<locals>.decorator
+    label: partial
+    by: hand
+    reason: api_route's inner decorator; same chain, not a caller of api_route
+  - rank: 3
+    chunk_id: fastapi.routing.APIRouter.head#part3
+    label: relevant
+    by: gold
+  - rank: 4
+    chunk_id: fastapi.routing.APIRouter.put#part3
+    label: relevant
+    by: gold
+  - rank: 5
+    chunk_id: fastapi.routing.APIRouter.get#part3
+    label: relevant
+    by: gold
+- id: structural-006
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.dependencies.utils.get_dependant
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: fastapi.routing._build_dependant_with_parameterless_dependencies
+    label: relevant
+    by: gold
+  - rank: 3
+    chunk_id: fastapi.dependencies.utils.solve_dependencies#part1
+    label: relevant
+    by: gold
+  - rank: 4
+    chunk_id: fastapi.dependencies.utils.get_parameterless_sub_dependant
+    label: relevant
+    by: gold
+  - rank: 5
+    chunk_id: fastapi.dependencies.utils#part1
+    label: partial
+    by: hand
+    reason: the module's skeleton holding get_dependant; no call sites in view
+- id: structural-007
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.utils.is_body_allowed_for_status_code
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: fastapi.routing._populate_api_route_state#part2
+    label: relevant
+    by: gold
+  - rank: 3
+    chunk_id: fastapi.exception_handlers.http_exception_handler
+    label: relevant
+    by: gold
+  - rank: 4
+    chunk_id: fastapi.routing.get_request_handler#part4
+    label: relevant
+    by: gold
+  - rank: 5
+    chunk_id: fastapi.routing.get_request_handler.<locals>.app#part4
+    label: relevant
+    by: gold
+- id: structural-008
+  split: dev
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.security.oauth2.OAuth2
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: docs/en/docs/tutorial/security/first-steps.md#use-it
+    label: relevant
+    by: hand
+    reason: the docs say OAuth2 inherits from SecurityBase
+  - rank: 3
+    chunk_id: fastapi.security.api_key
+    label: relevant
+    by: hand
+    reason: the module skeleton shows class APIKeyBase(SecurityBase)
+  - rank: 4
+    chunk_id: fastapi.security.api_key.APIKeyBase
+    label: relevant
+    by: gold
+  - rank: 5
+    chunk_id: fastapi.security.http
+    label: relevant
+    by: hand
+    reason: the module skeleton shows class HTTPBase(SecurityBase)
+- id: structural-009
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.params
+    label: relevant
+    by: hand
+    reason: the module skeleton shows the class lines Path(Param), Query(Param) and the rest
+  - rank: 2
+    chunk_id: docs/en/docs/tutorial/path-params-numeric-validations.md#recap
+    label: relevant
+    by: hand
+    reason: the docs say Query, Path and the others are subclasses of Param
+  - rank: 3
+    chunk_id: fastapi.params.Query
+    label: relevant
+    by: gold
+  - rank: 4
+    chunk_id: fastapi.params.Path
+    label: relevant
+    by: gold
+  - rank: 5
+    chunk_id: fastapi.params.Cookie
+    label: relevant
+    by: gold
+- id: structural-010
+  split: dev
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.exceptions
+    label: relevant
+    by: hand
+    reason: the module skeleton holds the class lines of the ValidationException subclasses
+  - rank: 2
+    chunk_id: fastapi.exceptions.RequestValidationError
+    label: relevant
+    by: gold
+  - rank: 3
+    chunk_id: fastapi.exceptions.ResponseValidationError
+    label: relevant
+    by: gold
+  - rank: 4
+    chunk_id: fastapi.exceptions.WebSocketRequestValidationError
+    label: relevant
+    by: gold
+  - rank: 5
+    chunk_id: fastapi.exceptions.ValidationException
+    label: partial
+    by: hand
+    reason: ValidationException itself, the base the question names
+- id: structural-011
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.routing#part1
+    label: relevant
+    by: hand
+    reason: the module part holds "from starlette import routing" and class APIWebSocketRoute(routing.WebSocketRoute)
+  - rank: 2
+    chunk_id: fastapi.routing.APIRoute
+    label: relevant
+    by: gold
+  - rank: 3
+    chunk_id: fastapi.routing#part2
+    label: relevant
+    by: hand
+    reason: the module part holds class APIRoute(routing.Route) and class APIRouter(routing.Router)
+  - rank: 4
+    chunk_id: fastapi.routing.APIWebSocketRoute
+    label: relevant
+    by: gold
+  - rank: 5
+    chunk_id: fastapi.routing._IncludedRouter._build_effective_context
+    label: partial
+    by: hand
+    reason: isinstance checks over the same classes; no class line or base in view
+- id: structural-012
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.routing.APIRouter._mark_routes_changed
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: fastapi.applications.FastAPI.openapi
+    label: partial
+    by: hand
+    reason: FastAPI.openapi compares the routes version; where it is read, not which methods bump it
+  - rank: 3
+    chunk_id: fastapi.routing.APIRouter._get_routes_version
+    label: partial
+    by: hand
+    reason: how the routes version is summed over included routers; not which methods bump it
+  - rank: 4
+    chunk_id: fastapi.routing.APIRouter.add_route
+    label: relevant
+    by: gold
+  - rank: 5
+    chunk_id: fastapi.routing.APIRouter#part1
+    label: partial
+    by: hand
+    reason: the APIRouter skeleton listing _mark_routes_changed; no callers in view
+- id: structural-013
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.dependencies.utils.solve_dependencies#part1
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: docs/en/docs/reference/parameters.md#request-parameters
+    label: partial
+    by: hand
+    reason: the reference for Query, Path and the other parameter functions; not the functions that read
+      the request
+  - rank: 3
+    chunk_id: fastapi.routing.get_request_handler.<locals>.app#part1
+    label: partial
+    by: hand
+    reason: the request handler reading the body before dependencies are solved; same flow, not the calls
+      asked about
+  - rank: 4
+    chunk_id: fastapi.dependencies.utils.get_flat_params
+    label: partial
+    by: hand
+    reason: collects the dependant's path, query, header and cookie params; not where values are read
+  - rank: 5
+    chunk_id: fastapi.routing.get_request_handler#part1
+    label: partial
+    by: hand
+    reason: the request handler's setup; same flow, no claim rests on it
+- id: structural-014
+  split: dev
+  chunks:
+  - rank: 1
+    chunk_id: docs/en/docs/advanced/security/oauth2-scopes.md#declare-scopes-in-path-operations-and-dependencies
+    label: relevant
+    by: hand
+    reason: the docs say read_own_items requires "items" and get_current_active_user requires "me", both
+      through Security
+  - rank: 2
+    chunk_id: docs/en/docs/advanced/security/oauth2-scopes.md#dependency-tree-and-scopes
+    label: relevant
+    by: hand
+    reason: 'the dependency tree: read_own_items asks for ["items"], get_current_active_user for ["me"]'
+  - rank: 3
+    chunk_id: docs/en/docs/advanced/security/oauth2-scopes.md#oauth2-security-scheme
+    label: partial
+    by: hand
+    reason: the scheme declaring the scopes me and items; not which functions require them
+  - rank: 4
+    chunk_id: fastapi.param_functions.Security
+    label: partial
+    by: hand
+    reason: Security's scopes parameter; the mechanism, not the tutorial's functions
+  - rank: 5
+    chunk_id: tests.test_security_oauth2_authorization_code_bearer_scopes_openapi
+    label: irrelevant
+    by: hand
+    reason: a different test app using Security with other scopes
+- id: structural-015
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: tests.test_security_http_digest
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: tests.test_security_http_digest_description
+    label: relevant
+    by: gold
+  - rank: 3
+    chunk_id: tests.test_security_http_digest_optional
+    label: relevant
+    by: gold
+  - rank: 4
+    chunk_id: tests.test_security_http_digest.test_security_http_digest
+    label: relevant
+    by: hand
+    reason: a test in tests/test_security_http_digest.py exercising Digest authentication
+  - rank: 5
+    chunk_id: tests.test_security_http_digest_optional.test_security_http_digest
+    label: relevant
+    by: hand
+    reason: a test in tests/test_security_http_digest_optional.py exercising Digest authentication
+- id: structural-016
+  split: dev
+  chunks:
+  - rank: 1
+    chunk_id: tests.test_response_dependency.test_background_tasks_with_depends_annotated
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: tests.test_telemetry.test_background.test_background_task_spans
+    label: relevant
+    by: gold
+  - rank: 3
+    chunk_id: tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.endpoint
+    label: relevant
+    by: hand
+    reason: 'the endpoint of the gold test: BackgroundTasks through a dependency that adds a task, plus
+      its own task'
+  - rank: 4
+    chunk_id: tests.test_telemetry.test_background.test_background_task_spans.<locals>.endpoint
+    label: relevant
+    by: hand
+    reason: 'the endpoint of the second gold test: a route dependency and the endpoint each add a task'
+  - rank: 5
+    chunk_id: tests.test_telemetry.test_background.test_background_task_integrations.<locals>.endpoint
+    label: partial
+    by: hand
+    reason: an endpoint adding background tasks with no dependency involved
+- id: multi_hop-001
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.exception_handlers.request_validation_exception_handler
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: docs_src.handling_errors.tutorial005.validation_exception_handler
+    label: partial
+    by: hand
+    reason: a docs example handler for RequestValidationError; not the default handler or where it is
+      registered
+  - rank: 3
+    chunk_id: docs_src.handling_errors.tutorial004.validation_exception_handler
+    label: partial
+    by: hand
+    reason: a docs example handler returning 400 plain text; not the default
+  - rank: 4
+    chunk_id: fastapi.routing.get_request_handler.<locals>.app#part4
+    label: relevant
+    by: gold
+  - rank: 5
+    chunk_id: docs_src.custom_request_and_route.tutorial002.ValidationErrorLoggingRoute.get_route_handler
+    label: partial
+    by: hand
+    reason: a custom route catching the RequestValidationError the handler raises; background
+- id: multi_hop-002
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: tests.test_dependency_concurrency.test_capacity_follows_scope_through_streaming_and_background_work
+    label: partial
+    by: hand
+    reason: a test of concurrency limits across function and request scope with streaming; related, not
+      the test asked about
+  - rank: 2
+    chunk_id: tests.test_dependency_yield_scope.get_stream_session
+    label: relevant
+    by: gold
+  - rank: 3
+    chunk_id: tests.test_dependency_yield_scope.test_two_scopes
+    label: relevant
+    by: gold
+  - rank: 4
+    chunk_id: tests.test_dependency_yield_scope_websockets.get_stream_session
+    label: partial
+    by: hand
+    reason: the WebSocket version of the two-scopes endpoint; related, not the streaming test
+  - rank: 5
+    chunk_id: tests.test_async_dependency_cleanup.test_response_remains_cancellable_after_function_cleanup
+    label: partial
+    by: hand
+    reason: function and request cleanup around a streamed response; related background
+- id: multi_hop-003
+  split: dev
+  chunks:
+  - rank: 1
+    chunk_id: tests.test_router_include_context.test_openapi_cache_updates_after_live_route_addition
+    label: relevant
+    by: hand
+    reason: 'a test: a route added to an included router after the first /openapi.json appears in the
+      next one'
+  - rank: 2
+    chunk_id: fastapi.applications.FastAPI.openapi
+    label: relevant
+    by: gold
+  - rank: 3
+    chunk_id: tests.test_router_include_context.test_live_route_addition_uses_include_metadata_for_runtime_and_openapi
+    label: partial
+    by: hand
+    reason: a route added later is served with the include's metadata; the schema is fetched only after
+      the addition
+  - rank: 4
+    chunk_id: docs/en/docs/tutorial/bigger-applications.md#include-an-apirouter-in-another
+    label: relevant
+    by: hand
+    reason: the docs say path operations added later to a router are visible through the earlier inclusion
+  - rank: 5
+    chunk_id: fastapi.routing.APIRouter.add_route
+    label: partial
+    by: hand
+    reason: add_route also calls _mark_routes_changed; the same mechanism, through another method than
+      the answer's
+- id: multi_hop-004
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: tests.test_tutorial.test_configure_swagger_ui.test_tutorial003.test_swagger_ui
+    label: relevant
+    by: hand
+    reason: the test shows deepLinking overridden to false while every other default stays
+  - rank: 2
+    chunk_id: fastapi.openapi.docs.get_swagger_ui_html
+    label: relevant
+    by: gold
+  - rank: 3
+    chunk_id: docs/en/docs/how-to/configure-swagger-ui.md#change-default-swagger-ui-parameters
+    label: relevant
+    by: hand
+    reason: 'the docs: FastAPI has default Swagger UI parameters and swagger_ui_parameters overrides any
+      of them'
+  - rank: 4
+    chunk_id: tests.test_tutorial.test_configure_swagger_ui.test_tutorial002.test_swagger_ui
+    label: relevant
+    by: hand
+    reason: the test shows the defaults kept next to an overridden parameter
+  - rank: 5
+    chunk_id: tests.test_tutorial.test_configure_swagger_ui.test_tutorial001.test_swagger_ui
+    label: relevant
+    by: hand
+    reason: the test shows the defaults kept next to an added parameter
+- id: multi_hop-005
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: docs/en/docs/tutorial/background-tasks.md#dependency-injection
+    label: relevant
+    by: hand
+    reason: the docs say FastAPI reuses the same BackgroundTasks object across dependencies and the endpoint
+  - rank: 2
+    chunk_id: tests.test_response_dependency.test_background_tasks_with_depends_annotated
+    label: relevant
+    by: gold
+  - rank: 3
+    chunk_id: tests.test_telemetry.test_background.test_background_task_spans
+    label: relevant
+    by: hand
+    reason: a test where a dependency and the endpoint both add tasks to BackgroundTasks and both run
+  - rank: 4
+    chunk_id: fastapi.dependencies.utils.solve_dependencies#part2
+    label: relevant
+    by: gold
+  - rank: 5
+    chunk_id: tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.endpoint
+    label: relevant
+    by: hand
+    reason: 'the endpoint of the supporting test: BackgroundTasks from a dependency that adds a task,
+      plus its own'
+- id: multi_hop-006
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: docs/en/docs/release-notes.md#breaking-changes-fixes
+    label: relevant
+    by: hand
+    reason: 'the release note: returning data that violates response_model raises an internal server error'
+  - rank: 2
+    chunk_id: docs/en/docs/tutorial/handling-errors.md#override-request-validation-exceptions
+    label: partial
+    by: hand
+    reason: the default handler for request validation errors, the contrast the question draws
+  - rank: 3
+    chunk_id: fastapi.routing.get_request_handler.<locals>.app.<locals>._serialize_data
+    label: partial
+    by: hand
+    reason: the stream serializer raising ResponseValidationError; same exception, another place than
+      the answer's
+  - rank: 4
+    chunk_id: fastapi.routing.serialize_response
+    label: relevant
+    by: gold
+  - rank: 5
+    chunk_id: fastapi.exceptions.ResponseValidationError
+    label: relevant
+    by: gold
+- id: multi_hop-007
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: docs/en/docs/advanced/testing-dependencies.md#use-the-app-dependency-overrides-attribute
+    label: partial
+    by: hand
+    reason: what app.dependency_overrides is; not how it reaches dependency resolution
+  - rank: 2
+    chunk_id: fastapi.dependencies.utils.solve_dependencies#part1
+    label: relevant
+    by: gold
+  - rank: 3
+    chunk_id: tests.test_route_handler_wrapping.test_cached_handler_uses_live_dependency_overrides_and_route_additions
+    label: relevant
+    by: hand
+    reason: 'a test: an override set after the app was created applies on the next request'
+  - rank: 4
+    chunk_id: fastapi.applications.FastAPI.__init__#part7
+    label: relevant
+    by: gold
+  - rank: 5
+    chunk_id: tests.test_dependency_concurrency.test_override_installed_by_earlier_dependency_applies_immediately
+    label: relevant
+    by: hand
+    reason: 'a test: an override installed during the request applies at once, so the lookup is per request'
+- id: multi_hop-008
+  split: dev
+  chunks:
+  - rank: 1
+    chunk_id: docs/en/docs/tutorial/body.md#request-body-path-query-parameters
+    label: relevant
+    by: hand
+    reason: 'the docs'' rule: in the path is a path parameter, a singular type a query parameter, a model
+      a body'
+  - rank: 2
+    chunk_id: docs/en/docs/tutorial/query-params-str-validations.md#required-parameters-and-none
+    label: partial
+    by: hand
+    reason: required query parameters and None; same parameters, not how the location is decided
+  - rank: 3
+    chunk_id: docs/en/docs/tutorial/query-params-str-validations.md#alternative-old-query-as-the-default-value
+    label: partial
+    by: hand
+    reason: the old Query-as-default form, equivalent to = None; background
+  - rank: 4
+    chunk_id: docs/en/docs/tutorial/query-params-str-validations.md#query-parameters-and-string-validations
+    label: partial
+    by: hand
+    reason: an optional query parameter q; background
+  - rank: 5
+    chunk_id: docs/en/docs/tutorial/query-params-str-validations.md#required-parameters
+    label: partial
+    by: hand
+    reason: required query parameters; background
+- id: multi_hop-009
+  split: dev
+  chunks:
+  - rank: 1
+    chunk_id: docs/en/docs/tutorial/security/first-steps.md#use-it
+    label: partial
+    by: hand
+    reason: why OAuth2PasswordBearer counts as a security scheme; not how it is written into the document
+  - rank: 2
+    chunk_id: tests.test_security_oauth2_password_bearer_optional.test_openapi_schema
+    label: partial
+    by: hand
+    reason: a schema showing the scheme under securitySchemes and in the operation's security; the result,
+      not how
+  - rank: 3
+    chunk_id: tests.test_security_oauth2_password_bearer_optional_description.test_openapi_schema
+    label: partial
+    by: hand
+    reason: a schema showing the scheme under securitySchemes and in the operation's security; the result,
+      not how
+  - rank: 4
+    chunk_id: tests.test_tutorial.test_security.test_tutorial001.test_openapi_schema
+    label: partial
+    by: hand
+    reason: a schema showing the scheme under securitySchemes and in the operation's security; the result,
+      not how
+  - rank: 5
+    chunk_id: tests.test_tutorial.test_security.test_tutorial002.test_openapi_schema
+    label: partial
+    by: hand
+    reason: a schema showing the scheme under securitySchemes and in the operation's security; the result,
+      not how
+- id: multi_hop-010
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: tests.test_request_body_limits.test_multipart_rejection_closes_temporary_files
+    label: partial
+    by: hand
+    reason: a rejected multipart upload closes its temporary files; related cleanup, not the exit stack
+      the answer traces
+  - rank: 2
+    chunk_id: tests.test_parameter_extraction.test_multipart_extras_preserve_files_text_and_cleanup
+    label: partial
+    by: hand
+    reason: uploads still open inside the endpoint; related, not what closes them
+  - rank: 3
+    chunk_id: fastapi.routing.get_request_handler#part1
+    label: relevant
+    by: gold
+  - rank: 4
+    chunk_id: fastapi.routing.get_request_handler.<locals>.app#part1
+    label: relevant
+    by: gold
+  - rank: 5
+    chunk_id: tests.test_parameter_extraction.test_multipart_extras_preserve_files_text_and_cleanup.<locals>.endpoint
+    label: partial
+    by: hand
+    reason: the endpoint checking uploads are open; related, not what closes them
+- id: multi_hop-011
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.exception_handlers.websocket_request_validation_exception_handler
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: tests.test_telemetry.test_websockets.test_validation_data
+    label: partial
+    by: hand
+    reason: telemetry of WebSocket validation errors; same failure, not the client's result or the wiring
+  - rank: 3
+    chunk_id: fastapi.routing.get_websocket_app
+    label: relevant
+    by: gold
+  - rank: 4
+    chunk_id: fastapi.routing.get_websocket_app.<locals>.app
+    label: relevant
+    by: gold
+  - rank: 5
+    chunk_id: tests.test_tutorial.test_websockets.test_tutorial002.test_websocket_invalid_data
+    label: relevant
+    by: hand
+    reason: an invalid WebSocket query parameter makes the connection close (WebSocketDisconnect)
+- id: multi_hop-012
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: fastapi.routing.APIRouter.add_api_route
+    label: relevant
+    by: gold
+  - rank: 2
+    chunk_id: tests.test_router_include_context.test_iter_route_contexts_returns_included_route_metadata
+    label: irrelevant
+    by: hand
+    reason: route contexts of included routers; not the decorator path
+  - rank: 3
+    chunk_id: fastapi.applications.FastAPI.api_route.<locals>.decorator
+    label: partial
+    by: hand
+    reason: FastAPI.api_route's decorator calls router.add_api_route; a parallel path, not the one app.get
+      takes
+  - rank: 4
+    chunk_id: fastapi.routing._populate_api_route_state#part2
+    label: partial
+    by: hand
+    reason: how a route's state is filled in; inside route creation, not the path the answer traces
+  - rank: 5
+    chunk_id: docs/en/docs/index.md#check-it
+    label: irrelevant
+    by: hand
+    reason: the docs' first-steps result; nothing on how routes are stored
+- id: multi_hop-013
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: docs/en/docs/async.md#dependencies
+    label: relevant
+    by: hand
+    reason: 'the docs: a def dependency runs in the external threadpool'
+  - rank: 2
+    chunk_id: docs/en/docs/async.md#path-operation-functions
+    label: relevant
+    by: hand
+    reason: 'the docs: a def path operation function runs in an external threadpool'
+  - rank: 3
+    chunk_id: docs/en/docs/tutorial/dependencies/index.md#to-async-or-not-to-async
+    label: partial
+    by: hand
+    reason: async and sync dependencies can be mixed; background, not where they run
+  - rank: 4
+    chunk_id: docs/en/docs/async.md#other-utility-functions
+    label: partial
+    by: hand
+    reason: utility functions are called directly; the contrast, not the answer
+  - rank: 5
+    chunk_id: fastapi.routing.run_endpoint_function
+    label: relevant
+    by: gold
+- id: multi_hop-014
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: docs/en/docs/advanced/security/oauth2-scopes.md#dependency-tree-and-scopes
+    label: relevant
+    by: hand
+    reason: 'the docs: scopes declared up the dependency chain are collected into security_scopes.scopes'
+  - rank: 2
+    chunk_id: fastapi.dependencies.models._get_oauth_scopes
+    label: relevant
+    by: gold
+  - rank: 3
+    chunk_id: docs/en/docs/advanced/security/oauth2-scopes.md#more-details-about-securityscopes
+    label: relevant
+    by: hand
+    reason: 'the docs: SecurityScopes holds the scopes of the current Security and all its dependants'
+  - rank: 4
+    chunk_id: fastapi.security.oauth2.SecurityScopes
+    label: partial
+    by: hand
+    reason: the SecurityScopes class, whose list FastAPI fills; not how it is computed
+  - rank: 5
+    chunk_id: fastapi.security.oauth2.SecurityScopes.__init__
+    label: partial
+    by: hand
+    reason: SecurityScopes stores the list it is given; not how FastAPI computes it
+- id: multi_hop-015
+  split: test
+  chunks:
+  - rank: 1
+    chunk_id: docs/en/docs/advanced/custom-response.md#default-response-class
+    label: relevant
+    by: hand
+    reason: 'the docs: with default_response_class every path operation uses that class unless it sets
+      its own'
+  - rank: 2
+    chunk_id: tests.test_default_response_class
+    label: partial
+    by: hand
+    reason: the skeleton of a test module about default response classes; no behaviour in view
+  - rank: 3
+    chunk_id: tests.test_default_response_class_router
+    label: partial
+    by: hand
+    reason: the skeleton of a test module about router default response classes; no behaviour in view
+  - rank: 4
+    chunk_id: fastapi.routing.APIRouter.add_api_route
+    label: relevant
+    by: gold
+  - rank: 5
+    chunk_id: fastapi.routing._EffectiveRouteContext.from_api_route
+    label: partial
+    by: hand
+    reason: rebuilding an included route's state; same machinery, the response class is not in view
+- id: multi_hop-016
+  split: dev
+  chunks:
+  - rank: 1
+    chunk_id: docs_src.security.tutorial004.get_current_user
+    label: relevant
+    by: hand
+    reason: the docs' JWT example decodes the token and loads the user in its own dependency, as the answer
+      says
+  - rank: 2
+    chunk_id: docs_src.security.tutorial005.get_current_user
+    label: relevant
+    by: hand
+    reason: the docs' JWT example with scopes, again decoding and loading the user in its own dependency
+  - rank: 3
+    chunk_id: docs_src.security.tutorial004_non_an.get_current_user
+    label: relevant
+    by: hand
+    reason: the same JWT example dependency without Annotated
+  - rank: 4
+    chunk_id: docs_src.security.tutorial005_non_an.get_current_user
+    label: relevant
+    by: hand
+    reason: the same JWT-with-scopes dependency without Annotated
+  - rank: 5
+    chunk_id: docs_src.security.tutorial003.get_current_user
+    label: partial
+    by: hand
+    reason: an earlier example with a fake token decoder; background

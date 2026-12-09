@@ -25,6 +25,11 @@ Commands:
     codegraph eval decider-gold [--check]
                             Derive the decision layer's test-policy gold from the dataset
                             into decider/test-policy-v1.yaml (--check: fail if it differs).
+    codegraph eval decider-sets [--fetch] [--check]
+                            Derive the context grader's and grounding check's sets: C's
+                            rankings for unanswerable questions (--fetch), the sufficiency
+                            sets, and the grader-label skeleton; --check validates all of
+                            them, the hand labels and the grounding variants included.
     codegraph index         Embed the chunks and build the Qdrant collection (--dry-run: cost only).
     codegraph graph build   Build the code graph into data/graph/ (--check: validate it with ast).
     codegraph graph show NAME
@@ -133,6 +138,8 @@ def _eval(args: argparse.Namespace) -> int:
     settings = get_settings()
     if args.eval_command == "decider-gold":
         return _eval_decider_gold(args, settings)
+    if args.eval_command == "decider-sets":
+        return _eval_decider_sets(args, settings)
     if args.eval_command == "graph-tools" or args.eval_command.startswith("retrieval"):
         # These read the items file and the index, not the repo or the chunks file.
         paths = DatasetPaths.for_repo(
@@ -463,6 +470,98 @@ def _eval_decider_gold(args, settings) -> int:  # type: ignore[no-untyped-def]
     for split, row in sorted(dg.summarize(labels).items()):
         print(f"  {split}: " + ", ".join(f"{k} {v}" for k, v in row.items()))
     return 0
+
+
+def _frozen_items(paths):  # type: ignore[no-untyped-def]
+    """The frozen items and the dataset's name; raises DatasetError if not frozen as is."""
+    from codegraph.evaluation.dataset import DatasetError, read_items
+    from codegraph.evaluation.freeze import frozen_change, read_manifest
+    from codegraph.evaluation.upload import dataset_name
+
+    manifest = read_manifest(paths.manifest)
+    if manifest is None:
+        raise DatasetError(f"{paths.manifest} is missing: the dataset must be frozen")
+    if frozen_change(paths.manifest, paths.items.read_text(encoding="utf-8")) is not None:
+        raise DatasetError(f"{paths.items} no longer matches its manifest's hash")
+    return read_items(paths.items), dataset_name(manifest)
+
+
+def _eval_decider_sets(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Stage 6.2's sets: rankings, sufficiency sets, grader labels and grounding variants."""
+    from codegraph.evaluation import decider_sets as ds
+    from codegraph.evaluation.build import DatasetPaths
+    from codegraph.evaluation.dataset import DatasetError
+    from codegraph.ingestion.repo import repo_name
+
+    paths = DatasetPaths.for_repo(
+        settings.eval_dir, repo_name(settings.target_repo_url), settings.target_repo_commit
+    )
+    try:
+        items, name = _frozen_items(paths)
+        if args.fetch:
+            _fetch_unanswerable_contexts(settings, paths, [i for i in items if not i.answerable])
+        contexts = ds.read_contexts(paths, items)
+        skeleton = ds.grader_skeleton(items, contexts)
+        labels_path = ds.grader_labels_path(paths)
+        graded = ds.read_grader_labels(labels_path) if labels_path.exists() else skeleton
+        sets = ds.sufficiency_sets(items, contexts, ds.hand_relevant_ids(graded))
+        sufficiency_text = ds.dump_sufficiency(sets, name)
+        problems: list[str] = []
+        if args.check:
+            path = ds.sufficiency_path(paths)
+            if not path.exists() or path.read_text(encoding="utf-8") != sufficiency_text:
+                problems.append(f"{path} differs from the sets derived now")
+            problems += ds.check_grader_labels(ds.read_grader_labels(labels_path), skeleton)
+            problems += ds.check_grounding(ds.read_grounding(ds.grounding_path(paths)), items)
+        else:
+            ds.write_text(ds.sufficiency_path(paths), sufficiency_text)
+            print(f"Wrote {len(sets)} sufficiency sets to {ds.sufficiency_path(paths)}")
+            if labels_path.exists():
+                labels = ds.read_grader_labels(labels_path)
+                problems += ds.check_grader_labels(labels, skeleton, complete=False)
+            else:
+                ds.write_text(labels_path, ds.dump_grader_labels(skeleton, name))
+                print(f"Wrote the grader-label skeleton to {labels_path}")
+    except (DatasetError, FileNotFoundError, ValueError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    for split in ("dev", "test"):
+        part = [s for s in sets if s.split == split]
+        sufficient = sum(s.sufficient for s in part)
+        flagged = sum(not s.clean for s in part)
+        print(
+            f"  {split}: {len(part)} sufficiency sets, {sufficient} sufficient, "
+            f"{flagged} insufficient but holding a hand-relevant chunk"
+        )
+    for problem in problems:
+        print(f"problem: {problem}", file=sys.stderr)
+    if args.check and not problems:
+        print("The decider sets match the dataset and every label is in place.")
+    return 1 if problems else 0
+
+
+def _fetch_unanswerable_contexts(settings, paths, items) -> None:  # type: ignore[no-untyped-def]
+    """C's top 20 for the unanswerable questions, saved once (cached embeddings and scores)."""
+    from codegraph.evaluation import decider_sets as ds
+    from codegraph.evaluation import retrieval_eval as rev
+    from codegraph.retrieval.index import read_index_info
+    from codegraph.retrieval.retriever import HybridRetriever
+
+    spec = rev.read_specs(rev.configs_path(paths))[ds.RUN_CONFIG]
+    retriever = HybridRetriever.from_settings(settings)
+    info = read_index_info(retriever.client, retriever.collection)
+    rankings = {
+        item.id: list(retriever.search(item.question, spec.config, spec.filter).chunk_ids)
+        for item in items
+    }
+    path = ds.unanswerable_contexts_path(paths)
+    ds.write_text(
+        path,
+        ds.unanswerable_contexts_record(
+            rankings, spec.config.model_dump(), info.fingerprint.model_dump()
+        ),
+    )
+    print(f"Wrote C's rankings for {len(rankings)} unanswerable questions to {path}")
 
 
 def _eval_graph_tools(args, settings, paths) -> int:  # type: ignore[no-untyped-def]
@@ -1089,6 +1188,18 @@ def build_parser() -> argparse.ArgumentParser:
         "--check", action="store_true", help="fail if the committed file differs; write nothing"
     )
     eval_decider_gold.set_defaults(handler=_eval)
+    eval_decider_sets = eval_commands.add_parser(
+        "decider-sets", help="derive the context grader's and grounding check's labeled sets"
+    )
+    eval_decider_sets.add_argument(
+        "--fetch",
+        action="store_true",
+        help="retrieve C's rankings for the unanswerable questions first (Qdrant and Voyage)",
+    )
+    eval_decider_sets.add_argument(
+        "--check", action="store_true", help="validate every file and label; write nothing"
+    )
+    eval_decider_sets.set_defaults(handler=_eval)
     eval_compare = eval_commands.add_parser(
         "retrieval-compare", help="paired differences between two saved runs (b minus a)"
     )
