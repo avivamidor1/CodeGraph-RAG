@@ -425,7 +425,7 @@ def build_imports(definitions: DefinitionsResult) -> tuple[ImportsResult, Resolv
     resolver = Resolver(definitions)
     store = definitions.store
     for record in result.records:
-        target, rule = _import_target(resolver, record)
+        target, rule = import_target(resolver, record)
         if target == "":
             continue  # a namespace folder: nothing to point at, nothing wrong
         if target is None:
@@ -461,7 +461,7 @@ def build_imports(definitions: DefinitionsResult) -> tuple[ImportsResult, Resolv
     return result, resolver
 
 
-def _import_target(resolver: Resolver, record: ImportRecord) -> tuple[str | None, str]:
+def import_target(resolver: Resolver, record: ImportRecord) -> tuple[str | None, str]:
     """The IMPORTS edge's target and rule, or (None, ...) when it is missing."""
     if record.star or record.from_module is None:
         found = resolver._module(record.imported, 0)
