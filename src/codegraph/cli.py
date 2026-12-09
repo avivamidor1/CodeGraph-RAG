@@ -23,6 +23,9 @@ Commands:
     codegraph graph build   Build the code graph into data/graph/ (--check: validate it with ast).
     codegraph graph show NAME
                             A node's edges in and out, with sites, rules and confidence.
+    codegraph graph query TOOL NAME [--to NAME] [--depth N] [--within P] ...
+                            Run one graph tool (get_callers, get_path, ...) and print its
+                            outline and chunk ids (traced unless --no-trace).
     codegraph graph sample  Draw the stratified edge sample for hand labeling (Stage 4.7).
     codegraph graph precision
                             Edge precision from the labeled sample, with intervals.
@@ -673,6 +676,52 @@ def _graph_show(args: argparse.Namespace) -> int:
     return 0
 
 
+def _graph_query(args: argparse.Namespace) -> int:
+    from pydantic import ValidationError
+
+    from codegraph.graph.store import GraphMismatchError
+    from codegraph.graph.tools import GraphToolkit
+
+    settings = get_settings()
+    langfuse = _optional_langfuse(settings, args.no_trace)
+    try:
+        toolkit = GraphToolkit.from_settings(settings, langfuse=langfuse, search=not args.no_search)
+    except (FileNotFoundError, GraphMismatchError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    arguments: dict = {}
+    if args.tool == "get_path":
+        if not args.to:
+            print("error: get_path needs --to TARGET", file=sys.stderr)
+            return 2
+        arguments.update(source=args.name, target=args.to, max_hops=args.max_hops)
+    else:
+        arguments.update(name=args.name, kind=args.kind)
+    if args.tool != "find_entity":
+        arguments.update(min_confidence=args.min_confidence, contexts=args.context)
+    if args.tool not in ("find_entity", "get_path"):
+        arguments.update(
+            depth=args.depth, source_kinds=args.source_kind, within=args.within, limit=args.limit
+        )
+    if args.no_references and args.tool in ("get_callers", "get_callees", "get_path"):
+        arguments["include_references"] = False
+    arguments = {k: v for k, v in arguments.items() if v is not None}
+    try:
+        context = toolkit.call(args.tool, **arguments)
+    except ValidationError as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 2
+    finally:
+        if langfuse is not None:
+            langfuse.flush()
+    print(context.content)
+    print()
+    print(f"chunks ({len(context.chunk_ids)}):")
+    for chunk_id in context.chunk_ids:
+        print(f"  {chunk_id}")
+    return 0
+
+
 def _graph_sample_path(settings, version: str) -> Path:  # type: ignore[no-untyped-def]
     from codegraph.ingestion.repo import repo_name
 
@@ -986,6 +1035,53 @@ def build_parser() -> argparse.ArgumentParser:
         "--limit", type=int, default=5, help="at most this many nodes for a short name"
     )
     graph_show.set_defaults(handler=_graph_show)
+    graph_query = graph_commands.add_parser(
+        "query", help="run one graph tool and print its outline and chunk ids"
+    )
+    graph_query.add_argument(
+        "tool",
+        choices=[
+            "find_entity",
+            "get_callers",
+            "get_callees",
+            "get_subclasses",
+            "get_bases",
+            "get_impact",
+            "get_path",
+        ],
+    )
+    graph_query.add_argument("name", help="a name or a description; get_path's source")
+    graph_query.add_argument("--to", help="get_path's target")
+    graph_query.add_argument(
+        "--kind", choices=["module", "class", "function", "method", "external"]
+    )
+    graph_query.add_argument("--depth", type=int)
+    graph_query.add_argument("--max-hops", type=int)
+    graph_query.add_argument("--min-confidence", choices=["low", "medium", "high"])
+    graph_query.add_argument(
+        "--context",
+        action="append",
+        choices=["body", "decorator", "signature", "class_body", "module"],
+        help="where calls count (repeatable; default body, decorator, module)",
+    )
+    graph_query.add_argument(
+        "--source-kind",
+        action="append",
+        choices=["library", "test", "example"],
+        help="only list these (repeatable; default all)",
+    )
+    graph_query.add_argument("--within", help="only list nodes under this qualified-name prefix")
+    graph_query.add_argument("--limit", type=int)
+    graph_query.add_argument(
+        "--no-references", action="store_true", help="do not count Depends/Security as calls"
+    )
+    graph_query.add_argument(
+        "--no-search", action="store_true", help="no hybrid-search fallback for names"
+    )
+    graph_query.add_argument(
+        "--no-trace", action="store_true", help="do not send a trace to Langfuse"
+    )
+    graph_query.set_defaults(handler=_graph_query)
     graph_sample = graph_commands.add_parser(
         "sample", help="draw the stratified edge sample for hand labeling"
     )
