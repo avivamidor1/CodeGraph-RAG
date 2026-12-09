@@ -1,0 +1,198 @@
+# Stage 5.1: hand-written tool-call plans for the graph tools.
+#
+# One plan per structural question, plus get_path checks on chain-shaped multi-hop questions
+# (a secondary result). Each call is what a good planner would make from the question's text
+# and the dataset's `entities` field: names as the question writes them (`solve_dependencies`,
+# not its qualified name), filters from the question's own words. Where a question names no
+# entity, the call gives the phrase a planner would start from, which goes to the hybrid search
+# fallback of entity resolution. Arguments left out take the tools' defaults
+# (codegraph.graph.tool_spec: depth 1, medium confidence and above, CALLS sites in body,
+# decorator and module code, REFERENCES counted with CALLS, 50 results).
+#
+# Written before any tool existed and committed on its own (5.1), so the calls cannot be fitted
+# to results. The gold of these questions was written in Stage 2 by the same author; the calls
+# below were checked against the question text only. Do not edit after 5.7 starts: a change
+# goes into a v2 file, with the reason.
+version: v1
+dataset: fastapi-0124309-v1
+plans:
+  - question_id: structural-001
+    graph_answerable: true
+    reason: '"Which functions call X" is get_callers on X. No scope is named, so no filter.'
+    calls:
+      - tool: get_callers
+        name: solve_dependencies
+
+  - question_id: structural-002
+    graph_answerable: true
+    reason: '"Security classes built on HTTPBase" are its subclasses inside fastapi.security.'
+    calls:
+      - tool: get_subclasses
+        name: HTTPBase
+        within: fastapi.security
+
+  - question_id: structural-003
+    graph_answerable: true
+    reason: '"Which of FastAPI''s security classes call X" is get_callers on X inside fastapi.security.'
+    calls:
+      - tool: get_callers
+        name: get_authorization_scheme_param
+        within: fastapi.security
+
+  - question_id: structural-004
+    graph_answerable: true
+    reason: >-
+      "Affected directly because they call it" asks for direct callers, not the transitive impact;
+      "FastAPI functions" limits them to the library.
+    calls:
+      - tool: get_callers
+        name: jsonable_encoder
+        source_kinds: [library]
+
+  - question_id: structural-005
+    graph_answerable: true
+    reason: >-
+      Methods of APIRouter that delegate to its api_route method are the callers of
+      APIRouter.api_route inside the class.
+    calls:
+      - tool: get_callers
+        name: APIRouter.api_route
+        within: fastapi.routing.APIRouter
+
+  - question_id: structural-006
+    graph_answerable: true
+    reason: '"Which functions in FastAPI call X" is get_callers on X in the library.'
+    calls:
+      - tool: get_callers
+        name: get_dependant
+        source_kinds: [library]
+
+  - question_id: structural-007
+    graph_answerable: true
+    reason: >-
+      The question names no function, only what it does; a planner starts from that description
+      (resolved by the search fallback) and asks where FastAPI calls it, in the library.
+    calls:
+      - tool: get_callers
+        name: check whether a response status code is allowed to have a body
+        source_kinds: [library]
+
+  - question_id: structural-008
+    graph_answerable: true
+    reason: '"Inherit directly from SecurityBase" in fastapi.security: direct subclasses, depth 1.'
+    calls:
+      - tool: get_subclasses
+        name: SecurityBase
+        within: fastapi.security
+        depth: 1
+
+  - question_id: structural-009
+    graph_answerable: true
+    reason: '"Parameter classes in fastapi.params that are subclasses of Param."'
+    calls:
+      - tool: get_subclasses
+        name: Param
+        within: fastapi.params
+
+  - question_id: structural-010
+    graph_answerable: true
+    reason: '"Exception classes FastAPI derives from ValidationException": its subclasses in the library.'
+    calls:
+      - tool: get_subclasses
+        name: ValidationException
+        source_kinds: [library]
+
+  - question_id: structural-011
+    graph_answerable: true
+    reason: >-
+      The question names Starlette's routing classes but not which ones; a planner who knows
+      Starlette asks for the subclasses, inside fastapi.routing, of each public class in
+      starlette.routing that can be subclassed (Route, WebSocketRoute, Router, Mount, Host). Each
+      result names the Starlette class it extends. Resolution may not find a class the repo never
+      imports. There is no filter for "public", so private subclasses count against precision.
+    calls:
+      - tool: get_subclasses
+        name: starlette.routing.Route
+        within: fastapi.routing
+      - tool: get_subclasses
+        name: starlette.routing.WebSocketRoute
+        within: fastapi.routing
+      - tool: get_subclasses
+        name: starlette.routing.Router
+        within: fastapi.routing
+      - tool: get_subclasses
+        name: starlette.routing.Mount
+        within: fastapi.routing
+      - tool: get_subclasses
+        name: starlette.routing.Host
+        within: fastapi.routing
+
+  - question_id: structural-012
+    graph_answerable: true
+    reason: >-
+      The entity is APIRouter, but the question describes the thing its methods call ("bump the
+      router's routes version") without naming it; a planner starts from that description
+      (resolved by the search fallback) and asks for its callers inside APIRouter.
+    calls:
+      - tool: get_callers
+        name: bump the router's routes version
+        within: fastapi.routing.APIRouter
+
+  - question_id: structural-013
+    graph_answerable: true
+    reason: >-
+      "Which functions does it call" while resolving an endpoint's dependencies: get_callees on
+      the function that resolves them, found from that description by the search fallback; the
+      library only, since the answer is FastAPI's own readers.
+    calls:
+      - tool: get_callees
+        name: resolve an endpoint's dependencies
+        source_kinds: [library]
+
+  - question_id: structural-014
+    graph_answerable: true
+    reason: >-
+      Declaring a dependency with Security is a call to Security in a function's signature, so
+      this is get_callers on Security with the signature context. The question names "the OAuth2
+      scopes tutorial example" but not its module; a planner knows the docs' examples live in
+      docs_src and narrows to docs_src.security. The scopes come back with each REFERENCES site.
+    calls:
+      - tool: get_callers
+        name: Security
+        within: docs_src.security
+        contexts: [signature]
+
+  - question_id: structural-015
+    graph_answerable: true
+    reason: >-
+      A test module that exercises HTTPDigest builds an instance of it, at module level or in a
+      test: get_callers on the class, tests only. Module-level code is a default context.
+    calls:
+      - tool: get_callers
+        name: HTTPDigest
+        source_kinds: [test]
+
+  - question_id: structural-016
+    graph_answerable: false
+    reason: >-
+      The answer needs dependencies that take a BackgroundTasks parameter, which is a parameter
+      annotation, and the graph holds no edges for annotations (only calls, bases, imports and
+      Depends). The call below is the closest a planner could try: who calls
+      BackgroundTasks.add_task in the tests. It finds functions that add tasks, not which of them
+      are dependencies used alongside an endpoint that adds its own. Exploratory; left out of the
+      done-when rule.
+    calls:
+      - tool: get_callers
+        name: BackgroundTasks.add_task
+        source_kinds: [test]
+
+  - question_id: multi_hop-012
+    graph_answerable: true
+    reason: >-
+      A call chain with both ends known from the text: it starts at FastAPI.get (the dataset's
+      entity) and ends where "a route object is created", a call to APIRoute, FastAPI's route
+      class. Secondary result: a returned path should pass through every essential group.
+    calls:
+      - tool: get_path
+        source: FastAPI.get
+        target: APIRoute
