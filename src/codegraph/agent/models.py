@@ -131,6 +131,24 @@ class StepRecord(BaseModel):
     error: bool = False
 
 
+def grade_summary(record: GradeRecord) -> dict[str, Any]:
+    """One grading round in a few numbers, so thresholds can be studied without new calls."""
+    labels = [c.label for c in record.grade.chunks] if record.grade else []
+    return {
+        "round": record.round,
+        "p_sufficient": record.p_sufficient,
+        "threshold": record.threshold,
+        "sufficient": record.sufficient,
+        "backend": record.grade.meta.backend if record.grade else None,
+        "chunks": len(labels),
+        "relevant": labels.count("relevant"),
+        "partial": labels.count("partial"),
+        "irrelevant": labels.count("irrelevant"),
+        "empty": record.empty,
+        "failed": record.failed,
+    }
+
+
 class AgentAnswer(BaseModel):
     """What one run of the agent returns."""
 
@@ -156,6 +174,8 @@ class AgentAnswer(BaseModel):
     cost_usd: float | None = None
     elapsed_ms: float = 0.0
     errors: tuple[ErrorRecord, ...] = ()
+    steps: tuple[StepRecord, ...] = ()  # each node visit with its time, calls and cost
+    grades: tuple[dict[str, Any], ...] = ()  # each round: p, threshold, pool size, labels
     trace_id: str | None = None
     trace_url: str | None = None
 
@@ -206,6 +226,8 @@ class AgentAnswer(BaseModel):
             cost_usd=sum_costs(step.cost_usd for step in steps),
             elapsed_ms=elapsed_ms,
             errors=tuple(state.get("errors") or ()),
+            steps=tuple(steps),
+            grades=tuple(grade_summary(g) for g in state.get("grades") or ()),
             trace_id=trace_id,
             trace_url=trace_url,
         )

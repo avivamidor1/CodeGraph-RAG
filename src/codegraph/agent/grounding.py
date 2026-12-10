@@ -11,7 +11,9 @@ record, read by the ``after_grounding`` edge). The revision is checked again, an
 check says, the run ends: an answer still ungrounded is returned with ``grounded: false`` and
 its unsupported sentences, never silently. A refusal is not checked. A failed check (every
 backend failed) leaves the draft unchecked (``grounded: None``); citations outside the context
-still ask for the revision, since they are known without the decider.
+still ask for the revision, since they are known without the decider. A partial answer's
+closing sentence that begins ``NOT_FOUND`` ("Not found in the context:") states an absence,
+which no chunk can support, so it is left out of the verdicts (7.8).
 """
 
 from typing import Any, Literal
@@ -20,6 +22,7 @@ from langgraph.graph import END
 
 from codegraph.agent.models import GroundingRecord
 from codegraph.agent.node import NodeCall, NodeOutcome
+from codegraph.agent.prompts import NOT_FOUND
 from codegraph.agent.state import AgentState
 from codegraph.decider import DeciderError
 from codegraph.evaluation.decider_metrics import p_yes
@@ -53,7 +56,9 @@ def make_grounding_check(decider: Any, threshold: float) -> Any:
             )
         call.usage.add_decision(result.meta)
         verdicts = [
-            (s.text, p_yes(s.supported, s.probability, s.confidence)) for s in result.sentences
+            (s.text, p_yes(s.supported, s.probability, s.confidence))
+            for s in result.sentences
+            if not s.text.lstrip().startswith(NOT_FOUND)  # an absence: nothing can support it
         ]
         unsupported = tuple(text for text, p in verdicts if p < threshold)
         grounded = not unsupported

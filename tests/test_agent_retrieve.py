@@ -516,4 +516,3 @@ def test_call_key_ignores_the_order_of_list_arguments() -> None:
     b = call_key("get_callers", {"contexts": ["signature", "body"], "name": "f"})
     assert a == b
     assert a != call_key("get_callers", {"name": "f", "contexts": ["body"], "depth": 2})
-

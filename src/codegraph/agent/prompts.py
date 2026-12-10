@@ -7,7 +7,7 @@ from collections.abc import Sequence
 
 from codegraph.decider.models import ResolvedEntity
 
-AGENT_PROMPT_VERSION = "v1"  # v1 covers the planner (7.3) and the answer (7.5)
+AGENT_PROMPT_VERSION = "v2"  # v1: 7.3 and 7.5; v2: the answer rules changed in 7.8 (dev)
 
 PLANNER_SYSTEM = """\
 You collect code from FastAPI's code graph so that another model can answer a question about \
@@ -89,17 +89,25 @@ at the end of the sentence, for example (fastapi/routing.py:120-134). Cite the n
 that shows the claim. Several citations go in one bracket, separated by semicolons.
 - Cite only lines shown with a number in the context. Code graph results name lines too; cite \
 those only through the chunk that holds the line.
-- Write plain prose: short sentences, each with its own citations, no headings, no bullet or \
-numbered lists, no code blocks. Put code names in backticks.
+- Code graph results help you find the relevant code. Do not make a claim that rests on them \
+alone, and do not mention them in the answer: state what the code shows, cited to its lines.
+- Write plain prose: short sentences, each making one claim with its own citations, no \
+headings, no bullet or numbered lists, no code blocks. When you name several things, give each \
+its own sentence or a short group of a few, not one long list. Put code names in backticks.
 - Answer the question that was asked, directly, in as few sentences as it needs.
 - If the context shows that FastAPI does not do what the question assumes, say so plainly."""
+
+# A partial answer's closing sentence about what is missing. It states an absence, which no
+# chunk can support, so the grounding check leaves it out (7.8).
+NOT_FOUND = "Not found in the context:"
 
 ANSWER_TASKS = {
     "answered": "Answer the question from the context.",
     "partial": (
         "The context was judged not to hold everything the question needs. Answer what the "
-        "context supports, then say plainly, in one sentence, what you could not find in it. "
-        "Do not fill the gap from memory."
+        "context supports. Then end with one sentence that begins exactly "
+        f"'{NOT_FOUND}' and says what you could not find in it. Do not fill the gap from "
+        "memory."
     ),
 }
 

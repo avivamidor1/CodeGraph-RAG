@@ -1,6 +1,6 @@
 # Stage 7: The LangGraph agent
 
-**Status:** In progress: 7.1–7.7 done.
+**Status:** In progress: 7.1–7.8 done.
 
 ## Goal
 The agent connects everything:
@@ -56,7 +56,7 @@ Effort: **medium** for standard sub-tasks, **high** for hard ones that need more
 | 7.5 ✅ | **Generate with citations, and refusal** | `codegraph.agent.prompts` (system prompt: answer only from the chunks, cite every claim as `path:start-end`, say what is missing; the `partial` and `refused` variants; `AGENT_PROMPT_VERSION`). Chunks given with their location, qualified name and full source (the decider's state cut does not apply). `generate` calls `ANSWER_LLM_MODEL`; the refusal for `refused` is written without a model call. `codegraph.agent.citations`: parse citations, match each to a context chunk, list those outside every chunk. Tests: citation formats (ranges, single lines, several in one bracket), matching against chunk ranges, the three statuses on a scripted chat model, a `max_tokens` stop raised as an error | high |
 | 7.6 ✅ | **Grounding check and the one revision** | `grounding_check` (`Decider.check_grounding` on the answer and the chunks it was given; supported at 0.50), then a single revision through `generate` naming the unsupported sentences and the out-of-context citations, then a second check; still failing gives `grounded: false` with the sentences listed. Refusals skip the check. Tests: grounded at once, fixed by the revision, still ungrounded, a failed grounding decision (`grounded: null`) | medium |
 | 7.7 ✅ | **The compiled graph, `codegraph ask`, and end-to-end tests** | `codegraph.agent.graph.build_agent(settings, ...)` compiles the LangGraph graph from injected components (decider, writer, retriever, toolkit, chat models) so tests run it on fakes; `run(question)` opens the root span, invokes the graph and returns `AgentAnswer`. `uv run codegraph ask "QUESTION" [--show-context] [--no-trace]` prints the answer, status, citations, route, path, cost and the trace URL. End-to-end tests on fakes, one per path (lookup, structural, both, one loop, partial, refused, revised, each decider failure), each also checking the spans against the trace contract; one `integration` test asks a real question | medium |
-| 7.8 | **Dev run: every question type end to end** | `uv run codegraph eval agent --split dev [--tag T] [--no-cache]`: runs the agent on the 20 dev questions, writes a run file to `evals/fastapi-0124309/results/agent/` (each answer with its path, chunks, citations, grounding, cost and time), records a Langfuse experiment on `fastapi-0124309-v1`, and **reads every trace back to check it against the trace contract**. Reports, not tuned toward: route taken against gold, rewrites, tool calls, statuses (answered, partial, refused; the 3 unanswerable should be refused), grounded, citations outside the context, citations inside gold chunks, recall of essential gold groups in the final pool, the graph planner's essential recall against Stage 5's hand-written plans on the dev structural and multi-hop questions, p50 and p95 latency, and cost per question. Every refusal of an answerable question, every unrefused unanswerable one and every ungrounded answer read and given a cause; prompt changes made from them recorded and re-run on dev. Correctness and faithfulness judges are Stage 8's | high |
+| 7.8 ✅ | **Dev run: every question type end to end** | `uv run codegraph eval agent --split dev [--tag T] [--no-cache]`: runs the agent on the 20 dev questions, writes a run file to `evals/fastapi-0124309/results/agent/` (each answer with its path, chunks, citations, grounding, cost and time), records a Langfuse experiment on `fastapi-0124309-v1`, and **reads every trace back to check it against the trace contract**. Reports, not tuned toward: route taken against gold, rewrites, tool calls, statuses (answered, partial, refused; the 3 unanswerable should be refused), grounded, citations outside the context, citations inside gold chunks, recall of essential gold groups in the final pool, the graph planner's essential recall against Stage 5's hand-written plans on the dev structural and multi-hop questions, p50 and p95 latency, and cost per question. Every refusal of an answerable question, every unrefused unanswerable one and every ungrounded answer read and given a cause; prompt changes made from them recorded and re-run on dev. Correctness and faithfulness judges are Stage 8's | high |
 | 7.9 | **Update the docs** | README (the agent, `codegraph ask`, the dev run), `docs/HLevelP.md` (the decisions taken here, an outcome line), the Stage 8 file (what the agent offers for its experiments: the knobs, the run file, the trace contract), `CLAUDE.md` | medium |
 
 ## Progress notes
@@ -181,4 +181,56 @@ Inside each node span: the `retrieve`, `decide.*`, `write.*` and `tool` observat
   - **"Which functions call solve_dependencies?"** Routed `structural` (confidence 1.0), and the answer named the four callers the graph found, with all citations inside the context, then revised once and grounded. It cost $0.085 and took 23 s, because Jev never called the context sufficient. So the run made both rewrites and six near-identical `get_callers` calls (the repeat fix above came from this), and ended `partial`. Structural answers that list callers may be graded insufficient as a pattern; 7.8 measures how often.
   - **"How does FastAPI turn a dependency declared with Depends into a value passed to my endpoint?"** 17 citations, all inside the context, but $0.16 and 33 s: the pool and five graph outlines (one `get_callees` at depth 2 listing 40 nodes) made a large answer prompt. 7.8 reports cost and latency per question.
 - **Tests:** 15. The 13 end-to-end tests on fakes (`tests/test_agent_e2e.py`) run the compiled agent once per path: lookup answered at once, structural through the graph alone, both in parallel, one loop, partial after the rewrites, refused without a model call, revised once, a failed plan, a failed grade, a failed grounding check, a failed search failing the run with the root span at `ERROR`, and `build_agent` with settings and given components. Each run's trace is checked against the contract: one root, every node visit a child span in path order with the contract's metadata and output fields, and level `ERROR` where an error is recorded. One `integration` and `repo` test asks a real lookup question with every real service. The order-blind repeat test is in `tests/test_agent_retrieve.py`. The test fakes gained trace ids (`RecordingLangfuse`) and chunk locations.
+
+**7.8 (done).** `codegraph.evaluation.agent_eval` and `uv run codegraph eval agent [--split dev] [--question ID] [--tag T] [--no-cache] [--no-trace]`.
+- **The run.** Each question runs through `Agent.run` as an item of a Langfuse experiment on `fastapi-0124309-v1`, with per-question scores. A run file goes to `evals/fastapi-0124309/results/agent/agent-<prompt version>-<split>.json`, holding every answer with its path, tool calls, citations, grounding, per-node steps (calls, usage, cost), per-round grades, cost and time. `AgentAnswer` gained `steps` and `grades` for this: the grades let Stage 8 study the sufficiency threshold without new calls. Both dev runs were **uncached** (`--no-cache`), so cost and latency are real.
+- **Scores** (on the path, not on correctness, which is Stage 8's):
+  - the route against gold;
+  - the essential gold groups in the final context (`pool_recall`, matched as in Stage 3);
+  - the essential groups the answer **cites** (a citation inside one of the group's chunks or equivalents);
+  - the share of citations inside gold chunks, and citations outside the context;
+  - grounded;
+  - unanswerable questions refused, and answerable ones not refused;
+  - the planner's essential recall on the questions Stage 5 wrote plans for, beside the plans' own;
+  - rewrites, tool calls, revisions, cost and time.
+- **The trace check.** After the run, every trace is read back from Langfuse (`api.observations.get_many` by trace id, retried while ingestion settles) and checked against the contract:
+  - one `agent.run`;
+  - one `agent.<node>` span per node visit, each a child of the root, with `node` and `round` in its metadata and every contract field in its output;
+  - level `ERROR` wherever a handled error is reported;
+  - one `tool` observation per graph call that ran;
+  - one `generation` per model request the nodes paid for (Voyage's not counted; cached decisions make none).
+
+  A question fails the check on any difference. **All 20 traces met the contract in both runs.**
+- **Changes made from the dev failures** (prompt version **v2**; the decider's prompts are unchanged; test not run). In v1, 2 of 18 checked answers were ungrounded and 5 were revised. Reading each flagged sentence found three causes, each fixed:
+  1. **Claims resting on the graph results.** structural-005 said "the call-graph results agree". Outlines are not among the grounding check's documents, so such a sentence can never be supported. The answer rules now say the graph results are for finding code, not a source, and are not to be mentioned.
+  2. **Long list sentences.** structural-005 listed eight decorators with 16 citations in one sentence, and Jev rejected it whole although every citation was right. The rules now ask for one claim per sentence, with long lists split.
+  3. **The "could not find" sentence of a `partial` answer.** It states an absence, which no chunk can support, so the check flagged it (structural-005, structural-016) and asked for a pointless revision. A partial answer now ends with a sentence beginning exactly "Not found in the context:", and `grounding_check` leaves such sentences out of its verdicts.
+
+  Not a cause: the decider's state budget. A check rebuilt every final context's state offline, and none was cut.
+- **Results on dev** (20 questions: 6 lookup, 5 explanation, 5 structural, 4 multi-hop; 3 unanswerable):
+
+  | Metric | v1 | **v2** |
+  |---|---|---|
+  | Traces meeting the contract | 100 | **100** |
+  | Route accuracy | 85.0 | **85.0** |
+  | Essential groups in the final context (answerable) | 82.8 | **82.8** |
+  | Essential groups cited | 84.3 | **85.8** |
+  | Grounded (checked answers) | 88.9 | **100** |
+  | Revised | 5 | **4** |
+  | Citations: in gold, outside the context | 50.5%, 0 of 165 | **52.5%, 0 of 154** |
+  | Answered / partial / refused | 9 / 9 / 2 | **9 / 9 / 2** |
+  | Unanswerable refused; answerable not refused | 2 of 3; 17 of 17 | **2 of 3; 17 of 17** |
+  | Rewrites (0 / 1 / 2) | 4 / 3 / 13 | **4 / 4 / 12** |
+  | Graph calls per question (repeats skipped) | 1.75 (2) | **1.15 (1)** |
+  | Planner's essential recall against Stage 5's plans (5 questions, 4 routed to the graph) | 87.5 vs 80.0 | **75.0 vs 80.0** |
+  | Time p50, p95 | 13.0 s, 25.4 s | **13.9 s, 22.2 s** |
+  | Cost p50, total for 20 | $0.036, $0.874 | **$0.036, $0.768** |
+
+  By category in v2, essential groups in the context / cited / cost per question: lookup 100 / 100 / $0.029; explanation 86.7 / 86.7 / $0.039; structural 80.0 / 90.0 / $0.039; multi-hop 58.3 / 58.3 / $0.052. The v1-to-v2 differences outside grounding (multi-hop context recall 75.0 to 58.3, the planner 87.5 to 75.0) come from parts v2 did not change. They are run-to-run variation in Jev's grades and Haiku's rewrites and plans: on 20 questions, one question moves a category by 20 to 25 points.
+- **Failure analysis (v2).**
+  - **Misroutes (3 of 20).** structural-014, multi_hop-003 and multi_hop-008 were routed `lookup`. That is Stage 6's under-routing pattern; on these, the decided route's confidence was the fallback candidate Stage 8 measures. structural-014 is also a **false "sufficient"**: graded sufficient at p 0.91 with no essential gold chunk in the pool. Its answer cites the docs page that shows the same code, so it may still be right (Stage 8 judges).
+  - **No answerable question was refused.** One unanswerable question was not: multi_hop-016 (a made-up `app.enable_jwt`) ended `partial`, because the tutorials' JWT code was graded relevant. Its answer says plainly that FastAPI has no such feature.
+  - **Partial although complete: the sufficiency threshold.** Six answerable questions ended `partial` with every essential group in the final context (lookup-011, explanation-006, explanation-009, structural-005, structural-008, structural-016). Their yes probabilities sit between 0.70 and 0.89 in every round, and rewriting rarely moved them. 12 of 20 questions used both rewrites. From the per-round grades, with nothing else changed, the run's 28 rewrites would have been 13 at a threshold of 0.85 and 10 at 0.80. The rewrites do find evidence, though: explanation-002 had 1 of 2 essential groups after the first search and both after one rewrite. Stage 6 tuned 0.90 on 10-chunk pools graded alone, and the loop grades pools of up to 20. **Left at 0.90:** choosing it end to end is Stage 8's (its file names the experiment).
+  - **Style.** structural-005's v2 answer used a bullet list despite the rule; each bullet ends with a period, so the grounding check still split it into sentences. Left as is.
+- **Tests:** 9 (`tests/test_agent_eval.py`): a lookup answer scored against its gold (context, citations, the share in gold), a refusal scored both ways, the planner's recall only when the route used the graph, a complete trace passing, and missing output fields, metadata, tool observations, generations and node spans and a wrong error level each named. Also the summary and report, plus two in `tests/test_agent_grounding.py` (the "Not found in the context:" sentence left out, and the per-round grades in the result).
 

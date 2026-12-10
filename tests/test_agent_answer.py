@@ -252,7 +252,9 @@ def test_partial_answer_says_what_is_missing() -> None:
         answer_state({"h": "relevant", "x": "partial"}, False), node_call()
     )
     assert outcome.update["drafts"][0].status == "partial"
-    assert "say plainly, in one sentence, what you could not find" in model.seen[0][1].content
+    assert (
+        "one sentence that begins exactly 'Not found in the context:'" in model.seen[0][1].content
+    )
 
 
 def test_refusal_needs_no_model_call() -> None:

@@ -212,3 +212,26 @@ def test_still_ungrounded_after_the_revision_is_returned_flagged() -> None:
 def test_grounded_first_draft_needs_no_revision() -> None:
     final, model, _ = run([[0.9]], [SECOND])
     assert len(model.seen) == 1 and AgentAnswer.from_state(final).grounded is True
+
+
+def test_not_found_sentence_is_left_out_of_the_check() -> None:
+    from codegraph.agent.prompts import NOT_FOUND
+
+    class Checker(ScriptedChecker):
+        def check_grounding(self, question, answer, documents):
+            result = super().check_grounding(question, answer, documents)
+            last = result.sentences[-1].model_copy(update={"text": f"{NOT_FOUND} the tests."})
+            return result.model_copy(update={"sentences": (*result.sentences[:-1], last)})
+
+    outcome = make_grounding_check(Checker([[0.9, 0.1]]), 0.5)(drafted(), node_call())
+    (record,) = outcome.update["groundings"]
+    assert record.grounded is True and record.revise is False
+    assert len(outcome.decision["sentences"]) == 1
+
+
+def test_answer_records_each_grading_round() -> None:
+    final, _, _ = run([[0.9]], [SECOND])
+    answer = AgentAnswer.from_state(final)
+    (grade,) = answer.grades
+    assert grade["sufficient"] is True and grade["threshold"] == 0.9
+    assert (grade["relevant"], grade["chunks"], grade["failed"]) == (1, 1, False)

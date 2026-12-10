@@ -8,6 +8,7 @@ import pytest
 from codegraph.agent.graph import Agent, AgentComponents, AgentConfig, build_agent
 from codegraph.agent.models import AgentAnswer, AgentOptions
 from codegraph.agent.node import CONTRACT_FIELDS, CONTRACT_METADATA, ROOT_SPAN
+from codegraph.agent.prompts import AGENT_PROMPT_VERSION
 from codegraph.config.settings import Settings
 from codegraph.decider import DeciderError
 from tests.decider_support import RecordingLangfuse
@@ -83,7 +84,7 @@ def check_trace(langfuse: RecordingLangfuse, answer: AgentAnswer) -> None:
     (root,) = langfuse.named(ROOT_SPAN)
     assert root["parent"] is None and root["input"] == {"question": QUESTION}
     assert {"status", "grounded", "route", "cost_usd", "chunk_ids"} <= set(root["output"])
-    assert root["metadata"]["agent_prompt_version"] == "v1"
+    assert root["metadata"]["agent_prompt_version"] == AGENT_PROMPT_VERSION
     nodes = [o for o in langfuse.observations if o["name"].startswith("agent.") and o is not root]
     assert [o["metadata"]["node"] for o in nodes] == list(answer.nodes)
     for span in nodes:

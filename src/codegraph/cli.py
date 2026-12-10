@@ -28,6 +28,9 @@ Commands:
     codegraph eval decider --backend jev|llm [--split dev] [--filter-recall] [--tag T]
                             Run one decider backend on every decision of a split, score
                             it and write a run file (a Langfuse experiment unless --no-trace).
+    codegraph eval agent [--split dev] [--question ID] [--tag T] [--no-cache] [--no-trace]
+                            Run the agent end to end on a split as a Langfuse experiment,
+                            read every trace back and check it, and report the path metrics.
     codegraph eval decider-report [--split dev]
                             Compare the backends' saved runs, with label flips between
                             repeated dev runs.
@@ -151,6 +154,8 @@ def _eval(args: argparse.Namespace) -> int:
         return _eval_decider_sets(args, settings)
     if args.eval_command == "decider":
         return _eval_decider(args, settings)
+    if args.eval_command == "agent":
+        return _eval_agent(args, settings)
     if args.eval_command == "decider-report":
         return _eval_decider_report(args, settings)
     if args.eval_command == "graph-tools" or args.eval_command.startswith("retrieval"):
@@ -563,6 +568,89 @@ DECIDER_METRICS = (
     "variant_caught",
     "entity_recall",
 )
+
+
+def _eval_agent(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Stage 7.8: the agent end to end on a split, traces read back and checked."""
+    from codegraph.agent.graph import build_agent
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import retrieval_eval as rev
+    from codegraph.evaluation.build import DatasetPaths
+    from codegraph.evaluation.dataset import DatasetError
+    from codegraph.evaluation.freeze import read_manifest
+    from codegraph.evaluation.graph_tools_eval import graph_run_path
+    from codegraph.ingestion.chunk import iter_chunks
+    from codegraph.ingestion.pipeline import output_paths
+    from codegraph.ingestion.repo import repo_name
+
+    repo = repo_name(settings.target_repo_url)
+    paths = DatasetPaths.for_repo(settings.eval_dir, repo, settings.target_repo_commit)
+    chunks_path, _ = output_paths(settings.chunks_dir, repo, settings.target_repo_commit)
+    try:
+        items, name = _frozen_items(paths)
+        manifest = read_manifest(paths.manifest)
+        if not chunks_path.exists():
+            raise DatasetError(f"{chunks_path} is missing: run 'codegraph chunk'")
+        langfuse = _optional_langfuse(settings, args.no_trace)
+        agent = build_agent(settings, langfuse=langfuse, use_cache=not args.no_cache)
+    except (DatasetError, FileNotFoundError, MissingSecretError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    wanted = {e for i in items for g in i.resolved_gold for e in g.equivalents}
+    chunk_lines = {c.chunk_id: c for c in iter_chunks(chunks_path) if c.chunk_id in wanted}
+    plan_recalls = {}
+    plans_path = graph_run_path(paths, args.split)
+    if plans_path.exists():  # Stage 5's hand-written plans on the same split
+        plans = json.loads(plans_path.read_text(encoding="utf-8"))
+        plan_recalls = {q["id"]: q["metrics"]["essential_recall"] for q in plans["questions"]}
+    if args.question:
+        items = [i for i in items if i.id in set(args.question)]
+    scored = [m for m in ae.METRICS if m != "trace_ok"]
+    runner = (
+        rev.LocalBackend()
+        if langfuse is None
+        else rev.LangfuseBackend(langfuse, name, manifest["sha256"], metrics=scored)
+    )
+    done = [0]
+
+    def progress(record: dict) -> None:  # type: ignore[type-arg]
+        done[0] += 1
+        a, m = record["answer"], record["metrics"]
+        cost = "?" if a["cost_usd"] is None else f"${a['cost_usd']:.3f}"
+        print(
+            f"  {done[0]:>3} {record['id']:<16} {a['route']:<10} {a['status']:<8} "
+            f"grounded={a['grounded']} rewrites={a['rewrites']} pool={m['pool_recall']} "
+            f"cited={m['essential_cited']} {cost} {a['elapsed_ms'] / 1000:.0f}s",
+            flush=True,
+        )
+
+    try:
+        run = ae.run_agent_eval(
+            agent,
+            items,
+            runner,
+            split=args.split,
+            dataset={"name": name, "version": manifest["version"], "sha256": manifest["sha256"]},
+            chunk_lines=chunk_lines,
+            plan_recalls=plan_recalls,
+            on_question=progress,
+        )
+        run["cache"] = not args.no_cache
+        if langfuse is not None:
+            print("\nReading the traces back from Langfuse ...", flush=True)
+            problems = ae.check_traces(langfuse, run["questions"])
+            for qid, found in problems.items():
+                for problem in found:
+                    print(f"  trace {qid}: {problem}")
+    finally:
+        if langfuse is not None:
+            langfuse.flush()
+    run["summary"] = ae.summarize(run["questions"])
+    path = ae.run_path(paths, args.split, args.tag)
+    ae.write_run(path, run)
+    print(f"\nWrote {path}\n")
+    print(ae.format_run(run))
+    return 0
 
 
 def _eval_decider(args, settings) -> int:  # type: ignore[no-untyped-def]
@@ -1478,6 +1566,21 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-trace", action="store_true", help="run locally, without a Langfuse experiment"
     )
     eval_decider.set_defaults(handler=_eval)
+    eval_agent = eval_commands.add_parser(
+        "agent", help="run the agent end to end on a split, and check its traces"
+    )
+    eval_agent.add_argument("--split", default="dev", choices=["dev", "test", "all"])
+    eval_agent.add_argument(
+        "--question", action="append", help="only this question id (repeatable)"
+    )
+    eval_agent.add_argument("--tag", default="", help="a suffix for the run file, such as r2")
+    eval_agent.add_argument(
+        "--no-cache", action="store_true", help="call every service even when cached"
+    )
+    eval_agent.add_argument(
+        "--no-trace", action="store_true", help="run locally: no experiment, no trace check"
+    )
+    eval_agent.set_defaults(handler=_eval)
     eval_decider_report = eval_commands.add_parser(
         "decider-report", help="compare the decider backends' saved runs"
     )
