@@ -50,6 +50,9 @@ Commands:
                             Compare library INHERITS and imports with the running code.
     codegraph graph unresolved
                             Unresolved calls by reason, a review sample, and the Jedi rule.
+    codegraph ask "QUESTION" [--show-context] [--json] [--max-rewrites N] [--no-trace]
+                            Answer a question with the agent: the answer with its citations,
+                            status, grounding, route, path, cost and trace URL (Stage 7).
     codegraph trace test    Send one test trace to Langfuse and print its URL.
     codegraph doctor        Check Qdrant, Langfuse, Anthropic, Voyage and Jev.
 """
@@ -1299,6 +1302,69 @@ def _doctor(_: argparse.Namespace) -> int:
     return exit_code(results)
 
 
+def _ask(args: argparse.Namespace) -> int:
+    from dataclasses import replace
+
+    from codegraph.agent.graph import build_agent
+    from codegraph.agent.models import AgentOptions
+
+    settings = get_settings()
+    langfuse = _optional_langfuse(settings, args.no_trace)
+    options = AgentOptions.from_settings(settings)
+    if args.max_rewrites is not None:
+        options = replace(options, max_rewrites=args.max_rewrites)
+    try:
+        agent = build_agent(settings, langfuse=langfuse, options=options)
+        answer = agent.run(args.question)
+    except MissingSecretError as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    finally:
+        if langfuse is not None:
+            langfuse.flush()
+    if args.json:
+        print(answer.model_dump_json(indent=2))
+        return 0
+    print(answer.answer)
+    print()
+    grounded = {True: "yes", False: "NO", None: "not checked"}[answer.grounded]
+    print(
+        f"status: {answer.status}    grounded: {grounded}"
+        + ("    (revised)" if answer.revised else "")
+    )
+    for sentence in answer.unsupported:
+        print(f"  unsupported: {sentence}")
+    confidence = (
+        "" if answer.route_confidence is None else f", confidence {answer.route_confidence:.2f}"
+    )
+    print(
+        f"route: {answer.route} ({answer.route_reason}{confidence})    rewrites: {answer.rewrites}"
+    )
+    print("path: " + " > ".join(answer.nodes))
+    for call in answer.tool_calls:
+        arguments = ", ".join(f"{k}={v!r}" for k, v in call.arguments.items())
+        note = f"  [{call.error}]" if call.error else f"  {len(call.chunk_ids)} chunks"
+        print(f"  {call.tool}({arguments}){note}")
+    if answer.citations:
+        print("citations:")
+        for citation in answer.citations:
+            where = citation.chunk_id or "OUTSIDE THE CONTEXT"
+            print(f"  {citation.text}  ->  {where}")
+    if args.show_context:
+        print(f"context ({len(answer.chunk_ids)} chunks):")
+        for chunk_id in answer.chunk_ids:
+            print(f"  {chunk_id}")
+    for error in answer.errors:
+        print(f"handled error in {error.node}: {error.type}: {error.message}")
+    cost = (
+        "unknown (a model has no price)" if answer.cost_usd is None else f"${answer.cost_usd:.4f}"
+    )
+    print(f"cost: {cost}    time: {answer.elapsed_ms / 1000:.1f} s")
+    if answer.trace_url:
+        print(f"trace: {answer.trace_url}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="codegraph", description="CodeGraph RAG")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -1572,6 +1638,16 @@ def build_parser() -> argparse.ArgumentParser:
         "unresolved", help="unresolved calls by reason, a review sample, and the Jedi rule"
     )
     graph_unresolved.set_defaults(handler=_graph_unresolved)
+
+    ask = commands.add_parser("ask", help="answer a question about the repo with the agent")
+    ask.add_argument("question", help="the question, in quotes")
+    ask.add_argument("--show-context", action="store_true", help="list the chunks the answer saw")
+    ask.add_argument("--json", action="store_true", help="print the whole result as JSON")
+    ask.add_argument(
+        "--max-rewrites", type=int, default=None, help="query rewrites allowed (default 2)"
+    )
+    ask.add_argument("--no-trace", action="store_true", help="do not send a trace to Langfuse")
+    ask.set_defaults(handler=_ask)
 
     doctor = commands.add_parser("doctor", help="check every external service")
     doctor.set_defaults(handler=_doctor)

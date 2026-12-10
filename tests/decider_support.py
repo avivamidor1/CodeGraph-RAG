@@ -63,6 +63,15 @@ class RecordingLangfuse:
         finally:
             self._stack.reset(token)
 
+    def get_current_trace_id(self) -> str:
+        return "trace-1"
+
+    def get_trace_url(self, *, trace_id: str) -> str:
+        return f"http://langfuse.test/traces/{trace_id}"
+
+    def flush(self) -> None:
+        pass
+
     def named(self, name: str) -> list[dict[str, Any]]:
         return [o for o in self.observations if o["name"] == name]
 

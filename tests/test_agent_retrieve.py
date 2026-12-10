@@ -63,6 +63,9 @@ def doc(cid: str, retrieval: str = "hybrid", rank: int = 1) -> Document:
         metadata={
             "chunk_id": cid,
             "location": f"{cid}.py:1-2",
+            "file_path": f"{cid}.py",
+            "start_line": 1,
+            "end_line": 2,
             "rank": rank,
             "retrieval": retrieval,
         },
@@ -504,3 +507,13 @@ def test_repeated_call_is_not_run_again_and_costs_no_budget() -> None:
     assert outcome.decision["calls_left"] == 1
     messages = [m for m in planner.seen[1] if isinstance(m, ToolMessage)]
     assert messages[0].content.startswith("Not run: this exact call was already made")
+
+
+def test_call_key_ignores_the_order_of_list_arguments() -> None:
+    from codegraph.agent.retrieve import call_key
+
+    a = call_key("get_callers", {"name": "f", "contexts": ["body", "signature"]})
+    b = call_key("get_callers", {"contexts": ["signature", "body"], "name": "f"})
+    assert a == b
+    assert a != call_key("get_callers", {"name": "f", "contexts": ["body"], "depth": 2})
+

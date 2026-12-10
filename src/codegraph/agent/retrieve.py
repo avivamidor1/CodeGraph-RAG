@@ -187,8 +187,10 @@ def make_hybrid_search(retriever: Any, top_k: int) -> Any:
 
 
 def call_key(tool: str, arguments: dict[str, Any]) -> str:
-    """A tool call's identity: the tool and its arguments, in a fixed order."""
-    return tool + json.dumps(arguments, sort_keys=True, default=str)
+    """A tool call's identity: the tool and its arguments, in a fixed order (list arguments
+    such as ``contexts`` sorted too, since their order does not change the result)."""
+    normal = {k: sorted(v, key=str) if isinstance(v, list) else v for k, v in arguments.items()}
+    return tool + json.dumps(normal, sort_keys=True, default=str)
 
 
 def _stop_reason(message: BaseMessage) -> str | None:

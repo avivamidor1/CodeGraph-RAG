@@ -1,0 +1,305 @@
+"""The agent, compiled: every node and edge of the LangGraph workflow (Stage 7.7).
+
+(This is the LangGraph graph, the agent's workflow; the code graph of the repo is
+``codegraph.graph``.)
+
+::
+
+    START -> route -> hybrid_search | graph_search (one or both, in parallel) -> merge
+          -> grade_context -> generate | rewrite_query
+    rewrite_query -> hybrid_search (+ graph_search) | generate
+    generate -> grounding_check | END (a refusal)
+    grounding_check -> generate (one revision) | END
+
+``build_agent(settings)`` builds the real components (Jev with the Haiku fallback, the
+query writer, hybrid search, the graph toolkit, Haiku as the graph planner, Sonnet for the
+answer) unless a test passes its own through ``AgentComponents``. ``Agent.run(question)``
+opens the trace's root span ``agent.run``, invokes the graph with the run's ``AgentOptions``
+as LangGraph's ``Runtime`` context, and returns an ``AgentAnswer``.
+"""
+
+import time
+from dataclasses import dataclass
+from typing import Any
+
+from langgraph.graph import END, START, StateGraph
+
+from codegraph.agent.answer import (
+    SourceLines,
+    make_answer_model,
+    make_generate,
+    make_planner_model,
+)
+from codegraph.agent.grounding import after_generate, after_grounding, make_grounding_check
+from codegraph.agent.loop import after_grade, after_rewrite, make_grade_context, make_rewrite_query
+from codegraph.agent.models import AgentAnswer, AgentOptions
+from codegraph.agent.node import ROOT_SPAN, jsonable, traced_node
+from codegraph.agent.prompts import AGENT_PROMPT_VERSION
+from codegraph.agent.retrieve import (
+    make_graph_search,
+    make_hybrid_search,
+    make_merge,
+    make_route,
+    search_branches,
+)
+from codegraph.agent.state import AgentState, initial_state
+from codegraph.decider import Prices
+from codegraph.decider.prompts import PROMPT_VERSION as DECIDER_PROMPT_VERSION
+from codegraph.tracing import traced_span
+
+TRACE_NAME = "agent"
+RECURSION_LIMIT = 50  # the longest path (two rewrites, both searches, a revision) is ~20 steps
+
+
+@dataclass
+class AgentComponents:
+    decider: Any  # plan, grade_context, check_grounding
+    writer: Any  # extract_entities, rewrite_query
+    retriever: Any  # search(query, config, filter)
+    toolkit: Any  # tools(), call(tool, **arguments)
+    planner: Any  # a LangChain chat model for the graph tools
+    answer_model: Any  # a LangChain chat model for the answer
+    lines: SourceLines  # chunks' source with file line numbers
+
+
+@dataclass(frozen=True)
+class AgentConfig:
+    """What the agent is built with (fixed at build time; per-run options are separate)."""
+
+    top_k: int = 10
+    max_context_chunks: int = 20
+    graph_max_tool_calls: int = 4
+    graph_max_rounds: int = 2
+    sufficient_thresholds: tuple[tuple[str, float], ...] = (("jev", 0.90), ("llm", 0.80))
+    supported_threshold: float = 0.50
+    commit: str = ""
+    answer_model: str | None = None
+    planner_model: str | None = None
+
+    @classmethod
+    def from_settings(cls, settings: Any) -> "AgentConfig":
+        return cls(
+            top_k=settings.agent_hybrid_top_k,
+            max_context_chunks=settings.agent_max_context_chunks,
+            graph_max_tool_calls=settings.agent_graph_max_tool_calls,
+            graph_max_rounds=settings.agent_graph_max_rounds,
+            sufficient_thresholds=tuple(sorted(settings.agent_sufficient_thresholds.items())),
+            supported_threshold=settings.agent_supported_threshold,
+            commit=settings.target_repo_commit,
+            answer_model=settings.answer_llm_model,
+            planner_model=settings.fast_llm_model,
+        )
+
+
+def compile_workflow(
+    components: AgentComponents,
+    config: AgentConfig,
+    *,
+    prices: Prices,
+    langfuse: Any = None,
+    callbacks: list[Any] | None = None,
+) -> Any:
+    c = components
+    thresholds = dict(config.sufficient_thresholds)
+    nodes = {
+        "route": make_route(c.decider, c.writer),
+        "hybrid_search": make_hybrid_search(c.retriever, config.top_k),
+        "graph_search": make_graph_search(
+            c.toolkit,
+            c.planner,
+            max_calls=config.graph_max_tool_calls,
+            max_rounds=config.graph_max_rounds,
+            callbacks=callbacks,
+        ),
+        "merge": make_merge(config.max_context_chunks),
+        "grade_context": make_grade_context(c.decider, thresholds),
+        "rewrite_query": make_rewrite_query(c.writer),
+        "generate": make_generate(
+            c.answer_model,
+            c.lines,
+            commit=config.commit,
+            callbacks=callbacks,
+            configured_model=config.answer_model,
+        ),
+        "grounding_check": make_grounding_check(c.decider, config.supported_threshold),
+    }
+    inputs = {
+        "hybrid_search": lambda s: {"query": (s.get("queries") or [None])[-1]},
+        "graph_search": lambda s: {"entity": s.get("graph_entity")},
+        "merge": lambda s: {"pool": list(s.get("pool") or {})},
+        "grade_context": lambda s: {"chunk_ids": list(s.get("pool") or {})},
+        "rewrite_query": lambda s: {"queries": list(s.get("queries") or [])},
+        "generate": lambda s: {"chunk_ids": list(s.get("pool") or {})},
+        "grounding_check": lambda s: {"answer": s["drafts"][-1].text if s.get("drafts") else None},
+    }
+    builder = StateGraph(AgentState, context_schema=AgentOptions)
+    for name, fn in nodes.items():
+        builder.add_node(
+            name, traced_node(name, fn, prices=prices, langfuse=langfuse, inputs=inputs.get(name))
+        )
+    builder.add_edge(START, "route")
+    builder.add_conditional_edges("route", search_branches, ["hybrid_search", "graph_search"])
+    # One edge each into merge (not add_edge([...], "merge"), which would wait for both).
+    builder.add_edge("hybrid_search", "merge")
+    builder.add_edge("graph_search", "merge")
+    builder.add_edge("merge", "grade_context")
+    builder.add_conditional_edges("grade_context", after_grade, ["generate", "rewrite_query"])
+    builder.add_conditional_edges(
+        "rewrite_query", after_rewrite, ["hybrid_search", "graph_search", "generate"]
+    )
+    builder.add_conditional_edges("generate", after_generate, ["grounding_check", END])
+    builder.add_conditional_edges("grounding_check", after_grounding, ["generate", END])
+    return builder.compile()
+
+
+class Agent:
+    def __init__(
+        self,
+        components: AgentComponents,
+        config: AgentConfig,
+        *,
+        prices: Prices,
+        options: AgentOptions | None = None,
+        langfuse: Any = None,
+        callbacks: list[Any] | None = None,
+    ) -> None:
+        self.components = components
+        self.config = config
+        self.options = options or AgentOptions()
+        self.langfuse = langfuse
+        self.workflow = compile_workflow(
+            components, config, prices=prices, langfuse=langfuse, callbacks=callbacks
+        )
+
+    def metadata(self, options: AgentOptions) -> dict[str, Any]:
+        return {
+            "agent_prompt_version": AGENT_PROMPT_VERSION,
+            "decider_prompt_version": DECIDER_PROMPT_VERSION,
+            "config": jsonable(self.config.__dict__),
+            "options": jsonable(options.__dict__),
+        }
+
+    def run(self, question: str, options: AgentOptions | None = None) -> AgentAnswer:
+        options = options or self.options
+        started = time.perf_counter()
+        trace_id = trace_url = None
+        with traced_span(
+            self.langfuse,
+            ROOT_SPAN,
+            input={"question": question},
+            metadata=self.metadata(options),
+        ) as root:
+            if self.langfuse is not None:
+                trace_id = self.langfuse.get_current_trace_id()
+                trace_url = self.langfuse.get_trace_url(trace_id=trace_id)
+            try:
+                with _trace_attributes(self.langfuse):
+                    final = self.workflow.invoke(
+                        initial_state(question),
+                        context=options,
+                        config={"recursion_limit": RECURSION_LIMIT},
+                    )
+            except Exception as exc:
+                root.update(
+                    output={"error": {"type": type(exc).__name__, "message": str(exc)}},
+                    level="ERROR",
+                    status_message=f"{type(exc).__name__}: {exc}",
+                )
+                raise
+            elapsed = (time.perf_counter() - started) * 1000
+            answer = AgentAnswer.from_state(
+                final, elapsed_ms=round(elapsed, 1), trace_id=trace_id, trace_url=trace_url
+            )
+            root.update(output=root_output(answer))
+        return answer
+
+    def flush(self) -> None:
+        if self.langfuse is not None:
+            self.langfuse.flush()
+
+
+def root_output(answer: AgentAnswer) -> dict[str, Any]:
+    return {
+        "answer": answer.answer,
+        "status": answer.status,
+        "grounded": answer.grounded,
+        "route": answer.route,
+        "route_reason": answer.route_reason,
+        "rewrites": answer.rewrites,
+        "revised": answer.revised,
+        "chunk_ids": list(answer.chunk_ids),
+        "citations_outside_context": [c.text for c in answer.outside_context],
+        "usage": answer.usage,
+        "cost_usd": answer.cost_usd,
+        "elapsed_ms": answer.elapsed_ms,
+        "errors": [e.model_dump() for e in answer.errors],
+    }
+
+
+class _NoAttributes:
+    def __enter__(self) -> None:
+        return None
+
+    def __exit__(self, *_: Any) -> None:
+        return None
+
+
+def _trace_attributes(langfuse: Any) -> Any:
+    """Name the trace (Langfuse's trace name, for filtering in its UI)."""
+    if langfuse is None:
+        return _NoAttributes()
+    from langfuse import propagate_attributes
+
+    return propagate_attributes(trace_name=TRACE_NAME, tags=["agent", AGENT_PROMPT_VERSION])
+
+
+def build_agent(
+    settings: Any,
+    *,
+    langfuse: Any = None,
+    components: AgentComponents | None = None,
+    options: AgentOptions | None = None,
+    use_cache: bool = True,
+) -> Agent:
+    """The agent as configured. Real components unless ``components`` is given."""
+    if components is None:
+        components = real_components(settings, langfuse=langfuse, use_cache=use_cache)
+    callbacks = None
+    if langfuse is not None:
+        from langfuse.langchain import CallbackHandler
+
+        callbacks = [CallbackHandler()]
+    return Agent(
+        components,
+        AgentConfig.from_settings(settings),
+        prices=Prices(settings.llm_prices_per_mtok),
+        options=options or AgentOptions.from_settings(settings),
+        langfuse=langfuse,
+        callbacks=callbacks,
+    )
+
+
+def real_components(
+    settings: Any, *, langfuse: Any = None, use_cache: bool = True
+) -> AgentComponents:
+    from codegraph.decider import make_decider, make_query_writer
+    from codegraph.graph.entities import EntityResolver
+    from codegraph.graph.tools import GraphToolkit
+    from codegraph.retrieval.retriever import HybridRetriever
+
+    toolkit = GraphToolkit.from_settings(settings, langfuse=langfuse)
+    return AgentComponents(
+        decider=make_decider(settings, langfuse=langfuse, use_cache=use_cache),
+        # Names are resolved on the code graph without search (Stage 6.6).
+        writer=make_query_writer(
+            settings,
+            langfuse=langfuse,
+            use_cache=use_cache,
+            resolver=EntityResolver(toolkit.store, None),
+        ),
+        retriever=HybridRetriever.from_settings(settings, langfuse=langfuse, use_cache=use_cache),
+        toolkit=toolkit,
+        planner=make_planner_model(settings),
+        answer_model=make_answer_model(settings),
+        lines=SourceLines(toolkit.chunks),
+    )
