@@ -1,6 +1,6 @@
 # Stage 6: The decision layer
 
-**Status:** In progress: 6.1 to 6.7 done.
+**Status:** Done (6.1–6.8), pull request open.
 
 ## Goal
 The `Decider` interface with its **Jev** (TypeSafe, `typesafe-sdk`) and **Haiku structured-output** implementations, covering:
@@ -84,7 +84,7 @@ Effort: **medium** for standard sub-tasks, **high** for hard ones that need more
 | 6.5 ✅ | **Haiku backend** | `LLMDecider` over Anthropic structured output (`messages.parse` with Pydantic output models, as Stage 2's generator does), on `FAST_LLM_MODEL`, with the same label descriptions as Jev and a self-reported confidence. Prompt caching on the system prompt. Passes the contract suite on recorded responses; `integration` tests as for Jev | medium |
 | 6.6 ✅ | **`QueryWriter`: entity extraction and query rewriting** | `make_query_writer(settings)` (moved here from 6.3) and Haiku structured output: `extract_entities(question)` returns the code names as the question writes them (and descriptions marked as such), each checked through `EntityResolver`; `rewrite_query(question, grade)` returns a new search query from the grader's verdict (what is missing), and for a structural question can propose a graph tool call's entity. Traced like the decisions. Tests on fakes; a dev check of extraction against `entities` and of rewriting on the dev questions C misses | medium |
 | 6.7 ✅ | **Evaluation run and failure analysis** | `uv run codegraph eval decider --backend jev\|llm --decision plan\|grade\|ground\|entities\|all --split dev\|test [--no-cache] [--no-trace]`: scores as planned, writes run files to `evals/fastapi-0124309/results/decider/`, records a Langfuse experiment per backend and decision on `fastapi-0124309-v1`, and prints the comparison table (accuracy, safe rate, kappa, latency p50/p95, cost per 1,000). Dev first, with any tuning of prompts or the chunk budget recorded; then test once per backend. The filter's effect on C's recall@10. Every wrong route on test and every missed false claim read and given a cause. Results tables into this file | high |
-| 6.8 | **Update the docs** | README (the decision layer, the `eval decider` command, the results), `docs/HLevelP.md` (the decisions taken here and the results row), the Stage 7 file (what the agent gets: the interfaces, the fallback, confidences, what tracing already records), the Stage 8 file (the threshold and fallback-to-`both` experiment, starting from these results), `evals/README.md` (the new label files), `CLAUDE.md` | medium |
+| 6.8 ✅ | **Update the docs** | README (the decision layer, the `eval decider` command, the results), `docs/HLevelP.md` (the decisions taken here and the results row), the Stage 7 file (what the agent gets: the interfaces, the fallback, confidences, what tracing already records), the Stage 8 file (the threshold and fallback-to-`both` experiment, starting from these results), `evals/README.md` (the new label files), `CLAUDE.md` | medium |
 
 ## Progress notes
 **6.1 (done).** The API checks, the Jev probe and the test-policy gold; the decisions they changed are recorded above.
@@ -171,6 +171,10 @@ Dataset `fastapi-0124309-v1`; prompts v3 (Jev's dev run v2, identical text for J
 - **Chunk grades.** The two backends agree with the hand labels about equally on test (kappa 0.54 and 0.52); both find `irrelevant` hardest (Jev recall 40%, Haiku 50%, on 10 test pairs), which matters little since C's top 5 holds few irrelevant chunks.
 
 **What this decides.** Jev stays primary (`DECIDER_BACKEND=jev`): on test it routes and grades as well as Haiku or better, keeps the false "sufficient" rate at a third of Haiku's, is about 10 to 16 times faster (p50 about 0.2 s against 2 to 4 s) and costs about a quarter (about $0.41 against $1.89 per 1,000 questions for one plan, one grade and one grounding check), and is more repeatable. Haiku stays the fallback and the query writer. Thresholds for Stage 7: sufficient at 0.90 (Jev) or 0.80 (Haiku), supported at 0.50.
+
+**6.8 (done).** The README (the decision layer, its commands and results), `docs/HLevelP.md` (the decisions row, a Stage 6 results row and the outcome), the Stage 7 file (what the agent gets, the thresholds, the default test policy, the rewrite loop), the Stage 8 file (the route fallback, the test policy and the sufficiency threshold end to end), `evals/README.md` (the files in `decider/`) and `CLAUDE.md`.
+
+**Done when, met:** both backends pass the same contract suite and switch in configuration, and route, test-policy, grader, sufficiency and grounding accuracy, latency and cost are measured for each on the test split (the Results above).
 
 ## Done when
 Both implementations pass the same tests and can be switched in configuration, and route accuracy, test-policy accuracy, grader agreement, grounding accuracy, latency and cost are measured for each on the test split.
