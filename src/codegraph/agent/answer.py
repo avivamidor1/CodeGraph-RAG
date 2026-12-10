@@ -15,7 +15,9 @@ names.
 
 ``generate`` calls ``ANSWER_LLM_MODEL`` with that context, parses and checks the citations
 (``codegraph.agent.citations``) and appends a ``Draft``. A ``refusal`` stop (after the
-server-side fallback, when it is on) or a ``max_tokens`` stop fails the run.
+server-side fallback, when it is on) or a ``max_tokens`` stop fails the run. On a second visit,
+when the grounding check asked for a revision (7.6), it gets the same context and status, its
+first answer, and the sentences and citations to fix or drop.
 """
 
 from collections.abc import Callable, Sequence
@@ -23,12 +25,12 @@ from pathlib import Path
 from typing import Any
 
 from langchain_core.documents import Document
-from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
 from codegraph.agent.citations import check_citations, parse_citations
 from codegraph.agent.models import Draft, GradeRecord, Status, ToolCallRecord
 from codegraph.agent.node import NodeCall, NodeOutcome
-from codegraph.agent.prompts import ANSWER_SYSTEM, REFUSAL, answer_message
+from codegraph.agent.prompts import ANSWER_SYSTEM, REFUSAL, answer_message, revision_message
 from codegraph.agent.state import AgentState, chunk_id
 
 NUMBERED_KINDS = ("function", "method", "doc_section")
@@ -150,8 +152,17 @@ def make_generate(
     """``model`` is a LangChain chat model (``ANSWER_LLM_MODEL``)."""
 
     def generate(state: AgentState, call: NodeCall) -> NodeOutcome:
-        status = answer_status(state)
-        documents = list((state.get("pool") or {}).values())
+        drafts = state.get("drafts") or []
+        groundings = state.get("groundings") or []
+        revising = bool(drafts) and bool(groundings) and groundings[-1].revise
+        pool = state.get("pool") or {}
+        if revising:  # 7.6: the same context and status, with the problems to fix
+            previous = drafts[-1]
+            status: Status = previous.status
+            documents = [pool[cid] for cid in previous.chunk_ids if cid in pool]
+        else:
+            status = answer_status(state)
+            documents = list(pool.values())
         ids = tuple(chunk_id(d) for d in documents)
         if status == "refused":
             draft = Draft(text=REFUSAL.format(commit=commit[:7]), status="refused", chunk_ids=ids)
@@ -161,10 +172,14 @@ def make_generate(
                 chunk_ids=ids,
             )
         context = render_context(documents, lines, state.get("tool_calls") or ())
-        messages = [
+        messages: list[Any] = [
             SystemMessage(ANSWER_SYSTEM),
             HumanMessage(answer_message(state["question"], context, status)),
         ]
+        if revising:
+            check = groundings[-1]
+            problems = revision_message(list(check.unsupported), list(check.outside_context))
+            messages += [AIMessage(previous.text), HumanMessage(problems)]
         reply = model.invoke(
             messages, config={"callbacks": list(callbacks or []), "run_name": "answer"}
         )
@@ -177,13 +192,19 @@ def make_generate(
             raise AnswerError("the answer model returned no text")
         citations = tuple(check_citations(parse_citations(text), documents))
         draft = Draft(
-            text=text, status=status, citations=citations, stop_reason=stop, chunk_ids=ids
+            text=text,
+            status=status,
+            citations=citations,
+            revision=revising,
+            stop_reason=stop,
+            chunk_ids=ids,
         )
         outside = [c.text for c in draft.outside_context]
         return NodeOutcome(
             update={"drafts": [draft]},
             decision={
                 "status": status,
+                "revision": revising,
                 "citations": len(citations),
                 "outside_context": outside,
                 "model": cost.model,

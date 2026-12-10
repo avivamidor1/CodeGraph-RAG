@@ -93,6 +93,8 @@ class GroundingRecord(BaseModel):
     threshold: float
     grounded: bool | None  # None: unchecked
     unsupported: tuple[str, ...] = ()  # the sentences under the threshold
+    outside_context: tuple[str, ...] = ()  # the draft's citations no context chunk holds
+    revise: bool = False  # the draft goes back to generate once to be fixed
 
 
 class ToolCallRecord(BaseModel):

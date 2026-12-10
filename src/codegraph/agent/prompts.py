@@ -111,3 +111,18 @@ REFUSAL = (
 
 def answer_message(question: str, context: str, status: str) -> str:
     return f"{context}\n\n# Question\n{question}\n\n# Task\n{ANSWER_TASKS[status]}"
+
+
+REVISION_TASK = (
+    "A check of your answer against the context found problems:\n"
+    "{problems}\n"
+    "Rewrite the answer. Fix each sentence listed so that the context's numbered lines "
+    "support it and its citations point at those lines, or drop it if the context does not "
+    "support it. Keep the rest as it is. Follow the same rules, and give only the new answer."
+)
+
+
+def revision_message(unsupported: list[str], outside: list[str]) -> str:
+    problems = [f'- Not supported by the context: "{s}"' for s in unsupported]
+    problems += [f"- Cites lines that are not in the context: {c}" for c in outside]
+    return REVISION_TASK.format(problems="\n".join(problems))
