@@ -60,7 +60,10 @@ def _merged(old: Document, new: Document) -> Document:
     if new.metadata.get("graph"):
         meta["graph"] = [*(meta.get("graph") or []), *new.metadata["graph"]]
     for key, value in new.metadata.items():
-        meta.setdefault(key, value)  # for example a hybrid rank on a chunk the graph found
+        meta.setdefault(key, value)  # for example a hybrid score on a chunk the graph found
+    ranks = [r for r in (old.metadata.get("rank"), new.metadata.get("rank")) if r is not None]
+    if ranks:
+        meta["rank"] = min(ranks)  # its best place in any route's list
     return Document(id=old.id, page_content=old.page_content, metadata=meta)
 
 

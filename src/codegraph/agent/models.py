@@ -95,7 +95,8 @@ class ToolCallRecord(BaseModel):
     tool: str
     arguments: dict[str, Any] = Field(default_factory=dict)
     chunk_ids: tuple[str, ...] = ()
-    error: str | None = None  # an argument the tool's schema refused
+    outline: str = ""  # what the tool returned for the model (the answer step sees it too)
+    error: str | None = None  # an unknown tool, arguments its schema refused, or no budget left
 
 
 class ErrorRecord(BaseModel):
