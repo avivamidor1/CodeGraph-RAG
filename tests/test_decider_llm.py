@@ -177,7 +177,7 @@ def live_decider() -> Decider:
     if settings.anthropic_api_key is None:
         pytest.skip("ANTHROPIC_API_KEY is not set")
     return Decider(
-        [LLMBackend.from_settings(settings)], prices=Prices(settings.decider_prices_per_mtok)
+        [LLMBackend.from_settings(settings)], prices=Prices(settings.llm_prices_per_mtok)
     )
 
 

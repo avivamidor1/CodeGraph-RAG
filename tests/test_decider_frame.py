@@ -259,8 +259,8 @@ def test_settings_defaults() -> None:
     settings = Settings(_env_file=None)
     assert (settings.decider_backend, settings.decider_fallback) == ("jev", "llm")
     assert settings.decider_state_budget_tokens == 24_000
-    assert settings.decider_prices_per_mtok["jev-1.14.0"] == {"input": 0.042, "output": 0.0}
-    assert settings.decider_prices_per_mtok["claude-haiku-5-5"]["output"] == 0.50
+    assert settings.llm_prices_per_mtok["jev-1.14.0"] == {"input": 0.042, "output": 0.0}
+    assert settings.llm_prices_per_mtok["claude-haiku-5-5"]["output"] == 0.50
 
 
 def test_the_env_example_lists_the_decider_settings() -> None:
@@ -269,11 +269,11 @@ def test_the_env_example_lists_the_decider_settings() -> None:
         "DECIDER_FALLBACK",
         "DECIDER_STATE_BUDGET_TOKENS",
         "DECIDER_TIMEOUT_S",
-        "DECIDER_PRICES_PER_MTOK",
+        "LLM_PRICES_PER_MTOK",
     ):
         assert f"\n{name}=" in text
-    line = next(x for x in text.splitlines() if x.startswith("DECIDER_PRICES_PER_MTOK="))
-    assert json.loads(line.partition("=")[2]) == Settings(_env_file=None).decider_prices_per_mtok
+    line = next(x for x in text.splitlines() if x.startswith("LLM_PRICES_PER_MTOK="))
+    assert json.loads(line.partition("=")[2]) == Settings(_env_file=None).llm_prices_per_mtok
 
 
 @pytest.mark.parametrize(
@@ -296,7 +296,7 @@ def test_make_decider_builds_the_configured_backends(tmp_path: Path) -> None:
     decider = make_decider(settings, registry=registry)
     assert decider.name == "jev+llm" and decider.state_budget_tokens == 5_000
     assert decider.cache is not None and decider.cache.path == tmp_path / "cache" / "decider.sqlite"
-    assert decider.prices.per_mtok == settings.decider_prices_per_mtok
+    assert decider.prices.per_mtok == settings.llm_prices_per_mtok
     assert make_decider(settings, registry=registry, use_cache=False).cache is None
 
 

@@ -170,7 +170,7 @@ def live_decider() -> Decider:
         pytest.skip("TYPESAFE_API_KEY is not set")
     return Decider(
         [JevBackend.from_settings(settings)],
-        prices=Prices(settings.decider_prices_per_mtok),
+        prices=Prices(settings.llm_prices_per_mtok),
     )
 
 

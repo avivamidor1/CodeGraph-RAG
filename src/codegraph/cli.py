@@ -601,7 +601,7 @@ def _eval_decider(args, settings) -> int:  # type: ignore[no-untyped-def]
         )
         langfuse = _optional_langfuse(settings, args.no_trace)
         cache = None if args.no_cache else BytesCache(settings.cache_dir / CACHE_FILE)
-        prices = Prices(settings.decider_prices_per_mtok)
+        prices = Prices(settings.llm_prices_per_mtok)
         decider = Decider(
             [_load(args.backend, BACKENDS)(settings)],
             cache=cache,

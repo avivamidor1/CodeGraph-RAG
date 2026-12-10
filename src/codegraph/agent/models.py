@@ -1,0 +1,201 @@
+"""The agent's records and its result (Stage 7.2).
+
+The records are what nodes append to the state (``codegraph.agent.state``): each round's
+grade, each answer draft, each tool call, each node visit with its usage and cost, each
+error. ``AgentAnswer`` is what a run returns, built from the final state by
+``AgentAnswer.from_state``; the CLI, the evaluation run file and Stage 10's API read it.
+"""
+
+from dataclasses import dataclass
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from codegraph.agent.usage import add_usage, sum_costs
+from codegraph.decider.models import ContextGrade, GroundingResult, Route, TestPolicy
+
+Status = Literal["answered", "partial", "refused"]
+RouteReason = Literal["decided", "fallback", "plan_failed"]
+
+_FROZEN = ConfigDict(frozen=True, extra="forbid", arbitrary_types_allowed=True)
+
+
+@dataclass(frozen=True)
+class AgentOptions:
+    """Per-run options, passed as LangGraph's ``Runtime`` context so a run can vary them
+    without rebuilding the agent (Stage 8's experiments)."""
+
+    max_rewrites: int = 2
+    apply_test_policy: bool = False
+    route_fallback_confidence: float | None = None  # below this, search both routes
+
+    @classmethod
+    def from_settings(cls, settings: Any) -> "AgentOptions":
+        return cls(
+            max_rewrites=settings.agent_max_rewrites,
+            apply_test_policy=settings.agent_apply_test_policy,
+            route_fallback_confidence=settings.agent_route_fallback_confidence,
+        )
+
+
+class Citation(BaseModel):
+    """One ``path:start-end`` (or ``path:line``) cited in an answer."""
+
+    model_config = _FROZEN
+
+    text: str  # as written in the answer
+    file_path: str
+    start_line: int = Field(ge=1)
+    end_line: int = Field(ge=1)
+    chunk_id: str | None = None  # the context chunk it falls inside; None when outside all
+
+
+class Draft(BaseModel):
+    """One answer written by ``generate``: the first, or the revision."""
+
+    model_config = _FROZEN
+
+    text: str
+    status: Status
+    citations: tuple[Citation, ...] = ()
+    revision: bool = False
+    stop_reason: str | None = None
+    chunk_ids: tuple[str, ...] = ()  # the chunks it was given
+
+    @property
+    def outside_context(self) -> tuple[Citation, ...]:
+        return tuple(c for c in self.citations if c.chunk_id is None)
+
+
+class GradeRecord(BaseModel):
+    """One round's grade, the threshold applied, and what it decided."""
+
+    model_config = _FROZEN
+
+    round: int = Field(ge=0)
+    grade: ContextGrade | None  # None when every decider backend failed
+    threshold: float | None = None
+    sufficient: bool = False
+    pruned: tuple[str, ...] = ()  # chunks graded irrelevant, taken out of the pool
+
+
+class GroundingRecord(BaseModel):
+    model_config = _FROZEN
+
+    result: GroundingResult | None  # None when every decider backend failed
+    threshold: float
+    grounded: bool | None  # None: unchecked
+    unsupported: tuple[str, ...] = ()  # the sentences under the threshold
+
+
+class ToolCallRecord(BaseModel):
+    model_config = _FROZEN
+
+    round: int = Field(ge=0)
+    tool: str
+    arguments: dict[str, Any] = Field(default_factory=dict)
+    chunk_ids: tuple[str, ...] = ()
+    error: str | None = None  # an argument the tool's schema refused
+
+
+class ErrorRecord(BaseModel):
+    model_config = _FROZEN
+
+    node: str
+    round: int = 0
+    type: str
+    message: str
+
+
+class StepRecord(BaseModel):
+    """One node visit, as its span recorded it."""
+
+    model_config = _FROZEN
+
+    node: str
+    round: int = 0
+    elapsed_ms: float = 0.0
+    usage: dict[str, int] = Field(default_factory=dict)
+    cost_usd: float | None = 0.0
+    calls: tuple[dict[str, Any], ...] = ()  # each model call: source, model, usage, cost
+    error: bool = False
+
+
+class AgentAnswer(BaseModel):
+    """What one run of the agent returns."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    question: str
+    answer: str
+    status: Status
+    citations: tuple[Citation, ...] = ()
+    grounded: bool | None = None  # None: not checked (a refusal, or the check failed)
+    unsupported: tuple[str, ...] = ()
+    revised: bool = False
+    route: Route
+    route_reason: RouteReason = "decided"
+    route_confidence: float | None = None
+    test_policy: TestPolicy | None = None  # decided; applied only when the option is on
+    nodes: tuple[str, ...] = ()  # node visits in order
+    rewrites: int = 0
+    queries: tuple[str, ...] = ()
+    tool_calls: tuple[ToolCallRecord, ...] = ()
+    chunk_ids: tuple[str, ...] = ()  # the chunks the final answer was given
+    usage: dict[str, int] = Field(default_factory=dict)
+    cost_usd: float | None = None
+    elapsed_ms: float = 0.0
+    errors: tuple[ErrorRecord, ...] = ()
+    trace_id: str | None = None
+    trace_url: str | None = None
+
+    @property
+    def outside_context(self) -> tuple[Citation, ...]:
+        return tuple(c for c in self.citations if c.chunk_id is None)
+
+    @classmethod
+    def from_state(
+        cls,
+        state: dict[str, Any],
+        *,
+        elapsed_ms: float = 0.0,
+        trace_id: str | None = None,
+        trace_url: str | None = None,
+    ) -> "AgentAnswer":
+        drafts: list[Draft] = state.get("drafts") or []
+        if not drafts:
+            raise ValueError("the run ended without an answer")
+        draft = drafts[-1]
+        groundings: list[GroundingRecord] = state.get("groundings") or []
+        # The check that applies is the one made on the final draft, if any.
+        checked = len(groundings) >= len(drafts) and draft.status != "refused"
+        grounding = groundings[-1] if checked else None
+        steps: list[StepRecord] = state.get("steps") or []
+        usage: dict[str, int] = {}
+        for step in steps:
+            add_usage(usage, step.usage)
+        plan = state.get("plan")
+        return cls(
+            question=state["question"],
+            answer=draft.text,
+            status=draft.status,
+            citations=draft.citations,
+            grounded=grounding.grounded if grounding else None,
+            unsupported=grounding.unsupported if grounding else (),
+            revised=draft.revision,
+            route=state["route"],
+            route_reason=state.get("route_reason", "decided"),
+            route_confidence=plan.route.confidence if plan else None,
+            test_policy=plan.tests.label if plan else None,
+            nodes=tuple(step.node for step in steps),
+            rewrites=state.get("round", 0),
+            queries=tuple(state.get("queries") or ()),
+            tool_calls=tuple(state.get("tool_calls") or ()),
+            chunk_ids=draft.chunk_ids,
+            usage=usage,
+            cost_usd=sum_costs(step.cost_usd for step in steps),
+            elapsed_ms=elapsed_ms,
+            errors=tuple(state.get("errors") or ()),
+            trace_id=trace_id,
+            trace_url=trace_url,
+        )
