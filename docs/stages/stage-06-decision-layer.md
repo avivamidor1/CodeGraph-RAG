@@ -1,6 +1,6 @@
 # Stage 6: The decision layer
 
-**Status:** Done (6.1–6.8), pull request open.
+**Status:** Done (6.1–6.8), merged.
 
 ## Goal
 The `Decider` interface with its **Jev** (TypeSafe, `typesafe-sdk`) and **Haiku structured-output** implementations, covering:
