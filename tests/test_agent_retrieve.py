@@ -9,7 +9,7 @@ from langchain_core.documents import Document
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.graph import END, START, StateGraph
 
-from codegraph.agent.models import AgentOptions, GradeRecord
+from codegraph.agent.models import AgentOptions, GradeRecord, ToolCallRecord
 from codegraph.agent.node import NodeCall, traced_node
 from codegraph.agent.prompts import planner_message
 from codegraph.agent.retrieve import (
@@ -482,3 +482,25 @@ def test_both_route_runs_the_searches_in_parallel_into_merge() -> None:
         (span,) = langfuse.named(f"agent.{name}")
         assert span["parent"] is None and span["output"]["error"] is None
     assert final["tool_calls"][0].tool == "get_callers"
+
+
+def test_repeated_call_is_not_run_again_and_costs_no_budget() -> None:
+    toolkit = FakeToolkit({"get_subclasses": ["a"]})
+    earlier = ToolCallRecord(round=0, tool="get_subclasses", arguments={"name": "S", "depth": 1})
+    planner = ScriptedPlanner(
+        [
+            reply(
+                ("get_subclasses", {"depth": 1, "name": "S"}),
+                ("get_subclasses", {"name": "T"}),
+                ("get_subclasses", {"name": "T"}),
+            ),
+            reply(text="done"),
+        ]
+    )
+    state = graph_state(round=1, tool_calls=[earlier], queries=["Q", "Q2"])
+    outcome = make_graph_search(toolkit, planner, max_calls=2, max_rounds=2)(state, node_call(1))
+    assert [r.error for r in outcome.update["tool_calls"]] == ["repeated", None, "repeated"]
+    assert toolkit.calls == [("get_subclasses", {"name": "T"})]
+    assert outcome.decision["calls_left"] == 1
+    messages = [m for m in planner.seen[1] if isinstance(m, ToolMessage)]
+    assert messages[0].content.startswith("Not run: this exact call was already made")

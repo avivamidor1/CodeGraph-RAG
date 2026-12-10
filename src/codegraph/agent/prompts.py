@@ -7,7 +7,7 @@ from collections.abc import Sequence
 
 from codegraph.decider.models import ResolvedEntity
 
-AGENT_PROMPT_VERSION = "v1"
+AGENT_PROMPT_VERSION = "v1"  # v1 covers the planner (7.3) and the answer (7.5)
 
 PLANNER_SYSTEM = """\
 You collect code from FastAPI's code graph so that another model can answer a question about \
@@ -31,6 +31,10 @@ ROUND_NOTE = (
     "so far miss something the question needs."
 )
 BUDGET_SPENT = "Not run: the tool-call budget is spent."
+ALREADY_RUN = (
+    "Not run: this exact call was already made for this question, and its results are in the "
+    "context. Call something else, or stop."
+)
 
 
 def _entity_line(entity: ResolvedEntity) -> str:
@@ -68,3 +72,42 @@ def planner_message(
     if entity is not None:
         parts.append(f"Start from: {entity!r}.")
     return "\n".join(parts)
+
+
+# --- The answer (7.5) -------------------------------------------------------------------------
+
+ANSWER_SYSTEM = """\
+You answer questions about the FastAPI codebase at one fixed commit, using only the context \
+you are given: chunks of FastAPI's code, tests, documentation and example apps, and sometimes \
+results from its code graph (who calls what, subclasses, call chains).
+
+Rules:
+- Use only the context. Do not add facts from memory, even true ones.
+- Cite every claim with the lines that show it, as `path:start-end` (or `path:line` for one \
+line), using the repo-relative paths and the line numbers shown in the context, in parentheses \
+at the end of the sentence, for example (fastapi/routing.py:120-134). Cite the narrowest range \
+that shows the claim. Several citations go in one bracket, separated by semicolons.
+- Cite only lines shown with a number in the context. Code graph results name lines too; cite \
+those only through the chunk that holds the line.
+- Write plain prose: short sentences, each with its own citations, no headings, no bullet or \
+numbered lists, no code blocks. Put code names in backticks.
+- Answer the question that was asked, directly, in as few sentences as it needs.
+- If the context shows that FastAPI does not do what the question assumes, say so plainly."""
+
+ANSWER_TASKS = {
+    "answered": "Answer the question from the context.",
+    "partial": (
+        "The context was judged not to hold everything the question needs. Answer what the "
+        "context supports, then say plainly, in one sentence, what you could not find in it. "
+        "Do not fill the gap from memory."
+    ),
+}
+
+REFUSAL = (
+    "FastAPI (at commit {commit}) does not appear to provide this: the code and documentation "
+    "searched hold nothing that answers the question."
+)
+
+
+def answer_message(question: str, context: str, status: str) -> str:
+    return f"{context}\n\n# Question\n{question}\n\n# Task\n{ANSWER_TASKS[status]}"

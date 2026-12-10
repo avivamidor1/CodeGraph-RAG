@@ -1,0 +1,305 @@
+"""Stage 7.5: citations, the answer's context and status, and the generate node."""
+
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+from langchain_core.documents import Document
+from langchain_core.messages import AIMessage, HumanMessage
+
+from codegraph.agent.answer import (
+    AnswerError,
+    SourceLines,
+    answer_status,
+    make_answer_model,
+    make_generate,
+    make_planner_model,
+    render_context,
+)
+from codegraph.agent.citations import check_citations, parse_citations
+from codegraph.agent.models import AgentOptions, GradeRecord, ToolCallRecord
+from codegraph.agent.node import NodeCall
+from codegraph.agent.state import PoolUpdate, initial_state, merge_pool
+from codegraph.agent.usage import NodeUsage
+from codegraph.config.settings import Settings
+from codegraph.decider import Prices
+from codegraph.decider.models import (
+    ChunkGrade,
+    ContextGrade,
+    DecisionMeta,
+    SufficiencyDecision,
+)
+
+PRICES = Prices(Settings(_env_file=None).llm_prices_per_mtok)
+COMMIT = "0124309edd2a59c8413716739e267c4f4e6e2d14"
+
+
+def doc(cid: str, path: str, start: int, end: int, kind: str = "function") -> Document:
+    return Document(
+        id=cid,
+        page_content=f"header\nsource of {cid}",
+        metadata={
+            "chunk_id": cid,
+            "file_path": path,
+            "start_line": start,
+            "end_line": end,
+            "kind": kind,
+            "qualified_name": cid,
+            "source_kind": "library",
+        },
+    )
+
+
+def chunk(source: str, kind: str = "function") -> Any:
+    return SimpleNamespace(source=source, kind=kind)
+
+
+class Store:
+    def __init__(self, chunks: dict[str, Any], repo_root: Path | None = None) -> None:
+        self.chunks, self.repo_root = chunks, repo_root
+
+    def get(self, cid: str) -> Any:
+        return self.chunks.get(cid)
+
+
+def node_call() -> NodeCall:
+    return NodeCall("generate", 0, AgentOptions(), NodeUsage(PRICES))
+
+
+# --- citations --------------------------------------------------------------------------------
+
+
+def test_parse_citation_formats() -> None:
+    text = (
+        "It returns 422 (fastapi/exception_handlers.py:20-26). The docs agree "
+        "(docs/en/docs/tutorial/handling-errors.md:12; fastapi/routing.py:7\u20139). "
+        "Again (fastapi/exception_handlers.py:20-26), and a reversed one fastapi/a.py:9-3. "
+        "Not a URL http://example.com/x.py:80 nor a ratio 3:4."
+    )
+    cites = parse_citations(text)
+    assert [(c.file_path, c.start_line, c.end_line) for c in cites] == [
+        ("fastapi/exception_handlers.py", 20, 26),
+        ("docs/en/docs/tutorial/handling-errors.md", 12, 12),
+        ("fastapi/routing.py", 7, 9),
+        ("fastapi/a.py", 3, 9),
+    ]
+    assert cites[0].text == "fastapi/exception_handlers.py:20-26"
+
+
+def test_check_matches_the_smallest_chunk_that_holds_the_lines() -> None:
+    docs = [
+        doc("cls", "fastapi/r.py", 1, 100, "class"),
+        doc("m", "fastapi/r.py", 40, 60),
+        doc("d", "docs/x.md", 1, 10),
+    ]
+    cites = check_citations(
+        parse_citations(
+            "a (fastapi/r.py:45-50) b (fastapi/r.py:10) c (fastapi/r.py:55-70) "
+            "d (docs/x.md:3-12) e (fastapi/other.py:1)"
+        ),
+        docs,
+    )
+    assert [c.chunk_id for c in cites] == ["m", "cls", "cls", None, None]
+
+
+# --- the context ------------------------------------------------------------------------------
+
+
+def test_functions_and_doc_sections_are_numbered_from_their_start() -> None:
+    lines = SourceLines(Store({"f": chunk("def f():\n    return 1")}))
+    assert lines.numbered(doc("f", "fastapi/a.py", 10, 11)) == [
+        (10, "def f():"),
+        (11, "    return 1"),
+    ]
+
+
+def test_skeleton_lines_are_matched_to_the_file(tmp_path: Path) -> None:
+    (tmp_path / "fastapi").mkdir()
+    (tmp_path / "fastapi" / "b.py").write_text(
+        "import x\n\nclass B(A):\n    '''Doc.'''\n\n    def m(self):\n        return 1\n\n"
+        "    name = 'b'\n",
+        encoding="utf-8",
+    )
+    skeleton = "class B(A):\n    '''Doc.'''\n\n    def m(self): ...\n\n    name = 'b'"
+    lines = SourceLines(Store({"B": chunk(skeleton, "class")}, tmp_path))
+    numbered = lines.numbered(doc("B", "fastapi/b.py", 3, 9, "class"))
+    assert numbered == [
+        (3, "class B(A):"),
+        (4, "    '''Doc.'''"),
+        (None, ""),
+        (None, "    def m(self): ..."),
+        (None, ""),
+        (9, "    name = 'b'"),
+    ]
+    # Without the repo, nothing is numbered rather than numbered wrongly.
+    bare = SourceLines(Store({"B": chunk(skeleton, "class")}))
+    assert all(n is None for n, _ in bare.numbered(doc("B", "fastapi/b.py", 3, 9, "class")))
+
+
+def test_render_context_lists_chunks_and_graph_outlines() -> None:
+    docs = [doc("f", "fastapi/a.py", 10, 11)]
+    calls = [
+        ToolCallRecord(
+            round=0,
+            tool="get_callers",
+            arguments={"name": "f"},
+            outline="f is called by g (fastapi/b.py:3)",
+        ),
+        ToolCallRecord(round=0, tool="get_bases", arguments={"nam": "f"}, error="validation"),
+    ]
+    text = render_context(docs, SourceLines(Store({"f": chunk("def f():\n    pass")})), calls)
+    assert "## [1] fastapi/a.py:10-11 · function f (library)" in text
+    assert "   10 | def f():" in text
+    assert "## get_callers(name='f')\nf is called by g (fastapi/b.py:3)" in text
+    assert "get_bases" not in text
+
+
+# --- the status -------------------------------------------------------------------------------
+
+
+def grade_record(labels: dict[str, str], sufficient: bool, failed: bool = False) -> GradeRecord:
+    if failed:
+        return GradeRecord(round=0, grade=None)
+    grade = ContextGrade(
+        chunks=tuple(
+            ChunkGrade(chunk_id=c, label=lab, confidence=0.9) for c, lab in labels.items()
+        ),
+        sufficient=SufficiencyDecision(sufficient=sufficient, confidence=0.9, probability=0.95),
+        meta=DecisionMeta(backend="jev", model="jev-1.14.0"),
+    )
+    return GradeRecord(round=0, grade=grade, threshold=0.9, sufficient=sufficient)
+
+
+def pool_of(*ids: str) -> dict[str, Document]:
+    return merge_pool({}, PoolUpdate(add=[doc(i, "fastapi/a.py", 1, 5) for i in ids]))
+
+
+@pytest.mark.parametrize(
+    ("pool", "grade", "expected"),
+    [
+        ((), None, "refused"),
+        (("a",), grade_record({"a": "partial"}, True), "answered"),
+        (("a", "b"), grade_record({"a": "relevant", "b": "partial"}, False), "partial"),
+        (("a",), grade_record({"a": "partial"}, False), "refused"),
+        (("a",), grade_record({}, False, failed=True), "partial"),
+    ],
+)
+def test_answer_status(pool, grade, expected) -> None:
+    state = {**initial_state("Q"), "pool": pool_of(*pool), "grades": [grade] if grade else []}
+    assert answer_status(state) == expected
+
+
+# --- the node ---------------------------------------------------------------------------------
+
+
+class ScriptedModel:
+    def __init__(self, text: str, stop: str = "end_turn", model: str = "claude-sonnet-5-5"):
+        self.reply = AIMessage(
+            content=text,
+            usage_metadata={"input_tokens": 3000, "output_tokens": 200, "total_tokens": 3200},
+            response_metadata={"model_name": model, "stop_reason": stop},
+        )
+        self.seen: list[list[Any]] = []
+
+    def invoke(self, messages: list[Any], config: Any = None) -> AIMessage:
+        self.seen.append(messages)
+        return self.reply
+
+
+def answer_state(labels: dict[str, str], sufficient: bool) -> dict[str, Any]:
+    pool = merge_pool(
+        {},
+        PoolUpdate(
+            add=[doc("h", "fastapi/exception_handlers.py", 20, 26), doc("x", "fastapi/x.py", 1, 3)]
+        ),
+    )
+    return {
+        **initial_state("What status code?"),
+        "pool": pool,
+        "grades": [grade_record(labels, sufficient)],
+    }
+
+
+LINES = SourceLines(Store({"h": chunk("\n".join(f"line {i}" for i in range(20, 27)))}))
+
+
+def test_generate_answers_with_checked_citations() -> None:
+    model = ScriptedModel(
+        "It sends 422 (fastapi/exception_handlers.py:20-26). "
+        "It also logs it (fastapi/logging.py:4)."
+    )
+    call = node_call()
+    outcome = make_generate(model, LINES, commit=COMMIT, configured_model="claude-sonnet-5-5")(
+        answer_state({"h": "relevant"}, True), call
+    )
+    (draft,) = outcome.update["drafts"]
+    assert draft.status == "answered" and draft.chunk_ids == ("h", "x")
+    assert [c.chunk_id for c in draft.citations] == ["h", None]
+    assert outcome.decision["outside_context"] == ["fastapi/logging.py:4"]
+    assert outcome.decision["fallback"] is False and outcome.confidence == 0.5
+    assert call.usage.cost_usd == pytest.approx(3000 * 2e-6 + 200 * 10e-6)
+    system, human = model.seen[0]
+    assert "Cite every claim" in system.content
+    assert "   20 | line 20" in human.content and human.content.endswith(
+        "Answer the question from the context."
+    )
+
+
+def test_partial_answer_says_what_is_missing() -> None:
+    model = ScriptedModel("It sends 422 (fastapi/exception_handlers.py:20-26).")
+    outcome = make_generate(model, LINES, commit=COMMIT)(
+        answer_state({"h": "relevant", "x": "partial"}, False), node_call()
+    )
+    assert outcome.update["drafts"][0].status == "partial"
+    assert "say plainly, in one sentence, what you could not find" in model.seen[0][1].content
+
+
+def test_refusal_needs_no_model_call() -> None:
+    model = ScriptedModel("unused")
+    outcome = make_generate(model, LINES, commit=COMMIT)(
+        answer_state({"h": "partial", "x": "partial"}, False), node_call()
+    )
+    (draft,) = outcome.update["drafts"]
+    assert draft.status == "refused" and draft.citations == ()
+    assert draft.text.startswith("FastAPI (at commit 0124309) does not appear to provide this")
+    assert model.seen == [] and outcome.decision["model_call"] is False
+
+
+@pytest.mark.parametrize("stop", ["max_tokens", "refusal"])
+def test_unusable_stop_fails_the_run(stop: str) -> None:
+    with pytest.raises(AnswerError, match=stop):
+        make_generate(ScriptedModel("cut", stop=stop), LINES, commit=COMMIT)(
+            answer_state({"h": "relevant"}, True), node_call()
+        )
+
+
+def test_fallback_model_is_reported_and_priced() -> None:
+    model = ScriptedModel("Fine (fastapi/x.py:1).", model="claude-sonnet-5")
+    call = node_call()
+    outcome = make_generate(model, LINES, commit=COMMIT, configured_model="claude-sonnet-5-5")(
+        answer_state({"h": "relevant"}, True), call
+    )
+    assert outcome.decision["fallback"] is True and call.usage.cost_usd is not None
+
+
+# --- the chat models --------------------------------------------------------------------------
+
+
+def test_answer_model_request_carries_effort_thinking_and_fallbacks() -> None:
+    settings = Settings(_env_file=None, anthropic_api_key="test-key")
+    payload = make_answer_model(settings)._get_request_payload([HumanMessage("Q")])
+    assert payload["model"] == "claude-sonnet-5-5" and payload["max_tokens"] == 16_000
+    assert payload["thinking"] == {"type": "adaptive"}
+    assert payload["output_config"]["effort"] == "medium"
+    assert payload["fallbacks"] == "default"
+    assert payload["betas"] == ["server-side-fallback-2026-07-01"]
+    off = Settings(_env_file=None, anthropic_api_key="test-key", answer_llm_fallbacks="none")
+    assert "fallbacks" not in make_answer_model(off)._get_request_payload([HumanMessage("Q")])
+
+
+def test_planner_model_request() -> None:
+    settings = Settings(_env_file=None, anthropic_api_key="test-key")
+    payload = make_planner_model(settings)._get_request_payload([HumanMessage("Q")])
+    assert payload["model"] == "claude-haiku-5-5" and payload["max_tokens"] == 4096
+    assert payload["output_config"]["effort"] == "low"

@@ -143,6 +143,13 @@ class Settings(BaseSettings):
                 "cache_read_input_tokens": 0.10,
                 "cache_creation_input_tokens": 2.50,
             },
+            # The server-side fallback for Sonnet 5.5's refusals answers on Sonnet 5.
+            "claude-sonnet-5": {
+                "input": 2.00,
+                "output": 10.00,
+                "cache_read_input_tokens": 0.20,
+                "cache_creation_input_tokens": 2.50,
+            },
         },
         validation_alias=AliasChoices(
             "LLM_PRICES_PER_MTOK", "DECIDER_PRICES_PER_MTOK", "llm_prices_per_mtok"

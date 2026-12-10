@@ -11,12 +11,15 @@ Each ``make_*`` returns a node function ``fn(state, call) -> NodeOutcome`` for
 - ``graph_search``: the planner (``FAST_LLM_MODEL`` with the seven graph tools bound) chooses
   the calls, at most ``max_calls`` over ``max_rounds`` rounds; this node runs them through
   ``GraphToolkit.call``, so each call is recorded once, by the toolkit's ``tool`` observation.
-  Arguments a tool refuses come back to the planner as an error it can correct.
+  Arguments a tool refuses come back to the planner as an error it can correct. A call that
+  repeats one already run for this question (same tool and arguments) is not run again and
+  costs no budget: its chunks are in the pool already (added in 7.5).
 - ``merge``: the branches already added their chunks to the pool (``merge_pool``); merge keeps
   at most ``max_chunks``: chunks graded relevant first, then the round's new chunks, then
   partial ones, each group by round and rank (the hybrid and graph lists interleaved).
 """
 
+import json
 from collections.abc import Sequence
 from typing import Any
 
@@ -26,6 +29,7 @@ from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage, To
 from codegraph.agent.models import ToolCallRecord
 from codegraph.agent.node import NodeCall, NodeOutcome
 from codegraph.agent.prompts import (
+    ALREADY_RUN,
     BUDGET_SPENT,
     PLANNER_SYSTEM,
     ROUND_NOTE,
@@ -182,6 +186,11 @@ def make_hybrid_search(retriever: Any, top_k: int) -> Any:
 # --- graph search -----------------------------------------------------------------------------
 
 
+def call_key(tool: str, arguments: dict[str, Any]) -> str:
+    """A tool call's identity: the tool and its arguments, in a fixed order."""
+    return tool + json.dumps(arguments, sort_keys=True, default=str)
+
+
 def _stop_reason(message: BaseMessage) -> str | None:
     meta = getattr(message, "response_metadata", None) or {}
     return meta.get("stop_reason")
@@ -214,6 +223,7 @@ def make_graph_search(
             ),
         ]
         left = max_calls
+        done = {call_key(r.tool, r.arguments) for r in state.get("tool_calls") or () if not r.error}
         records: list[ToolCallRecord] = []
         documents: dict[str, Document] = {}
         stopped: str | None = None
@@ -236,12 +246,21 @@ def make_graph_search(
                 break
             for tool_call in reply.tool_calls:
                 name, args = tool_call["name"], dict(tool_call.get("args") or {})
-                if left <= 0:
+                key = call_key(name, args)
+                if key in done:
+                    records.append(
+                        ToolCallRecord(
+                            round=call.round, tool=name, arguments=args, error="repeated"
+                        )
+                    )
+                    content = ALREADY_RUN
+                elif left <= 0:
                     records.append(
                         ToolCallRecord(round=call.round, tool=name, arguments=args, error="budget")
                     )
                     content = BUDGET_SPENT
                 else:
+                    done.add(key)
                     left -= 1
                     try:
                         context = toolkit.call(name, **args)
