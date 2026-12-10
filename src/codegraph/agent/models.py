@@ -73,10 +73,17 @@ class GradeRecord(BaseModel):
     model_config = _FROZEN
 
     round: int = Field(ge=0)
-    grade: ContextGrade | None  # None when every decider backend failed
+    grade: ContextGrade | None  # None when the pool was empty or every backend failed
     threshold: float | None = None
+    p_sufficient: float | None = None  # the yes probability the threshold was applied to
     sufficient: bool = False
     pruned: tuple[str, ...] = ()  # chunks graded irrelevant, taken out of the pool
+    empty: bool = False  # nothing to grade: the searches found no chunk
+    next: Literal["generate", "rewrite_query"] = "generate"  # where the run goes from here
+
+    @property
+    def failed(self) -> bool:
+        return self.grade is None and not self.empty
 
 
 class GroundingRecord(BaseModel):

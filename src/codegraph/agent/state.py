@@ -102,6 +102,7 @@ class AgentState(TypedDict, total=False):
     queries: Annotated[list[str], operator.add]  # each round's search query
     round: int  # 0, then 1 and 2 after rewrites
     graph_entity: str | None  # a rewrite's entity, for the next graph round
+    rewrite_stopped: bool  # the last rewrite gave nothing new to search: answer now
     pool: Annotated[Pool, merge_pool]  # each chunk's metadata says its routes and first round
     tool_calls: Annotated[list[ToolCallRecord], operator.add]
     grades: Annotated[list[GradeRecord], operator.add]
