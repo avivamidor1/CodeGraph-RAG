@@ -78,8 +78,8 @@ def test_haiku_reports_its_model_tokens_and_settings(recordings: Recordings) -> 
     (generation,) = langfuse.of_type("generation")
     assert generation["name"] == "llm.plan"
     assert generation["model_parameters"] == {
-        "effort": "low",
-        "thinking": "disabled",
+        "effort": "medium",
+        "thinking": "adaptive",
         "max_tokens": 4096,
     }
     assert plan.route.probabilities == {}  # Haiku reports a confidence only

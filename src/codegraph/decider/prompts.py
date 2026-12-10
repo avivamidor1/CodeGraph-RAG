@@ -7,7 +7,9 @@ changes the decisions: bump ``PROMPT_VERSION``, which is part of every cache key
 recorded with every decision and run file. Wording is tuned on the dev split only (6.7).
 """
 
-PROMPT_VERSION = "v2"  # v2 (6.6): entity names must be written in the question
+PROMPT_VERSION = (
+    "v3"  # v2 (6.6): entity names written in the question; v3 (6.7): Haiku grades by number
+)
 
 # --- The router -------------------------------------------------------------------------
 
@@ -111,13 +113,13 @@ For each decision give the label and your confidence from 0 to 1 that it is righ
 
 GRADE_SYSTEM = f"""You grade the chunks a search returned for a question on the FastAPI codebase.
 
-For each chunk, by its id, choose one label:
+For each chunk, by its index, choose one label:
 {_labels(RELEVANCE_LABELS)}
 
 Then decide sufficient: {SUFFICIENT_INSTRUCTIONS}
 
-Give one grade for every chunk, in the order given, each with your confidence from 0 to 1, and
-the sufficiency verdict with its confidence."""
+Give one grade for every chunk, by its index, each with your confidence from 0 to 1, and the
+sufficiency verdict with its confidence."""
 
 GROUNDING_SYSTEM = """You check an answer about the FastAPI codebase against the chunks it was
 given.

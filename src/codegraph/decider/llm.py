@@ -8,8 +8,8 @@ from 0 to 1 itself; it has no label probabilities, so those stay empty.
 
 ``DECIDER_LLM_EFFORT`` and ``DECIDER_LLM_THINKING`` set the request (Haiku 5.5 thinks by
 default at effort ``medium``; thinking can be disabled at ``high`` or below). The defaults,
-``low`` and ``disabled``, are the cheap end; 6.7 checks on dev whether accuracy holds there.
-Both are part of the cache key.
+``medium`` and ``adaptive``, were chosen on dev in 6.7 over ``low`` with thinking off, which
+lost accuracy on sufficiency, grounding and routing. Both are part of the cache key.
 
 An API error (after the SDK's own retries), a refusal, an answer cut off at ``max_tokens``,
 an answer that does not parse, or a confidence outside [0, 1] becomes ``DeciderError``.
@@ -57,7 +57,7 @@ class PlanOutput(BaseModel):
 
 
 class GradeItem(BaseModel):
-    chunk_id: str
+    index: int = Field(description="the chunk's number, from 0")
     label: Literal["relevant", "partial", "irrelevant"]
     confidence: float
 
@@ -110,8 +110,8 @@ class LLMBackend:
         client: anthropic.Anthropic,
         model: str,
         *,
-        effort: Effort = "low",
-        thinking: Thinking = "disabled",
+        effort: Effort = "medium",
+        thinking: Thinking = "adaptive",
         max_tokens: int = 4096,
     ) -> None:
         self.client = client
@@ -200,15 +200,24 @@ class LLMBackend:
         )
 
     def grade_context(self, question: str, state: ContextState, calls: CallLog) -> GradeAnswer:
-        out = self._ask(calls, "grade_context", prompts.GRADE_SYSTEM, state.as_text(), GradeOutput)
-        # The frame checks one grade per chunk, in order; a mismatch falls back.
+        # Chunks are numbered and graded by number: copying long ids back was unreliable
+        # (2 of 36 dev requests in 6.7 returned a list that did not match).
+        payload = {
+            "question": question,
+            "chunks": [{"index": i, **c.payload()} for i, c in enumerate(state.chunks)],
+        }
+        user = json.dumps(payload, ensure_ascii=False)
+        out = self._ask(calls, "grade_context", prompts.GRADE_SYSTEM, user, GradeOutput)
+        by_index = {g.index: g for g in out.grades}
+        if sorted(by_index) != list(range(len(state.ids))) or len(out.grades) != len(state.ids):
+            raise DeciderError("not one grade per chunk", backend=self.name)
         grades = tuple(
             ChunkGrade(
-                chunk_id=g.chunk_id,
-                label=g.label,
-                confidence=self._confidence(g.confidence, g.chunk_id),
+                chunk_id=chunk_id,
+                label=by_index[i].label,
+                confidence=self._confidence(by_index[i].confidence, chunk_id),
             )
-            for g in out.grades
+            for i, chunk_id in enumerate(state.ids)
         )
         return GradeAnswer(
             chunks=grades,

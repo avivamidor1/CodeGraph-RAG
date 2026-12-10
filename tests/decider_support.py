@@ -232,9 +232,14 @@ class Recordings:
         return httpx2.Response(entry["status"], json=entry["body"], headers=headers)
 
     def save(self) -> None:
+        """Merge into the file, so test modules recording into one file keep each other's."""
         if self.changed:
             self.path.parent.mkdir(parents=True, exist_ok=True)
+            on_disk = (
+                json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else {}
+            )
+            merged = {**on_disk, **self.entries}
             self.path.write_text(
-                json.dumps(self.entries, indent=1, sort_keys=True, ensure_ascii=False) + "\n",
+                json.dumps(merged, indent=1, sort_keys=True, ensure_ascii=False) + "\n",
                 encoding="utf-8",
             )

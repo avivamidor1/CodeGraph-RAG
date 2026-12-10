@@ -25,6 +25,12 @@ Commands:
     codegraph eval decider-gold [--check]
                             Derive the decision layer's test-policy gold from the dataset
                             into decider/test-policy-v1.yaml (--check: fail if it differs).
+    codegraph eval decider --backend jev|llm [--split dev] [--filter-recall] [--tag T]
+                            Run one decider backend on every decision of a split, score
+                            it and write a run file (a Langfuse experiment unless --no-trace).
+    codegraph eval decider-report [--split dev]
+                            Compare the backends' saved runs, with label flips between
+                            repeated dev runs.
     codegraph eval decider-sets [--fetch] [--check]
                             Derive the context grader's and grounding check's sets: C's
                             rankings for unanswerable questions (--fetch), the sufficiency
@@ -140,6 +146,10 @@ def _eval(args: argparse.Namespace) -> int:
         return _eval_decider_gold(args, settings)
     if args.eval_command == "decider-sets":
         return _eval_decider_sets(args, settings)
+    if args.eval_command == "decider":
+        return _eval_decider(args, settings)
+    if args.eval_command == "decider-report":
+        return _eval_decider_report(args, settings)
     if args.eval_command == "graph-tools" or args.eval_command.startswith("retrieval"):
         # These read the items file and the index, not the repo or the chunks file.
         paths = DatasetPaths.for_repo(
@@ -538,6 +548,199 @@ def _eval_decider_sets(args, settings) -> int:  # type: ignore[no-untyped-def]
     if args.check and not problems:
         print("The decider sets match the dataset and every label is in place.")
     return 1 if problems else 0
+
+
+DECIDER_METRICS = (
+    "route_correct",
+    "tests_accepted",
+    "tests_safe",
+    "sufficiency_accuracy",
+    "chunk_accuracy",
+    "reference_grounded",
+    "variant_caught",
+    "entity_recall",
+)
+
+
+def _eval_decider(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Stage 6.7: one backend, every decision, one split."""
+    from codegraph.decider.factory import BACKENDS, _load
+    from codegraph.decider.frame import CACHE_FILE, Decider, Prices
+    from codegraph.evaluation import decider_eval as de
+    from codegraph.evaluation import decider_gold as dg
+    from codegraph.evaluation import decider_sets as ds
+    from codegraph.evaluation import retrieval_eval as rev
+    from codegraph.evaluation.build import DatasetPaths
+    from codegraph.evaluation.dataset import DatasetError
+    from codegraph.evaluation.freeze import read_manifest
+    from codegraph.ingestion.chunk import iter_chunks
+    from codegraph.ingestion.pipeline import output_paths
+    from codegraph.ingestion.repo import repo_name
+    from codegraph.retrieval.cache import BytesCache
+
+    repo = repo_name(settings.target_repo_url)
+    paths = DatasetPaths.for_repo(settings.eval_dir, repo, settings.target_repo_commit)
+    chunks_path, _ = output_paths(settings.chunks_dir, repo, settings.target_repo_commit)
+    decisions = [d.strip() for d in args.decisions.split(",") if d.strip()]
+    unknown = sorted(set(decisions) - set(de.DECISIONS))
+    if unknown:
+        print(f"error: unknown decisions {unknown}; known: {list(de.DECISIONS)}", file=sys.stderr)
+        return 2
+    try:
+        items, name = _frozen_items(paths)
+        manifest = read_manifest(paths.manifest)
+        if not chunks_path.exists():
+            raise DatasetError(f"{chunks_path} is missing: run 'codegraph chunk'")
+        inputs = de.Inputs(
+            items,
+            dg.read_test_policy(dg.test_policy_path(paths)),
+            ds.read_grader_labels(ds.grader_labels_path(paths)),
+            ds.read_sufficiency(ds.sufficiency_path(paths)),
+            ds.read_grounding(ds.grounding_path(paths)),
+            {c.chunk_id: c for c in iter_chunks(chunks_path)},
+        )
+        langfuse = _optional_langfuse(settings, args.no_trace)
+        cache = None if args.no_cache else BytesCache(settings.cache_dir / CACHE_FILE)
+        prices = Prices(settings.decider_prices_per_mtok)
+        decider = Decider(
+            [_load(args.backend, BACKENDS)(settings)],
+            cache=cache,
+            langfuse=langfuse,
+            prices=prices,
+            state_budget_tokens=settings.decider_state_budget_tokens,
+        )
+        writer = None
+        if args.backend == "llm" and "entities" in decisions:
+            from codegraph.decider.writer import QueryWriter
+            from codegraph.graph.entities import EntityResolver
+            from codegraph.graph.show import load_graph
+
+            writer = QueryWriter(
+                [_load("llm", BACKENDS)(settings)],
+                resolver=EntityResolver(load_graph(settings), None),
+                cache=cache,
+                langfuse=langfuse,
+                prices=prices,
+            )
+        filter_recall = _filter_recall(settings, paths) if args.filter_recall else None
+    except (DatasetError, FileNotFoundError, MissingSecretError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    runner = (
+        rev.LocalBackend()
+        if langfuse is None
+        else rev.LangfuseBackend(langfuse, name, manifest["sha256"], metrics=DECIDER_METRICS)
+    )
+    done = [0]
+
+    def progress(record: dict) -> None:  # type: ignore[type-arg]
+        done[0] += 1
+        shown = ", ".join(f"{k} {v:.2f}" for k, v in record["metrics"].items() if v is not None)
+        errors = f"  ERRORS {len(record['errors'])}" if record["errors"] else ""
+        print(f"  {done[0]:>3} {record['id']:<16} {shown}{errors}", flush=True)
+
+    config = {
+        "backend": args.backend,
+        "model_setting": decider.backends[0].model,
+        "cache_identity": getattr(decider.backends[0], "cache_identity", ""),
+        "state_budget_tokens": settings.decider_state_budget_tokens,
+        "cache": not args.no_cache,
+    }
+    try:
+        run = de.run_decider_eval(
+            inputs,
+            decider,
+            runner,
+            backend=args.backend,
+            split=args.split,
+            dataset={"name": name, "version": manifest["version"], "sha256": manifest["sha256"]},
+            config=config,
+            writer=writer,
+            decisions=decisions,
+            filter_recall=filter_recall,
+            on_question=progress,
+        )
+    finally:
+        if langfuse is not None:
+            langfuse.flush()
+    thresholds = None
+    if args.split == "dev":
+        thresholds = de.tuned_thresholds(run)
+    else:
+        dev_path = de.run_path(paths, args.backend, "dev")
+        if dev_path.exists():
+            thresholds = de.read_run(dev_path).get("thresholds")
+    run["thresholds"] = thresholds
+    run["summary"] = de.summarize(run, thresholds)
+    path = de.run_path(paths, args.backend, args.split, args.tag)
+    de.write_run(path, run)
+    print(f"\nWrote {path}\n")
+    print(de.format_comparison([run["summary"]]))
+    return 0
+
+
+def _filter_recall(settings, paths):  # type: ignore[no-untyped-def]
+    """C's recall@10 with no filter (Stage 3's run files) and with the chosen test policy."""
+    import json as json_
+
+    from codegraph.evaluation import decider_eval as de
+    from codegraph.evaluation import decider_sets as ds
+    from codegraph.retrieval.filters import SearchFilter
+    from codegraph.retrieval.retriever import DEFAULT_CONFIG, HybridRetriever
+
+    base: dict[str, list[str]] = {}
+    for split in ("dev", "test"):
+        run = json_.loads(ds.run_file(paths, split).read_text(encoding="utf-8"))
+        base.update({q["id"]: q["retrieved"] for q in run["questions"]})
+    retriever = HybridRetriever.from_settings(settings)
+    filters = {
+        "exclude": SearchFilter(exclude_source_kinds=("test",)),
+        "only": SearchFilter(source_kinds=("test",)),
+    }
+
+    def recall(item, policy):  # type: ignore[no-untyped-def]
+        none = de.recall_at_10(item, base[item.id])
+        if policy == "include":
+            return {"none": none, "chosen": none}
+        result = retriever.search(item.question, DEFAULT_CONFIG, filters[policy])
+        return {"none": none, "chosen": de.recall_at_10(item, result.chunk_ids)}
+
+    return recall
+
+
+def _eval_decider_report(args, settings) -> int:  # type: ignore[no-untyped-def]
+    from codegraph.evaluation import decider_eval as de
+    from codegraph.evaluation.build import DatasetPaths
+    from codegraph.ingestion.repo import repo_name
+
+    paths = DatasetPaths.for_repo(
+        settings.eval_dir, repo_name(settings.target_repo_url), settings.target_repo_commit
+    )
+    summaries, runs = [], {}
+    for backend in ("jev", "llm"):
+        path = de.run_path(paths, backend, args.split)
+        if path.exists():
+            runs[backend] = de.read_run(path)
+            summary = runs[backend]["summary"]
+            again = de.run_path(paths, backend, args.split, "r2")
+            if again.exists():  # latency from the uncached repeat where the run was cached
+                repeat = de.cost_and_latency(de.read_run(again))
+                for decision, calls in summary["calls"].items():
+                    if calls["p50_ms"] is None and decision in repeat:
+                        calls["p50_ms"] = repeat[decision]["p50_ms"]
+                        calls["p95_ms"] = repeat[decision]["p95_ms"]
+            summaries.append(summary)
+    if not summaries:
+        print(f"error: no decider runs for {args.split}", file=sys.stderr)
+        return 1
+    print(de.format_comparison(summaries))
+    for backend, run in runs.items():
+        again = de.run_path(paths, backend, args.split, "r2")
+        if again.exists():
+            print(f"\nLabel flips, {backend}, {args.split} run 1 against run 2:")
+            for key, value in de.flips(run, de.read_run(again)).items():
+                print(f"  {key}: {value['flipped']} of {value['n']}")
+    return 0
 
 
 def _fetch_unanswerable_contexts(settings, paths, items) -> None:  # type: ignore[no-untyped-def]
@@ -1188,6 +1391,32 @@ def build_parser() -> argparse.ArgumentParser:
         "--check", action="store_true", help="fail if the committed file differs; write nothing"
     )
     eval_decider_gold.set_defaults(handler=_eval)
+    eval_decider = eval_commands.add_parser(
+        "decider", help="run one decider backend on every decision of a split and score it"
+    )
+    eval_decider.add_argument("--backend", required=True, choices=["jev", "llm"])
+    eval_decider.add_argument("--split", default="dev", choices=["dev", "test", "all"])
+    eval_decider.add_argument(
+        "--decisions", default="plan,grade,ground,entities", help="comma list (default: all)"
+    )
+    eval_decider.add_argument(
+        "--filter-recall",
+        action="store_true",
+        help="also C's recall@10 under the chosen test policy (Qdrant and Voyage)",
+    )
+    eval_decider.add_argument("--tag", default="", help="a suffix for the run file, such as r2")
+    eval_decider.add_argument(
+        "--no-cache", action="store_true", help="call the model even for cached decisions"
+    )
+    eval_decider.add_argument(
+        "--no-trace", action="store_true", help="run locally, without a Langfuse experiment"
+    )
+    eval_decider.set_defaults(handler=_eval)
+    eval_decider_report = eval_commands.add_parser(
+        "decider-report", help="compare the decider backends' saved runs"
+    )
+    eval_decider_report.add_argument("--split", default="dev", choices=["dev", "test", "all"])
+    eval_decider_report.set_defaults(handler=_eval)
     eval_decider_sets = eval_commands.add_parser(
         "decider-sets", help="derive the context grader's and grounding check's labeled sets"
     )
