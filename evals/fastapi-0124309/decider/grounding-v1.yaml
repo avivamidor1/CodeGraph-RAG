@@ -1,0 +1,365 @@
+# Grounding-check variants (Stage 6.2): one per answerable question. Each is the
+# reference answer with one claim made false: original_text is replaced by
+# changed_text (the sentence holding it is the one the check should flag). The reference answer itself, with
+# its gold chunks, is the grounded case. Written by hand; why_false says what the gold
+# chunks show instead.
+version: v1
+dataset: fastapi-0124309-v1
+variants:
+- id: lookup-001
+  kind: wrong_value
+  original_text: It answers with status 422 and a JSON body
+  changed_text: It answers with status 400 and a JSON body
+  why_false: request_validation_exception_handler returns status_code=422
+- id: lookup-002
+  kind: wrong_behavior
+  original_text: returns a plain Response with only the status code and the exception's headers
+  changed_text: 'returns a JSONResponse with {"detail": null} and the exception''s headers'
+  why_false: for a code without a body the handler returns Response(status_code=..., headers=...) with
+    no content
+- id: lookup-003
+  kind: wrong_name
+  original_text: gets a 422 "Field required" error for the query parameter k
+  changed_text: gets a 422 "Field required" error for the query parameter q
+  why_false: the test asserts the missing field is at loc ["query", "k"]
+- id: lookup-004
+  kind: wrong_value
+  original_text: 'and the header "WWW-Authenticate: APIKey"'
+  changed_text: 'and the header "WWW-Authenticate: Bearer"'
+  why_false: 'make_not_authenticated_error sets {"WWW-Authenticate": "APIKey"}'
+- id: lookup-005
+  kind: wrong_behavior
+  original_text: When it is unset or empty, the module's default set _HTTP_METHODS is used
+  changed_text: When it is unset or empty, no method is treated as known and every method is reported
+    as _OTHER
+  why_false: an empty or unset value falls back to _HTTP_METHODS
+- id: lookup-006
+  kind: wrong_value
+  original_text: then repeats the check with Decimal("-Infinity")
+  changed_text: then repeats the check with Decimal("NaN")
+  why_false: the second assertion uses Decimal("-Infinity"); NaN has its own test
+- id: lookup-007
+  kind: wrong_value
+  original_text: the first dependency got "he" and the bytes dependency "llo"
+  changed_text: the first dependency got "he" and the bytes dependency the whole "hello"
+  why_false: the test asserts the bytes dependency received "llo"
+- id: lookup-008
+  kind: wrong_value
+  original_text: which returns an int when the exponent is zero or positive and a float otherwise
+  changed_text: which returns an int when the exponent is zero or positive and a string otherwise
+  why_false: decimal_encoder returns float(dec_value) for a negative exponent
+- id: lookup-009
+  kind: wrong_behavior
+  original_text: The conversion happens when no alias is set and convert_underscores is on
+  changed_text: The conversion happens even when an alias is set, as long as convert_underscores is on
+  why_false: analyze_param converts only when there is no alias and convert_underscores is true
+- id: lookup-010
+  kind: wrong_value
+  original_text: The favicon comes from https://fastapi.tiangolo.com/img/favicon.png
+  changed_text: The favicon comes from https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/favicon-32x32.png
+  why_false: swagger_favicon_url defaults to https://fastapi.tiangolo.com/img/favicon.png
+- id: lookup-011
+  kind: wrong_behavior
+  original_text: which is why it is an attribute and not a FastAPI() parameter
+  changed_text: which is why FastAPI() takes it as a documented parameter
+  why_false: the docstring says openapi_version is deliberately not a parameter of FastAPI()
+- id: lookup-012
+  kind: wrong_behavior
+  original_text: auto_error=False only turns a missing header or a non-Basic scheme into None
+  changed_text: auto_error=False turns any authentication failure, invalid base64 included, into None
+  why_false: HTTPBasic.__call__ raises on bad base64 or a missing colon without checking auto_error
+- id: lookup-013
+  kind: wrong_value
+  original_text: must match the pattern ^password$
+  changed_text: must match the pattern ^client_credentials$
+  why_false: OAuth2PasswordRequestFormStrict declares grant_type with Form(pattern="^password$")
+- id: lookup-014
+  kind: wrong_value
+  original_text: plus the route's first HTTP method in lowercase
+  changed_text: plus the route's first HTTP method in uppercase
+  why_false: generate_unique_id appends list(route.methods)[0].lower()
+- id: lookup-015
+  kind: wrong_behavior
+  original_text: when the route has parameters or a request body and you have not declared a 422, 4XX
+    or default response yourself
+  changed_text: for every route, even one without parameters or a body, unless you have declared a 422
+    yourself
+  why_false: the 422 is added only when the route has parameters or a body, and also skipped for 4XX or
+    default
+- id: lookup-016
+  kind: wrong_value
+  original_text: whenever the generator has been idle for 15 seconds
+  changed_text: whenever the generator has been idle for 30 seconds
+  why_false: the keep-alive interval is 15 seconds
+- id: lookup-017
+  kind: wrong_value
+  original_text: max_fields and max_files both default to 1,000
+  changed_text: max_fields and max_files both default to 100
+  why_false: the docs give 1,000 as the default for both
+- id: lookup-018
+  kind: wrong_value
+  original_text: contentMediaType "application/octet-stream"
+  changed_text: contentMediaType "multipart/form-data"
+  why_false: UploadFile.__get_pydantic_json_schema__ sets contentMediaType "application/octet-stream"
+- id: explanation-001
+  kind: wrong_name
+  original_text: declare the parameter as Annotated[Item, Body(embed=True)]
+  changed_text: declare the parameter as Annotated[Item, Body(alias="item")]
+  why_false: the docs use Body(embed=True) to embed a single body parameter
+- id: explanation-002
+  kind: wrong_behavior
+  original_text: returns the value when the scheme is "bearer", case-insensitively
+  changed_text: returns the value only when the scheme is written exactly "Bearer", case-sensitively
+  why_false: __call__ compares scheme.lower() with "bearer"
+- id: explanation-003
+  kind: wrong_value
+  original_text: a message or job queue such as RabbitMQ or Redis
+  changed_text: a message or job queue such as PostgreSQL or SQLite
+  why_false: the docs name RabbitMQ or Redis
+- id: explanation-004
+  kind: wrong_behavior
+  original_text: The key is the dependency callable plus, when it uses security scopes, its scopes, and
+    its scope
+  changed_text: The key is the dependency function's name alone, so two different callables with the same
+    name share a cached value
+  why_false: _get_cache_key uses the callable itself, its sorted scopes when it uses scopes, and its scope
+- id: explanation-005
+  kind: wrong_behavior
+  original_text: the only difference is that its detail accepts any JSON-able data instead of only strings
+  changed_text: the only difference is that its detail accepts only strings, while Starlette's accepts
+    any JSON-able data
+  why_false: the docs say FastAPI's detail accepts any JSON-able data and Starlette's only strings
+- id: explanation-006
+  kind: wrong_behavior
+  original_text: the first one declared always wins
+  changed_text: the last one declared always wins
+  why_false: the docs say the first path operation declared is used
+- id: explanation-007
+  kind: wrong_value
+  original_text: analyze_param makes anything whose type is not a scalar a Body parameter
+  changed_text: analyze_param makes anything whose type is not a scalar a Header parameter
+  why_false: analyze_param falls back to params.Body for non-scalar types
+- id: explanation-008
+  kind: wrong_behavior
+  original_text: With no explicit response_model, the return annotation becomes the route's response model
+  changed_text: With no explicit response_model, the return annotation is ignored and the returned object
+    is sent as it is
+  why_false: _populate_api_route_state uses the return annotation as response_model when none is given
+- id: explanation-009
+  kind: wrong_behavior
+  original_text: these events run only for the main application, not for mounted sub-applications
+  changed_text: these events run for the main application and for every mounted sub-application
+  why_false: the docs say the events are executed only for the main application
+- id: explanation-010
+  kind: wrong_behavior
+  original_text: With allow_credentials=True, none of allow_origins, allow_methods and allow_headers can
+    be ["*"]
+  changed_text: With allow_credentials=True, only allow_origins has to be listed; allow_methods and allow_headers
+    can still be ["*"]
+  why_false: the docs say none of the three can be ["*"] when credentials are allowed
+- id: explanation-011
+  kind: wrong_value
+  original_text: returns 413 Content Too Large
+  changed_text: returns 400 Bad Request
+  why_false: the docs give 413 Content Too Large
+- id: explanation-012
+  kind: wrong_name
+  original_text: FastAPI then raises a FastAPIError
+  changed_text: FastAPI then raises a RuntimeError
+  why_false: the route wrapper raises FastAPIError
+- id: explanation-013
+  kind: wrong_value
+  original_text: with code WS_1008_POLICY_VIOLATION when both are missing
+  changed_text: with code WS_1011_INTERNAL_ERROR when both are missing
+  why_false: get_cookie_or_token raises WebSocketException(code=status.WS_1008_POLICY_VIOLATION)
+- id: explanation-014
+  kind: wrong_behavior
+  original_text: FastAPI treats a dependency as a security scheme only when its callable is an instance
+    of SecurityBase
+  changed_text: FastAPI treats a dependency as a security scheme only when it is declared with Security()
+    instead of Depends()
+  why_false: _is_security_scheme checks isinstance(call, SecurityBase)
+- id: explanation-015
+  kind: wrong_value
+  original_text: with scope="function" the client gets the 503 and its detail
+  changed_text: with scope="function" the client gets a 500 Internal Server Error
+  why_false: the function-scope tests assert status 503 and the detail
+- id: explanation-016
+  kind: wrong_behavior
+  original_text: the plain declaration gets 1 and both scoped declarations share 2
+  changed_text: 'each of the three declarations gets its own count: 1, 2 and 3'
+  why_false: 'the test asserts {"counter": 1, "scope_counter_1": 2, "scope_counter_2": 2}'
+- id: structural-001
+  kind: wrong_name
+  original_text: _FrontendRouteGroup._solve_dependencies (fastapi/routing.py:2392)
+  changed_text: APIRouter.include_router (fastapi/routing.py:2392)
+  why_false: the caller at routing.py:2392 is _FrontendRouteGroup._solve_dependencies
+- id: structural-002
+  kind: wrong_name
+  original_text: and HTTPDigest (fastapi/security/http.py:323)
+  changed_text: and APIKeyHeader (fastapi/security/http.py:323)
+  why_false: the third subclass is HTTPDigest; APIKeyHeader subclasses APIKeyBase
+- id: structural-003
+  kind: wrong_name
+  original_text: and OAuth2AuthorizationCodeBearer (fastapi/security/oauth2.py:643-644)
+  changed_text: and OpenIdConnect (fastapi/security/oauth2.py:643-644)
+  why_false: the call at oauth2.py:643-644 is in OAuth2AuthorizationCodeBearer.__call__
+- id: structural-004
+  kind: wrong_name
+  original_text: the default validation error handlers for HTTP (fastapi/exception_handlers.py:25) and
+    WebSocket (fastapi/exception_handlers.py:33)
+  changed_text: the default HTTPException handler (fastapi/exception_handlers.py:25) and the HTTP validation
+    error handler (fastapi/exception_handlers.py:33)
+  why_false: the callers are the HTTP and WebSocket validation error handlers; the HTTPException handler
+    does not call it
+- id: structural-005
+  kind: wrong_behavior
+  original_text: 'All eight do: each returns self.api_route(...) with its own HTTP method in methods.'
+  changed_text: 'Six of the eight do: head and options call add_api_route directly, and the others return
+    self.api_route(...) with their own HTTP method in methods.'
+  why_false: head#part3 and options#part3 also return self.api_route(...)
+- id: structural-006
+  kind: wrong_behavior
+  original_text: to rebuild a dependant when the dependency is overridden
+  changed_text: to rebuild a dependant when the request body has changed
+  why_false: solve_dependencies calls get_dependant for an overridden dependency
+- id: structural-007
+  kind: wrong_behavior
+  original_text: get_openapi_path documents a response body only when the route's status code allows one
+  changed_text: get_openapi_path documents a response body for every status code, 204 and 304 included
+  why_false: get_openapi_path checks is_body_allowed_for_status_code before adding content
+- id: structural-008
+  kind: wrong_name
+  original_text: and OpenIdConnect (fastapi/security/open_id_connect_url.py:11)
+  changed_text: and SecurityScopes (fastapi/security/open_id_connect_url.py:11)
+  why_false: the fourth base is OpenIdConnect; SecurityScopes does not inherit from SecurityBase
+- id: structural-009
+  kind: wrong_name
+  original_text: Header (fastapi/params.py:321-322)
+  changed_text: Body (fastapi/params.py:321-322)
+  why_false: the class at params.py:321 is Header; Body subclasses FieldInfo, not Param
+- id: structural-010
+  kind: wrong_name
+  original_text: and ResponseValidationError (fastapi/exceptions.py:234)
+  changed_text: and HTTPException (fastapi/exceptions.py:234)
+  why_false: the third subclass is ResponseValidationError; HTTPException subclasses Starlette's
+- id: structural-011
+  kind: wrong_name
+  original_text: APIWebSocketRoute extends routing.WebSocketRoute
+  changed_text: APIWebSocketRoute extends routing.Route
+  why_false: class APIWebSocketRoute(routing.WebSocketRoute)
+- id: structural-012
+  kind: wrong_name
+  original_text: frontend (fastapi/routing.py:2907)
+  changed_text: api_route (fastapi/routing.py:2907)
+  why_false: the call at routing.py:2907 is in frontend; api_route does not call it
+- id: structural-013
+  kind: wrong_behavior
+  original_text: solve_dependencies calls request_params_to_args four times, for the path params, query
+    params, headers and cookies of the dependant
+  changed_text: solve_dependencies calls request_params_to_args three times, for the path params, query
+    params and headers of the dependant, and reads cookies with request_body_to_args
+  why_false: there are four request_params_to_args calls, cookies included
+- id: structural-014
+  kind: wrong_value
+  original_text: through Security with the scope "items"
+  changed_text: through Security with the scope "admin"
+  why_false: read_own_items declares Security(get_current_active_user, scopes=["items"])
+- id: structural-015
+  kind: wrong_value
+  original_text: one with auto_error=False (tests/test_security_http_digest_optional.py:8)
+  changed_text: one with realm="simple" (tests/test_security_http_digest_optional.py:8)
+  why_false: the optional module builds HTTPDigest(auto_error=False)
+- id: structural-016
+  kind: wrong_behavior
+  original_text: and checks they ran in that order
+  changed_text: and checks they ran in parallel on two threads
+  why_false: the test checks the tasks ran in order, dependency first
+- id: multi_hop-001
+  kind: wrong_behavior
+  original_text: FastAPI.__init__ registers it with exception_handlers.setdefault, so a handler you pass
+    yourself takes precedence
+  changed_text: FastAPI.__init__ registers it with exception_handlers.update, so it replaces any handler
+    you pass yourself
+  why_false: __init__ uses setdefault, which keeps a handler you passed
+- id: multi_hop-002
+  kind: wrong_behavior
+  original_text: enters it on the function exit stack if its scope is "function" and on the request exit
+    stack otherwise
+  changed_text: enters it on the request exit stack if its scope is "function" and on the function exit
+    stack otherwise
+  why_false: solve_dependencies uses the function stack for scope "function"
+- id: multi_hop-003
+  kind: wrong_behavior
+  original_text: The /openapi.json endpoint calls app.openapi() on every request
+  changed_text: The /openapi.json endpoint returns the schema built once at startup, without calling app.openapi()
+    again
+  why_false: the endpoint registered in setup calls self.openapi() on each request
+- id: multi_hop-004
+  kind: wrong_behavior
+  original_text: starts from a copy of swagger_ui_default_parameters and updates it with yours, so deepLinking
+    is overridden and every key you did not set keeps its default
+  changed_text: replaces swagger_ui_default_parameters with yours, so only the keys you set are sent and
+    the other defaults are dropped
+  why_false: get_swagger_ui_html copies the defaults and calls update() with the given parameters
+- id: multi_hop-005
+  kind: wrong_behavior
+  original_text: the tasks are attached only when that response has no background of its own
+  changed_text: the tasks are merged into that response's own background tasks
+  why_false: the handler sets response.background only when it is None
+- id: multi_hop-006
+  kind: wrong_behavior
+  original_text: 'There is no default handler for it: FastAPI.__init__ registers defaults only for HTTPException,
+    RequestValidationError and WebSocketRequestValidationError'
+  changed_text: 'It has a default handler too: FastAPI.__init__ registers defaults for HTTPException,
+    RequestValidationError, WebSocketRequestValidationError and ResponseValidationError'
+  why_false: __init__ registers no handler for ResponseValidationError
+- id: multi_hop-007
+  kind: wrong_behavior
+  original_text: FastAPI creates its router with dependency_overrides_provider=self, so the app itself
+    is the provider
+  changed_text: FastAPI copies app.dependency_overrides into its router once, when the app is created
+  why_false: __init__ passes dependency_overrides_provider=self; the dict is read on each request
+- id: multi_hop-008
+  kind: wrong_value
+  original_text: a Body if its type is not scalar, and otherwise a Query
+  changed_text: a Body if its type is not scalar, and otherwise a Header
+  why_false: analyze_param falls back to params.Query
+- id: multi_hop-009
+  kind: wrong_name
+  original_text: collects every path's schemes into components.securitySchemes
+  changed_text: collects every path's schemes into components.schemas
+  why_false: get_openapi writes them under components["securitySchemes"]
+- id: multi_hop-010
+  kind: wrong_behavior
+  original_text: AsyncExitStackMiddleware opens that stack around the rest of the request and closes it
+    once the inner app has finished
+  changed_text: AsyncExitStackMiddleware closes that stack as soon as the endpoint function returns, before
+    the response is built
+  why_false: the middleware closes the stack after awaiting the inner app
+- id: multi_hop-011
+  kind: wrong_value
+  original_text: closes the connection with code 1008 (policy violation)
+  changed_text: closes the connection with code 1003 (unsupported data)
+  why_false: the handler closes with WS_1008_POLICY_VIOLATION
+- id: multi_hop-012
+  kind: wrong_value
+  original_text: APIRouter.get returns self.api_route(...) with methods=["GET"]
+  changed_text: APIRouter.get returns self.api_route(...) with methods=["GET", "HEAD"]
+  why_false: APIRouter.get passes methods=["GET"]
+- id: multi_hop-013
+  kind: wrong_behavior
+  original_text: awaits an async endpoint directly and runs a sync one with run_in_threadpool
+  changed_text: awaits an async endpoint directly and calls a sync one directly on the event loop
+  why_false: run_endpoint_function uses run_in_threadpool for a sync endpoint
+- id: multi_hop-014
+  kind: wrong_behavior
+  original_text: _get_oauth_scopes combines a dependant's parent scopes with its own, in order and without
+    duplicates
+  changed_text: _get_oauth_scopes keeps only the dependant's own scopes and drops its parent scopes
+  why_false: _get_oauth_scopes merges parent_oauth_scopes and own_oauth_scopes
+- id: multi_hop-015
+  kind: wrong_behavior
+  original_text: get_value_or_default returns the first value that is not a DefaultPlaceholder
+  changed_text: get_value_or_default returns the last value it is given, whether or not it is a DefaultPlaceholder
+  why_false: get_value_or_default returns the first item that is not a DefaultPlaceholder

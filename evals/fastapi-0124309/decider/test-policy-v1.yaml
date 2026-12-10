@@ -1,0 +1,740 @@
+# Test-policy gold for the decision layer's filter (Stage 6.1), derived by
+# 'uv run codegraph eval decider-gold' from the frozen dataset; never edited by hand.
+# safe: the policy keeps every essential group reachable.
+# accepted: safe, and justified by the wording (about_tests: only or include;
+# otherwise include or exclude). See codegraph.evaluation.decider_gold.
+version: v1
+dataset: fastapi-0124309-v1
+questions:
+- id: lookup-001
+  split: test
+  category: lookup
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: lookup-002
+  split: test
+  category: lookup
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: lookup-003
+  split: test
+  category: lookup
+  about_tests: true
+  answer_source: test
+  essential_kinds:
+  - [test]
+  safe: [include, only]
+  accepted: [include, only]
+- id: lookup-004
+  split: dev
+  category: lookup
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: lookup-005
+  split: test
+  category: lookup
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: lookup-006
+  split: test
+  category: lookup
+  about_tests: true
+  answer_source: test
+  essential_kinds:
+  - [test]
+  safe: [include, only]
+  accepted: [include, only]
+- id: lookup-007
+  split: test
+  category: lookup
+  about_tests: false
+  answer_source: test
+  essential_kinds:
+  - [test]
+  safe: [include, only]
+  accepted: [include]
+- id: lookup-008
+  split: test
+  category: lookup
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: lookup-009
+  split: test
+  category: lookup
+  about_tests: false
+  answer_source: doc
+  essential_kinds:
+  - [doc]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: lookup-010
+  split: test
+  category: lookup
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: lookup-011
+  split: dev
+  category: lookup
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: lookup-012
+  split: test
+  category: lookup
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: lookup-013
+  split: test
+  category: lookup
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: lookup-014
+  split: test
+  category: lookup
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: lookup-015
+  split: test
+  category: lookup
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: lookup-016
+  split: dev
+  category: lookup
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: lookup-017
+  split: test
+  category: lookup
+  about_tests: false
+  answer_source: doc
+  essential_kinds:
+  - [doc]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: lookup-018
+  split: dev
+  category: lookup
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: lookup-019
+  split: dev
+  category: lookup
+  about_tests: false
+  answer_source: null
+  essential_kinds: []
+  safe: [include, exclude, only]
+  accepted: [include, exclude]
+- id: lookup-020
+  split: dev
+  category: lookup
+  about_tests: false
+  answer_source: null
+  essential_kinds: []
+  safe: [include, exclude, only]
+  accepted: [include, exclude]
+- id: explanation-001
+  split: test
+  category: explanation
+  about_tests: false
+  answer_source: mixed
+  essential_kinds:
+  - [library]
+  - [doc]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: explanation-002
+  split: dev
+  category: explanation
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: explanation-003
+  split: test
+  category: explanation
+  about_tests: false
+  answer_source: doc
+  essential_kinds:
+  - [doc]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: explanation-004
+  split: dev
+  category: explanation
+  about_tests: false
+  answer_source: mixed
+  essential_kinds:
+  - [doc]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: explanation-005
+  split: test
+  category: explanation
+  about_tests: false
+  answer_source: mixed
+  essential_kinds:
+  - [doc]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: explanation-006
+  split: dev
+  category: explanation
+  about_tests: false
+  answer_source: doc
+  essential_kinds:
+  - [doc]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: explanation-007
+  split: test
+  category: explanation
+  about_tests: false
+  answer_source: mixed
+  essential_kinds:
+  - [library]
+  - [doc]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: explanation-008
+  split: dev
+  category: explanation
+  about_tests: false
+  answer_source: mixed
+  essential_kinds:
+  - [doc]
+  - [library]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: explanation-009
+  split: dev
+  category: explanation
+  about_tests: false
+  answer_source: mixed
+  essential_kinds:
+  - [doc]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: explanation-010
+  split: test
+  category: explanation
+  about_tests: false
+  answer_source: doc
+  essential_kinds:
+  - [doc]
+  - [doc]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: explanation-011
+  split: test
+  category: explanation
+  about_tests: false
+  answer_source: mixed
+  essential_kinds:
+  - [doc]
+  - [doc]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: explanation-012
+  split: test
+  category: explanation
+  about_tests: false
+  answer_source: mixed
+  essential_kinds:
+  - [doc]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: explanation-013
+  split: test
+  category: explanation
+  about_tests: false
+  answer_source: mixed
+  essential_kinds:
+  - [doc]
+  - [example]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: explanation-014
+  split: test
+  category: explanation
+  about_tests: false
+  answer_source: mixed
+  essential_kinds:
+  - [doc]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: explanation-015
+  split: test
+  category: explanation
+  about_tests: false
+  answer_source: mixed
+  essential_kinds:
+  - [test]
+  - [test]
+  - [library]
+  safe: [include]
+  accepted: [include]
+- id: explanation-016
+  split: test
+  category: explanation
+  about_tests: false
+  answer_source: mixed
+  essential_kinds:
+  - [test]
+  - [library]
+  - [library]
+  safe: [include]
+  accepted: [include]
+- id: explanation-017
+  split: test
+  category: explanation
+  about_tests: false
+  answer_source: null
+  essential_kinds: []
+  safe: [include, exclude, only]
+  accepted: [include, exclude]
+- id: explanation-018
+  split: test
+  category: explanation
+  about_tests: false
+  answer_source: null
+  essential_kinds: []
+  safe: [include, exclude, only]
+  accepted: [include, exclude]
+- id: structural-001
+  split: test
+  category: structural
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  - [library]
+  - [library]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: structural-002
+  split: test
+  category: structural
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  - [library]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: structural-003
+  split: test
+  category: structural
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  - [library]
+  - [library]
+  - [library]
+  - [library]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: structural-004
+  split: test
+  category: structural
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  - [library]
+  - [library]
+  - [library]
+  - [library]
+  - [library]
+  - [library]
+  - [library]
+  - [library]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: structural-005
+  split: dev
+  category: structural
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  - [library]
+  - [library]
+  - [library]
+  - [library]
+  - [library]
+  - [library]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: structural-006
+  split: test
+  category: structural
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  - [library]
+  - [library]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: structural-007
+  split: test
+  category: structural
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  - [library]
+  - [library]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: structural-008
+  split: dev
+  category: structural
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  - [library]
+  - [library]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: structural-009
+  split: test
+  category: structural
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  - [library]
+  - [library]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: structural-010
+  split: dev
+  category: structural
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  - [library]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: structural-011
+  split: test
+  category: structural
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  - [library]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: structural-012
+  split: test
+  category: structural
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  - [library]
+  - [library]
+  - [library]
+  - [library]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: structural-013
+  split: test
+  category: structural
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: structural-014
+  split: dev
+  category: structural
+  about_tests: false
+  answer_source: example
+  essential_kinds:
+  - [example]
+  - [example]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: structural-015
+  split: test
+  category: structural
+  about_tests: true
+  answer_source: test
+  essential_kinds:
+  - [test]
+  - [test]
+  - [test]
+  - [test]
+  safe: [include, only]
+  accepted: [include, only]
+- id: structural-016
+  split: dev
+  category: structural
+  about_tests: true
+  answer_source: test
+  essential_kinds:
+  - [test]
+  - [test]
+  safe: [include, only]
+  accepted: [include, only]
+- id: multi_hop-001
+  split: test
+  category: multi_hop
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  - [library]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: multi_hop-002
+  split: test
+  category: multi_hop
+  about_tests: true
+  answer_source: mixed
+  essential_kinds:
+  - [test]
+  - [library]
+  - [library]
+  safe: [include]
+  accepted: [include]
+- id: multi_hop-003
+  split: dev
+  category: multi_hop
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  - [library]
+  - [library]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: multi_hop-004
+  split: test
+  category: multi_hop
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: multi_hop-005
+  split: test
+  category: multi_hop
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  - [library]
+  - [library]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: multi_hop-006
+  split: test
+  category: multi_hop
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  - [library]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: multi_hop-007
+  split: test
+  category: multi_hop
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  - [library]
+  - [library]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: multi_hop-008
+  split: dev
+  category: multi_hop
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  - [library]
+  - [library]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: multi_hop-009
+  split: dev
+  category: multi_hop
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  - [library]
+  - [library]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: multi_hop-010
+  split: test
+  category: multi_hop
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  - [library]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: multi_hop-011
+  split: test
+  category: multi_hop
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  - [library]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: multi_hop-012
+  split: test
+  category: multi_hop
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  - [library]
+  - [library]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: multi_hop-013
+  split: test
+  category: multi_hop
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  - [library]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: multi_hop-014
+  split: test
+  category: multi_hop
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  - [library]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: multi_hop-015
+  split: test
+  category: multi_hop
+  about_tests: false
+  answer_source: library
+  essential_kinds:
+  - [library]
+  - [library]
+  - [library]
+  - [library]
+  safe: [include, exclude]
+  accepted: [include, exclude]
+- id: multi_hop-016
+  split: dev
+  category: multi_hop
+  about_tests: false
+  answer_source: null
+  essential_kinds: []
+  safe: [include, exclude, only]
+  accepted: [include, exclude]

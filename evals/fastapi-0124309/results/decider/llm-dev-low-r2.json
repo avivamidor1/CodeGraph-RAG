@@ -1,0 +1,5569 @@
+{
+ "format": 1,
+ "backend": "llm",
+ "split": "dev",
+ "decisions": [
+  "plan",
+  "grade",
+  "ground"
+ ],
+ "prompt_version": "v3",
+ "config": {
+  "backend": "llm",
+  "model_setting": "claude-haiku-5-5",
+  "cache_identity": "claude-haiku-5-5|effort=low|thinking=disabled|max=4096",
+  "state_budget_tokens": 24000,
+  "cache": false
+ },
+ "dataset": {
+  "name": "fastapi-0124309-v1",
+  "version": "v1",
+  "sha256": "322786f973e97543778ea2e122f3d552875df619d709b889ca3003783303a93a"
+ },
+ "created_at": "2026-12-09T23:52:09+00:00",
+ "wall_seconds": 127.7,
+ "langfuse": {},
+ "questions": [
+  {
+   "id": "lookup-004",
+   "split": "dev",
+   "category": "lookup",
+   "errors": [],
+   "plan": {
+    "gold_route": "lookup",
+    "route": "lookup",
+    "route_confidence": 0.9,
+    "route_probabilities": {},
+    "tests": "exclude",
+    "tests_confidence": 0.8,
+    "tests_probabilities": {},
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "llm",
+     "model": "claude-haiku-5-5",
+     "cached": false,
+     "elapsed_ms": 1266.6,
+     "cost_usd": 3.574e-05,
+     "usage": {
+      "input": 60,
+      "output": 44,
+      "cache_read_input_tokens": 774
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "lookup-004:retrieved",
+     "kind": "retrieved",
+     "gold": true,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.93,
+     "p": 0.93,
+     "chunks": [
+      [
+       "fastapi.security.api_key.APIKeyBase.make_not_authenticated_error",
+       "relevant",
+       0.97
+      ],
+      [
+       "tests.test_security_api_key_header_description.test_security_api_key_no_key",
+       "relevant",
+       0.9
+      ],
+      [
+       "tests.test_security_api_key_header.test_security_api_key_no_key",
+       "relevant",
+       0.9
+      ],
+      [
+       "tests.test_security_api_key_query_description.test_security_api_key_no_key",
+       "relevant",
+       0.9
+      ],
+      [
+       "tests.test_security_api_key_query.test_security_api_key_no_key",
+       "relevant",
+       0.9
+      ],
+      [
+       "tests.test_security_api_key_cookie_description.test_security_api_key_no_key",
+       "relevant",
+       0.9
+      ],
+      [
+       "tests.test_security_api_key_cookie.test_security_api_key_no_key",
+       "relevant",
+       0.9
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial004.test_no_token",
+       "partial",
+       0.6
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial005.test_no_token",
+       "partial",
+       0.6
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial001.test_no_token",
+       "partial",
+       0.6
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1763.9,
+      "cost_usd": 0.00048052,
+      "usage": {
+       "input": 3288,
+       "output": 287,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "fastapi.security.api_key.APIKeyBase.make_not_authenticated_error",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "tests.test_security_api_key_header_description.test_security_api_key_no_key",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "tests.test_security_api_key_header.test_security_api_key_no_key",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "tests.test_security_api_key_query_description.test_security_api_key_no_key",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "tests.test_security_api_key_query.test_security_api_key_no_key",
+       "relevant",
+       "relevant"
+      ]
+     ]
+    },
+    {
+     "set": "lookup-004:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.8,
+     "p": 0.8,
+     "chunks": [
+      [
+       "tests.test_security_api_key_cookie_description.test_security_api_key_no_key",
+       "relevant",
+       0.85
+      ],
+      [
+       "tests.test_security_api_key_cookie.test_security_api_key_no_key",
+       "relevant",
+       0.85
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial004.test_no_token",
+       "partial",
+       0.35
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial005.test_no_token",
+       "partial",
+       0.3
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial001.test_no_token",
+       "partial",
+       0.3
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial002.test_no_token",
+       "partial",
+       0.3
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial003.test_no_token",
+       "partial",
+       0.3
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial005.test_read_system_status_no_token",
+       "irrelevant",
+       0.2
+      ],
+      [
+       "tests.test_security_http_base_description.test_security_http_base_no_credentials",
+       "partial",
+       0.35
+      ],
+      [
+       "tests.test_security_http_base.test_security_http_base_no_credentials",
+       "partial",
+       0.35
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1739.4,
+      "cost_usd": 0.00044722,
+      "usage": {
+       "input": 3165,
+       "output": 245,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_value",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.97,
+       0.97
+      ],
+      [
+       1,
+       true,
+       0.93,
+       0.93
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 915.6,
+      "cost_usd": 0.00010690999999999999,
+      "usage": {
+       "input": 745,
+       "output": 53,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       false,
+       0.95,
+       0.050000000000000044
+      ],
+      [
+       1,
+       true,
+       0.9,
+       0.9
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 967.1,
+      "cost_usd": 0.00010690999999999999,
+      "usage": {
+       "input": 745,
+       "output": 53,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 0
+   },
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 0.5,
+    "chunk_accuracy": 1.0,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "lookup-011",
+   "split": "dev",
+   "category": "lookup",
+   "errors": [],
+   "plan": {
+    "gold_route": "lookup",
+    "route": "lookup",
+    "route_confidence": 0.85,
+    "route_probabilities": {},
+    "tests": "exclude",
+    "tests_confidence": 0.8,
+    "tests_probabilities": {},
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "llm",
+     "model": "claude-haiku-5-5",
+     "cached": false,
+     "elapsed_ms": 988.0,
+     "cost_usd": 3.3940000000000004e-05,
+     "usage": {
+      "input": 42,
+      "output": 44,
+      "cache_read_input_tokens": 774
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "lookup-011:retrieved",
+     "kind": "retrieved",
+     "gold": true,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.8,
+     "p": 0.8,
+     "chunks": [
+      [
+       "fastapi.applications.FastAPI.__init__#part6",
+       "relevant",
+       0.9
+      ],
+      [
+       "fastapi.openapi.utils.get_openapi",
+       "relevant",
+       0.85
+      ],
+      [
+       "fastapi.applications.FastAPI.openapi",
+       "relevant",
+       0.8
+      ],
+      [
+       "docs/en/docs/tutorial/first-steps.md#openapi",
+       "partial",
+       0.5
+      ],
+      [
+       "fastapi.applications.FastAPI.__init__#part5",
+       "partial",
+       0.4
+      ],
+      [
+       "tests.test_tutorial.test_generate_clients.test_tutorial003.test_openapi_schema#part1",
+       "irrelevant",
+       0.9
+      ],
+      [
+       "tests.test_tutorial.test_response_model.test_tutorial003.test_openapi_schema",
+       "irrelevant",
+       0.9
+      ],
+      [
+       "tests.test_tutorial.test_settings.test_app01.test_openapi_schema",
+       "irrelevant",
+       0.9
+      ],
+      [
+       "tests.test_tutorial.test_encoder.test_tutorial001.test_openapi_schema",
+       "irrelevant",
+       0.9
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial003.test_openapi_schema",
+       "irrelevant",
+       0.9
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1939.3,
+      "cost_usd": 0.00168512,
+      "usage": {
+       "input": 15479,
+       "output": 258,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "fastapi.applications.FastAPI.__init__#part6",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.openapi.utils.get_openapi",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.applications.FastAPI.openapi",
+       "partial",
+       "relevant"
+      ],
+      [
+       "docs/en/docs/tutorial/first-steps.md#openapi",
+       "irrelevant",
+       "partial"
+      ],
+      [
+       "fastapi.applications.FastAPI.__init__#part5",
+       "partial",
+       "partial"
+      ]
+     ]
+    },
+    {
+     "set": "lookup-011:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": false,
+     "confidence": 0.8,
+     "p": 0.19999999999999996,
+     "chunks": [
+      [
+       "fastapi.applications.FastAPI.openapi",
+       "relevant",
+       0.9
+      ],
+      [
+       "docs/en/docs/tutorial/first-steps.md#openapi",
+       "partial",
+       0.5
+      ],
+      [
+       "fastapi.applications.FastAPI.__init__#part5",
+       "relevant",
+       0.8
+      ],
+      [
+       "tests.test_tutorial.test_generate_clients.test_tutorial003.test_openapi_schema#part1",
+       "irrelevant",
+       0.9
+      ],
+      [
+       "tests.test_tutorial.test_response_model.test_tutorial003.test_openapi_schema",
+       "irrelevant",
+       0.9
+      ],
+      [
+       "tests.test_tutorial.test_settings.test_app01.test_openapi_schema",
+       "irrelevant",
+       0.9
+      ],
+      [
+       "tests.test_tutorial.test_encoder.test_tutorial001.test_openapi_schema",
+       "irrelevant",
+       0.9
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial003.test_openapi_schema",
+       "irrelevant",
+       0.9
+      ],
+      [
+       "tests.test_tutorial.test_response_model.test_tutorial003_01.test_openapi_schema",
+       "irrelevant",
+       0.9
+      ],
+      [
+       "tests.test_tutorial.test_body.test_tutorial003.test_openapi_schema",
+       "irrelevant",
+       0.9
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 2251.4,
+      "cost_usd": 0.00166982,
+      "usage": {
+       "input": 15101,
+       "output": 303,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_behavior",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.9,
+       0.9
+      ],
+      [
+       1,
+       true,
+       0.9,
+       0.9
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 991.2,
+      "cost_usd": 0.00027311,
+      "usage": {
+       "input": 2407,
+       "output": 53,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.9,
+       0.9
+      ],
+      [
+       1,
+       false,
+       0.85,
+       0.15000000000000002
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 849.4,
+      "cost_usd": 0.00027291,
+      "usage": {
+       "input": 2405,
+       "output": 53,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 1
+   },
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 1.0,
+    "chunk_accuracy": 0.6,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "lookup-016",
+   "split": "dev",
+   "category": "lookup",
+   "errors": [],
+   "plan": {
+    "gold_route": "lookup",
+    "route": "lookup",
+    "route_confidence": 0.8,
+    "route_probabilities": {},
+    "tests": "exclude",
+    "tests_confidence": 0.7,
+    "tests_probabilities": {},
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "llm",
+     "model": "claude-haiku-5-5",
+     "cached": false,
+     "elapsed_ms": 953.8,
+     "cost_usd": 3.504e-05,
+     "usage": {
+      "input": 53,
+      "output": 44,
+      "cache_read_input_tokens": 774
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "lookup-016:retrieved",
+     "kind": "retrieved",
+     "gold": true,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.9,
+     "p": 0.9,
+     "chunks": [
+      [
+       "docs/en/docs/tutorial/server-sent-events.md#technical-details",
+       "relevant",
+       0.97
+      ],
+      [
+       "fastapi.sse",
+       "relevant",
+       0.8
+      ],
+      [
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_producer_cm",
+       "relevant",
+       0.95
+      ],
+      [
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_producer_cm.<locals>._keepalive_inserter",
+       "relevant",
+       0.95
+      ],
+      [
+       "fastapi.routing.get_request_handler.<locals>.app#part3",
+       "relevant",
+       0.9
+      ],
+      [
+       "fastapi.routing.get_request_handler#part3",
+       "partial",
+       0.7
+      ],
+      [
+       "tests.test_sse.test_keepalive_ping_async",
+       "partial",
+       0.75
+      ],
+      [
+       "tests.test_sse.test_keepalive_ping_sync",
+       "partial",
+       0.75
+      ],
+      [
+       "tests.test_sse.test_no_keepalive_when_fast",
+       "partial",
+       0.7
+      ],
+      [
+       "fastapi.sse.ServerSentEvent",
+       "irrelevant",
+       0.8
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1706.8,
+      "cost_usd": 0.0009855200000000001,
+      "usage": {
+       "input": 8533,
+       "output": 248,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "docs/en/docs/tutorial/server-sent-events.md#technical-details",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.sse",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_producer_cm",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_producer_cm.<locals>._keepalive_inserter",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.routing.get_request_handler.<locals>.app#part3",
+       "relevant",
+       "relevant"
+      ]
+     ]
+    },
+    {
+     "set": "lookup-016:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": false,
+     "confidence": 0.7,
+     "p": 0.30000000000000004,
+     "chunks": [
+      [
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_producer_cm",
+       "relevant",
+       0.97
+      ],
+      [
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_producer_cm.<locals>._keepalive_inserter",
+       "relevant",
+       0.95
+      ],
+      [
+       "fastapi.routing.get_request_handler.<locals>.app#part3",
+       "relevant",
+       0.8
+      ],
+      [
+       "fastapi.routing.get_request_handler#part3",
+       "relevant",
+       0.8
+      ],
+      [
+       "tests.test_sse.test_keepalive_ping_async",
+       "relevant",
+       0.85
+      ],
+      [
+       "tests.test_sse.test_keepalive_ping_sync",
+       "relevant",
+       0.85
+      ],
+      [
+       "tests.test_sse.test_no_keepalive_when_fast",
+       "partial",
+       0.75
+      ],
+      [
+       "fastapi.sse.ServerSentEvent",
+       "partial",
+       0.7
+      ],
+      [
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_with_checkpoints",
+       "partial",
+       0.55
+      ],
+      [
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_producer_cm.<locals>._producer",
+       "partial",
+       0.6
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1820.0,
+      "cost_usd": 0.0009349200000000001,
+      "usage": {
+       "input": 8037,
+       "output": 246,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_value",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       false,
+       0.35,
+       0.65
+      ],
+      [
+       1,
+       true,
+       0.9,
+       0.9
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1142.1,
+      "cost_usd": 0.00017301,
+      "usage": {
+       "input": 1406,
+       "output": 53,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       false,
+       0.95,
+       0.050000000000000044
+      ],
+      [
+       1,
+       true,
+       0.9,
+       0.9
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 998.9,
+      "cost_usd": 0.00017301,
+      "usage": {
+       "input": 1406,
+       "output": 53,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 0
+   },
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 1.0,
+    "chunk_accuracy": 1.0,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "lookup-018",
+   "split": "dev",
+   "category": "lookup",
+   "errors": [],
+   "plan": {
+    "gold_route": "lookup",
+    "route": "lookup",
+    "route_confidence": 0.8,
+    "route_probabilities": {},
+    "tests": "exclude",
+    "tests_confidence": 0.7,
+    "tests_probabilities": {},
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "llm",
+     "model": "claude-haiku-5-5",
+     "cached": false,
+     "elapsed_ms": 981.5,
+     "cost_usd": 3.324e-05,
+     "usage": {
+      "input": 35,
+      "output": 44,
+      "cache_read_input_tokens": 774
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "lookup-018:retrieved",
+     "kind": "retrieved",
+     "gold": true,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.85,
+     "p": 0.85,
+     "chunks": [
+      [
+       "tests.test_tutorial.test_request_files.test_tutorial001_03.test_openapi_schema#part2",
+       "relevant",
+       0.9
+      ],
+      [
+       "tests.test_tutorial.test_request_files.test_tutorial001_03.test_openapi_schema#part1",
+       "relevant",
+       0.9
+      ],
+      [
+       "tests.test_tutorial.test_request_files.test_tutorial001.test_openapi_schema#part2",
+       "relevant",
+       0.85
+      ],
+      [
+       "tests.test_tutorial.test_request_files.test_tutorial001_02.test_openapi_schema#part1",
+       "relevant",
+       0.85
+      ],
+      [
+       "fastapi.datastructures.UploadFile.__get_pydantic_json_schema__",
+       "relevant",
+       0.95
+      ],
+      [
+       "tests.test_tutorial.test_request_files.test_tutorial001_02.test_openapi_schema#part2",
+       "relevant",
+       0.85
+      ],
+      [
+       "tests.test_request_params.test_file.test_nullable_and_defaults.test_openapi_schema#part4",
+       "relevant",
+       0.85
+      ],
+      [
+       "fastapi.datastructures.UploadFile",
+       "partial",
+       0.6
+      ],
+      [
+       "tests.test_request_params.test_file.test_nullable_and_defaults.test_openapi_schema#part1",
+       "relevant",
+       0.85
+      ],
+      [
+       "tests.test_request_params.test_file.test_optional.test_optional_schema",
+       "relevant",
+       0.85
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1717.0,
+      "cost_usd": 0.00128072,
+      "usage": {
+       "input": 11480,
+       "output": 249,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "tests.test_tutorial.test_request_files.test_tutorial001_03.test_openapi_schema#part2",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "tests.test_tutorial.test_request_files.test_tutorial001_03.test_openapi_schema#part1",
+       "partial",
+       "relevant"
+      ],
+      [
+       "tests.test_tutorial.test_request_files.test_tutorial001.test_openapi_schema#part2",
+       "partial",
+       "relevant"
+      ],
+      [
+       "tests.test_tutorial.test_request_files.test_tutorial001_02.test_openapi_schema#part1",
+       "partial",
+       "relevant"
+      ],
+      [
+       "fastapi.datastructures.UploadFile.__get_pydantic_json_schema__",
+       "relevant",
+       "relevant"
+      ]
+     ]
+    },
+    {
+     "set": "lookup-018:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.82,
+     "p": 0.82,
+     "chunks": [
+      [
+       "tests.test_tutorial.test_request_files.test_tutorial001_03.test_openapi_schema#part1",
+       "relevant",
+       0.9
+      ],
+      [
+       "tests.test_tutorial.test_request_files.test_tutorial001.test_openapi_schema#part2",
+       "relevant",
+       0.95
+      ],
+      [
+       "tests.test_tutorial.test_request_files.test_tutorial001_02.test_openapi_schema#part1",
+       "relevant",
+       0.85
+      ],
+      [
+       "tests.test_tutorial.test_request_files.test_tutorial001_02.test_openapi_schema#part2",
+       "relevant",
+       0.9
+      ],
+      [
+       "tests.test_request_params.test_file.test_nullable_and_defaults.test_openapi_schema#part4",
+       "relevant",
+       0.8
+      ],
+      [
+       "fastapi.datastructures.UploadFile",
+       "partial",
+       0.7
+      ],
+      [
+       "tests.test_request_params.test_file.test_nullable_and_defaults.test_openapi_schema#part1",
+       "relevant",
+       0.85
+      ],
+      [
+       "tests.test_request_params.test_file.test_optional.test_optional_schema",
+       "relevant",
+       0.8
+      ],
+      [
+       "tests.test_request_params.test_file.test_nullable_and_defaults.test_openapi_schema#part3",
+       "relevant",
+       0.85
+      ],
+      [
+       "tests.test_request_params.test_file.test_nullable_and_defaults.test_openapi_schema#part2",
+       "relevant",
+       0.85
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1698.0,
+      "cost_usd": 0.0014201200000000002,
+      "usage": {
+       "input": 12874,
+       "output": 249,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_value",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.95,
+       0.95
+      ],
+      [
+       1,
+       true,
+       0.9,
+       0.9
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1141.4,
+      "cost_usd": 8.981000000000001e-05,
+      "usage": {
+       "input": 549,
+       "output": 58,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       false,
+       0.95,
+       0.050000000000000044
+      ],
+      [
+       1,
+       true,
+       0.9,
+       0.9
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 881.6,
+      "cost_usd": 8.731e-05,
+      "usage": {
+       "input": 549,
+       "output": 53,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 0
+   },
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 0.5,
+    "chunk_accuracy": 0.4,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "lookup-019",
+   "split": "dev",
+   "category": "lookup",
+   "errors": [],
+   "plan": {
+    "gold_route": "lookup",
+    "route": "lookup",
+    "route_confidence": 0.85,
+    "route_probabilities": {},
+    "tests": "exclude",
+    "tests_confidence": 0.8,
+    "tests_probabilities": {},
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude",
+     "only"
+    ],
+    "meta": {
+     "backend": "llm",
+     "model": "claude-haiku-5-5",
+     "cached": false,
+     "elapsed_ms": 1063.3,
+     "cost_usd": 3.104e-05,
+     "usage": {
+      "input": 33,
+      "output": 40,
+      "cache_read_input_tokens": 774
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "lookup-019:retrieved",
+     "kind": "retrieved",
+     "gold": false,
+     "clean": true,
+     "sufficient": false,
+     "confidence": 0.85,
+     "p": 0.15000000000000002,
+     "chunks": [
+      [
+       "fastapi.routing._IncludedRouter._handle_selected",
+       "partial",
+       0.85
+      ],
+      [
+       "docs_src.custom_request_and_route.tutorial003",
+       "irrelevant",
+       0.9
+      ],
+      [
+       "fastapi.routing.APIRoute.__init__",
+       "partial",
+       0.8
+      ],
+      [
+       "fastapi.routing._apply_router_form_limits",
+       "irrelevant",
+       0.9
+      ],
+      [
+       "fastapi.routing.APIRouter.add_api_route",
+       "relevant",
+       0.8
+      ],
+      [
+       "fastapi.applications.FastAPI.api_route",
+       "relevant",
+       0.8
+      ],
+      [
+       "fastapi.routing.APIRouter.api_route",
+       "relevant",
+       0.8
+      ],
+      [
+       "fastapi.routing._EffectiveRouteContext.from_api_route",
+       "partial",
+       0.8
+      ],
+      [
+       "fastapi.applications.FastAPI.add_api_route",
+       "relevant",
+       0.75
+      ],
+      [
+       "fastapi.routing._IncludedRouter.effective_low_priority_routes",
+       "irrelevant",
+       0.9
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1643.9,
+      "cost_usd": 0.0012454200000000001,
+      "usage": {
+       "input": 11107,
+       "output": 253,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "fastapi.routing._IncludedRouter._handle_selected",
+       "irrelevant",
+       "partial"
+      ],
+      [
+       "docs_src.custom_request_and_route.tutorial003",
+       "irrelevant",
+       "irrelevant"
+      ],
+      [
+       "fastapi.routing.APIRoute.__init__",
+       "partial",
+       "partial"
+      ],
+      [
+       "fastapi.routing._apply_router_form_limits",
+       "irrelevant",
+       "irrelevant"
+      ],
+      [
+       "fastapi.routing.APIRouter.add_api_route",
+       "partial",
+       "relevant"
+      ]
+     ]
+    }
+   ],
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 1.0,
+    "chunk_accuracy": 0.6
+   }
+  },
+  {
+   "id": "lookup-020",
+   "split": "dev",
+   "category": "lookup",
+   "errors": [],
+   "plan": {
+    "gold_route": "lookup",
+    "route": "lookup",
+    "route_confidence": 0.9,
+    "route_probabilities": {},
+    "tests": "exclude",
+    "tests_confidence": 0.85,
+    "tests_probabilities": {},
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude",
+     "only"
+    ],
+    "meta": {
+     "backend": "llm",
+     "model": "claude-haiku-5-5",
+     "cached": false,
+     "elapsed_ms": 1099.3,
+     "cost_usd": 3.414e-05,
+     "usage": {
+      "input": 44,
+      "output": 44,
+      "cache_read_input_tokens": 774
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "lookup-020:retrieved",
+     "kind": "retrieved",
+     "gold": false,
+     "clean": false,
+     "sufficient": true,
+     "confidence": 0.85,
+     "p": 0.85,
+     "chunks": [
+      [
+       "fastapi.applications.FastAPI.get#part3",
+       "partial",
+       0.8
+      ],
+      [
+       "fastapi.param_functions.Depends",
+       "partial",
+       0.6
+      ],
+      [
+       "fastapi.applications.FastAPI.get#part1",
+       "partial",
+       0.8
+      ],
+      [
+       "fastapi.param_functions.Security",
+       "irrelevant",
+       0.7
+      ],
+      [
+       "docs_src.settings.app02.main",
+       "irrelevant",
+       0.9
+      ],
+      [
+       "docs_src.settings.app03.main",
+       "irrelevant",
+       0.9
+      ],
+      [
+       "docs_src.settings.app03_non_an.main",
+       "irrelevant",
+       0.9
+      ],
+      [
+       "docs_src.settings.app02_non_an.main",
+       "irrelevant",
+       0.9
+      ],
+      [
+       "tests.test_deprecated_responses._make_ujson_app.<locals>.get_items",
+       "irrelevant",
+       0.9
+      ],
+      [
+       "tests.test_dependency_cache",
+       "irrelevant",
+       0.7
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1700.4,
+      "cost_usd": 0.00106332,
+      "usage": {
+       "input": 9246,
+       "output": 261,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "fastapi.applications.FastAPI.get#part3",
+       "partial",
+       "partial"
+      ],
+      [
+       "fastapi.param_functions.Depends",
+       "relevant",
+       "partial"
+      ],
+      [
+       "fastapi.applications.FastAPI.get#part1",
+       "partial",
+       "partial"
+      ],
+      [
+       "fastapi.param_functions.Security",
+       "irrelevant",
+       "irrelevant"
+      ],
+      [
+       "docs_src.settings.app02.main",
+       "partial",
+       "irrelevant"
+      ]
+     ]
+    }
+   ],
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 0.0,
+    "chunk_accuracy": 0.6
+   }
+  },
+  {
+   "id": "explanation-002",
+   "split": "dev",
+   "category": "explanation",
+   "errors": [],
+   "plan": {
+    "gold_route": "lookup",
+    "route": "lookup",
+    "route_confidence": 0.8,
+    "route_probabilities": {},
+    "tests": "exclude",
+    "tests_confidence": 0.8,
+    "tests_probabilities": {},
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "llm",
+     "model": "claude-haiku-5-5",
+     "cached": false,
+     "elapsed_ms": 1015.3,
+     "cost_usd": 3.374e-05,
+     "usage": {
+      "input": 40,
+      "output": 44,
+      "cache_read_input_tokens": 774
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "explanation-002:retrieved",
+     "kind": "retrieved",
+     "gold": false,
+     "clean": false,
+     "sufficient": true,
+     "confidence": 0.85,
+     "p": 0.85,
+     "chunks": [
+      [
+       "fastapi.security.oauth2.OAuth2PasswordBearer.__call__",
+       "relevant",
+       0.98
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional.read_items",
+       "relevant",
+       0.8
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional_description.read_items",
+       "partial",
+       0.6
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional.test_no_token",
+       "relevant",
+       0.8
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional_description.test_no_token",
+       "partial",
+       0.6
+      ],
+      [
+       "fastapi.security.oauth2.OAuth2PasswordBearer.__init__",
+       "partial",
+       0.6
+      ],
+      [
+       "tests.test_security_oauth2.test_security_oauth2_password_bearer_no_header",
+       "relevant",
+       0.85
+      ],
+      [
+       "tests.test_security_openid_connect.test_security_oauth2_password_bearer_no_header",
+       "partial",
+       0.6
+      ],
+      [
+       "tests.test_security_openid_connect_description.test_security_oauth2_password_bearer_no_header",
+       "partial",
+       0.6
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional",
+       "partial",
+       0.5
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 2195.9,
+      "cost_usd": 0.0005627200000000001,
+      "usage": {
+       "input": 4125,
+       "output": 284,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "fastapi.security.oauth2.OAuth2PasswordBearer.__call__",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional.read_items",
+       "partial",
+       "relevant"
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional_description.read_items",
+       "partial",
+       "partial"
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional.test_no_token",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional_description.test_no_token",
+       "relevant",
+       "partial"
+      ]
+     ]
+    },
+    {
+     "set": "explanation-002:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": false,
+     "confidence": 0.7,
+     "p": 0.30000000000000004,
+     "chunks": [
+      [
+       "tests.test_security_oauth2_password_bearer_optional.read_items",
+       "partial",
+       0.7
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional_description.read_items",
+       "partial",
+       0.6
+      ],
+      [
+       "fastapi.security.oauth2.OAuth2PasswordBearer.__init__",
+       "relevant",
+       0.85
+      ],
+      [
+       "tests.test_security_oauth2.test_security_oauth2_password_bearer_no_header",
+       "relevant",
+       0.8
+      ],
+      [
+       "tests.test_security_openid_connect.test_security_oauth2_password_bearer_no_header",
+       "partial",
+       0.6
+      ],
+      [
+       "tests.test_security_openid_connect_description.test_security_oauth2_password_bearer_no_header",
+       "partial",
+       0.6
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional",
+       "partial",
+       0.5
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional_description",
+       "partial",
+       0.5
+      ],
+      [
+       "fastapi.security.oauth2.OAuth2PasswordBearer",
+       "relevant",
+       0.8
+      ],
+      [
+       "tests.test_security_oauth2_authorization_code_bearer.test_no_token",
+       "partial",
+       0.5
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1618.0,
+      "cost_usd": 0.0005964200000000001,
+      "usage": {
+       "input": 4467,
+       "output": 283,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_behavior",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.95,
+       0.95
+      ],
+      [
+       1,
+       true,
+       0.9,
+       0.9
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 907.2,
+      "cost_usd": 0.00022101000000000003,
+      "usage": {
+       "input": 1861,
+       "output": 58,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       false,
+       0.9,
+       0.09999999999999998
+      ],
+      [
+       1,
+       true,
+       0.85,
+       0.85
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1176.8,
+      "cost_usd": 0.00021911,
+      "usage": {
+       "input": 1867,
+       "output": 53,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 0
+   },
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 0.5,
+    "chunk_accuracy": 0.6,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "explanation-004",
+   "split": "dev",
+   "category": "explanation",
+   "errors": [],
+   "plan": {
+    "gold_route": "lookup",
+    "route": "both",
+    "route_confidence": 0.8,
+    "route_probabilities": {},
+    "tests": "exclude",
+    "tests_confidence": 0.7,
+    "tests_probabilities": {},
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "llm",
+     "model": "claude-haiku-5-5",
+     "cached": false,
+     "elapsed_ms": 925.5,
+     "cost_usd": 3.354e-05,
+     "usage": {
+      "input": 48,
+      "output": 42,
+      "cache_read_input_tokens": 774
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "explanation-004:retrieved",
+     "kind": "retrieved",
+     "gold": true,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.85,
+     "p": 0.85,
+     "chunks": [
+      [
+       "docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times",
+       "relevant",
+       0.97
+      ],
+      [
+       "docs/en/docs/release-notes.md#0280-2019-06-05",
+       "partial",
+       0.6
+      ],
+      [
+       "fastapi.param_functions.Depends",
+       "relevant",
+       0.8
+      ],
+      [
+       "fastapi.param_functions.Security",
+       "partial",
+       0.5
+      ],
+      [
+       "docs/en/docs/advanced/advanced-dependencies.md#dependencies-that-need-more-than-one-resource",
+       "partial",
+       0.45
+      ],
+      [
+       "tests.test_security_scopes.app_fixture",
+       "partial",
+       0.6
+      ],
+      [
+       "tests.test_security_scopes.app_fixture.<locals>.get_db",
+       "partial",
+       0.5
+      ],
+      [
+       "docs/en/docs/advanced/settings.md#creating-the-settings-only-once-with-lru-cache",
+       "irrelevant",
+       0.85
+      ],
+      [
+       "tests.test_tutorial.test_dependencies.test_tutorial008.test_get_db",
+       "irrelevant",
+       0.8
+      ],
+      [
+       "fastapi.dependencies.utils.solve_dependencies#part1",
+       "relevant",
+       0.9
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 2357.8,
+      "cost_usd": 0.00116122,
+      "usage": {
+       "input": 10285,
+       "output": 249,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "docs/en/docs/release-notes.md#0280-2019-06-05",
+       "relevant",
+       "partial"
+      ],
+      [
+       "fastapi.param_functions.Depends",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.param_functions.Security",
+       "partial",
+       "partial"
+      ],
+      [
+       "docs/en/docs/advanced/advanced-dependencies.md#dependencies-that-need-more-than-one-resource",
+       "partial",
+       "partial"
+      ]
+     ]
+    },
+    {
+     "set": "explanation-004:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": false,
+     "confidence": 0.7,
+     "p": 0.30000000000000004,
+     "chunks": [
+      [
+       "fastapi.param_functions.Security",
+       "partial",
+       0.6
+      ],
+      [
+       "docs/en/docs/advanced/advanced-dependencies.md#dependencies-that-need-more-than-one-resource",
+       "relevant",
+       0.8
+      ],
+      [
+       "tests.test_security_scopes.app_fixture",
+       "relevant",
+       0.85
+      ],
+      [
+       "tests.test_security_scopes.app_fixture.<locals>.get_db",
+       "partial",
+       0.6
+      ],
+      [
+       "docs/en/docs/advanced/settings.md#creating-the-settings-only-once-with-lru-cache",
+       "irrelevant",
+       0.9
+      ],
+      [
+       "tests.test_tutorial.test_dependencies.test_tutorial008.test_get_db",
+       "irrelevant",
+       0.8
+      ],
+      [
+       "fastapi.dependencies.utils.solve_dependencies#part1",
+       "relevant",
+       0.9
+      ],
+      [
+       "tests.test_tutorial.test_dependencies.test_tutorial007.test_get_db",
+       "irrelevant",
+       0.9
+      ],
+      [
+       "tests.test_tutorial.test_dependencies.test_tutorial010.test_get_db",
+       "irrelevant",
+       0.85
+      ],
+      [
+       "tests.test_security_scopes.test_security_scopes_dependency_called_once",
+       "relevant",
+       0.8
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1832.6,
+      "cost_usd": 0.00095622,
+      "usage": {
+       "input": 8200,
+       "output": 256,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_behavior",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.93,
+       0.93
+      ],
+      [
+       1,
+       true,
+       0.9,
+       0.9
+      ],
+      [
+       2,
+       true,
+       0.85,
+       0.85
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1020.5,
+      "cost_usd": 0.00042691,
+      "usage": {
+       "input": 3840,
+       "output": 74,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.95,
+       0.95
+      ],
+      [
+       1,
+       true,
+       0.9,
+       0.9
+      ],
+      [
+       2,
+       false,
+       0.92,
+       0.07999999999999996
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1672.2,
+      "cost_usd": 0.00042661000000000006,
+      "usage": {
+       "input": 3837,
+       "output": 74,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 2
+   },
+   "metrics": {
+    "route_correct": 0.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 1.0,
+    "chunk_accuracy": 0.8,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "explanation-006",
+   "split": "dev",
+   "category": "explanation",
+   "errors": [],
+   "plan": {
+    "gold_route": "lookup",
+    "route": "lookup",
+    "route_confidence": 0.8,
+    "route_probabilities": {},
+    "tests": "exclude",
+    "tests_confidence": 0.8,
+    "tests_probabilities": {},
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "llm",
+     "model": "claude-haiku-5-5",
+     "cached": false,
+     "elapsed_ms": 1013.8,
+     "cost_usd": 3.604e-05,
+     "usage": {
+      "input": 63,
+      "output": 44,
+      "cache_read_input_tokens": 774
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "explanation-006:retrieved",
+     "kind": "retrieved",
+     "gold": true,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.88,
+     "p": 0.88,
+     "chunks": [
+      [
+       "docs/en/docs/tutorial/path-params.md#order-matters",
+       "relevant",
+       0.97
+      ],
+      [
+       "docs_src.path_params.tutorial003",
+       "relevant",
+       0.9
+      ],
+      [
+       "fastapi.routing._FrontendRouteGroup._match",
+       "partial",
+       0.7
+      ],
+      [
+       "docs_src.path_params.tutorial003.read_user_me",
+       "relevant",
+       0.85
+      ],
+      [
+       "tests.test_route_scope.get_user",
+       "partial",
+       0.6
+      ],
+      [
+       "tests.test_tutorial.test_path_params.test_tutorial003.test_get_users",
+       "partial",
+       0.7
+      ],
+      [
+       "fastapi.routing._FrontendRoute._get_frontend_path",
+       "irrelevant",
+       0.75
+      ],
+      [
+       "fastapi.routing.APIRouter._frontend_match_is_more_specific",
+       "irrelevant",
+       0.7
+      ],
+      [
+       "fastapi.routing.APIRouter._match_low_priority",
+       "partial",
+       0.55
+      ],
+      [
+       "fastapi.routing.APIRouter.app",
+       "partial",
+       0.6
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 3460.0,
+      "cost_usd": 0.00070342,
+      "usage": {
+       "input": 5507,
+       "output": 289,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "docs/en/docs/tutorial/path-params.md#order-matters",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "docs_src.path_params.tutorial003",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.routing._FrontendRouteGroup._match",
+       "irrelevant",
+       "partial"
+      ],
+      [
+       "docs_src.path_params.tutorial003.read_user_me",
+       "partial",
+       "relevant"
+      ],
+      [
+       "tests.test_route_scope.get_user",
+       "irrelevant",
+       "partial"
+      ]
+     ]
+    },
+    {
+     "set": "explanation-006:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": false,
+     "confidence": 0.7,
+     "p": 0.30000000000000004,
+     "chunks": [
+      [
+       "fastapi.routing._FrontendRouteGroup._match",
+       "irrelevant",
+       0.85
+      ],
+      [
+       "docs_src.path_params.tutorial003.read_user_me",
+       "relevant",
+       0.9
+      ],
+      [
+       "tests.test_route_scope.get_user",
+       "partial",
+       0.6
+      ],
+      [
+       "tests.test_tutorial.test_path_params.test_tutorial003.test_get_users",
+       "partial",
+       0.7
+      ],
+      [
+       "fastapi.routing._FrontendRoute._get_frontend_path",
+       "irrelevant",
+       0.9
+      ],
+      [
+       "fastapi.routing.APIRouter._frontend_match_is_more_specific",
+       "irrelevant",
+       0.85
+      ],
+      [
+       "fastapi.routing.APIRouter._match_low_priority",
+       "irrelevant",
+       0.7
+      ],
+      [
+       "fastapi.routing.APIRouter.app",
+       "partial",
+       0.6
+      ],
+      [
+       "fastapi.routing._EffectiveRouteContext.url_path_for",
+       "irrelevant",
+       0.9
+      ],
+      [
+       "tests.test_route_scope.test_get",
+       "partial",
+       0.5
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 2681.8,
+      "cost_usd": 0.00069982,
+      "usage": {
+       "input": 5436,
+       "output": 296,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_behavior",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.93,
+       0.93
+      ],
+      [
+       1,
+       true,
+       0.95,
+       0.95
+      ],
+      [
+       2,
+       true,
+       0.9,
+       0.9
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1690.8,
+      "cost_usd": 0.00011701,
+      "usage": {
+       "input": 741,
+       "output": 74,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.95,
+       0.95
+      ],
+      [
+       1,
+       true,
+       0.95,
+       0.95
+      ],
+      [
+       2,
+       false,
+       0.9,
+       0.09999999999999998
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1082.3,
+      "cost_usd": 0.00011701,
+      "usage": {
+       "input": 741,
+       "output": 74,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 2
+   },
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 1.0,
+    "chunk_accuracy": 0.4,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "explanation-008",
+   "split": "dev",
+   "category": "explanation",
+   "errors": [],
+   "plan": {
+    "gold_route": "lookup",
+    "route": "lookup",
+    "route_confidence": 0.8,
+    "route_probabilities": {},
+    "tests": "exclude",
+    "tests_confidence": 0.7,
+    "tests_probabilities": {},
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "llm",
+     "model": "claude-haiku-5-5",
+     "cached": false,
+     "elapsed_ms": 1141.9,
+     "cost_usd": 3.524e-05,
+     "usage": {
+      "input": 55,
+      "output": 44,
+      "cache_read_input_tokens": 774
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "explanation-008:retrieved",
+     "kind": "retrieved",
+     "gold": false,
+     "clean": false,
+     "sufficient": true,
+     "confidence": 0.85,
+     "p": 0.85,
+     "chunks": [
+      [
+       "docs/en/docs/tutorial/response-model.md#type-annotations-and-tooling",
+       "relevant",
+       0.9
+      ],
+      [
+       "docs/en/docs/tutorial/response-model.md#return-the-same-input-data",
+       "partial",
+       0.6
+      ],
+      [
+       "docs_src.response_model.tutorial003_01.UserIn",
+       "partial",
+       0.6
+      ],
+      [
+       "tests.test_tutorial.test_response_model.test_tutorial003_01.test_openapi_schema",
+       "relevant",
+       0.7
+      ],
+      [
+       "docs/en/docs/tutorial/response-model.md#fastapi-data-filtering",
+       "relevant",
+       0.95
+      ],
+      [
+       "docs_src.response_model.tutorial003_01.create_user",
+       "partial",
+       0.6
+      ],
+      [
+       "docs_src.response_model.tutorial003_01",
+       "partial",
+       0.5
+      ],
+      [
+       "docs_src.extra_models.tutorial002.UserIn",
+       "irrelevant",
+       0.7
+      ],
+      [
+       "docs_src.response_model.tutorial003.UserIn",
+       "irrelevant",
+       0.8
+      ],
+      [
+       "docs_src.response_model.tutorial002.UserIn",
+       "irrelevant",
+       0.8
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1776.2,
+      "cost_usd": 0.00058502,
+      "usage": {
+       "input": 4508,
+       "output": 252,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "docs/en/docs/tutorial/response-model.md#type-annotations-and-tooling",
+       "partial",
+       "relevant"
+      ],
+      [
+       "docs/en/docs/tutorial/response-model.md#return-the-same-input-data",
+       "partial",
+       "partial"
+      ],
+      [
+       "docs_src.response_model.tutorial003_01.UserIn",
+       "partial",
+       "partial"
+      ],
+      [
+       "tests.test_tutorial.test_response_model.test_tutorial003_01.test_openapi_schema",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "docs/en/docs/tutorial/response-model.md#fastapi-data-filtering",
+       "relevant",
+       "relevant"
+      ]
+     ]
+    },
+    {
+     "set": "explanation-008:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.8,
+     "p": 0.8,
+     "chunks": [
+      [
+       "docs/en/docs/tutorial/response-model.md#type-annotations-and-tooling",
+       "relevant",
+       0.9
+      ],
+      [
+       "docs/en/docs/tutorial/response-model.md#return-the-same-input-data",
+       "relevant",
+       0.8
+      ],
+      [
+       "docs_src.response_model.tutorial003_01.UserIn",
+       "relevant",
+       0.7
+      ],
+      [
+       "docs_src.response_model.tutorial003_01.create_user",
+       "relevant",
+       0.8
+      ],
+      [
+       "docs_src.response_model.tutorial003_01",
+       "partial",
+       0.6
+      ],
+      [
+       "docs_src.extra_models.tutorial002.UserIn",
+       "partial",
+       0.4
+      ],
+      [
+       "docs_src.response_model.tutorial003.UserIn",
+       "partial",
+       0.4
+      ],
+      [
+       "docs_src.response_model.tutorial002.UserIn",
+       "partial",
+       0.4
+      ],
+      [
+       "docs/en/docs/tutorial/extra-models.md#about-user-in-model-dump",
+       "partial",
+       0.4
+      ],
+      [
+       "docs_src.extra_models.tutorial001.UserIn",
+       "partial",
+       0.3
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1648.2,
+      "cost_usd": 0.00053102,
+      "usage": {
+       "input": 4008,
+       "output": 244,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_behavior",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.9,
+       0.9
+      ],
+      [
+       1,
+       true,
+       0.85,
+       0.85
+      ],
+      [
+       2,
+       true,
+       0.85,
+       0.85
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1102.7,
+      "cost_usd": 0.00046851000000000005,
+      "usage": {
+       "input": 4256,
+       "output": 74,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.9,
+       0.9
+      ],
+      [
+       1,
+       false,
+       0.9,
+       0.09999999999999998
+      ],
+      [
+       2,
+       true,
+       0.85,
+       0.85
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1154.5,
+      "cost_usd": 0.00046921,
+      "usage": {
+       "input": 4263,
+       "output": 74,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 1
+   },
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 0.0,
+    "chunk_accuracy": 0.8,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "explanation-009",
+   "split": "dev",
+   "category": "explanation",
+   "errors": [],
+   "plan": {
+    "gold_route": "lookup",
+    "route": "lookup",
+    "route_confidence": 0.85,
+    "route_probabilities": {},
+    "tests": "exclude",
+    "tests_confidence": 0.8,
+    "tests_probabilities": {},
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "llm",
+     "model": "claude-haiku-5-5",
+     "cached": false,
+     "elapsed_ms": 1295.0,
+     "cost_usd": 3.354e-05,
+     "usage": {
+      "input": 38,
+      "output": 44,
+      "cache_read_input_tokens": 774
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "explanation-009:retrieved",
+     "kind": "retrieved",
+     "gold": true,
+     "clean": true,
+     "sufficient": false,
+     "confidence": 0.6,
+     "p": 0.4,
+     "chunks": [
+      [
+       "docs/en/docs/advanced/events.md#alternative-events-deprecated",
+       "relevant",
+       0.9
+      ],
+      [
+       "docs/en/docs/release-notes.md#features-48",
+       "partial",
+       0.6
+      ],
+      [
+       "tests.test_router_events.test_router_events",
+       "relevant",
+       0.8
+      ],
+      [
+       "docs/en/docs/advanced/events.md#startup-event",
+       "partial",
+       0.5
+      ],
+      [
+       "fastapi.applications.FastAPI.on_event",
+       "relevant",
+       0.7
+      ],
+      [
+       "fastapi.routing.APIRouter.on_event",
+       "relevant",
+       0.7
+      ],
+      [
+       "docs/en/docs/advanced/events.md#startup-and-shutdown-together",
+       "irrelevant",
+       0.6
+      ],
+      [
+       "fastapi.applications.FastAPI#part2",
+       "partial",
+       0.4
+      ],
+      [
+       "fastapi.applications.FastAPI.__init__#part3",
+       "partial",
+       0.5
+      ],
+      [
+       "fastapi.routing.APIRouter.__init__#part3",
+       "relevant",
+       0.8
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 2130.6,
+      "cost_usd": 0.00101592,
+      "usage": {
+       "input": 8837,
+       "output": 248,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "docs/en/docs/advanced/events.md#alternative-events-deprecated",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "docs/en/docs/release-notes.md#features-48",
+       "partial",
+       "partial"
+      ],
+      [
+       "tests.test_router_events.test_router_events",
+       "partial",
+       "relevant"
+      ],
+      [
+       "docs/en/docs/advanced/events.md#startup-event",
+       "partial",
+       "partial"
+      ],
+      [
+       "fastapi.applications.FastAPI.on_event",
+       "relevant",
+       "relevant"
+      ]
+     ]
+    },
+    {
+     "set": "explanation-009:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.8,
+     "p": 0.8,
+     "chunks": [
+      [
+       "docs/en/docs/release-notes.md#features-48",
+       "partial",
+       0.8
+      ],
+      [
+       "tests.test_router_events.test_router_events",
+       "relevant",
+       0.9
+      ],
+      [
+       "docs/en/docs/advanced/events.md#startup-event",
+       "relevant",
+       0.8
+      ],
+      [
+       "fastapi.applications.FastAPI.on_event",
+       "relevant",
+       0.8
+      ],
+      [
+       "fastapi.routing.APIRouter.on_event",
+       "relevant",
+       0.8
+      ],
+      [
+       "docs/en/docs/advanced/events.md#startup-and-shutdown-together",
+       "partial",
+       0.7
+      ],
+      [
+       "fastapi.applications.FastAPI#part2",
+       "partial",
+       0.6
+      ],
+      [
+       "fastapi.applications.FastAPI.__init__#part3",
+       "relevant",
+       0.8
+      ],
+      [
+       "fastapi.routing.APIRouter.__init__#part3",
+       "relevant",
+       0.9
+      ],
+      [
+       "docs/en/docs/advanced/events.md#lifespan",
+       "relevant",
+       0.8
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1620.6,
+      "cost_usd": 0.00102582,
+      "usage": {
+       "input": 8941,
+       "output": 247,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_behavior",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.95,
+       0.95
+      ],
+      [
+       1,
+       true,
+       0.9,
+       0.9
+      ],
+      [
+       2,
+       true,
+       0.9,
+       0.9
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1211.8,
+      "cost_usd": 0.00019121,
+      "usage": {
+       "input": 1483,
+       "output": 74,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.95,
+       0.95
+      ],
+      [
+       1,
+       true,
+       0.9,
+       0.9
+      ],
+      [
+       2,
+       false,
+       0.92,
+       0.07999999999999996
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1910.4,
+      "cost_usd": 0.00019101,
+      "usage": {
+       "input": 1481,
+       "output": 74,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 2
+   },
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 0.0,
+    "chunk_accuracy": 0.8,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "structural-005",
+   "split": "dev",
+   "category": "structural",
+   "errors": [],
+   "plan": {
+    "gold_route": "structural",
+    "route": "structural",
+    "route_confidence": 0.8,
+    "route_probabilities": {},
+    "tests": "exclude",
+    "tests_confidence": 0.8,
+    "tests_probabilities": {},
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "llm",
+     "model": "claude-haiku-5-5",
+     "cached": false,
+     "elapsed_ms": 1497.4,
+     "cost_usd": 3.1140000000000003e-05,
+     "usage": {
+      "input": 39,
+      "output": 39,
+      "cache_read_input_tokens": 774
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "structural-005:retrieved",
+     "kind": "retrieved",
+     "gold": false,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.9,
+     "p": 0.9,
+     "chunks": [
+      [
+       "fastapi.routing.APIRouter.api_route",
+       "relevant",
+       0.9
+      ],
+      [
+       "fastapi.routing.APIRouter.api_route.<locals>.decorator",
+       "partial",
+       0.5
+      ],
+      [
+       "fastapi.routing.APIRouter.head#part3",
+       "relevant",
+       0.97
+      ],
+      [
+       "fastapi.routing.APIRouter.put#part3",
+       "relevant",
+       0.97
+      ],
+      [
+       "fastapi.routing.APIRouter.get#part3",
+       "relevant",
+       0.97
+      ],
+      [
+       "fastapi.routing.APIRouter.post#part3",
+       "relevant",
+       0.97
+      ],
+      [
+       "fastapi.routing.APIRouter.patch#part3",
+       "relevant",
+       0.97
+      ],
+      [
+       "fastapi.routing.APIRouter#part1",
+       "partial",
+       0.6
+      ],
+      [
+       "fastapi.routing.APIRouter.delete#part3",
+       "relevant",
+       0.97
+      ],
+      [
+       "fastapi.applications.FastAPI.api_route",
+       "irrelevant",
+       0.6
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1958.6,
+      "cost_usd": 0.0019031200000000001,
+      "usage": {
+       "input": 17699,
+       "output": 250,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "fastapi.routing.APIRouter.api_route",
+       "partial",
+       "relevant"
+      ],
+      [
+       "fastapi.routing.APIRouter.api_route.<locals>.decorator",
+       "partial",
+       "partial"
+      ],
+      [
+       "fastapi.routing.APIRouter.head#part3",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.routing.APIRouter.put#part3",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.routing.APIRouter.get#part3",
+       "relevant",
+       "relevant"
+      ]
+     ]
+    },
+    {
+     "set": "structural-005:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.85,
+     "p": 0.85,
+     "chunks": [
+      [
+       "fastapi.routing.APIRouter.api_route",
+       "partial",
+       0.6
+      ],
+      [
+       "fastapi.routing.APIRouter.api_route.<locals>.decorator",
+       "partial",
+       0.4
+      ],
+      [
+       "fastapi.routing.APIRouter.put#part3",
+       "relevant",
+       0.95
+      ],
+      [
+       "fastapi.routing.APIRouter.get#part3",
+       "relevant",
+       0.95
+      ],
+      [
+       "fastapi.routing.APIRouter.post#part3",
+       "relevant",
+       0.95
+      ],
+      [
+       "fastapi.routing.APIRouter.patch#part3",
+       "relevant",
+       0.95
+      ],
+      [
+       "fastapi.routing.APIRouter#part1",
+       "partial",
+       0.5
+      ],
+      [
+       "fastapi.routing.APIRouter.delete#part3",
+       "relevant",
+       0.95
+      ],
+      [
+       "fastapi.applications.FastAPI.api_route",
+       "irrelevant",
+       0.6
+      ],
+      [
+       "fastapi.routing.APIRouter.options#part3",
+       "relevant",
+       0.95
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 2279.0,
+      "cost_usd": 0.00189722,
+      "usage": {
+       "input": 17645,
+       "output": 249,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_behavior",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.93,
+       0.93
+      ],
+      [
+       1,
+       false,
+       0.9,
+       0.09999999999999998
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1073.2,
+      "cost_usd": 0.00160511,
+      "usage": {
+       "input": 15727,
+       "output": 53,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       false,
+       0.97,
+       0.030000000000000027
+      ],
+      [
+       1,
+       false,
+       0.85,
+       0.15000000000000002
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1179.2,
+      "cost_usd": 0.0016067100000000003,
+      "usage": {
+       "input": 15743,
+       "output": 53,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 0
+   },
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 0.0,
+    "chunk_accuracy": 0.8,
+    "reference_grounded": 0.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "structural-008",
+   "split": "dev",
+   "category": "structural",
+   "errors": [],
+   "plan": {
+    "gold_route": "structural",
+    "route": "structural",
+    "route_confidence": 0.9,
+    "route_probabilities": {},
+    "tests": "exclude",
+    "tests_confidence": 0.85,
+    "tests_probabilities": {},
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "llm",
+     "model": "claude-haiku-5-5",
+     "cached": false,
+     "elapsed_ms": 1136.7,
+     "cost_usd": 3.2540000000000004e-05,
+     "usage": {
+      "input": 33,
+      "output": 43,
+      "cache_read_input_tokens": 774
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "structural-008:retrieved",
+     "kind": "retrieved",
+     "gold": true,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.85,
+     "p": 0.85,
+     "chunks": [
+      [
+       "fastapi.security.oauth2.OAuth2",
+       "relevant",
+       0.9
+      ],
+      [
+       "docs/en/docs/tutorial/security/first-steps.md#use-it",
+       "partial",
+       0.6
+      ],
+      [
+       "fastapi.security.api_key",
+       "relevant",
+       0.9
+      ],
+      [
+       "fastapi.security.api_key.APIKeyBase",
+       "relevant",
+       0.95
+      ],
+      [
+       "fastapi.security.http",
+       "relevant",
+       0.9
+      ],
+      [
+       "fastapi.security.oauth2",
+       "relevant",
+       0.85
+      ],
+      [
+       "fastapi.security.http.HTTPBase",
+       "relevant",
+       0.9
+      ],
+      [
+       "fastapi.security.open_id_connect_url",
+       "relevant",
+       0.9
+      ],
+      [
+       "fastapi.security.open_id_connect_url.OpenIdConnect",
+       "partial",
+       0.6
+      ],
+      [
+       "fastapi.security.base",
+       "partial",
+       0.6
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 2133.2,
+      "cost_usd": 0.0005323200000000001,
+      "usage": {
+       "input": 4006,
+       "output": 247,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "fastapi.security.oauth2.OAuth2",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "docs/en/docs/tutorial/security/first-steps.md#use-it",
+       "relevant",
+       "partial"
+      ],
+      [
+       "fastapi.security.api_key",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.security.api_key.APIKeyBase",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.security.http",
+       "relevant",
+       "relevant"
+      ]
+     ]
+    },
+    {
+     "set": "structural-008:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.8,
+     "p": 0.8,
+     "chunks": [
+      [
+       "fastapi.security.api_key.APIKeyBase",
+       "relevant",
+       0.9
+      ],
+      [
+       "fastapi.security.oauth2",
+       "relevant",
+       0.85
+      ],
+      [
+       "fastapi.security.http.HTTPBase",
+       "relevant",
+       0.9
+      ],
+      [
+       "fastapi.security.open_id_connect_url",
+       "relevant",
+       0.9
+      ],
+      [
+       "fastapi.security.open_id_connect_url.OpenIdConnect",
+       "relevant",
+       0.9
+      ],
+      [
+       "fastapi.security.base",
+       "partial",
+       0.6
+      ],
+      [
+       "fastapi.openapi.models",
+       "irrelevant",
+       0.8
+      ],
+      [
+       "fastapi.security.base.SecurityBase",
+       "partial",
+       0.6
+      ],
+      [
+       "fastapi.openapi.models.OAuth2",
+       "irrelevant",
+       0.85
+      ],
+      [
+       "fastapi.openapi.models.APIKey",
+       "irrelevant",
+       0.85
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1523.6,
+      "cost_usd": 0.00057432,
+      "usage": {
+       "input": 4391,
+       "output": 254,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_name",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.95,
+       0.95
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 942.9,
+      "cost_usd": 0.00019951000000000005,
+      "usage": {
+       "input": 1776,
+       "output": 32,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       false,
+       0.95,
+       0.050000000000000044
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1012.7,
+      "cost_usd": 0.00019941000000000002,
+      "usage": {
+       "input": 1775,
+       "output": 32,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 0
+   },
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 0.5,
+    "chunk_accuracy": 0.8,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "structural-010",
+   "split": "dev",
+   "category": "structural",
+   "errors": [],
+   "plan": {
+    "gold_route": "structural",
+    "route": "structural",
+    "route_confidence": 0.85,
+    "route_probabilities": {},
+    "tests": "exclude",
+    "tests_confidence": 0.8,
+    "tests_probabilities": {},
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "llm",
+     "model": "claude-haiku-5-5",
+     "cached": false,
+     "elapsed_ms": 979.6,
+     "cost_usd": 3.0240000000000002e-05,
+     "usage": {
+      "input": 30,
+      "output": 39,
+      "cache_read_input_tokens": 774
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "structural-010:retrieved",
+     "kind": "retrieved",
+     "gold": true,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.9,
+     "p": 0.9,
+     "chunks": [
+      [
+       "fastapi.exceptions",
+       "relevant",
+       0.95
+      ],
+      [
+       "fastapi.exceptions.RequestValidationError",
+       "relevant",
+       0.95
+      ],
+      [
+       "fastapi.exceptions.ResponseValidationError",
+       "relevant",
+       0.95
+      ],
+      [
+       "fastapi.exceptions.WebSocketRequestValidationError",
+       "relevant",
+       0.95
+      ],
+      [
+       "fastapi.exceptions.ValidationException",
+       "relevant",
+       0.9
+      ],
+      [
+       "tests.test_validation_error_context",
+       "partial",
+       0.6
+      ],
+      [
+       "fastapi.exceptions.ValidationException.__init__",
+       "partial",
+       0.5
+      ],
+      [
+       "docs/en/docs/tutorial/handling-errors.md#use-the-requestvalidationerror-body",
+       "irrelevant",
+       0.8
+      ],
+      [
+       "docs_src.handling_errors.tutorial004",
+       "irrelevant",
+       0.8
+      ],
+      [
+       "fastapi.exception_handlers",
+       "partial",
+       0.4
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1517.0,
+      "cost_usd": 0.00061102,
+      "usage": {
+       "input": 4773,
+       "output": 251,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "fastapi.exceptions",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.exceptions.RequestValidationError",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.exceptions.ResponseValidationError",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.exceptions.WebSocketRequestValidationError",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.exceptions.ValidationException",
+       "partial",
+       "relevant"
+      ]
+     ]
+    },
+    {
+     "set": "structural-010:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.85,
+     "p": 0.85,
+     "chunks": [
+      [
+       "fastapi.exceptions.ResponseValidationError",
+       "relevant",
+       0.97
+      ],
+      [
+       "fastapi.exceptions.WebSocketRequestValidationError",
+       "relevant",
+       0.97
+      ],
+      [
+       "fastapi.exceptions.ValidationException",
+       "relevant",
+       0.9
+      ],
+      [
+       "tests.test_validation_error_context",
+       "partial",
+       0.6
+      ],
+      [
+       "fastapi.exceptions.ValidationException.__init__",
+       "partial",
+       0.55
+      ],
+      [
+       "docs/en/docs/tutorial/handling-errors.md#use-the-requestvalidationerror-body",
+       "irrelevant",
+       0.8
+      ],
+      [
+       "docs_src.handling_errors.tutorial004",
+       "irrelevant",
+       0.85
+      ],
+      [
+       "fastapi.exception_handlers",
+       "irrelevant",
+       0.8
+      ],
+      [
+       "docs_src.handling_errors.tutorial006",
+       "irrelevant",
+       0.85
+      ],
+      [
+       "fastapi.exceptions.FastAPIError",
+       "irrelevant",
+       0.8
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 2414.4,
+      "cost_usd": 0.00059422,
+      "usage": {
+       "input": 4570,
+       "output": 258,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_name",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.95,
+       0.95
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 923.8,
+      "cost_usd": 0.00010291,
+      "usage": {
+       "input": 800,
+       "output": 34,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       false,
+       0.97,
+       0.030000000000000027
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 867.8,
+      "cost_usd": 0.00010261,
+      "usage": {
+       "input": 797,
+       "output": 34,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 0
+   },
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 0.5,
+    "chunk_accuracy": 0.8,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "structural-014",
+   "split": "dev",
+   "category": "structural",
+   "errors": [],
+   "plan": {
+    "gold_route": "structural",
+    "route": "lookup",
+    "route_confidence": 0.8,
+    "route_probabilities": {},
+    "tests": "exclude",
+    "tests_confidence": 0.85,
+    "tests_probabilities": {},
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "llm",
+     "model": "claude-haiku-5-5",
+     "cached": false,
+     "elapsed_ms": 899.9,
+     "cost_usd": 3.494e-05,
+     "usage": {
+      "input": 52,
+      "output": 44,
+      "cache_read_input_tokens": 774
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "structural-014:retrieved",
+     "kind": "retrieved",
+     "gold": false,
+     "clean": false,
+     "sufficient": true,
+     "confidence": 0.85,
+     "p": 0.85,
+     "chunks": [
+      [
+       "docs/en/docs/advanced/security/oauth2-scopes.md#declare-scopes-in-path-operations-and-dependencies",
+       "relevant",
+       0.95
+      ],
+      [
+       "docs/en/docs/advanced/security/oauth2-scopes.md#dependency-tree-and-scopes",
+       "relevant",
+       0.8
+      ],
+      [
+       "docs/en/docs/advanced/security/oauth2-scopes.md#oauth2-security-scheme",
+       "partial",
+       0.6
+      ],
+      [
+       "fastapi.param_functions.Security",
+       "partial",
+       0.5
+      ],
+      [
+       "tests.test_security_oauth2_authorization_code_bearer_scopes_openapi",
+       "irrelevant",
+       0.7
+      ],
+      [
+       "tests.test_security_oauth2_authorization_code_bearer_scopes_openapi.read_with_oauth2_scheme",
+       "irrelevant",
+       0.8
+      ],
+      [
+       "tests.test_security_oauth2_authorization_code_bearer_scopes_openapi.read_with_get_token",
+       "irrelevant",
+       0.8
+      ],
+      [
+       "tests.test_security_oauth2_authorization_code_bearer_scopes_openapi_simple.read_admin",
+       "irrelevant",
+       0.8
+      ],
+      [
+       "tests.test_security_oauth2_authorization_code_bearer_scopes_openapi.create_item",
+       "irrelevant",
+       0.8
+      ],
+      [
+       "docs_src.security.tutorial005",
+       "relevant",
+       0.9
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1673.9,
+      "cost_usd": 0.00091202,
+      "usage": {
+       "input": 7748,
+       "output": 258,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "docs/en/docs/advanced/security/oauth2-scopes.md#declare-scopes-in-path-operations-and-dependencies",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "docs/en/docs/advanced/security/oauth2-scopes.md#dependency-tree-and-scopes",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "docs/en/docs/advanced/security/oauth2-scopes.md#oauth2-security-scheme",
+       "partial",
+       "partial"
+      ],
+      [
+       "fastapi.param_functions.Security",
+       "partial",
+       "partial"
+      ],
+      [
+       "tests.test_security_oauth2_authorization_code_bearer_scopes_openapi",
+       "irrelevant",
+       "irrelevant"
+      ]
+     ]
+    }
+   ],
+   "ground": {
+    "kind": "wrong_value",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.9,
+       0.9
+      ],
+      [
+       1,
+       false,
+       0.35,
+       0.65
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1118.5,
+      "cost_usd": 0.00015891,
+      "usage": {
+       "input": 1265,
+       "output": 53,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.95,
+       0.95
+      ],
+      [
+       1,
+       false,
+       0.97,
+       0.030000000000000027
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 991.9,
+      "cost_usd": 0.00015901,
+      "usage": {
+       "input": 1266,
+       "output": 53,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 1
+   },
+   "metrics": {
+    "route_correct": 0.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 0.0,
+    "chunk_accuracy": 1.0,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "structural-016",
+   "split": "dev",
+   "category": "structural",
+   "errors": [],
+   "plan": {
+    "gold_route": "structural",
+    "route": "both",
+    "route_confidence": 0.7,
+    "route_probabilities": {},
+    "tests": "only",
+    "tests_confidence": 0.85,
+    "tests_probabilities": {},
+    "tests_accepted": [
+     "include",
+     "only"
+    ],
+    "tests_safe": [
+     "include",
+     "only"
+    ],
+    "meta": {
+     "backend": "llm",
+     "model": "claude-haiku-5-5",
+     "cached": false,
+     "elapsed_ms": 889.1,
+     "cost_usd": 3.3440000000000005e-05,
+     "usage": {
+      "input": 57,
+      "output": 40,
+      "cache_read_input_tokens": 774
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "structural-016:retrieved",
+     "kind": "retrieved",
+     "gold": true,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.85,
+     "p": 0.85,
+     "chunks": [
+      [
+       "tests.test_response_dependency.test_background_tasks_with_depends_annotated",
+       "relevant",
+       0.97
+      ],
+      [
+       "tests.test_telemetry.test_background.test_background_task_spans",
+       "relevant",
+       0.9
+      ],
+      [
+       "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.endpoint",
+       "partial",
+       0.6
+      ],
+      [
+       "tests.test_telemetry.test_background.test_background_task_spans.<locals>.endpoint",
+       "partial",
+       0.6
+      ],
+      [
+       "tests.test_telemetry.test_background.test_background_task_integrations.<locals>.endpoint",
+       "irrelevant",
+       0.8
+      ],
+      [
+       "tests.test_telemetry.test_background.test_background_task_failure.<locals>.endpoint",
+       "irrelevant",
+       0.85
+      ],
+      [
+       "tests.test_dependency_concurrency.test_capacity_follows_scope_through_streaming_and_background_work.<locals>.endpoint",
+       "irrelevant",
+       0.8
+      ],
+      [
+       "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.add_background_task",
+       "relevant",
+       0.9
+      ],
+      [
+       "tests.test_telemetry.test_http.test_stream_completes_before_background_and_cleanup",
+       "irrelevant",
+       0.8
+      ],
+      [
+       "tests.test_telemetry.test_http.test_stream_completes_before_background_and_cleanup.<locals>.endpoint",
+       "partial",
+       0.5
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1578.9,
+      "cost_usd": 0.00061252,
+      "usage": {
+       "input": 4768,
+       "output": 255,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "tests.test_response_dependency.test_background_tasks_with_depends_annotated",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "tests.test_telemetry.test_background.test_background_task_spans",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.endpoint",
+       "relevant",
+       "partial"
+      ],
+      [
+       "tests.test_telemetry.test_background.test_background_task_spans.<locals>.endpoint",
+       "relevant",
+       "partial"
+      ],
+      [
+       "tests.test_telemetry.test_background.test_background_task_integrations.<locals>.endpoint",
+       "partial",
+       "irrelevant"
+      ]
+     ]
+    },
+    {
+     "set": "structural-016:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": false,
+     "confidence": 0.7,
+     "p": 0.30000000000000004,
+     "chunks": [
+      [
+       "tests.test_telemetry.test_background.test_background_task_spans",
+       "relevant",
+       0.95
+      ],
+      [
+       "tests.test_telemetry.test_background.test_background_task_integrations.<locals>.endpoint",
+       "partial",
+       0.6
+      ],
+      [
+       "tests.test_telemetry.test_background.test_background_task_failure.<locals>.endpoint",
+       "partial",
+       0.5
+      ],
+      [
+       "tests.test_dependency_concurrency.test_capacity_follows_scope_through_streaming_and_background_work.<locals>.endpoint",
+       "partial",
+       0.4
+      ],
+      [
+       "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.add_background_task",
+       "relevant",
+       0.8
+      ],
+      [
+       "tests.test_telemetry.test_http.test_stream_completes_before_background_and_cleanup",
+       "partial",
+       0.4
+      ],
+      [
+       "tests.test_telemetry.test_http.test_stream_completes_before_background_and_cleanup.<locals>.endpoint",
+       "partial",
+       0.35
+      ],
+      [
+       "tests.test_telemetry.test_background.test_background_task_objects",
+       "irrelevant",
+       0.6
+      ],
+      [
+       "tests.test_telemetry.test_background.test_background_task_settings.<locals>.endpoint",
+       "partial",
+       0.3
+      ],
+      [
+       "tests.test_dependency_concurrency.test_capacity_follows_scope_through_streaming_and_background_work",
+       "partial",
+       0.35
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1705.7,
+      "cost_usd": 0.00065332,
+      "usage": {
+       "input": 5226,
+       "output": 245,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_behavior",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.95,
+       0.95
+      ],
+      [
+       1,
+       true,
+       0.9,
+       0.9
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 846.4,
+      "cost_usd": 0.00023891,
+      "usage": {
+       "input": 2065,
+       "output": 53,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.9,
+       0.9
+      ],
+      [
+       1,
+       false,
+       0.85,
+       0.15000000000000002
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 982.6,
+      "cost_usd": 0.00023940999999999999,
+      "usage": {
+       "input": 2070,
+       "output": 53,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 1
+   },
+   "metrics": {
+    "route_correct": 0.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 1.0,
+    "chunk_accuracy": 0.4,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "multi_hop-003",
+   "split": "dev",
+   "category": "multi_hop",
+   "errors": [],
+   "plan": {
+    "gold_route": "both",
+    "route": "both",
+    "route_confidence": 0.8,
+    "route_probabilities": {},
+    "tests": "exclude",
+    "tests_confidence": 0.8,
+    "tests_probabilities": {},
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "llm",
+     "model": "claude-haiku-5-5",
+     "cached": false,
+     "elapsed_ms": 1230.5,
+     "cost_usd": 3.464e-05,
+     "usage": {
+      "input": 59,
+      "output": 42,
+      "cache_read_input_tokens": 774
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "multi_hop-003:retrieved",
+     "kind": "retrieved",
+     "gold": false,
+     "clean": false,
+     "sufficient": true,
+     "confidence": 0.88,
+     "p": 0.88,
+     "chunks": [
+      [
+       "tests.test_router_include_context.test_openapi_cache_updates_after_live_route_addition",
+       "relevant",
+       0.97
+      ],
+      [
+       "fastapi.applications.FastAPI.openapi",
+       "relevant",
+       0.95
+      ],
+      [
+       "tests.test_router_include_context.test_live_route_addition_uses_include_metadata_for_runtime_and_openapi",
+       "relevant",
+       0.9
+      ],
+      [
+       "docs/en/docs/tutorial/bigger-applications.md#include-an-apirouter-in-another",
+       "relevant",
+       0.9
+      ],
+      [
+       "fastapi.routing.APIRouter.add_route",
+       "relevant",
+       0.85
+      ],
+      [
+       "docs/en/docs/release-notes.md#breaking-changes-13",
+       "relevant",
+       0.8
+      ],
+      [
+       "docs/en/docs/how-to/extending-openapi.md#the-normal-process",
+       "partial",
+       0.6
+      ],
+      [
+       "fastapi.routing.APIRouter._get_routes_version",
+       "relevant",
+       0.95
+      ],
+      [
+       "fastapi.routing._IncludedRouter.effective_candidates",
+       "relevant",
+       0.9
+      ],
+      [
+       "tests.test_frontend.test_low_priority_cache_updates_after_route_added_to_included_router",
+       "partial",
+       0.5
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1837.1,
+      "cost_usd": 0.0007588200000000001,
+      "usage": {
+       "input": 6266,
+       "output": 248,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "tests.test_router_include_context.test_openapi_cache_updates_after_live_route_addition",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.applications.FastAPI.openapi",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "tests.test_router_include_context.test_live_route_addition_uses_include_metadata_for_runtime_and_openapi",
+       "partial",
+       "relevant"
+      ],
+      [
+       "docs/en/docs/tutorial/bigger-applications.md#include-an-apirouter-in-another",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.routing.APIRouter.add_route",
+       "partial",
+       "relevant"
+      ]
+     ]
+    },
+    {
+     "set": "multi_hop-003:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.8,
+     "p": 0.8,
+     "chunks": [
+      [
+       "tests.test_router_include_context.test_live_route_addition_uses_include_metadata_for_runtime_and_openapi",
+       "relevant",
+       0.9
+      ],
+      [
+       "fastapi.routing.APIRouter.add_route",
+       "relevant",
+       0.85
+      ],
+      [
+       "docs/en/docs/release-notes.md#breaking-changes-13",
+       "relevant",
+       0.8
+      ],
+      [
+       "docs/en/docs/how-to/extending-openapi.md#the-normal-process",
+       "relevant",
+       0.8
+      ],
+      [
+       "fastapi.routing.APIRouter._get_routes_version",
+       "relevant",
+       0.9
+      ],
+      [
+       "fastapi.routing._IncludedRouter.effective_candidates",
+       "relevant",
+       0.8
+      ],
+      [
+       "tests.test_frontend.test_low_priority_cache_updates_after_route_added_to_included_router",
+       "partial",
+       0.7
+      ],
+      [
+       "tests.test_router_include_context",
+       "partial",
+       0.5
+      ],
+      [
+       "fastapi.routing.APIRouter.add_api_route",
+       "partial",
+       0.6
+      ],
+      [
+       "fastapi.routing.APIRouter.include_router#part2",
+       "partial",
+       0.6
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1740.1,
+      "cost_usd": 0.00115142,
+      "usage": {
+       "input": 10202,
+       "output": 246,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_behavior",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       false,
+       0.3,
+       0.7
+      ],
+      [
+       1,
+       true,
+       0.85,
+       0.85
+      ],
+      [
+       2,
+       true,
+       0.85,
+       0.85
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1070.3,
+      "cost_usd": 0.00042911000000000007,
+      "usage": {
+       "input": 3862,
+       "output": 74,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       false,
+       0.8,
+       0.19999999999999996
+      ],
+      [
+       1,
+       true,
+       0.85,
+       0.85
+      ],
+      [
+       2,
+       true,
+       0.85,
+       0.85
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 971.9,
+      "cost_usd": 0.00043011000000000004,
+      "usage": {
+       "input": 3872,
+       "output": 74,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 0
+   },
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 0.0,
+    "chunk_accuracy": 0.6,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "multi_hop-008",
+   "split": "dev",
+   "category": "multi_hop",
+   "errors": [],
+   "plan": {
+    "gold_route": "both",
+    "route": "both",
+    "route_confidence": 0.8,
+    "route_probabilities": {},
+    "tests": "exclude",
+    "tests_confidence": 0.8,
+    "tests_probabilities": {},
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "llm",
+     "model": "claude-haiku-5-5",
+     "cached": false,
+     "elapsed_ms": 1227.7,
+     "cost_usd": 3.524e-05,
+     "usage": {
+      "input": 65,
+      "output": 42,
+      "cache_read_input_tokens": 774
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "multi_hop-008:retrieved",
+     "kind": "retrieved",
+     "gold": false,
+     "clean": false,
+     "sufficient": true,
+     "confidence": 0.85,
+     "p": 0.85,
+     "chunks": [
+      [
+       "docs/en/docs/tutorial/body.md#request-body-path-query-parameters",
+       "relevant",
+       0.9
+      ],
+      [
+       "docs/en/docs/tutorial/query-params-str-validations.md#required-parameters-and-none",
+       "relevant",
+       0.8
+      ],
+      [
+       "docs/en/docs/tutorial/query-params-str-validations.md#alternative-old-query-as-the-default-value",
+       "partial",
+       0.6
+      ],
+      [
+       "docs/en/docs/tutorial/query-params-str-validations.md#query-parameters-and-string-validations",
+       "partial",
+       0.5
+      ],
+      [
+       "docs/en/docs/tutorial/query-params-str-validations.md#required-parameters",
+       "partial",
+       0.5
+      ],
+      [
+       "fastapi.dependencies.utils.analyze_param#part1",
+       "relevant",
+       0.95
+      ],
+      [
+       "tests.test_request_params.test_nullable_and_defaults.test_empty_non_form_string_is_supplied",
+       "partial",
+       0.5
+      ],
+      [
+       "fastapi.dependencies.utils.analyze_param#part2",
+       "relevant",
+       0.9
+      ],
+      [
+       "docs/en/docs/tutorial/path-params-numeric-validations.md#order-the-parameters-as-you-need",
+       "irrelevant",
+       0.7
+      ],
+      [
+       "tests.test_request_params.test_nullable_and_defaults.test_empty_required_non_form_string_is_supplied",
+       "partial",
+       0.4
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1988.4,
+      "cost_usd": 0.0010417199999999999,
+      "usage": {
+       "input": 8900,
+       "output": 287,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "docs/en/docs/tutorial/body.md#request-body-path-query-parameters",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "docs/en/docs/tutorial/query-params-str-validations.md#required-parameters-and-none",
+       "partial",
+       "relevant"
+      ],
+      [
+       "docs/en/docs/tutorial/query-params-str-validations.md#alternative-old-query-as-the-default-value",
+       "partial",
+       "partial"
+      ],
+      [
+       "docs/en/docs/tutorial/query-params-str-validations.md#query-parameters-and-string-validations",
+       "partial",
+       "partial"
+      ],
+      [
+       "docs/en/docs/tutorial/query-params-str-validations.md#required-parameters",
+       "partial",
+       "partial"
+      ]
+     ]
+    },
+    {
+     "set": "multi_hop-008:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.7,
+     "p": 0.7,
+     "chunks": [
+      [
+       "docs/en/docs/tutorial/query-params-str-validations.md#required-parameters-and-none",
+       "relevant",
+       0.9
+      ],
+      [
+       "docs/en/docs/tutorial/query-params-str-validations.md#alternative-old-query-as-the-default-value",
+       "partial",
+       0.6
+      ],
+      [
+       "docs/en/docs/tutorial/query-params-str-validations.md#query-parameters-and-string-validations",
+       "relevant",
+       0.8
+      ],
+      [
+       "docs/en/docs/tutorial/query-params-str-validations.md#required-parameters",
+       "partial",
+       0.5
+      ],
+      [
+       "tests.test_request_params.test_nullable_and_defaults.test_empty_non_form_string_is_supplied",
+       "partial",
+       0.5
+      ],
+      [
+       "fastapi.dependencies.utils.analyze_param#part2",
+       "relevant",
+       0.9
+      ],
+      [
+       "docs/en/docs/tutorial/path-params-numeric-validations.md#order-the-parameters-as-you-need",
+       "partial",
+       0.4
+      ],
+      [
+       "tests.test_request_params.test_nullable_and_defaults.test_empty_required_non_form_string_is_supplied",
+       "partial",
+       0.4
+      ],
+      [
+       "tests.test_request_params.test_nullable_and_defaults.test_nullable_none_default_schema_and_supplied_value",
+       "partial",
+       0.4
+      ],
+      [
+       "docs/en/docs/tutorial/query-param-models.md#optional-query-parameter-models",
+       "irrelevant",
+       0.6
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1946.1,
+      "cost_usd": 0.00091082,
+      "usage": {
+       "input": 7796,
+       "output": 246,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_value",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.85,
+       0.85
+      ],
+      [
+       1,
+       false,
+       0.6,
+       0.4
+      ],
+      [
+       2,
+       true,
+       0.85,
+       0.85
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1066.1,
+      "cost_usd": 0.0006097100000000001,
+      "usage": {
+       "input": 5668,
+       "output": 74,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       false,
+       0.95,
+       0.050000000000000044
+      ],
+      [
+       1,
+       true,
+       0.8,
+       0.8
+      ],
+      [
+       2,
+       true,
+       0.85,
+       0.85
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1024.2,
+      "cost_usd": 0.0006097100000000001,
+      "usage": {
+       "input": 5668,
+       "output": 74,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 0
+   },
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 0.0,
+    "chunk_accuracy": 0.8,
+    "reference_grounded": 0.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "multi_hop-009",
+   "split": "dev",
+   "category": "multi_hop",
+   "errors": [],
+   "plan": {
+    "gold_route": "both",
+    "route": "both",
+    "route_confidence": 0.9,
+    "route_probabilities": {},
+    "tests": "exclude",
+    "tests_confidence": 0.85,
+    "tests_probabilities": {},
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "llm",
+     "model": "claude-haiku-5-5",
+     "cached": false,
+     "elapsed_ms": 1008.2,
+     "cost_usd": 3.564e-05,
+     "usage": {
+      "input": 69,
+      "output": 42,
+      "cache_read_input_tokens": 774
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "multi_hop-009:retrieved",
+     "kind": "retrieved",
+     "gold": false,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.85,
+     "p": 0.85,
+     "chunks": [
+      [
+       "docs/en/docs/tutorial/security/first-steps.md#use-it",
+       "relevant",
+       0.9
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional.test_openapi_schema",
+       "relevant",
+       0.85
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional_description.test_openapi_schema",
+       "partial",
+       0.7
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial001.test_openapi_schema",
+       "relevant",
+       0.85
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial002.test_openapi_schema",
+       "relevant",
+       0.85
+      ],
+      [
+       "fastapi.openapi.utils._get_openapi_security_definitions",
+       "relevant",
+       0.95
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial003.test_openapi_schema",
+       "relevant",
+       0.85
+      ],
+      [
+       "fastapi.security.oauth2.OAuth2PasswordBearer.__init__",
+       "partial",
+       0.6
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial005.test_openapi_schema#part2",
+       "partial",
+       0.6
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial004.test_openapi_schema#part2",
+       "partial",
+       0.6
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1877.4,
+      "cost_usd": 0.0012294200000000002,
+      "usage": {
+       "input": 10982,
+       "output": 246,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "docs/en/docs/tutorial/security/first-steps.md#use-it",
+       "partial",
+       "relevant"
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional.test_openapi_schema",
+       "partial",
+       "relevant"
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional_description.test_openapi_schema",
+       "partial",
+       "partial"
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial001.test_openapi_schema",
+       "partial",
+       "relevant"
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial002.test_openapi_schema",
+       "partial",
+       "relevant"
+      ]
+     ]
+    },
+    {
+     "set": "multi_hop-009:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": false,
+     "confidence": 0.6,
+     "p": 0.4,
+     "chunks": [
+      [
+       "docs/en/docs/tutorial/security/first-steps.md#use-it",
+       "relevant",
+       0.8
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional.test_openapi_schema",
+       "relevant",
+       0.9
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional_description.test_openapi_schema",
+       "partial",
+       0.6
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial001.test_openapi_schema",
+       "relevant",
+       0.8
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial002.test_openapi_schema",
+       "partial",
+       0.6
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial003.test_openapi_schema",
+       "partial",
+       0.5
+      ],
+      [
+       "fastapi.security.oauth2.OAuth2PasswordBearer.__init__",
+       "relevant",
+       0.8
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial005.test_openapi_schema#part2",
+       "partial",
+       0.5
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial004.test_openapi_schema#part2",
+       "partial",
+       0.5
+      ],
+      [
+       "fastapi.openapi.utils.get_openapi",
+       "relevant",
+       0.9
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1665.5,
+      "cost_usd": 0.00133722,
+      "usage": {
+       "input": 12065,
+       "output": 245,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_name",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.9,
+       0.9
+      ],
+      [
+       1,
+       true,
+       0.8,
+       0.8
+      ],
+      [
+       2,
+       true,
+       0.9,
+       0.9
+      ],
+      [
+       3,
+       true,
+       0.8,
+       0.8
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 997.9,
+      "cost_usd": 0.0008058100000000001,
+      "usage": {
+       "input": 7524,
+       "output": 95,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.9,
+       0.9
+      ],
+      [
+       1,
+       true,
+       0.85,
+       0.85
+      ],
+      [
+       2,
+       true,
+       0.85,
+       0.85
+      ],
+      [
+       3,
+       false,
+       0.9,
+       0.09999999999999998
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 953.5,
+      "cost_usd": 0.0008055100000000001,
+      "usage": {
+       "input": 7521,
+       "output": 95,
+       "cache_read_input_tokens": 591
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 3
+   },
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 0.5,
+    "chunk_accuracy": 0.2,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "multi_hop-016",
+   "split": "dev",
+   "category": "multi_hop",
+   "errors": [],
+   "plan": {
+    "gold_route": "both",
+    "route": "lookup",
+    "route_confidence": 0.7,
+    "route_probabilities": {},
+    "tests": "exclude",
+    "tests_confidence": 0.8,
+    "tests_probabilities": {},
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude",
+     "only"
+    ],
+    "meta": {
+     "backend": "llm",
+     "model": "claude-haiku-5-5",
+     "cached": false,
+     "elapsed_ms": 945.1,
+     "cost_usd": 3.614e-05,
+     "usage": {
+      "input": 64,
+      "output": 44,
+      "cache_read_input_tokens": 774
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "multi_hop-016:retrieved",
+     "kind": "retrieved",
+     "gold": false,
+     "clean": false,
+     "sufficient": false,
+     "confidence": 0.9,
+     "p": 0.09999999999999998,
+     "chunks": [
+      [
+       "docs_src.security.tutorial004.get_current_user",
+       "irrelevant",
+       0.7
+      ],
+      [
+       "docs_src.security.tutorial005.get_current_user",
+       "irrelevant",
+       0.7
+      ],
+      [
+       "docs_src.security.tutorial004_non_an.get_current_user",
+       "irrelevant",
+       0.7
+      ],
+      [
+       "docs_src.security.tutorial005_non_an.get_current_user",
+       "irrelevant",
+       0.7
+      ],
+      [
+       "docs_src.security.tutorial003.get_current_user",
+       "irrelevant",
+       0.8
+      ],
+      [
+       "docs_src.security.tutorial005",
+       "partial",
+       0.6
+      ],
+      [
+       "docs_src.security.tutorial004",
+       "partial",
+       0.6
+      ],
+      [
+       "docs_src.security.tutorial004_non_an",
+       "partial",
+       0.5
+      ],
+      [
+       "docs_src.security.tutorial005_non_an",
+       "partial",
+       0.5
+      ],
+      [
+       "docs_src.security.tutorial003_non_an.get_current_user",
+       "irrelevant",
+       0.8
+      ]
+     ],
+     "meta": {
+      "backend": "llm",
+      "model": "claude-haiku-5-5",
+      "cached": false,
+      "elapsed_ms": 1981.4,
+      "cost_usd": 0.00097522,
+      "usage": {
+       "input": 8380,
+       "output": 258,
+       "cache_read_input_tokens": 822
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "docs_src.security.tutorial004.get_current_user",
+       "relevant",
+       "irrelevant"
+      ],
+      [
+       "docs_src.security.tutorial005.get_current_user",
+       "relevant",
+       "irrelevant"
+      ],
+      [
+       "docs_src.security.tutorial004_non_an.get_current_user",
+       "relevant",
+       "irrelevant"
+      ],
+      [
+       "docs_src.security.tutorial005_non_an.get_current_user",
+       "relevant",
+       "irrelevant"
+      ],
+      [
+       "docs_src.security.tutorial003.get_current_user",
+       "partial",
+       "irrelevant"
+      ]
+     ]
+    }
+   ],
+   "metrics": {
+    "route_correct": 0.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 1.0,
+    "chunk_accuracy": 0.0
+   }
+  }
+ ],
+ "thresholds": {
+  "sufficient": 0.9,
+  "supported": 0.4
+ },
+ "summary": {
+  "backend": "llm",
+  "split": "dev",
+  "questions": 20,
+  "errors": 0,
+  "route": {
+   "n": 20,
+   "accuracy": 0.8,
+   "per_route": {
+    "lookup": {
+     "recall": 0.9090909090909091,
+     "precision": 0.8333333333333334,
+     "gold": 11,
+     "predicted": 12
+    },
+    "structural": {
+     "recall": 0.6,
+     "precision": 1.0,
+     "gold": 5,
+     "predicted": 3
+    },
+    "both": {
+     "recall": 0.75,
+     "precision": 0.6,
+     "gold": 4,
+     "predicted": 5
+    }
+   },
+   "confusion": {
+    "lookup": {
+     "lookup": 10,
+     "structural": 0,
+     "both": 1
+    },
+    "structural": {
+     "lookup": 1,
+     "structural": 3,
+     "both": 1
+    },
+    "both": {
+     "lookup": 1,
+     "structural": 0,
+     "both": 3
+    }
+   },
+   "by_confidence": [
+    {
+     "from": 0.0,
+     "to": 0.5,
+     "n": 0,
+     "accuracy": null
+    },
+    {
+     "from": 0.5,
+     "to": 0.8,
+     "n": 2,
+     "accuracy": 0.0
+    },
+    {
+     "from": 0.8,
+     "to": null,
+     "n": 18,
+     "accuracy": 0.8888888888888888
+    }
+   ],
+   "coverage": [
+    {
+     "threshold": 0.5,
+     "coverage": 1.0,
+     "accuracy": 0.8
+    },
+    {
+     "threshold": 0.6,
+     "coverage": 1.0,
+     "accuracy": 0.8
+    },
+    {
+     "threshold": 0.7,
+     "coverage": 1.0,
+     "accuracy": 0.8
+    },
+    {
+     "threshold": 0.8,
+     "coverage": 0.9,
+     "accuracy": 0.8888888888888888
+    },
+    {
+     "threshold": 0.9,
+     "coverage": 0.2,
+     "accuracy": 1.0
+    }
+   ]
+  },
+  "tests": {
+   "n": 20,
+   "accuracy": 1.0,
+   "safe_rate": 1.0,
+   "narrowing": 1.0,
+   "narrowing_possible": 1.0,
+   "chosen": {
+    "include": 0,
+    "exclude": 19,
+    "only": 1
+   },
+   "by_confidence": [
+    {
+     "from": 0.0,
+     "to": 0.5,
+     "n": 0,
+     "accuracy": null
+    },
+    {
+     "from": 0.5,
+     "to": 0.8,
+     "n": 4,
+     "accuracy": 1.0
+    },
+    {
+     "from": 0.8,
+     "to": null,
+     "n": 16,
+     "accuracy": 1.0
+    }
+   ]
+  },
+  "chunks": {
+   "n": 100,
+   "accuracy": 0.65,
+   "kappa": 0.3735457311616252,
+   "accuracy_two": 0.72,
+   "kappa_two": 0.43250912038913647,
+   "relevant_recall": 0.8113207547169812,
+   "per_label": {
+    "relevant": {
+     "recall": 0.8113207547169812,
+     "precision": 0.7049180327868853,
+     "gold": 53,
+     "predicted": 61
+    },
+    "partial": {
+     "recall": 0.46153846153846156,
+     "precision": 0.6428571428571429,
+     "gold": 39,
+     "predicted": 28
+    },
+    "irrelevant": {
+     "recall": 0.5,
+     "precision": 0.36363636363636365,
+     "gold": 8,
+     "predicted": 11
+    }
+   },
+   "confusion": {
+    "relevant": {
+     "relevant": 43,
+     "partial": 6,
+     "irrelevant": 4
+    },
+    "partial": {
+     "relevant": 18,
+     "partial": 18,
+     "irrelevant": 3
+    },
+    "irrelevant": {
+     "relevant": 0,
+     "partial": 4,
+     "irrelevant": 4
+    }
+   }
+  },
+  "sufficiency": {
+   "at_0.5": {
+    "threshold": 0.5,
+    "all": {
+     "n": 36,
+     "accuracy": 0.5,
+     "false_sufficient": 0.6538461538461539,
+     "missed_sufficient": 0.1
+    },
+    "clean": {
+     "n": 29,
+     "accuracy": 0.5862068965517241,
+     "false_sufficient": 0.5789473684210527,
+     "missed_sufficient": 0.1
+    }
+   },
+   "at_tuned": {
+    "threshold": 0.9,
+    "all": {
+     "n": 36,
+     "accuracy": 0.7777777777777778,
+     "false_sufficient": 0.038461538461538464,
+     "missed_sufficient": 0.7
+    },
+    "clean": {
+     "n": 29,
+     "accuracy": 0.7241379310344828,
+     "false_sufficient": 0.05263157894736842,
+     "missed_sufficient": 0.7
+    }
+   }
+  },
+  "grounding": {
+   "at_0.5": {
+    "threshold": 0.5,
+    "n": 17,
+    "accuracy": 0.9411764705882353,
+    "catch_rate": 1.0,
+    "variant_flagged": 1.0,
+    "false_alarm": 0.11764705882352941,
+    "catch_by_kind": {
+     "wrong_behavior": 1.0,
+     "wrong_name": 1.0,
+     "wrong_value": 1.0
+    }
+   },
+   "at_tuned": {
+    "threshold": 0.4,
+    "n": 17,
+    "accuracy": 0.9705882352941176,
+    "catch_rate": 1.0,
+    "variant_flagged": 1.0,
+    "false_alarm": 0.058823529411764705,
+    "catch_by_kind": {
+     "wrong_behavior": 1.0,
+     "wrong_name": 1.0,
+     "wrong_value": 1.0
+    }
+   }
+  },
+  "calls": {
+   "plan": {
+    "n": 20,
+    "uncached": 20,
+    "p50_ms": 1014.55,
+    "p95_ms": 1305.1200000000001,
+    "cost_per_1000_usd": 0.03396,
+    "input_tokens_mean": 48.95,
+    "models": [
+     "claude-haiku-5-5"
+    ]
+   },
+   "grade": {
+    "n": 36,
+    "uncached": 36,
+    "p50_ms": 1798.1,
+    "p95_ms": 2481.25,
+    "cost_per_1000_usd": 0.9651394444444445,
+    "input_tokens_mean": 8278.916666666666,
+    "models": [
+     "claude-haiku-5-5"
+    ]
+   },
+   "ground": {
+    "n": 34,
+    "uncached": 34,
+    "p50_ms": 1016.6,
+    "p95_ms": 1678.71,
+    "cost_per_1000_usd": 0.3656776470588236,
+    "input_tokens_mean": 3293.5588235294117,
+    "models": [
+     "claude-haiku-5-5"
+    ]
+   }
+  },
+  "thresholds": {
+   "sufficient": 0.9,
+   "supported": 0.4
+  }
+ }
+}

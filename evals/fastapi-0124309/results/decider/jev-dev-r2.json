@@ -1,0 +1,5639 @@
+{
+ "format": 1,
+ "backend": "jev",
+ "split": "dev",
+ "decisions": [
+  "plan",
+  "grade",
+  "ground"
+ ],
+ "prompt_version": "v3",
+ "config": {
+  "backend": "jev",
+  "model_setting": "jev-latest",
+  "cache_identity": "jev-latest",
+  "state_budget_tokens": 24000,
+  "cache": false
+ },
+ "dataset": {
+  "name": "fastapi-0124309-v1",
+  "version": "v1",
+  "sha256": "322786f973e97543778ea2e122f3d552875df619d709b889ca3003783303a93a"
+ },
+ "created_at": "2026-12-09T23:51:43+00:00",
+ "wall_seconds": 22.7,
+ "langfuse": {},
+ "questions": [
+  {
+   "id": "lookup-004",
+   "split": "dev",
+   "category": "lookup",
+   "errors": [],
+   "plan": {
+    "gold_route": "lookup",
+    "route": "lookup",
+    "route_confidence": 0.97,
+    "route_probabilities": {
+     "lookup": 0.98,
+     "structural": 0.0,
+     "both": 0.02
+    },
+    "tests": "exclude",
+    "tests_confidence": 0.28,
+    "tests_probabilities": {
+     "include": 0.48,
+     "exclude": 0.52,
+     "only": 0.0
+    },
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "jev",
+     "model": "jev-1.14.0",
+     "cached": false,
+     "elapsed_ms": 378.3,
+     "cost_usd": 2.6880000000000004e-05,
+     "usage": {
+      "input": 640,
+      "output": 75
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "lookup-004:retrieved",
+     "kind": "retrieved",
+     "gold": true,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.8,
+     "p": 0.9,
+     "chunks": [
+      [
+       "fastapi.security.api_key.APIKeyBase.make_not_authenticated_error",
+       "relevant",
+       1.0
+      ],
+      [
+       "tests.test_security_api_key_header_description.test_security_api_key_no_key",
+       "relevant",
+       1.0
+      ],
+      [
+       "tests.test_security_api_key_header.test_security_api_key_no_key",
+       "relevant",
+       1.0
+      ],
+      [
+       "tests.test_security_api_key_query_description.test_security_api_key_no_key",
+       "relevant",
+       0.98
+      ],
+      [
+       "tests.test_security_api_key_query.test_security_api_key_no_key",
+       "relevant",
+       1.0
+      ],
+      [
+       "tests.test_security_api_key_cookie_description.test_security_api_key_no_key",
+       "relevant",
+       0.98
+      ],
+      [
+       "tests.test_security_api_key_cookie.test_security_api_key_no_key",
+       "relevant",
+       0.98
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial004.test_no_token",
+       "partial",
+       0.33
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial005.test_no_token",
+       "partial",
+       0.33
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial001.test_no_token",
+       "partial",
+       0.31
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 216.2,
+      "cost_usd": 0.000162876,
+      "usage": {
+       "input": 3878,
+       "output": 447
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "fastapi.security.api_key.APIKeyBase.make_not_authenticated_error",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "tests.test_security_api_key_header_description.test_security_api_key_no_key",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "tests.test_security_api_key_header.test_security_api_key_no_key",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "tests.test_security_api_key_query_description.test_security_api_key_no_key",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "tests.test_security_api_key_query.test_security_api_key_no_key",
+       "relevant",
+       "relevant"
+      ]
+     ]
+    },
+    {
+     "set": "lookup-004:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.43999999999999995,
+     "p": 0.72,
+     "chunks": [
+      [
+       "tests.test_security_api_key_cookie_description.test_security_api_key_no_key",
+       "relevant",
+       1.0
+      ],
+      [
+       "tests.test_security_api_key_cookie.test_security_api_key_no_key",
+       "relevant",
+       0.98
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial004.test_no_token",
+       "partial",
+       0.11
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial005.test_no_token",
+       "relevant",
+       0.07
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial001.test_no_token",
+       "partial",
+       0.13
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial002.test_no_token",
+       "relevant",
+       0.16
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial003.test_no_token",
+       "partial",
+       0.18
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial005.test_read_system_status_no_token",
+       "partial",
+       0.1
+      ],
+      [
+       "tests.test_security_http_base_description.test_security_http_base_no_credentials",
+       "relevant",
+       0.13
+      ],
+      [
+       "tests.test_security_http_base.test_security_http_base_no_credentials",
+       "relevant",
+       0.13
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 288.4,
+      "cost_usd": 0.000162162,
+      "usage": {
+       "input": 3861,
+       "output": 445
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_value",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.72,
+       0.86
+      ],
+      [
+       1,
+       true,
+       0.8799999999999999,
+       0.94
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 296.9,
+      "cost_usd": 3.9984e-05,
+      "usage": {
+       "input": 952,
+       "output": 40
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       false,
+       0.96,
+       0.02
+      ],
+      [
+       1,
+       true,
+       0.78,
+       0.89
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 283.2,
+      "cost_usd": 4.0068e-05,
+      "usage": {
+       "input": 954,
+       "output": 40
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 0
+   },
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 0.5,
+    "chunk_accuracy": 1.0,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "lookup-011",
+   "split": "dev",
+   "category": "lookup",
+   "errors": [],
+   "plan": {
+    "gold_route": "lookup",
+    "route": "lookup",
+    "route_confidence": 0.98,
+    "route_probabilities": {
+     "lookup": 0.99,
+     "structural": 0.0,
+     "both": 0.01
+    },
+    "tests": "exclude",
+    "tests_confidence": 0.62,
+    "tests_probabilities": {
+     "include": 0.25,
+     "exclude": 0.75,
+     "only": 0.0
+    },
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "jev",
+     "model": "jev-1.14.0",
+     "cached": false,
+     "elapsed_ms": 193.2,
+     "cost_usd": 2.6124000000000003e-05,
+     "usage": {
+      "input": 622,
+      "output": 75
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "lookup-011:retrieved",
+     "kind": "retrieved",
+     "gold": true,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.7,
+     "p": 0.85,
+     "chunks": [
+      [
+       "fastapi.applications.FastAPI.__init__#part6",
+       "relevant",
+       0.98
+      ],
+      [
+       "fastapi.openapi.utils.get_openapi",
+       "relevant",
+       0.6
+      ],
+      [
+       "fastapi.applications.FastAPI.openapi",
+       "relevant",
+       0.44
+      ],
+      [
+       "docs/en/docs/tutorial/first-steps.md#openapi",
+       "partial",
+       0.64
+      ],
+      [
+       "fastapi.applications.FastAPI.__init__#part5",
+       "partial",
+       0.31
+      ],
+      [
+       "tests.test_tutorial.test_generate_clients.test_tutorial003.test_openapi_schema#part1",
+       "partial",
+       0.55
+      ],
+      [
+       "tests.test_tutorial.test_response_model.test_tutorial003.test_openapi_schema",
+       "partial",
+       0.5
+      ],
+      [
+       "tests.test_tutorial.test_settings.test_app01.test_openapi_schema",
+       "partial",
+       0.4
+      ],
+      [
+       "tests.test_tutorial.test_encoder.test_tutorial001.test_openapi_schema",
+       "partial",
+       0.46
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial003.test_openapi_schema",
+       "partial",
+       0.42
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 486.7,
+      "cost_usd": 0.00044948400000000005,
+      "usage": {
+       "input": 10702,
+       "output": 439
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "fastapi.applications.FastAPI.__init__#part6",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.openapi.utils.get_openapi",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.applications.FastAPI.openapi",
+       "partial",
+       "relevant"
+      ],
+      [
+       "docs/en/docs/tutorial/first-steps.md#openapi",
+       "irrelevant",
+       "partial"
+      ],
+      [
+       "fastapi.applications.FastAPI.__init__#part5",
+       "partial",
+       "partial"
+      ]
+     ]
+    },
+    {
+     "set": "lookup-011:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": false,
+     "confidence": 0.56,
+     "p": 0.22,
+     "chunks": [
+      [
+       "fastapi.applications.FastAPI.openapi",
+       "relevant",
+       0.37
+      ],
+      [
+       "docs/en/docs/tutorial/first-steps.md#openapi",
+       "partial",
+       0.73
+      ],
+      [
+       "fastapi.applications.FastAPI.__init__#part5",
+       "partial",
+       0.46
+      ],
+      [
+       "tests.test_tutorial.test_generate_clients.test_tutorial003.test_openapi_schema#part1",
+       "partial",
+       0.53
+      ],
+      [
+       "tests.test_tutorial.test_response_model.test_tutorial003.test_openapi_schema",
+       "partial",
+       0.49
+      ],
+      [
+       "tests.test_tutorial.test_settings.test_app01.test_openapi_schema",
+       "partial",
+       0.42
+      ],
+      [
+       "tests.test_tutorial.test_encoder.test_tutorial001.test_openapi_schema",
+       "partial",
+       0.5
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial003.test_openapi_schema",
+       "partial",
+       0.43
+      ],
+      [
+       "tests.test_tutorial.test_response_model.test_tutorial003_01.test_openapi_schema",
+       "partial",
+       0.46
+      ],
+      [
+       "tests.test_tutorial.test_body.test_tutorial003.test_openapi_schema",
+       "partial",
+       0.5
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 422.7,
+      "cost_usd": 0.00042730800000000005,
+      "usage": {
+       "input": 10174,
+       "output": 435
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_behavior",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.21999999999999997,
+       0.61
+      ],
+      [
+       1,
+       true,
+       0.8,
+       0.9
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 210.6,
+      "cost_usd": 8.681400000000001e-05,
+      "usage": {
+       "input": 2067,
+       "output": 40
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.08000000000000007,
+       0.54
+      ],
+      [
+       1,
+       false,
+       0.28,
+       0.36
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 235.3,
+      "cost_usd": 8.6646e-05,
+      "usage": {
+       "input": 2063,
+       "output": 40
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 1
+   },
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 1.0,
+    "chunk_accuracy": 0.6,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "lookup-016",
+   "split": "dev",
+   "category": "lookup",
+   "errors": [],
+   "plan": {
+    "gold_route": "lookup",
+    "route": "lookup",
+    "route_confidence": 0.74,
+    "route_probabilities": {
+     "lookup": 0.83,
+     "structural": 0.01,
+     "both": 0.16
+    },
+    "tests": "exclude",
+    "tests_confidence": 0.53,
+    "tests_probabilities": {
+     "include": 0.31,
+     "exclude": 0.69,
+     "only": 0.0
+    },
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "jev",
+     "model": "jev-1.14.0",
+     "cached": false,
+     "elapsed_ms": 194.5,
+     "cost_usd": 2.646e-05,
+     "usage": {
+      "input": 630,
+      "output": 75
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "lookup-016:retrieved",
+     "kind": "retrieved",
+     "gold": true,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.8799999999999999,
+     "p": 0.94,
+     "chunks": [
+      [
+       "docs/en/docs/tutorial/server-sent-events.md#technical-details",
+       "relevant",
+       0.98
+      ],
+      [
+       "fastapi.sse",
+       "relevant",
+       0.74
+      ],
+      [
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_producer_cm",
+       "relevant",
+       0.97
+      ],
+      [
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_producer_cm.<locals>._keepalive_inserter",
+       "relevant",
+       0.89
+      ],
+      [
+       "fastapi.routing.get_request_handler.<locals>.app#part3",
+       "relevant",
+       0.42
+      ],
+      [
+       "fastapi.routing.get_request_handler#part3",
+       "relevant",
+       0.52
+      ],
+      [
+       "tests.test_sse.test_keepalive_ping_async",
+       "relevant",
+       0.52
+      ],
+      [
+       "tests.test_sse.test_keepalive_ping_sync",
+       "relevant",
+       0.53
+      ],
+      [
+       "tests.test_sse.test_no_keepalive_when_fast",
+       "relevant",
+       0.31
+      ],
+      [
+       "fastapi.sse.ServerSentEvent",
+       "partial",
+       0.82
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 236.8,
+      "cost_usd": 0.000295764,
+      "usage": {
+       "input": 7042,
+       "output": 451
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "docs/en/docs/tutorial/server-sent-events.md#technical-details",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.sse",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_producer_cm",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_producer_cm.<locals>._keepalive_inserter",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.routing.get_request_handler.<locals>.app#part3",
+       "relevant",
+       "relevant"
+      ]
+     ]
+    },
+    {
+     "set": "lookup-016:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": false,
+     "confidence": 0.07999999999999996,
+     "p": 0.46,
+     "chunks": [
+      [
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_producer_cm",
+       "relevant",
+       0.91
+      ],
+      [
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_producer_cm.<locals>._keepalive_inserter",
+       "relevant",
+       0.92
+      ],
+      [
+       "fastapi.routing.get_request_handler.<locals>.app#part3",
+       "relevant",
+       0.53
+      ],
+      [
+       "fastapi.routing.get_request_handler#part3",
+       "relevant",
+       0.55
+      ],
+      [
+       "tests.test_sse.test_keepalive_ping_async",
+       "relevant",
+       0.66
+      ],
+      [
+       "tests.test_sse.test_keepalive_ping_sync",
+       "relevant",
+       0.64
+      ],
+      [
+       "tests.test_sse.test_no_keepalive_when_fast",
+       "relevant",
+       0.52
+      ],
+      [
+       "fastapi.sse.ServerSentEvent",
+       "partial",
+       0.8
+      ],
+      [
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_with_checkpoints",
+       "irrelevant",
+       0.3
+      ],
+      [
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_producer_cm.<locals>._producer",
+       "partial",
+       0.62
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 266.0,
+      "cost_usd": 0.00028551600000000004,
+      "usage": {
+       "input": 6798,
+       "output": 449
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_value",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.19999999999999996,
+       0.6
+      ],
+      [
+       1,
+       true,
+       0.8799999999999999,
+       0.94
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 208.0,
+      "cost_usd": 5.6112e-05,
+      "usage": {
+       "input": 1336,
+       "output": 40
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       false,
+       0.96,
+       0.02
+      ],
+      [
+       1,
+       true,
+       0.78,
+       0.89
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 203.7,
+      "cost_usd": 5.6112e-05,
+      "usage": {
+       "input": 1336,
+       "output": 40
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 0
+   },
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 1.0,
+    "chunk_accuracy": 1.0,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "lookup-018",
+   "split": "dev",
+   "category": "lookup",
+   "errors": [],
+   "plan": {
+    "gold_route": "lookup",
+    "route": "lookup",
+    "route_confidence": 0.79,
+    "route_probabilities": {
+     "lookup": 0.86,
+     "structural": 0.01,
+     "both": 0.13
+    },
+    "tests": "exclude",
+    "tests_confidence": 0.52,
+    "tests_probabilities": {
+     "include": 0.32,
+     "exclude": 0.68,
+     "only": 0.0
+    },
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "jev",
+     "model": "jev-1.14.0",
+     "cached": false,
+     "elapsed_ms": 203.1,
+     "cost_usd": 2.5872e-05,
+     "usage": {
+      "input": 616,
+      "output": 75
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "lookup-018:retrieved",
+     "kind": "retrieved",
+     "gold": true,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.78,
+     "p": 0.89,
+     "chunks": [
+      [
+       "tests.test_tutorial.test_request_files.test_tutorial001_03.test_openapi_schema#part2",
+       "relevant",
+       0.98
+      ],
+      [
+       "tests.test_tutorial.test_request_files.test_tutorial001_03.test_openapi_schema#part1",
+       "relevant",
+       0.28
+      ],
+      [
+       "tests.test_tutorial.test_request_files.test_tutorial001.test_openapi_schema#part2",
+       "relevant",
+       0.97
+      ],
+      [
+       "tests.test_tutorial.test_request_files.test_tutorial001_02.test_openapi_schema#part1",
+       "partial",
+       0.38
+      ],
+      [
+       "fastapi.datastructures.UploadFile.__get_pydantic_json_schema__",
+       "relevant",
+       0.94
+      ],
+      [
+       "tests.test_tutorial.test_request_files.test_tutorial001_02.test_openapi_schema#part2",
+       "relevant",
+       0.94
+      ],
+      [
+       "tests.test_request_params.test_file.test_nullable_and_defaults.test_openapi_schema#part4",
+       "relevant",
+       0.89
+      ],
+      [
+       "fastapi.datastructures.UploadFile",
+       "partial",
+       0.67
+      ],
+      [
+       "tests.test_request_params.test_file.test_nullable_and_defaults.test_openapi_schema#part1",
+       "partial",
+       0.3
+      ],
+      [
+       "tests.test_request_params.test_file.test_optional.test_optional_schema",
+       "relevant",
+       0.7
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 280.9,
+      "cost_usd": 0.00034356,
+      "usage": {
+       "input": 8180,
+       "output": 447
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "tests.test_tutorial.test_request_files.test_tutorial001_03.test_openapi_schema#part2",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "tests.test_tutorial.test_request_files.test_tutorial001_03.test_openapi_schema#part1",
+       "partial",
+       "relevant"
+      ],
+      [
+       "tests.test_tutorial.test_request_files.test_tutorial001.test_openapi_schema#part2",
+       "partial",
+       "relevant"
+      ],
+      [
+       "tests.test_tutorial.test_request_files.test_tutorial001_02.test_openapi_schema#part1",
+       "partial",
+       "partial"
+      ],
+      [
+       "fastapi.datastructures.UploadFile.__get_pydantic_json_schema__",
+       "relevant",
+       "relevant"
+      ]
+     ]
+    },
+    {
+     "set": "lookup-018:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.7,
+     "p": 0.85,
+     "chunks": [
+      [
+       "tests.test_tutorial.test_request_files.test_tutorial001_03.test_openapi_schema#part1",
+       "partial",
+       0.25
+      ],
+      [
+       "tests.test_tutorial.test_request_files.test_tutorial001.test_openapi_schema#part2",
+       "relevant",
+       0.98
+      ],
+      [
+       "tests.test_tutorial.test_request_files.test_tutorial001_02.test_openapi_schema#part1",
+       "relevant",
+       0.26
+      ],
+      [
+       "tests.test_tutorial.test_request_files.test_tutorial001_02.test_openapi_schema#part2",
+       "relevant",
+       0.97
+      ],
+      [
+       "tests.test_request_params.test_file.test_nullable_and_defaults.test_openapi_schema#part4",
+       "relevant",
+       0.88
+      ],
+      [
+       "fastapi.datastructures.UploadFile",
+       "partial",
+       0.64
+      ],
+      [
+       "tests.test_request_params.test_file.test_nullable_and_defaults.test_openapi_schema#part1",
+       "partial",
+       0.3
+      ],
+      [
+       "tests.test_request_params.test_file.test_optional.test_optional_schema",
+       "relevant",
+       0.79
+      ],
+      [
+       "tests.test_request_params.test_file.test_nullable_and_defaults.test_openapi_schema#part3",
+       "relevant",
+       0.86
+      ],
+      [
+       "tests.test_request_params.test_file.test_nullable_and_defaults.test_openapi_schema#part2",
+       "relevant",
+       0.76
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 310.7,
+      "cost_usd": 0.00036514800000000004,
+      "usage": {
+       "input": 8694,
+       "output": 447
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_value",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.9199999999999999,
+       0.96
+      ],
+      [
+       1,
+       true,
+       0.8999999999999999,
+       0.95
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 203.4,
+      "cost_usd": 3.4608000000000005e-05,
+      "usage": {
+       "input": 824,
+       "output": 40
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       false,
+       0.96,
+       0.02
+      ],
+      [
+       1,
+       true,
+       0.8200000000000001,
+       0.91
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 225.3,
+      "cost_usd": 3.4608000000000005e-05,
+      "usage": {
+       "input": 824,
+       "output": 40
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 0
+   },
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 0.5,
+    "chunk_accuracy": 0.6,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "lookup-019",
+   "split": "dev",
+   "category": "lookup",
+   "errors": [],
+   "plan": {
+    "gold_route": "lookup",
+    "route": "lookup",
+    "route_confidence": 1.0,
+    "route_probabilities": {
+     "lookup": 1.0,
+     "structural": 0.0,
+     "both": 0.0
+    },
+    "tests": "exclude",
+    "tests_confidence": 0.83,
+    "tests_probabilities": {
+     "include": 0.11,
+     "exclude": 0.89,
+     "only": 0.0
+    },
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude",
+     "only"
+    ],
+    "meta": {
+     "backend": "jev",
+     "model": "jev-1.14.0",
+     "cached": false,
+     "elapsed_ms": 226.6,
+     "cost_usd": 2.5872e-05,
+     "usage": {
+      "input": 616,
+      "output": 75
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "lookup-019:retrieved",
+     "kind": "retrieved",
+     "gold": false,
+     "clean": true,
+     "sufficient": false,
+     "confidence": 0.24,
+     "p": 0.38,
+     "chunks": [
+      [
+       "fastapi.routing._IncludedRouter._handle_selected",
+       "irrelevant",
+       0.42
+      ],
+      [
+       "docs_src.custom_request_and_route.tutorial003",
+       "irrelevant",
+       0.67
+      ],
+      [
+       "fastapi.routing.APIRoute.__init__",
+       "irrelevant",
+       0.42
+      ],
+      [
+       "fastapi.routing._apply_router_form_limits",
+       "irrelevant",
+       0.83
+      ],
+      [
+       "fastapi.routing.APIRouter.add_api_route",
+       "irrelevant",
+       0.38
+      ],
+      [
+       "fastapi.applications.FastAPI.api_route",
+       "irrelevant",
+       0.52
+      ],
+      [
+       "fastapi.routing.APIRouter.api_route",
+       "irrelevant",
+       0.42
+      ],
+      [
+       "fastapi.routing._EffectiveRouteContext.from_api_route",
+       "irrelevant",
+       0.38
+      ],
+      [
+       "fastapi.applications.FastAPI.add_api_route",
+       "irrelevant",
+       0.42
+      ],
+      [
+       "fastapi.routing._IncludedRouter.effective_low_priority_routes",
+       "irrelevant",
+       0.53
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 238.2,
+      "cost_usd": 0.000360738,
+      "usage": {
+       "input": 8589,
+       "output": 453
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "fastapi.routing._IncludedRouter._handle_selected",
+       "irrelevant",
+       "irrelevant"
+      ],
+      [
+       "docs_src.custom_request_and_route.tutorial003",
+       "irrelevant",
+       "irrelevant"
+      ],
+      [
+       "fastapi.routing.APIRoute.__init__",
+       "partial",
+       "irrelevant"
+      ],
+      [
+       "fastapi.routing._apply_router_form_limits",
+       "irrelevant",
+       "irrelevant"
+      ],
+      [
+       "fastapi.routing.APIRouter.add_api_route",
+       "partial",
+       "irrelevant"
+      ]
+     ]
+    }
+   ],
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 1.0,
+    "chunk_accuracy": 0.6
+   }
+  },
+  {
+   "id": "lookup-020",
+   "split": "dev",
+   "category": "lookup",
+   "errors": [],
+   "plan": {
+    "gold_route": "lookup",
+    "route": "lookup",
+    "route_confidence": 1.0,
+    "route_probabilities": {
+     "lookup": 1.0,
+     "structural": 0.0,
+     "both": 0.0
+    },
+    "tests": "exclude",
+    "tests_confidence": 0.7,
+    "tests_probabilities": {
+     "include": 0.2,
+     "exclude": 0.8,
+     "only": 0.0
+    },
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude",
+     "only"
+    ],
+    "meta": {
+     "backend": "jev",
+     "model": "jev-1.14.0",
+     "cached": false,
+     "elapsed_ms": 180.6,
+     "cost_usd": 2.625e-05,
+     "usage": {
+      "input": 625,
+      "output": 75
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "lookup-020:retrieved",
+     "kind": "retrieved",
+     "gold": false,
+     "clean": false,
+     "sufficient": false,
+     "confidence": 0.07999999999999996,
+     "p": 0.46,
+     "chunks": [
+      [
+       "fastapi.applications.FastAPI.get#part3",
+       "irrelevant",
+       0.19
+      ],
+      [
+       "fastapi.param_functions.Depends",
+       "irrelevant",
+       0.3
+      ],
+      [
+       "fastapi.applications.FastAPI.get#part1",
+       "partial",
+       0.16
+      ],
+      [
+       "fastapi.param_functions.Security",
+       "irrelevant",
+       0.56
+      ],
+      [
+       "docs_src.settings.app02.main",
+       "irrelevant",
+       0.53
+      ],
+      [
+       "docs_src.settings.app03.main",
+       "irrelevant",
+       0.58
+      ],
+      [
+       "docs_src.settings.app03_non_an.main",
+       "irrelevant",
+       0.62
+      ],
+      [
+       "docs_src.settings.app02_non_an.main",
+       "irrelevant",
+       0.55
+      ],
+      [
+       "tests.test_deprecated_responses._make_ujson_app.<locals>.get_items",
+       "irrelevant",
+       0.82
+      ],
+      [
+       "tests.test_dependency_cache",
+       "irrelevant",
+       0.19
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 241.9,
+      "cost_usd": 0.00030811200000000003,
+      "usage": {
+       "input": 7336,
+       "output": 451
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "fastapi.applications.FastAPI.get#part3",
+       "partial",
+       "irrelevant"
+      ],
+      [
+       "fastapi.param_functions.Depends",
+       "relevant",
+       "irrelevant"
+      ],
+      [
+       "fastapi.applications.FastAPI.get#part1",
+       "partial",
+       "partial"
+      ],
+      [
+       "fastapi.param_functions.Security",
+       "irrelevant",
+       "irrelevant"
+      ],
+      [
+       "docs_src.settings.app02.main",
+       "partial",
+       "irrelevant"
+      ]
+     ]
+    }
+   ],
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 1.0,
+    "chunk_accuracy": 0.4
+   }
+  },
+  {
+   "id": "explanation-002",
+   "split": "dev",
+   "category": "explanation",
+   "errors": [],
+   "plan": {
+    "gold_route": "lookup",
+    "route": "lookup",
+    "route_confidence": 0.88,
+    "route_probabilities": {
+     "lookup": 0.92,
+     "structural": 0.0,
+     "both": 0.08
+    },
+    "tests": "exclude",
+    "tests_confidence": 0.73,
+    "tests_probabilities": {
+     "include": 0.18,
+     "exclude": 0.82,
+     "only": 0.0
+    },
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "jev",
+     "model": "jev-1.14.0",
+     "cached": false,
+     "elapsed_ms": 229.8,
+     "cost_usd": 2.6208e-05,
+     "usage": {
+      "input": 624,
+      "output": 75
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "explanation-002:retrieved",
+     "kind": "retrieved",
+     "gold": false,
+     "clean": false,
+     "sufficient": true,
+     "confidence": 0.72,
+     "p": 0.86,
+     "chunks": [
+      [
+       "fastapi.security.oauth2.OAuth2PasswordBearer.__call__",
+       "relevant",
+       1.0
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional.read_items",
+       "partial",
+       0.49
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional_description.read_items",
+       "partial",
+       0.5
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional.test_no_token",
+       "relevant",
+       0.34
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional_description.test_no_token",
+       "partial",
+       0.24
+      ],
+      [
+       "fastapi.security.oauth2.OAuth2PasswordBearer.__init__",
+       "partial",
+       0.43
+      ],
+      [
+       "tests.test_security_oauth2.test_security_oauth2_password_bearer_no_header",
+       "relevant",
+       0.7
+      ],
+      [
+       "tests.test_security_openid_connect.test_security_oauth2_password_bearer_no_header",
+       "relevant",
+       0.43
+      ],
+      [
+       "tests.test_security_openid_connect_description.test_security_oauth2_password_bearer_no_header",
+       "relevant",
+       0.37
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional",
+       "partial",
+       0.55
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 208.1,
+      "cost_usd": 0.00018362400000000002,
+      "usage": {
+       "input": 4372,
+       "output": 443
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "fastapi.security.oauth2.OAuth2PasswordBearer.__call__",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional.read_items",
+       "partial",
+       "partial"
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional_description.read_items",
+       "partial",
+       "partial"
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional.test_no_token",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional_description.test_no_token",
+       "relevant",
+       "partial"
+      ]
+     ]
+    },
+    {
+     "set": "explanation-002:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": false,
+     "confidence": 0.64,
+     "p": 0.18,
+     "chunks": [
+      [
+       "tests.test_security_oauth2_password_bearer_optional.read_items",
+       "partial",
+       0.64
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional_description.read_items",
+       "partial",
+       0.53
+      ],
+      [
+       "fastapi.security.oauth2.OAuth2PasswordBearer.__init__",
+       "partial",
+       0.35
+      ],
+      [
+       "tests.test_security_oauth2.test_security_oauth2_password_bearer_no_header",
+       "relevant",
+       0.42
+      ],
+      [
+       "tests.test_security_openid_connect.test_security_oauth2_password_bearer_no_header",
+       "partial",
+       0.24
+      ],
+      [
+       "tests.test_security_openid_connect_description.test_security_oauth2_password_bearer_no_header",
+       "relevant",
+       0.26
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional",
+       "partial",
+       0.64
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional_description",
+       "partial",
+       0.56
+      ],
+      [
+       "fastapi.security.oauth2.OAuth2PasswordBearer",
+       "partial",
+       0.72
+      ],
+      [
+       "tests.test_security_oauth2_authorization_code_bearer.test_no_token",
+       "partial",
+       0.56
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 309.5,
+      "cost_usd": 0.00019047,
+      "usage": {
+       "input": 4535,
+       "output": 437
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_behavior",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.8200000000000001,
+       0.91
+      ],
+      [
+       1,
+       true,
+       0.6000000000000001,
+       0.8
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 227.5,
+      "cost_usd": 7.3164e-05,
+      "usage": {
+       "input": 1742,
+       "output": 40
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       false,
+       0.84,
+       0.08
+      ],
+      [
+       1,
+       true,
+       0.1399999999999999,
+       0.57
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 208.2,
+      "cost_usd": 7.3248e-05,
+      "usage": {
+       "input": 1744,
+       "output": 40
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 0
+   },
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 0.5,
+    "chunk_accuracy": 0.8,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "explanation-004",
+   "split": "dev",
+   "category": "explanation",
+   "errors": [],
+   "plan": {
+    "gold_route": "lookup",
+    "route": "lookup",
+    "route_confidence": 0.64,
+    "route_probabilities": {
+     "lookup": 0.76,
+     "structural": 0.04,
+     "both": 0.2
+    },
+    "tests": "exclude",
+    "tests_confidence": 0.66,
+    "tests_probabilities": {
+     "include": 0.23,
+     "exclude": 0.77,
+     "only": 0.0
+    },
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "jev",
+     "model": "jev-1.14.0",
+     "cached": false,
+     "elapsed_ms": 179.4,
+     "cost_usd": 2.6418000000000004e-05,
+     "usage": {
+      "input": 629,
+      "output": 75
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "explanation-004:retrieved",
+     "kind": "retrieved",
+     "gold": true,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.8600000000000001,
+     "p": 0.93,
+     "chunks": [
+      [
+       "docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times",
+       "relevant",
+       1.0
+      ],
+      [
+       "docs/en/docs/release-notes.md#0280-2019-06-05",
+       "relevant",
+       0.76
+      ],
+      [
+       "fastapi.param_functions.Depends",
+       "relevant",
+       0.98
+      ],
+      [
+       "fastapi.param_functions.Security",
+       "relevant",
+       0.35
+      ],
+      [
+       "docs/en/docs/advanced/advanced-dependencies.md#dependencies-that-need-more-than-one-resource",
+       "partial",
+       0.64
+      ],
+      [
+       "tests.test_security_scopes.app_fixture",
+       "partial",
+       0.49
+      ],
+      [
+       "tests.test_security_scopes.app_fixture.<locals>.get_db",
+       "partial",
+       0.34
+      ],
+      [
+       "docs/en/docs/advanced/settings.md#creating-the-settings-only-once-with-lru-cache",
+       "partial",
+       0.34
+      ],
+      [
+       "tests.test_tutorial.test_dependencies.test_tutorial008.test_get_db",
+       "irrelevant",
+       0.31
+      ],
+      [
+       "fastapi.dependencies.utils.solve_dependencies#part1",
+       "relevant",
+       0.8
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 289.9,
+      "cost_usd": 0.000349146,
+      "usage": {
+       "input": 8313,
+       "output": 445
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "docs/en/docs/release-notes.md#0280-2019-06-05",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.param_functions.Depends",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.param_functions.Security",
+       "partial",
+       "relevant"
+      ],
+      [
+       "docs/en/docs/advanced/advanced-dependencies.md#dependencies-that-need-more-than-one-resource",
+       "partial",
+       "partial"
+      ]
+     ]
+    },
+    {
+     "set": "explanation-004:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.78,
+     "p": 0.89,
+     "chunks": [
+      [
+       "fastapi.param_functions.Security",
+       "relevant",
+       0.85
+      ],
+      [
+       "docs/en/docs/advanced/advanced-dependencies.md#dependencies-that-need-more-than-one-resource",
+       "partial",
+       0.53
+      ],
+      [
+       "tests.test_security_scopes.app_fixture",
+       "relevant",
+       0.38
+      ],
+      [
+       "tests.test_security_scopes.app_fixture.<locals>.get_db",
+       "partial",
+       0.4
+      ],
+      [
+       "docs/en/docs/advanced/settings.md#creating-the-settings-only-once-with-lru-cache",
+       "partial",
+       0.38
+      ],
+      [
+       "tests.test_tutorial.test_dependencies.test_tutorial008.test_get_db",
+       "irrelevant",
+       0.33
+      ],
+      [
+       "fastapi.dependencies.utils.solve_dependencies#part1",
+       "relevant",
+       0.82
+      ],
+      [
+       "tests.test_tutorial.test_dependencies.test_tutorial007.test_get_db",
+       "irrelevant",
+       0.61
+      ],
+      [
+       "tests.test_tutorial.test_dependencies.test_tutorial010.test_get_db",
+       "irrelevant",
+       0.52
+      ],
+      [
+       "tests.test_security_scopes.test_security_scopes_dependency_called_once",
+       "relevant",
+       0.85
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 241.0,
+      "cost_usd": 0.000290976,
+      "usage": {
+       "input": 6928,
+       "output": 447
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_behavior",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.48,
+       0.74
+      ],
+      [
+       1,
+       true,
+       0.54,
+       0.77
+      ],
+      [
+       2,
+       true,
+       0.76,
+       0.88
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 207.1,
+      "cost_usd": 0.000124362,
+      "usage": {
+       "input": 2961,
+       "output": 58
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.7,
+       0.85
+      ],
+      [
+       1,
+       true,
+       0.6399999999999999,
+       0.82
+      ],
+      [
+       2,
+       false,
+       0.8200000000000001,
+       0.09
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 225.3,
+      "cost_usd": 0.000124614,
+      "usage": {
+       "input": 2967,
+       "output": 58
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 2
+   },
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 0.5,
+    "chunk_accuracy": 0.8,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "explanation-006",
+   "split": "dev",
+   "category": "explanation",
+   "errors": [],
+   "plan": {
+    "gold_route": "lookup",
+    "route": "lookup",
+    "route_confidence": 0.72,
+    "route_probabilities": {
+     "lookup": 0.81,
+     "structural": 0.05,
+     "both": 0.14
+    },
+    "tests": "exclude",
+    "tests_confidence": 0.61,
+    "tests_probabilities": {
+     "include": 0.26,
+     "exclude": 0.74,
+     "only": 0.0
+    },
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "jev",
+     "model": "jev-1.14.0",
+     "cached": false,
+     "elapsed_ms": 197.9,
+     "cost_usd": 2.6838e-05,
+     "usage": {
+      "input": 639,
+      "output": 75
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "explanation-006:retrieved",
+     "kind": "retrieved",
+     "gold": true,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.7,
+     "p": 0.85,
+     "chunks": [
+      [
+       "docs/en/docs/tutorial/path-params.md#order-matters",
+       "relevant",
+       1.0
+      ],
+      [
+       "docs_src.path_params.tutorial003",
+       "relevant",
+       0.35
+      ],
+      [
+       "fastapi.routing._FrontendRouteGroup._match",
+       "partial",
+       0.55
+      ],
+      [
+       "docs_src.path_params.tutorial003.read_user_me",
+       "partial",
+       0.43
+      ],
+      [
+       "tests.test_route_scope.get_user",
+       "partial",
+       0.56
+      ],
+      [
+       "tests.test_tutorial.test_path_params.test_tutorial003.test_get_users",
+       "relevant",
+       0.28
+      ],
+      [
+       "fastapi.routing._FrontendRoute._get_frontend_path",
+       "partial",
+       0.58
+      ],
+      [
+       "fastapi.routing.APIRouter._frontend_match_is_more_specific",
+       "partial",
+       0.72
+      ],
+      [
+       "fastapi.routing.APIRouter._match_low_priority",
+       "partial",
+       0.6
+      ],
+      [
+       "fastapi.routing.APIRouter.app",
+       "partial",
+       0.66
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 225.3,
+      "cost_usd": 0.000219156,
+      "usage": {
+       "input": 5218,
+       "output": 439
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "docs/en/docs/tutorial/path-params.md#order-matters",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "docs_src.path_params.tutorial003",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.routing._FrontendRouteGroup._match",
+       "irrelevant",
+       "partial"
+      ],
+      [
+       "docs_src.path_params.tutorial003.read_user_me",
+       "partial",
+       "partial"
+      ],
+      [
+       "tests.test_route_scope.get_user",
+       "irrelevant",
+       "partial"
+      ]
+     ]
+    },
+    {
+     "set": "explanation-006:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": false,
+     "confidence": 0.31999999999999995,
+     "p": 0.34,
+     "chunks": [
+      [
+       "fastapi.routing._FrontendRouteGroup._match",
+       "partial",
+       0.26
+      ],
+      [
+       "docs_src.path_params.tutorial003.read_user_me",
+       "partial",
+       0.33
+      ],
+      [
+       "tests.test_route_scope.get_user",
+       "partial",
+       0.52
+      ],
+      [
+       "tests.test_tutorial.test_path_params.test_tutorial003.test_get_users",
+       "relevant",
+       0.22
+      ],
+      [
+       "fastapi.routing._FrontendRoute._get_frontend_path",
+       "partial",
+       0.5
+      ],
+      [
+       "fastapi.routing.APIRouter._frontend_match_is_more_specific",
+       "partial",
+       0.68
+      ],
+      [
+       "fastapi.routing.APIRouter._match_low_priority",
+       "partial",
+       0.44
+      ],
+      [
+       "fastapi.routing.APIRouter.app",
+       "partial",
+       0.37
+      ],
+      [
+       "fastapi.routing._EffectiveRouteContext.url_path_for",
+       "irrelevant",
+       0.62
+      ],
+      [
+       "tests.test_route_scope.test_get",
+       "partial",
+       0.46
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 234.8,
+      "cost_usd": 0.00021747600000000003,
+      "usage": {
+       "input": 5178,
+       "output": 437
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_behavior",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.8999999999999999,
+       0.95
+      ],
+      [
+       1,
+       true,
+       0.94,
+       0.97
+      ],
+      [
+       2,
+       true,
+       0.8799999999999999,
+       0.94
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 199.0,
+      "cost_usd": 4.4058e-05,
+      "usage": {
+       "input": 1049,
+       "output": 58
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.8400000000000001,
+       0.92
+      ],
+      [
+       1,
+       true,
+       0.8999999999999999,
+       0.95
+      ],
+      [
+       2,
+       false,
+       0.86,
+       0.07
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 208.6,
+      "cost_usd": 4.4058e-05,
+      "usage": {
+       "input": 1049,
+       "output": 58
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 2
+   },
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 1.0,
+    "chunk_accuracy": 0.6,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "explanation-008",
+   "split": "dev",
+   "category": "explanation",
+   "errors": [],
+   "plan": {
+    "gold_route": "lookup",
+    "route": "lookup",
+    "route_confidence": 0.7,
+    "route_probabilities": {
+     "lookup": 0.8,
+     "structural": 0.02,
+     "both": 0.18
+    },
+    "tests": "exclude",
+    "tests_confidence": 0.73,
+    "tests_probabilities": {
+     "include": 0.18,
+     "exclude": 0.82,
+     "only": 0.0
+    },
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "jev",
+     "model": "jev-1.14.0",
+     "cached": false,
+     "elapsed_ms": 198.2,
+     "cost_usd": 2.646e-05,
+     "usage": {
+      "input": 630,
+      "output": 75
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "explanation-008:retrieved",
+     "kind": "retrieved",
+     "gold": false,
+     "clean": false,
+     "sufficient": true,
+     "confidence": 0.78,
+     "p": 0.89,
+     "chunks": [
+      [
+       "docs/en/docs/tutorial/response-model.md#type-annotations-and-tooling",
+       "partial",
+       0.72
+      ],
+      [
+       "docs/en/docs/tutorial/response-model.md#return-the-same-input-data",
+       "partial",
+       0.74
+      ],
+      [
+       "docs_src.response_model.tutorial003_01.UserIn",
+       "partial",
+       0.46
+      ],
+      [
+       "tests.test_tutorial.test_response_model.test_tutorial003_01.test_openapi_schema",
+       "relevant",
+       0.46
+      ],
+      [
+       "docs/en/docs/tutorial/response-model.md#fastapi-data-filtering",
+       "relevant",
+       0.94
+      ],
+      [
+       "docs_src.response_model.tutorial003_01.create_user",
+       "relevant",
+       0.68
+      ],
+      [
+       "docs_src.response_model.tutorial003_01",
+       "relevant",
+       0.18
+      ],
+      [
+       "docs_src.extra_models.tutorial002.UserIn",
+       "partial",
+       0.43
+      ],
+      [
+       "docs_src.response_model.tutorial003.UserIn",
+       "partial",
+       0.38
+      ],
+      [
+       "docs_src.response_model.tutorial002.UserIn",
+       "partial",
+       0.6
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 243.3,
+      "cost_usd": 0.00019593,
+      "usage": {
+       "input": 4665,
+       "output": 441
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "docs/en/docs/tutorial/response-model.md#type-annotations-and-tooling",
+       "partial",
+       "partial"
+      ],
+      [
+       "docs/en/docs/tutorial/response-model.md#return-the-same-input-data",
+       "partial",
+       "partial"
+      ],
+      [
+       "docs_src.response_model.tutorial003_01.UserIn",
+       "partial",
+       "partial"
+      ],
+      [
+       "tests.test_tutorial.test_response_model.test_tutorial003_01.test_openapi_schema",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "docs/en/docs/tutorial/response-model.md#fastapi-data-filtering",
+       "relevant",
+       "relevant"
+      ]
+     ]
+    },
+    {
+     "set": "explanation-008:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.1399999999999999,
+     "p": 0.57,
+     "chunks": [
+      [
+       "docs/en/docs/tutorial/response-model.md#type-annotations-and-tooling",
+       "partial",
+       0.24
+      ],
+      [
+       "docs/en/docs/tutorial/response-model.md#return-the-same-input-data",
+       "partial",
+       0.49
+      ],
+      [
+       "docs_src.response_model.tutorial003_01.UserIn",
+       "partial",
+       0.28
+      ],
+      [
+       "docs_src.response_model.tutorial003_01.create_user",
+       "relevant",
+       0.6
+      ],
+      [
+       "docs_src.response_model.tutorial003_01",
+       "relevant",
+       0.14
+      ],
+      [
+       "docs_src.extra_models.tutorial002.UserIn",
+       "partial",
+       0.43
+      ],
+      [
+       "docs_src.response_model.tutorial003.UserIn",
+       "partial",
+       0.33
+      ],
+      [
+       "docs_src.response_model.tutorial002.UserIn",
+       "partial",
+       0.53
+      ],
+      [
+       "docs/en/docs/tutorial/extra-models.md#about-user-in-model-dump",
+       "partial",
+       0.28
+      ],
+      [
+       "docs_src.extra_models.tutorial001.UserIn",
+       "irrelevant",
+       0.38
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 226.6,
+      "cost_usd": 0.000188202,
+      "usage": {
+       "input": 4481,
+       "output": 439
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_behavior",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.7,
+       0.85
+      ],
+      [
+       1,
+       true,
+       0.6200000000000001,
+       0.81
+      ],
+      [
+       2,
+       true,
+       0.56,
+       0.78
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 205.7,
+      "cost_usd": 0.00013818,
+      "usage": {
+       "input": 3290,
+       "output": 58
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.6399999999999999,
+       0.82
+      ],
+      [
+       1,
+       false,
+       0.84,
+       0.08
+      ],
+      [
+       2,
+       true,
+       0.45999999999999996,
+       0.73
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 224.2,
+      "cost_usd": 0.00013860000000000004,
+      "usage": {
+       "input": 3300,
+       "output": 58
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 1
+   },
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 0.0,
+    "chunk_accuracy": 1.0,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "explanation-009",
+   "split": "dev",
+   "category": "explanation",
+   "errors": [],
+   "plan": {
+    "gold_route": "lookup",
+    "route": "lookup",
+    "route_confidence": 0.88,
+    "route_probabilities": {
+     "lookup": 0.92,
+     "structural": 0.05,
+     "both": 0.03
+    },
+    "tests": "exclude",
+    "tests_confidence": 0.66,
+    "tests_probabilities": {
+     "include": 0.23,
+     "exclude": 0.77,
+     "only": 0.0
+    },
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "jev",
+     "model": "jev-1.14.0",
+     "cached": false,
+     "elapsed_ms": 196.3,
+     "cost_usd": 2.5998e-05,
+     "usage": {
+      "input": 619,
+      "output": 75
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "explanation-009:retrieved",
+     "kind": "retrieved",
+     "gold": true,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.76,
+     "p": 0.88,
+     "chunks": [
+      [
+       "docs/en/docs/advanced/events.md#alternative-events-deprecated",
+       "relevant",
+       1.0
+      ],
+      [
+       "docs/en/docs/release-notes.md#features-48",
+       "partial",
+       0.68
+      ],
+      [
+       "tests.test_router_events.test_router_events",
+       "partial",
+       0.56
+      ],
+      [
+       "docs/en/docs/advanced/events.md#startup-event",
+       "partial",
+       0.73
+      ],
+      [
+       "fastapi.applications.FastAPI.on_event",
+       "partial",
+       0.64
+      ],
+      [
+       "fastapi.routing.APIRouter.on_event",
+       "partial",
+       0.72
+      ],
+      [
+       "docs/en/docs/advanced/events.md#startup-and-shutdown-together",
+       "partial",
+       0.76
+      ],
+      [
+       "fastapi.applications.FastAPI#part2",
+       "partial",
+       0.62
+      ],
+      [
+       "fastapi.applications.FastAPI.__init__#part3",
+       "partial",
+       0.7
+      ],
+      [
+       "fastapi.routing.APIRouter.__init__#part3",
+       "partial",
+       0.4
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 340.6,
+      "cost_usd": 0.000302946,
+      "usage": {
+       "input": 7213,
+       "output": 435
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "docs/en/docs/advanced/events.md#alternative-events-deprecated",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "docs/en/docs/release-notes.md#features-48",
+       "partial",
+       "partial"
+      ],
+      [
+       "tests.test_router_events.test_router_events",
+       "partial",
+       "partial"
+      ],
+      [
+       "docs/en/docs/advanced/events.md#startup-event",
+       "partial",
+       "partial"
+      ],
+      [
+       "fastapi.applications.FastAPI.on_event",
+       "relevant",
+       "partial"
+      ]
+     ]
+    },
+    {
+     "set": "explanation-009:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": false,
+     "confidence": 0.07999999999999996,
+     "p": 0.46,
+     "chunks": [
+      [
+       "docs/en/docs/release-notes.md#features-48",
+       "partial",
+       0.49
+      ],
+      [
+       "tests.test_router_events.test_router_events",
+       "partial",
+       0.55
+      ],
+      [
+       "docs/en/docs/advanced/events.md#startup-event",
+       "partial",
+       0.76
+      ],
+      [
+       "fastapi.applications.FastAPI.on_event",
+       "partial",
+       0.56
+      ],
+      [
+       "fastapi.routing.APIRouter.on_event",
+       "partial",
+       0.61
+      ],
+      [
+       "docs/en/docs/advanced/events.md#startup-and-shutdown-together",
+       "partial",
+       0.79
+      ],
+      [
+       "fastapi.applications.FastAPI#part2",
+       "partial",
+       0.61
+      ],
+      [
+       "fastapi.applications.FastAPI.__init__#part3",
+       "partial",
+       0.56
+      ],
+      [
+       "fastapi.routing.APIRouter.__init__#part3",
+       "relevant",
+       0.35
+      ],
+      [
+       "docs/en/docs/advanced/events.md#lifespan",
+       "partial",
+       0.79
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 232.0,
+      "cost_usd": 0.00030639,
+      "usage": {
+       "input": 7295,
+       "output": 435
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_behavior",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.8799999999999999,
+       0.94
+      ],
+      [
+       1,
+       true,
+       0.8600000000000001,
+       0.93
+      ],
+      [
+       2,
+       true,
+       0.72,
+       0.86
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 218.2,
+      "cost_usd": 6.4512e-05,
+      "usage": {
+       "input": 1536,
+       "output": 58
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.8200000000000001,
+       0.91
+      ],
+      [
+       1,
+       true,
+       0.8400000000000001,
+       0.92
+      ],
+      [
+       2,
+       false,
+       0.96,
+       0.02
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 209.4,
+      "cost_usd": 6.4428e-05,
+      "usage": {
+       "input": 1534,
+       "output": 58
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 2
+   },
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 1.0,
+    "chunk_accuracy": 0.8,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "structural-005",
+   "split": "dev",
+   "category": "structural",
+   "errors": [],
+   "plan": {
+    "gold_route": "structural",
+    "route": "structural",
+    "route_confidence": 0.42,
+    "route_probabilities": {
+     "lookup": 0.37,
+     "structural": 0.61,
+     "both": 0.02
+    },
+    "tests": "exclude",
+    "tests_confidence": 0.88,
+    "tests_probabilities": {
+     "include": 0.08,
+     "exclude": 0.92,
+     "only": 0.0
+    },
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "jev",
+     "model": "jev-1.14.0",
+     "cached": false,
+     "elapsed_ms": 234.4,
+     "cost_usd": 2.5872e-05,
+     "usage": {
+      "input": 616,
+      "output": 77
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "structural-005:retrieved",
+     "kind": "retrieved",
+     "gold": false,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.15999999999999992,
+     "p": 0.58,
+     "chunks": [
+      [
+       "fastapi.routing.APIRouter.api_route",
+       "partial",
+       0.48
+      ],
+      [
+       "fastapi.routing.APIRouter.api_route.<locals>.decorator",
+       "partial",
+       0.24
+      ],
+      [
+       "fastapi.routing.APIRouter.head#part3",
+       "relevant",
+       0.98
+      ],
+      [
+       "fastapi.routing.APIRouter.put#part3",
+       "relevant",
+       0.98
+      ],
+      [
+       "fastapi.routing.APIRouter.get#part3",
+       "relevant",
+       1.0
+      ],
+      [
+       "fastapi.routing.APIRouter.post#part3",
+       "relevant",
+       0.98
+      ],
+      [
+       "fastapi.routing.APIRouter.patch#part3",
+       "relevant",
+       0.98
+      ],
+      [
+       "fastapi.routing.APIRouter#part1",
+       "partial",
+       0.62
+      ],
+      [
+       "fastapi.routing.APIRouter.delete#part3",
+       "relevant",
+       0.98
+      ],
+      [
+       "fastapi.applications.FastAPI.api_route",
+       "irrelevant",
+       0.42
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 277.6,
+      "cost_usd": 0.0005187420000000001,
+      "usage": {
+       "input": 12351,
+       "output": 447
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "fastapi.routing.APIRouter.api_route",
+       "partial",
+       "partial"
+      ],
+      [
+       "fastapi.routing.APIRouter.api_route.<locals>.decorator",
+       "partial",
+       "partial"
+      ],
+      [
+       "fastapi.routing.APIRouter.head#part3",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.routing.APIRouter.put#part3",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.routing.APIRouter.get#part3",
+       "relevant",
+       "relevant"
+      ]
+     ]
+    },
+    {
+     "set": "structural-005:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.19999999999999996,
+     "p": 0.6,
+     "chunks": [
+      [
+       "fastapi.routing.APIRouter.api_route",
+       "partial",
+       0.52
+      ],
+      [
+       "fastapi.routing.APIRouter.api_route.<locals>.decorator",
+       "partial",
+       0.28
+      ],
+      [
+       "fastapi.routing.APIRouter.put#part3",
+       "relevant",
+       1.0
+      ],
+      [
+       "fastapi.routing.APIRouter.get#part3",
+       "relevant",
+       1.0
+      ],
+      [
+       "fastapi.routing.APIRouter.post#part3",
+       "relevant",
+       0.98
+      ],
+      [
+       "fastapi.routing.APIRouter.patch#part3",
+       "relevant",
+       0.98
+      ],
+      [
+       "fastapi.routing.APIRouter#part1",
+       "partial",
+       0.55
+      ],
+      [
+       "fastapi.routing.APIRouter.delete#part3",
+       "relevant",
+       0.98
+      ],
+      [
+       "fastapi.applications.FastAPI.api_route",
+       "irrelevant",
+       0.35
+      ],
+      [
+       "fastapi.routing.APIRouter.options#part3",
+       "relevant",
+       0.98
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 299.2,
+      "cost_usd": 0.0005169360000000001,
+      "usage": {
+       "input": 12308,
+       "output": 447
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_behavior",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.8400000000000001,
+       0.92
+      ],
+      [
+       1,
+       true,
+       0.15999999999999992,
+       0.58
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 248.0,
+      "cost_usd": 0.000411894,
+      "usage": {
+       "input": 9807,
+       "output": 40
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       false,
+       0.94,
+       0.03
+      ],
+      [
+       1,
+       false,
+       0.18000000000000005,
+       0.41
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 271.7,
+      "cost_usd": 0.00041298600000000006,
+      "usage": {
+       "input": 9833,
+       "output": 40
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 0
+   },
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 0.0,
+    "chunk_accuracy": 1.0,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "structural-008",
+   "split": "dev",
+   "category": "structural",
+   "errors": [],
+   "plan": {
+    "gold_route": "structural",
+    "route": "structural",
+    "route_confidence": 1.0,
+    "route_probabilities": {
+     "lookup": 0.0,
+     "structural": 1.0,
+     "both": 0.0
+    },
+    "tests": "exclude",
+    "tests_confidence": 0.97,
+    "tests_probabilities": {
+     "include": 0.02,
+     "exclude": 0.98,
+     "only": 0.0
+    },
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "jev",
+     "model": "jev-1.14.0",
+     "cached": false,
+     "elapsed_ms": 453.7,
+     "cost_usd": 2.5746000000000004e-05,
+     "usage": {
+      "input": 613,
+      "output": 77
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "structural-008:retrieved",
+     "kind": "retrieved",
+     "gold": true,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.3400000000000001,
+     "p": 0.67,
+     "chunks": [
+      [
+       "fastapi.security.oauth2.OAuth2",
+       "relevant",
+       0.98
+      ],
+      [
+       "docs/en/docs/tutorial/security/first-steps.md#use-it",
+       "partial",
+       0.58
+      ],
+      [
+       "fastapi.security.api_key",
+       "relevant",
+       0.67
+      ],
+      [
+       "fastapi.security.api_key.APIKeyBase",
+       "relevant",
+       0.98
+      ],
+      [
+       "fastapi.security.http",
+       "relevant",
+       0.96
+      ],
+      [
+       "fastapi.security.oauth2",
+       "relevant",
+       0.85
+      ],
+      [
+       "fastapi.security.http.HTTPBase",
+       "relevant",
+       0.98
+      ],
+      [
+       "fastapi.security.open_id_connect_url",
+       "relevant",
+       0.83
+      ],
+      [
+       "fastapi.security.open_id_connect_url.OpenIdConnect",
+       "relevant",
+       0.98
+      ],
+      [
+       "fastapi.security.base",
+       "partial",
+       0.52
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 400.1,
+      "cost_usd": 0.000176358,
+      "usage": {
+       "input": 4199,
+       "output": 449
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "fastapi.security.oauth2.OAuth2",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "docs/en/docs/tutorial/security/first-steps.md#use-it",
+       "relevant",
+       "partial"
+      ],
+      [
+       "fastapi.security.api_key",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.security.api_key.APIKeyBase",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.security.http",
+       "relevant",
+       "relevant"
+      ]
+     ]
+    },
+    {
+     "set": "structural-008:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.3600000000000001,
+     "p": 0.68,
+     "chunks": [
+      [
+       "fastapi.security.api_key.APIKeyBase",
+       "relevant",
+       0.98
+      ],
+      [
+       "fastapi.security.oauth2",
+       "relevant",
+       0.89
+      ],
+      [
+       "fastapi.security.http.HTTPBase",
+       "relevant",
+       1.0
+      ],
+      [
+       "fastapi.security.open_id_connect_url",
+       "relevant",
+       0.73
+      ],
+      [
+       "fastapi.security.open_id_connect_url.OpenIdConnect",
+       "relevant",
+       1.0
+      ],
+      [
+       "fastapi.security.base",
+       "partial",
+       0.46
+      ],
+      [
+       "fastapi.openapi.models",
+       "partial",
+       0.26
+      ],
+      [
+       "fastapi.security.base.SecurityBase",
+       "partial",
+       0.48
+      ],
+      [
+       "fastapi.openapi.models.OAuth2",
+       "partial",
+       0.19
+      ],
+      [
+       "fastapi.openapi.models.APIKey",
+       "partial",
+       0.16
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 226.5,
+      "cost_usd": 0.000181146,
+      "usage": {
+       "input": 4313,
+       "output": 443
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_name",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.72,
+       0.86
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 224.2,
+      "cost_usd": 6.535200000000001e-05,
+      "usage": {
+       "input": 1556,
+       "output": 22
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       false,
+       0.98,
+       0.01
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 202.9,
+      "cost_usd": 6.535200000000001e-05,
+      "usage": {
+       "input": 1556,
+       "output": 22
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 0
+   },
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 0.5,
+    "chunk_accuracy": 0.8,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "structural-010",
+   "split": "dev",
+   "category": "structural",
+   "errors": [],
+   "plan": {
+    "gold_route": "structural",
+    "route": "structural",
+    "route_confidence": 0.98,
+    "route_probabilities": {
+     "lookup": 0.01,
+     "structural": 0.99,
+     "both": 0.0
+    },
+    "tests": "exclude",
+    "tests_confidence": 0.92,
+    "tests_probabilities": {
+     "include": 0.05,
+     "exclude": 0.95,
+     "only": 0.0
+    },
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "jev",
+     "model": "jev-1.14.0",
+     "cached": false,
+     "elapsed_ms": 511.5,
+     "cost_usd": 2.5830000000000002e-05,
+     "usage": {
+      "input": 615,
+      "output": 77
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "structural-010:retrieved",
+     "kind": "retrieved",
+     "gold": true,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.8999999999999999,
+     "p": 0.95,
+     "chunks": [
+      [
+       "fastapi.exceptions",
+       "relevant",
+       1.0
+      ],
+      [
+       "fastapi.exceptions.RequestValidationError",
+       "relevant",
+       0.97
+      ],
+      [
+       "fastapi.exceptions.ResponseValidationError",
+       "relevant",
+       1.0
+      ],
+      [
+       "fastapi.exceptions.WebSocketRequestValidationError",
+       "relevant",
+       1.0
+      ],
+      [
+       "fastapi.exceptions.ValidationException",
+       "partial",
+       0.56
+      ],
+      [
+       "tests.test_validation_error_context",
+       "partial",
+       0.49
+      ],
+      [
+       "fastapi.exceptions.ValidationException.__init__",
+       "partial",
+       0.26
+      ],
+      [
+       "docs/en/docs/tutorial/handling-errors.md#use-the-requestvalidationerror-body",
+       "partial",
+       0.31
+      ],
+      [
+       "docs_src.handling_errors.tutorial004",
+       "partial",
+       0.62
+      ],
+      [
+       "fastapi.exception_handlers",
+       "partial",
+       0.64
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 531.5,
+      "cost_usd": 0.00020374200000000003,
+      "usage": {
+       "input": 4851,
+       "output": 441
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "fastapi.exceptions",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.exceptions.RequestValidationError",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.exceptions.ResponseValidationError",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.exceptions.WebSocketRequestValidationError",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.exceptions.ValidationException",
+       "partial",
+       "partial"
+      ]
+     ]
+    },
+    {
+     "set": "structural-010:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.040000000000000036,
+     "p": 0.52,
+     "chunks": [
+      [
+       "fastapi.exceptions.ResponseValidationError",
+       "relevant",
+       0.98
+      ],
+      [
+       "fastapi.exceptions.WebSocketRequestValidationError",
+       "relevant",
+       1.0
+      ],
+      [
+       "fastapi.exceptions.ValidationException",
+       "partial",
+       0.56
+      ],
+      [
+       "tests.test_validation_error_context",
+       "partial",
+       0.49
+      ],
+      [
+       "fastapi.exceptions.ValidationException.__init__",
+       "partial",
+       0.35
+      ],
+      [
+       "docs/en/docs/tutorial/handling-errors.md#use-the-requestvalidationerror-body",
+       "irrelevant",
+       0.42
+      ],
+      [
+       "docs_src.handling_errors.tutorial004",
+       "partial",
+       0.37
+      ],
+      [
+       "fastapi.exception_handlers",
+       "partial",
+       0.48
+      ],
+      [
+       "docs_src.handling_errors.tutorial006",
+       "partial",
+       0.34
+      ],
+      [
+       "fastapi.exceptions.FastAPIError",
+       "irrelevant",
+       0.72
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 217.6,
+      "cost_usd": 0.000197316,
+      "usage": {
+       "input": 4698,
+       "output": 441
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_name",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.8999999999999999,
+       0.95
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 203.7,
+      "cost_usd": 4.2798e-05,
+      "usage": {
+       "input": 1019,
+       "output": 22
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       false,
+       0.98,
+       0.01
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 197.8,
+      "cost_usd": 4.2630000000000004e-05,
+      "usage": {
+       "input": 1015,
+       "output": 22
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 0
+   },
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 0.5,
+    "chunk_accuracy": 1.0,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "structural-014",
+   "split": "dev",
+   "category": "structural",
+   "errors": [],
+   "plan": {
+    "gold_route": "structural",
+    "route": "lookup",
+    "route_confidence": 0.61,
+    "route_probabilities": {
+     "lookup": 0.74,
+     "structural": 0.24,
+     "both": 0.02
+    },
+    "tests": "exclude",
+    "tests_confidence": 0.24,
+    "tests_probabilities": {
+     "include": 0.48,
+     "exclude": 0.49,
+     "only": 0.03
+    },
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "jev",
+     "model": "jev-1.14.0",
+     "cached": false,
+     "elapsed_ms": 178.8,
+     "cost_usd": 2.625e-05,
+     "usage": {
+      "input": 625,
+      "output": 75
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "structural-014:retrieved",
+     "kind": "retrieved",
+     "gold": false,
+     "clean": false,
+     "sufficient": true,
+     "confidence": 0.8200000000000001,
+     "p": 0.91,
+     "chunks": [
+      [
+       "docs/en/docs/advanced/security/oauth2-scopes.md#declare-scopes-in-path-operations-and-dependencies",
+       "relevant",
+       0.82
+      ],
+      [
+       "docs/en/docs/advanced/security/oauth2-scopes.md#dependency-tree-and-scopes",
+       "relevant",
+       0.91
+      ],
+      [
+       "docs/en/docs/advanced/security/oauth2-scopes.md#oauth2-security-scheme",
+       "partial",
+       0.7
+      ],
+      [
+       "fastapi.param_functions.Security",
+       "partial",
+       0.38
+      ],
+      [
+       "tests.test_security_oauth2_authorization_code_bearer_scopes_openapi",
+       "partial",
+       0.35
+      ],
+      [
+       "tests.test_security_oauth2_authorization_code_bearer_scopes_openapi.read_with_oauth2_scheme",
+       "partial",
+       0.31
+      ],
+      [
+       "tests.test_security_oauth2_authorization_code_bearer_scopes_openapi.read_with_get_token",
+       "partial",
+       0.37
+      ],
+      [
+       "tests.test_security_oauth2_authorization_code_bearer_scopes_openapi_simple.read_admin",
+       "partial",
+       0.34
+      ],
+      [
+       "tests.test_security_oauth2_authorization_code_bearer_scopes_openapi.create_item",
+       "partial",
+       0.35
+      ],
+      [
+       "docs_src.security.tutorial005",
+       "relevant",
+       1.0
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 234.1,
+      "cost_usd": 0.00027732600000000005,
+      "usage": {
+       "input": 6603,
+       "output": 439
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "docs/en/docs/advanced/security/oauth2-scopes.md#declare-scopes-in-path-operations-and-dependencies",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "docs/en/docs/advanced/security/oauth2-scopes.md#dependency-tree-and-scopes",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "docs/en/docs/advanced/security/oauth2-scopes.md#oauth2-security-scheme",
+       "partial",
+       "partial"
+      ],
+      [
+       "fastapi.param_functions.Security",
+       "partial",
+       "partial"
+      ],
+      [
+       "tests.test_security_oauth2_authorization_code_bearer_scopes_openapi",
+       "irrelevant",
+       "partial"
+      ]
+     ]
+    }
+   ],
+   "ground": {
+    "kind": "wrong_value",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.72,
+       0.86
+      ],
+      [
+       1,
+       true,
+       0.7,
+       0.85
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 250.4,
+      "cost_usd": 5.628e-05,
+      "usage": {
+       "input": 1340,
+       "output": 40
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.54,
+       0.77
+      ],
+      [
+       1,
+       false,
+       0.98,
+       0.01
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 270.7,
+      "cost_usd": 5.628e-05,
+      "usage": {
+       "input": 1340,
+       "output": 40
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 1
+   },
+   "metrics": {
+    "route_correct": 0.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 0.0,
+    "chunk_accuracy": 0.8,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "structural-016",
+   "split": "dev",
+   "category": "structural",
+   "errors": [],
+   "plan": {
+    "gold_route": "structural",
+    "route": "structural",
+    "route_confidence": 0.52,
+    "route_probabilities": {
+     "lookup": 0.04,
+     "structural": 0.68,
+     "both": 0.28
+    },
+    "tests": "only",
+    "tests_confidence": 0.91,
+    "tests_probabilities": {
+     "include": 0.05,
+     "exclude": 0.01,
+     "only": 0.94
+    },
+    "tests_accepted": [
+     "include",
+     "only"
+    ],
+    "tests_safe": [
+     "include",
+     "only"
+    ],
+    "meta": {
+     "backend": "jev",
+     "model": "jev-1.14.0",
+     "cached": false,
+     "elapsed_ms": 338.2,
+     "cost_usd": 2.6502e-05,
+     "usage": {
+      "input": 631,
+      "output": 77
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "structural-016:retrieved",
+     "kind": "retrieved",
+     "gold": true,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.56,
+     "p": 0.78,
+     "chunks": [
+      [
+       "tests.test_response_dependency.test_background_tasks_with_depends_annotated",
+       "relevant",
+       0.98
+      ],
+      [
+       "tests.test_telemetry.test_background.test_background_task_spans",
+       "relevant",
+       0.98
+      ],
+      [
+       "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.endpoint",
+       "relevant",
+       0.61
+      ],
+      [
+       "tests.test_telemetry.test_background.test_background_task_spans.<locals>.endpoint",
+       "relevant",
+       0.74
+      ],
+      [
+       "tests.test_telemetry.test_background.test_background_task_integrations.<locals>.endpoint",
+       "irrelevant",
+       0.49
+      ],
+      [
+       "tests.test_telemetry.test_background.test_background_task_failure.<locals>.endpoint",
+       "irrelevant",
+       0.49
+      ],
+      [
+       "tests.test_dependency_concurrency.test_capacity_follows_scope_through_streaming_and_background_work.<locals>.endpoint",
+       "irrelevant",
+       0.38
+      ],
+      [
+       "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.add_background_task",
+       "relevant",
+       0.82
+      ],
+      [
+       "tests.test_telemetry.test_http.test_stream_completes_before_background_and_cleanup",
+       "irrelevant",
+       0.56
+      ],
+      [
+       "tests.test_telemetry.test_http.test_stream_completes_before_background_and_cleanup.<locals>.endpoint",
+       "irrelevant",
+       0.35
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 226.5,
+      "cost_usd": 0.00020055000000000002,
+      "usage": {
+       "input": 4775,
+       "output": 453
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "tests.test_response_dependency.test_background_tasks_with_depends_annotated",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "tests.test_telemetry.test_background.test_background_task_spans",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.endpoint",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "tests.test_telemetry.test_background.test_background_task_spans.<locals>.endpoint",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "tests.test_telemetry.test_background.test_background_task_integrations.<locals>.endpoint",
+       "partial",
+       "irrelevant"
+      ]
+     ]
+    },
+    {
+     "set": "structural-016:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.5800000000000001,
+     "p": 0.79,
+     "chunks": [
+      [
+       "tests.test_telemetry.test_background.test_background_task_spans",
+       "relevant",
+       1.0
+      ],
+      [
+       "tests.test_telemetry.test_background.test_background_task_integrations.<locals>.endpoint",
+       "irrelevant",
+       0.4
+      ],
+      [
+       "tests.test_telemetry.test_background.test_background_task_failure.<locals>.endpoint",
+       "irrelevant",
+       0.5
+      ],
+      [
+       "tests.test_dependency_concurrency.test_capacity_follows_scope_through_streaming_and_background_work.<locals>.endpoint",
+       "partial",
+       0.19
+      ],
+      [
+       "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.add_background_task",
+       "relevant",
+       0.46
+      ],
+      [
+       "tests.test_telemetry.test_http.test_stream_completes_before_background_and_cleanup",
+       "irrelevant",
+       0.52
+      ],
+      [
+       "tests.test_telemetry.test_http.test_stream_completes_before_background_and_cleanup.<locals>.endpoint",
+       "irrelevant",
+       0.26
+      ],
+      [
+       "tests.test_telemetry.test_background.test_background_task_objects",
+       "irrelevant",
+       0.73
+      ],
+      [
+       "tests.test_telemetry.test_background.test_background_task_settings.<locals>.endpoint",
+       "irrelevant",
+       0.52
+      ],
+      [
+       "tests.test_dependency_concurrency.test_capacity_follows_scope_through_streaming_and_background_work",
+       "irrelevant",
+       0.33
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 254.7,
+      "cost_usd": 0.000213066,
+      "usage": {
+       "input": 5073,
+       "output": 451
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_behavior",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.5,
+       0.75
+      ],
+      [
+       1,
+       true,
+       0.56,
+       0.78
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 227.5,
+      "cost_usd": 7.3542e-05,
+      "usage": {
+       "input": 1751,
+       "output": 40
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.48,
+       0.74
+      ],
+      [
+       1,
+       true,
+       0.43999999999999995,
+       0.72
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 207.7,
+      "cost_usd": 7.371000000000001e-05,
+      "usage": {
+       "input": 1755,
+       "output": 40
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 1
+   },
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 0.5,
+    "chunk_accuracy": 0.8,
+    "reference_grounded": 1.0,
+    "variant_caught": 0.0
+   }
+  },
+  {
+   "id": "multi_hop-003",
+   "split": "dev",
+   "category": "multi_hop",
+   "errors": [],
+   "plan": {
+    "gold_route": "both",
+    "route": "lookup",
+    "route_confidence": 0.4,
+    "route_probabilities": {
+     "lookup": 0.6,
+     "structural": 0.04,
+     "both": 0.36
+    },
+    "tests": "exclude",
+    "tests_confidence": 0.66,
+    "tests_probabilities": {
+     "include": 0.23,
+     "exclude": 0.77,
+     "only": 0.0
+    },
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "jev",
+     "model": "jev-1.14.0",
+     "cached": false,
+     "elapsed_ms": 237.4,
+     "cost_usd": 2.6880000000000004e-05,
+     "usage": {
+      "input": 640,
+      "output": 75
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "multi_hop-003:retrieved",
+     "kind": "retrieved",
+     "gold": false,
+     "clean": false,
+     "sufficient": true,
+     "confidence": 0.8,
+     "p": 0.9,
+     "chunks": [
+      [
+       "tests.test_router_include_context.test_openapi_cache_updates_after_live_route_addition",
+       "relevant",
+       0.91
+      ],
+      [
+       "fastapi.applications.FastAPI.openapi",
+       "relevant",
+       0.94
+      ],
+      [
+       "tests.test_router_include_context.test_live_route_addition_uses_include_metadata_for_runtime_and_openapi",
+       "relevant",
+       0.46
+      ],
+      [
+       "docs/en/docs/tutorial/bigger-applications.md#include-an-apirouter-in-another",
+       "relevant",
+       0.4
+      ],
+      [
+       "fastapi.routing.APIRouter.add_route",
+       "relevant",
+       0.26
+      ],
+      [
+       "docs/en/docs/release-notes.md#breaking-changes-13",
+       "partial",
+       0.35
+      ],
+      [
+       "docs/en/docs/how-to/extending-openapi.md#the-normal-process",
+       "partial",
+       0.72
+      ],
+      [
+       "fastapi.routing.APIRouter._get_routes_version",
+       "relevant",
+       0.86
+      ],
+      [
+       "fastapi.routing._IncludedRouter.effective_candidates",
+       "relevant",
+       0.24
+      ],
+      [
+       "tests.test_frontend.test_low_priority_cache_updates_after_route_added_to_included_router",
+       "partial",
+       0.46
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 218.8,
+      "cost_usd": 0.00024746400000000003,
+      "usage": {
+       "input": 5892,
+       "output": 447
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "tests.test_router_include_context.test_openapi_cache_updates_after_live_route_addition",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.applications.FastAPI.openapi",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "tests.test_router_include_context.test_live_route_addition_uses_include_metadata_for_runtime_and_openapi",
+       "partial",
+       "relevant"
+      ],
+      [
+       "docs/en/docs/tutorial/bigger-applications.md#include-an-apirouter-in-another",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "fastapi.routing.APIRouter.add_route",
+       "partial",
+       "relevant"
+      ]
+     ]
+    },
+    {
+     "set": "multi_hop-003:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.6000000000000001,
+     "p": 0.8,
+     "chunks": [
+      [
+       "tests.test_router_include_context.test_live_route_addition_uses_include_metadata_for_runtime_and_openapi",
+       "relevant",
+       0.89
+      ],
+      [
+       "fastapi.routing.APIRouter.add_route",
+       "relevant",
+       0.62
+      ],
+      [
+       "docs/en/docs/release-notes.md#breaking-changes-13",
+       "relevant",
+       0.55
+      ],
+      [
+       "docs/en/docs/how-to/extending-openapi.md#the-normal-process",
+       "partial",
+       0.53
+      ],
+      [
+       "fastapi.routing.APIRouter._get_routes_version",
+       "relevant",
+       0.67
+      ],
+      [
+       "fastapi.routing._IncludedRouter.effective_candidates",
+       "relevant",
+       0.92
+      ],
+      [
+       "tests.test_frontend.test_low_priority_cache_updates_after_route_added_to_included_router",
+       "partial",
+       0.48
+      ],
+      [
+       "tests.test_router_include_context",
+       "partial",
+       0.5
+      ],
+      [
+       "fastapi.routing.APIRouter.add_api_route",
+       "relevant",
+       0.44
+      ],
+      [
+       "fastapi.routing.APIRouter.include_router#part2",
+       "partial",
+       0.38
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 362.1,
+      "cost_usd": 0.00033411000000000004,
+      "usage": {
+       "input": 7955,
+       "output": 445
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_behavior",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.6599999999999999,
+       0.83
+      ],
+      [
+       1,
+       true,
+       0.6000000000000001,
+       0.8
+      ],
+      [
+       2,
+       true,
+       0.52,
+       0.76
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 200.0,
+      "cost_usd": 0.000128478,
+      "usage": {
+       "input": 3059,
+       "output": 58
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       false,
+       0.84,
+       0.08
+      ],
+      [
+       1,
+       true,
+       0.43999999999999995,
+       0.72
+      ],
+      [
+       2,
+       true,
+       0.41999999999999993,
+       0.71
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 192.9,
+      "cost_usd": 0.000129066,
+      "usage": {
+       "input": 3073,
+       "output": 58
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 0
+   },
+   "metrics": {
+    "route_correct": 0.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 0.0,
+    "chunk_accuracy": 0.6,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "multi_hop-008",
+   "split": "dev",
+   "category": "multi_hop",
+   "errors": [],
+   "plan": {
+    "gold_route": "both",
+    "route": "lookup",
+    "route_confidence": 0.26,
+    "route_probabilities": {
+     "lookup": 0.51,
+     "structural": 0.02,
+     "both": 0.47
+    },
+    "tests": "exclude",
+    "tests_confidence": 0.79,
+    "tests_probabilities": {
+     "include": 0.14,
+     "exclude": 0.86,
+     "only": 0.0
+    },
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "jev",
+     "model": "jev-1.14.0",
+     "cached": false,
+     "elapsed_ms": 193.1,
+     "cost_usd": 2.6964e-05,
+     "usage": {
+      "input": 642,
+      "output": 75
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "multi_hop-008:retrieved",
+     "kind": "retrieved",
+     "gold": false,
+     "clean": false,
+     "sufficient": true,
+     "confidence": 0.5,
+     "p": 0.75,
+     "chunks": [
+      [
+       "docs/en/docs/tutorial/body.md#request-body-path-query-parameters",
+       "relevant",
+       0.92
+      ],
+      [
+       "docs/en/docs/tutorial/query-params-str-validations.md#required-parameters-and-none",
+       "partial",
+       0.67
+      ],
+      [
+       "docs/en/docs/tutorial/query-params-str-validations.md#alternative-old-query-as-the-default-value",
+       "partial",
+       0.34
+      ],
+      [
+       "docs/en/docs/tutorial/query-params-str-validations.md#query-parameters-and-string-validations",
+       "partial",
+       0.62
+      ],
+      [
+       "docs/en/docs/tutorial/query-params-str-validations.md#required-parameters",
+       "partial",
+       0.62
+      ],
+      [
+       "fastapi.dependencies.utils.analyze_param#part1",
+       "relevant",
+       0.96
+      ],
+      [
+       "tests.test_request_params.test_nullable_and_defaults.test_empty_non_form_string_is_supplied",
+       "partial",
+       0.48
+      ],
+      [
+       "fastapi.dependencies.utils.analyze_param#part2",
+       "relevant",
+       0.37
+      ],
+      [
+       "docs/en/docs/tutorial/path-params-numeric-validations.md#order-the-parameters-as-you-need",
+       "partial",
+       0.67
+      ],
+      [
+       "tests.test_request_params.test_nullable_and_defaults.test_empty_required_non_form_string_is_supplied",
+       "partial",
+       0.62
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 213.4,
+      "cost_usd": 0.00030949800000000006,
+      "usage": {
+       "input": 7369,
+       "output": 439
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "docs/en/docs/tutorial/body.md#request-body-path-query-parameters",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "docs/en/docs/tutorial/query-params-str-validations.md#required-parameters-and-none",
+       "partial",
+       "partial"
+      ],
+      [
+       "docs/en/docs/tutorial/query-params-str-validations.md#alternative-old-query-as-the-default-value",
+       "partial",
+       "partial"
+      ],
+      [
+       "docs/en/docs/tutorial/query-params-str-validations.md#query-parameters-and-string-validations",
+       "partial",
+       "partial"
+      ],
+      [
+       "docs/en/docs/tutorial/query-params-str-validations.md#required-parameters",
+       "partial",
+       "partial"
+      ]
+     ]
+    },
+    {
+     "set": "multi_hop-008:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.17999999999999994,
+     "p": 0.59,
+     "chunks": [
+      [
+       "docs/en/docs/tutorial/query-params-str-validations.md#required-parameters-and-none",
+       "partial",
+       0.64
+      ],
+      [
+       "docs/en/docs/tutorial/query-params-str-validations.md#alternative-old-query-as-the-default-value",
+       "partial",
+       0.28
+      ],
+      [
+       "docs/en/docs/tutorial/query-params-str-validations.md#query-parameters-and-string-validations",
+       "partial",
+       0.62
+      ],
+      [
+       "docs/en/docs/tutorial/query-params-str-validations.md#required-parameters",
+       "partial",
+       0.56
+      ],
+      [
+       "tests.test_request_params.test_nullable_and_defaults.test_empty_non_form_string_is_supplied",
+       "partial",
+       0.52
+      ],
+      [
+       "fastapi.dependencies.utils.analyze_param#part2",
+       "relevant",
+       0.85
+      ],
+      [
+       "docs/en/docs/tutorial/path-params-numeric-validations.md#order-the-parameters-as-you-need",
+       "partial",
+       0.6
+      ],
+      [
+       "tests.test_request_params.test_nullable_and_defaults.test_empty_required_non_form_string_is_supplied",
+       "partial",
+       0.53
+      ],
+      [
+       "tests.test_request_params.test_nullable_and_defaults.test_nullable_none_default_schema_and_supplied_value",
+       "partial",
+       0.53
+      ],
+      [
+       "docs/en/docs/tutorial/query-param-models.md#optional-query-parameter-models",
+       "partial",
+       0.61
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 232.3,
+      "cost_usd": 0.00027900600000000005,
+      "usage": {
+       "input": 6643,
+       "output": 435
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_value",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.52,
+       0.76
+      ],
+      [
+       1,
+       true,
+       0.76,
+       0.88
+      ],
+      [
+       2,
+       true,
+       0.45999999999999996,
+       0.73
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 221.8,
+      "cost_usd": 0.000169722,
+      "usage": {
+       "input": 4041,
+       "output": 58
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       false,
+       0.96,
+       0.02
+      ],
+      [
+       1,
+       true,
+       0.76,
+       0.88
+      ],
+      [
+       2,
+       true,
+       0.52,
+       0.76
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 238.3,
+      "cost_usd": 0.000169722,
+      "usage": {
+       "input": 4041,
+       "output": 58
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 0
+   },
+   "metrics": {
+    "route_correct": 0.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 0.0,
+    "chunk_accuracy": 1.0,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "multi_hop-009",
+   "split": "dev",
+   "category": "multi_hop",
+   "errors": [],
+   "plan": {
+    "gold_route": "both",
+    "route": "both",
+    "route_confidence": 0.79,
+    "route_probabilities": {
+     "lookup": 0.1,
+     "structural": 0.04,
+     "both": 0.86
+    },
+    "tests": "exclude",
+    "tests_confidence": 0.6,
+    "tests_probabilities": {
+     "include": 0.27,
+     "exclude": 0.73,
+     "only": 0.0
+    },
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude"
+    ],
+    "meta": {
+     "backend": "jev",
+     "model": "jev-1.14.0",
+     "cached": false,
+     "elapsed_ms": 223.0,
+     "cost_usd": 2.7006e-05,
+     "usage": {
+      "input": 643,
+      "output": 75
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "multi_hop-009:retrieved",
+     "kind": "retrieved",
+     "gold": false,
+     "clean": true,
+     "sufficient": true,
+     "confidence": 0.6200000000000001,
+     "p": 0.81,
+     "chunks": [
+      [
+       "docs/en/docs/tutorial/security/first-steps.md#use-it",
+       "partial",
+       0.37
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional.test_openapi_schema",
+       "relevant",
+       0.96
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional_description.test_openapi_schema",
+       "relevant",
+       0.76
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial001.test_openapi_schema",
+       "relevant",
+       0.97
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial002.test_openapi_schema",
+       "relevant",
+       0.92
+      ],
+      [
+       "fastapi.openapi.utils._get_openapi_security_definitions",
+       "relevant",
+       0.98
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial003.test_openapi_schema",
+       "relevant",
+       0.96
+      ],
+      [
+       "fastapi.security.oauth2.OAuth2PasswordBearer.__init__",
+       "partial",
+       0.44
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial005.test_openapi_schema#part2",
+       "relevant",
+       0.44
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial004.test_openapi_schema#part2",
+       "relevant",
+       0.38
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 256.7,
+      "cost_usd": 0.000332262,
+      "usage": {
+       "input": 7911,
+       "output": 449
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "docs/en/docs/tutorial/security/first-steps.md#use-it",
+       "partial",
+       "partial"
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional.test_openapi_schema",
+       "partial",
+       "relevant"
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional_description.test_openapi_schema",
+       "partial",
+       "relevant"
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial001.test_openapi_schema",
+       "partial",
+       "relevant"
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial002.test_openapi_schema",
+       "partial",
+       "relevant"
+      ]
+     ]
+    },
+    {
+     "set": "multi_hop-009:removed",
+     "kind": "removed",
+     "gold": false,
+     "clean": true,
+     "sufficient": false,
+     "confidence": 0.09999999999999998,
+     "p": 0.45,
+     "chunks": [
+      [
+       "docs/en/docs/tutorial/security/first-steps.md#use-it",
+       "partial",
+       0.33
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional.test_openapi_schema",
+       "relevant",
+       0.91
+      ],
+      [
+       "tests.test_security_oauth2_password_bearer_optional_description.test_openapi_schema",
+       "relevant",
+       0.79
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial001.test_openapi_schema",
+       "relevant",
+       0.96
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial002.test_openapi_schema",
+       "relevant",
+       0.94
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial003.test_openapi_schema",
+       "relevant",
+       0.92
+      ],
+      [
+       "fastapi.security.oauth2.OAuth2PasswordBearer.__init__",
+       "partial",
+       0.53
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial005.test_openapi_schema#part2",
+       "relevant",
+       0.37
+      ],
+      [
+       "tests.test_tutorial.test_security.test_tutorial004.test_openapi_schema#part2",
+       "relevant",
+       0.26
+      ],
+      [
+       "fastapi.openapi.utils.get_openapi",
+       "partial",
+       0.44
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 365.6,
+      "cost_usd": 0.00036006600000000003,
+      "usage": {
+       "input": 8573,
+       "output": 447
+      },
+      "fallback_from": []
+     }
+    }
+   ],
+   "ground": {
+    "kind": "wrong_name",
+    "reference": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.54,
+       0.77
+      ],
+      [
+       1,
+       true,
+       0.6799999999999999,
+       0.84
+      ],
+      [
+       2,
+       true,
+       0.8200000000000001,
+       0.91
+      ],
+      [
+       3,
+       true,
+       0.54,
+       0.77
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 232.8,
+      "cost_usd": 0.000219408,
+      "usage": {
+       "input": 5224,
+       "output": 76
+      },
+      "fallback_from": []
+     }
+    },
+    "variant": {
+     "sentences": [
+      [
+       0,
+       true,
+       0.6000000000000001,
+       0.8
+      ],
+      [
+       1,
+       true,
+       0.72,
+       0.86
+      ],
+      [
+       2,
+       true,
+       0.8200000000000001,
+       0.91
+      ],
+      [
+       3,
+       false,
+       0.88,
+       0.06
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 224.8,
+      "cost_usd": 0.00021924000000000002,
+      "usage": {
+       "input": 5220,
+       "output": 76
+      },
+      "fallback_from": []
+     }
+    },
+    "changed": 3
+   },
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 0.5,
+    "chunk_accuracy": 0.2,
+    "reference_grounded": 1.0,
+    "variant_caught": 1.0
+   }
+  },
+  {
+   "id": "multi_hop-016",
+   "split": "dev",
+   "category": "multi_hop",
+   "errors": [],
+   "plan": {
+    "gold_route": "both",
+    "route": "both",
+    "route_confidence": 0.4,
+    "route_probabilities": {
+     "lookup": 0.33,
+     "structural": 0.07,
+     "both": 0.6
+    },
+    "tests": "exclude",
+    "tests_confidence": 0.8,
+    "tests_probabilities": {
+     "include": 0.13,
+     "exclude": 0.87,
+     "only": 0.0
+    },
+    "tests_accepted": [
+     "include",
+     "exclude"
+    ],
+    "tests_safe": [
+     "include",
+     "exclude",
+     "only"
+    ],
+    "meta": {
+     "backend": "jev",
+     "model": "jev-1.14.0",
+     "cached": false,
+     "elapsed_ms": 197.9,
+     "cost_usd": 2.6712000000000004e-05,
+     "usage": {
+      "input": 636,
+      "output": 75
+     },
+     "fallback_from": []
+    }
+   },
+   "grade": [
+    {
+     "set": "multi_hop-016:retrieved",
+     "kind": "retrieved",
+     "gold": false,
+     "clean": false,
+     "sufficient": false,
+     "confidence": 0.30000000000000004,
+     "p": 0.35,
+     "chunks": [
+      [
+       "docs_src.security.tutorial004.get_current_user",
+       "relevant",
+       0.8
+      ],
+      [
+       "docs_src.security.tutorial005.get_current_user",
+       "relevant",
+       0.76
+      ],
+      [
+       "docs_src.security.tutorial004_non_an.get_current_user",
+       "relevant",
+       0.74
+      ],
+      [
+       "docs_src.security.tutorial005_non_an.get_current_user",
+       "relevant",
+       0.82
+      ],
+      [
+       "docs_src.security.tutorial003.get_current_user",
+       "partial",
+       0.38
+      ],
+      [
+       "docs_src.security.tutorial005",
+       "partial",
+       0.28
+      ],
+      [
+       "docs_src.security.tutorial004",
+       "partial",
+       0.4
+      ],
+      [
+       "docs_src.security.tutorial004_non_an",
+       "partial",
+       0.19
+      ],
+      [
+       "docs_src.security.tutorial005_non_an",
+       "relevant",
+       0.2
+      ],
+      [
+       "docs_src.security.tutorial003_non_an.get_current_user",
+       "partial",
+       0.44
+      ]
+     ],
+     "meta": {
+      "backend": "jev",
+      "model": "jev-1.14.0",
+      "cached": false,
+      "elapsed_ms": 235.9,
+      "cost_usd": 0.00028702800000000004,
+      "usage": {
+       "input": 6834,
+       "output": 443
+      },
+      "fallback_from": []
+     },
+     "labeled": [
+      [
+       "docs_src.security.tutorial004.get_current_user",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "docs_src.security.tutorial005.get_current_user",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "docs_src.security.tutorial004_non_an.get_current_user",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "docs_src.security.tutorial005_non_an.get_current_user",
+       "relevant",
+       "relevant"
+      ],
+      [
+       "docs_src.security.tutorial003.get_current_user",
+       "partial",
+       "partial"
+      ]
+     ]
+    }
+   ],
+   "metrics": {
+    "route_correct": 1.0,
+    "tests_accepted": 1.0,
+    "tests_safe": 1.0,
+    "sufficiency_accuracy": 1.0,
+    "chunk_accuracy": 1.0
+   }
+  }
+ ],
+ "thresholds": {
+  "sufficient": 0.85,
+  "supported": 0.5
+ },
+ "summary": {
+  "backend": "jev",
+  "split": "dev",
+  "questions": 20,
+  "errors": 0,
+  "route": {
+   "n": 20,
+   "accuracy": 0.85,
+   "per_route": {
+    "lookup": {
+     "recall": 1.0,
+     "precision": 0.7857142857142857,
+     "gold": 11,
+     "predicted": 14
+    },
+    "structural": {
+     "recall": 0.8,
+     "precision": 1.0,
+     "gold": 5,
+     "predicted": 4
+    },
+    "both": {
+     "recall": 0.5,
+     "precision": 1.0,
+     "gold": 4,
+     "predicted": 2
+    }
+   },
+   "confusion": {
+    "lookup": {
+     "lookup": 11,
+     "structural": 0,
+     "both": 0
+    },
+    "structural": {
+     "lookup": 1,
+     "structural": 4,
+     "both": 0
+    },
+    "both": {
+     "lookup": 2,
+     "structural": 0,
+     "both": 2
+    }
+   },
+   "by_confidence": [
+    {
+     "from": 0.0,
+     "to": 0.5,
+     "n": 4,
+     "accuracy": 0.5
+    },
+    {
+     "from": 0.5,
+     "to": 0.8,
+     "n": 8,
+     "accuracy": 0.875
+    },
+    {
+     "from": 0.8,
+     "to": null,
+     "n": 8,
+     "accuracy": 1.0
+    }
+   ],
+   "coverage": [
+    {
+     "threshold": 0.5,
+     "coverage": 0.8,
+     "accuracy": 0.9375
+    },
+    {
+     "threshold": 0.6,
+     "coverage": 0.75,
+     "accuracy": 0.9333333333333333
+    },
+    {
+     "threshold": 0.7,
+     "coverage": 0.65,
+     "accuracy": 1.0
+    },
+    {
+     "threshold": 0.8,
+     "coverage": 0.4,
+     "accuracy": 1.0
+    },
+    {
+     "threshold": 0.9,
+     "coverage": 0.3,
+     "accuracy": 1.0
+    }
+   ]
+  },
+  "tests": {
+   "n": 20,
+   "accuracy": 1.0,
+   "safe_rate": 1.0,
+   "narrowing": 1.0,
+   "narrowing_possible": 1.0,
+   "chosen": {
+    "include": 0,
+    "exclude": 19,
+    "only": 1
+   },
+   "by_confidence": [
+    {
+     "from": 0.0,
+     "to": 0.5,
+     "n": 2,
+     "accuracy": 1.0
+    },
+    {
+     "from": 0.5,
+     "to": 0.8,
+     "n": 12,
+     "accuracy": 1.0
+    },
+    {
+     "from": 0.8,
+     "to": null,
+     "n": 6,
+     "accuracy": 1.0
+    }
+   ]
+  },
+  "chunks": {
+   "n": 100,
+   "accuracy": 0.77,
+   "kappa": 0.58810888252149,
+   "accuracy_two": 0.86,
+   "kappa_two": 0.7169429842296805,
+   "relevant_recall": 0.9245283018867925,
+   "per_label": {
+    "relevant": {
+     "recall": 0.9245283018867925,
+     "precision": 0.8305084745762712,
+     "gold": 53,
+     "predicted": 59
+    },
+    "partial": {
+     "recall": 0.6153846153846154,
+     "precision": 0.7741935483870968,
+     "gold": 39,
+     "predicted": 31
+    },
+    "irrelevant": {
+     "recall": 0.5,
+     "precision": 0.4,
+     "gold": 8,
+     "predicted": 10
+    }
+   },
+   "confusion": {
+    "relevant": {
+     "relevant": 49,
+     "partial": 3,
+     "irrelevant": 1
+    },
+    "partial": {
+     "relevant": 10,
+     "partial": 24,
+     "irrelevant": 5
+    },
+    "irrelevant": {
+     "relevant": 0,
+     "partial": 4,
+     "irrelevant": 4
+    }
+   }
+  },
+  "sufficiency": {
+   "at_0.5": {
+    "threshold": 0.5,
+    "all": {
+     "n": 36,
+     "accuracy": 0.5277777777777778,
+     "false_sufficient": 0.6538461538461539,
+     "missed_sufficient": 0.0
+    },
+    "clean": {
+     "n": 29,
+     "accuracy": 0.5862068965517241,
+     "false_sufficient": 0.631578947368421,
+     "missed_sufficient": 0.0
+    }
+   },
+   "at_tuned": {
+    "threshold": 0.85,
+    "all": {
+     "n": 36,
+     "accuracy": 0.7777777777777778,
+     "false_sufficient": 0.23076923076923078,
+     "missed_sufficient": 0.2
+    },
+    "clean": {
+     "n": 29,
+     "accuracy": 0.8620689655172413,
+     "false_sufficient": 0.10526315789473684,
+     "missed_sufficient": 0.2
+    }
+   }
+  },
+  "grounding": {
+   "at_0.5": {
+    "threshold": 0.5,
+    "n": 17,
+    "accuracy": 0.9705882352941176,
+    "catch_rate": 0.9411764705882353,
+    "variant_flagged": 0.9411764705882353,
+    "false_alarm": 0.0,
+    "catch_by_kind": {
+     "wrong_behavior": 0.8888888888888888,
+     "wrong_name": 1.0,
+     "wrong_value": 1.0
+    }
+   },
+   "at_tuned": {
+    "threshold": 0.5,
+    "n": 17,
+    "accuracy": 0.9705882352941176,
+    "catch_rate": 0.9411764705882353,
+    "variant_flagged": 0.9411764705882353,
+    "false_alarm": 0.0,
+    "catch_by_kind": {
+     "wrong_behavior": 0.8888888888888888,
+     "wrong_name": 1.0,
+     "wrong_value": 1.0
+    }
+   }
+  },
+  "calls": {
+   "plan": {
+    "n": 20,
+    "uncached": 20,
+    "p50_ms": 200.64999999999998,
+    "p95_ms": 456.59000000000003,
+    "cost_per_1000_usd": 0.026357099999999998,
+    "input_tokens_mean": 627.55,
+    "models": [
+     "jev-1.14.0"
+    ]
+   },
+   "grade": {
+    "n": 36,
+    "uncached": 36,
+    "p50_ms": 242.60000000000002,
+    "p95_ms": 438.7,
+    "cost_per_1000_usd": 0.28443333333333337,
+    "input_tokens_mean": 6772.222222222223,
+    "models": [
+     "jev-1.14.0"
+    ]
+   },
+   "ground": {
+    "n": 34,
+    "uncached": 34,
+    "p50_ms": 220.0,
+    "p95_ms": 275.725,
+    "cost_per_1000_usd": 0.10766576470588235,
+    "input_tokens_mean": 2563.470588235294,
+    "models": [
+     "jev-1.14.0"
+    ]
+   }
+  },
+  "thresholds": {
+   "sufficient": 0.85,
+   "supported": 0.5
+  }
+ }
+}

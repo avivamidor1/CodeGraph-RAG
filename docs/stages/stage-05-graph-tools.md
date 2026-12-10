@@ -1,6 +1,6 @@
 # Stage 5: Graph retrieval tools
 
-**Status:** Done (5.1–5.8), pull request open.
+**Status:** Done (5.1–5.8), merged.
 
 ## Goal
 Entity resolution (exact name match first, with hybrid search as a fallback to find starting nodes). The traversal tools `get_callers`, `get_callees`, `get_impact` and `get_path`, each limited in depth. Node IDs are turned back into chunks, and an outline of the path is built for the LLM. The tools are exposed as LangChain tools.

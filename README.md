@@ -11,7 +11,7 @@ A LangGraph agent routes each question, retrieves, checks that the context is re
 
 The target codebase is [FastAPI](https://github.com/fastapi/fastapi), pinned to release `0.165.2`.
 
-> **Status:** Stages 0–5 of 13 done: foundations, parsing and chunking, the evaluation dataset, hybrid retrieval with its evaluation, the code graph with its validation, and the graph retrieval tools with theirs. See [the plan](docs/HLevelP.md) and [progress](CLAUDE.md#progress).
+> **Status:** Stages 0–6 of 13 done: foundations, parsing and chunking, the evaluation dataset, hybrid retrieval with its evaluation, the code graph with its validation, the graph retrieval tools, and the decision layer, each measured. See [the plan](docs/HLevelP.md) and [progress](CLAUDE.md#progress).
 
 ## Stack
 
@@ -22,7 +22,7 @@ The target codebase is [FastAPI](https://github.com/fastapi/fastapi), pinned to 
 | Embeddings, reranker | Voyage `voyage-code-4`, `rerank-3` |
 | Code graph | NetworkX |
 | Orchestration | LangChain, LangGraph |
-| Decisions (routing, grading) | Jev (TypeSafe), Claude Haiku 5.5 as the alternative |
+| Decisions (routing, grading, grounding) | Jev (TypeSafe), Claude Haiku 5.5 as the fallback |
 | Answers | Claude Sonnet 5.5 |
 | Tracing and evaluation | Langfuse (self-hosted) |
 | Tooling | uv, ruff, pytest, GitHub Actions |
@@ -81,6 +81,10 @@ PASS  jev            model jev-1.14.0: route=structural (confidence 0.98)
 | `uv run codegraph eval generate` | Drafts candidate questions with Claude (`DATASET_LLM_MODEL`); `--dry-run` shows the seeds. Not used for v1 |
 | `uv run codegraph eval retrieval --config NAME` | Runs a named configuration from `retrieval-configs.yaml` over a split (`--split dev`, the default, or `test`), scores it and saves the run; a Langfuse experiment on the dataset. `--no-cache` measures real latency and cost |
 | `uv run codegraph eval graph-tools` | Runs the hand-written tool-call plans (`graph/tool-plans-v1.yaml`) on the structural questions of a split (`--split dev`, the default, or `test`), scores them next to configuration C, checks entity resolution, and saves the run; a Langfuse experiment on the dataset |
+| `uv run codegraph eval decider-gold` | Derives the test-policy gold for the decision layer's filter from the frozen dataset (`--check` fails if the committed file differs) |
+| `uv run codegraph eval decider-sets` | Builds and checks the context grader's and grounding check's labeled sets (`--fetch` retrieves C's rankings for the unanswerable questions once; `--check` validates every file and hand label) |
+| `uv run codegraph eval decider --backend jev\|llm` | Runs one decision backend alone on every decision of a split (`--split dev`, the default, or `test`), scores it and saves the run; a Langfuse experiment on the dataset. `--filter-recall` also reruns configuration C with each chosen test policy; `--tag` names a repeat run; `--no-cache` measures real latency |
+| `uv run codegraph eval decider-report` | Compares the backends' saved runs of a split, with label flips between repeated runs |
 | `uv run codegraph eval retrieval-compare A B` | Paired differences between two saved runs per metric and category, with 95% bootstrap intervals |
 | `uv run codegraph eval retrieval-misses --config NAME` | For each essential evidence group a run missed in its top 10: where it ranked in each list, and what filled the top 10 |
 | `uv run codegraph eval retrieval-table` | A Markdown table of every saved run of a split, built from the run files alone |
@@ -230,6 +234,32 @@ get_callers('Security')
 
 The tools pull ahead where the answer is a whole set across many files (the 10 library callers of `jsonable_encoder`: hybrid search finds 2 in its top 10). The one test miss is a test that passes `HTTPDigest` as a value and builds it later, the graph's known gap for callables used as values; the same gap stops `get_path` from `FastAPI.get` to `APIRoute` at `route_class(...)`. Entity resolution alone finds all 24 dataset entities from their last two dotted parts and all 13 from their public re-export; 5 short names are true ties. Outlines have a median of about 160 tokens, and a call takes under 2 ms, except the first `get_path` (about 0.3 s, building its hop graph) and the search fallback. Details in [the Stage 5 file](docs/stages/stage-05-graph-tools.md#results); the run files are in [evals/fastapi-0124309/results/graph-tools](evals/fastapi-0124309/results/graph-tools).
 
+## Decision layer
+
+The agent's decisions come from a `Decider` with two backends behind one interface: [Jev](https://docs.typesafe.ai) (TypeSafe's decision model, through `typesafe-sdk`) as the primary, and Claude Haiku 5.5 with structured output as the fallback when Jev fails. Both see the same label descriptions, return the same models and run in one frame that adds the cache, cost, Langfuse tracing and the fallback.
+
+| Decision | Jev asks | Returns |
+|---|---|---|
+| `plan(question)` | two `Choice` questions | the route (`lookup`, `structural`, `both`) and the test policy (`include`, `exclude`, `only`), each with a confidence |
+| `grade_context(question, chunks)` | a `Choice` per chunk and a `Noul` | each chunk `relevant`, `partial` or `irrelevant`, and whether the chunks suffice |
+| `check_grounding(question, answer, chunks)` | a `Noul` per sentence | whether each sentence of an answer is supported by the chunks |
+
+Jev writes no text, so entity extraction and query rewriting are always Haiku's (`QueryWriter`); extracted names are resolved on the code graph without search, and a name the question does not write is dropped. Chunks are sent as JSON state within a 24,000-token budget, cut evenly when over it.
+
+**Results** on the test split, both backends alone, thresholds tuned on dev (labeled sets: hand grades on C's top 5 for all 70 questions, 134 context sets built from gold, and a false variant of each of the 65 reference answers):
+
+| | Jev | Haiku |
+|---|---|---|
+| Route accuracy | **86.0** | 84.0 |
+| Test policy safe (never hides the answer) | 92.0 | 94.0 |
+| Chunk grades, Cohen's kappa against hand labels | **0.54** | 0.52 |
+| Sufficiency accuracy / insufficient contexts called sufficient | 78.6 / **8.7** | 79.6 / 23.2 |
+| False claims caught / true answers flagged | 97.9 / **4.2** | **100** / 8.5 |
+| Latency p50 (plan, grade, grounding) | **0.2 s each** | 2.1 s, 4.2 s, 3.0 s |
+| Cost per 1,000 questions (one of each decision) | **$0.41** | $1.89 |
+
+Grounding is strong on both; sufficiency is the weak decision (at 0.5 Jev calls 75% of incomplete contexts sufficient, so the agent uses the dev-tuned 0.90). Every unsafe test policy was a question answered from the tests without asking about them, which the question alone cannot show: Jev's filter lowered configuration C's recall@10 on test from 78.9 to 77.2, so the agent searches everything by default and Stage 8 compares the filter end to end. Details in [the Stage 6 file](docs/stages/stage-06-decision-layer.md#results); run files in [evals/fastapi-0124309/results/decider](evals/fastapi-0124309/results/decider).
+
 ## Configuration
 
 All settings are environment variables, read from `.env`; [.env.example](.env.example) lists every one. Model and provider choices (embedding model, reranker, decision backend, Claude models) are settings, so experiments can switch them without code changes.
@@ -256,7 +286,8 @@ src/codegraph/
                 precision sampling, the runtime check, the unresolved report; and the graph
                 tools: entity resolution, traversals, paths, outlines, the LangChain tools
   retrieval/    BM25, embeddings, the Qdrant index, hybrid search, reranking, filters
-  decider/      Jev and LLM decision backends
+  decider/      the decision layer: models, prompts, state, the frame (cache, tracing, fallback),
+                the Jev and Haiku backends, and the query writer
   agent/        LangGraph agent
   evaluation/   evaluation harness and experiments
   api/, ui/     FastAPI backend and Streamlit UI
@@ -265,6 +296,6 @@ docs/
   HLevelP.md    high-level plan and decisions
   stages/       one file per stage, with its sub-tasks
 evals/          evaluation datasets, their labeling guide, retrieval configurations and run files,
-                the code graph's labeled edge sample and validation results, and the graph
-                tools' plans and run files
+                the code graph's labeled edge sample and validation results, the graph
+                tools' plans and run files, and the decision layer's labels and run files
 ```

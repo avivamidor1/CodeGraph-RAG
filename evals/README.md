@@ -16,13 +16,18 @@ This folder holds the questions every later stage is measured on, and the guide 
 | `fastapi-0124309/questions.yaml` | The questions, as written and reviewed | Hand |
 | `fastapi-0124309/v1.jsonl` | The questions plus derived fields (line ranges, source kinds, equivalent chunks). What Stages 3–8, CI and Langfuse read | `uv run codegraph eval build` only |
 | `fastapi-0124309/candidates/*.yaml` | LLM-written drafts from `uv run codegraph eval generate`, each accepted, edited or rejected with a reason. Not used in v1, which is written entirely by hand | The generator, then hand |
+| `fastapi-0124309/decider/test-policy-v1.yaml` | The test policies each question accepts (`include`, `exclude`, `only`), derived from `about_tests` and the gold's source kinds (Stage 6.1) | `uv run codegraph eval decider-gold` only |
+| `fastapi-0124309/decider/grader-labels-v1.yaml` | Configuration C's top 5 per question, each `relevant`, `partial` or `irrelevant`: gold chunks by rule, the rest by hand with a reason (Stage 6.2) | The skeleton from `eval decider-sets`, then hand |
+| `fastapi-0124309/decider/sufficiency-v1.yaml` | 134 sets of 10 chunks, sufficient or not by construction from the gold (Stage 6.2) | `uv run codegraph eval decider-sets` only |
+| `fastapi-0124309/decider/grounding-v1.yaml` | For each answerable question, its reference answer with one claim made false, and what the gold shows instead (Stage 6.2) | Hand |
+| `fastapi-0124309/decider/contexts-unanswerable-v1.json` | C's ranking for the 5 unanswerable questions, which Stage 3's run files leave out (Stage 6.2) | `eval decider-sets --fetch`, once |
 
 ## Who uses which label
 | Stage | Measures | Uses |
 |---|---|---|
 | 3 | Retrieval recall@k and MRR, per category; the test-chunk experiment | `gold`, `category`, `about_tests`, derived `answer_source` |
 | 5 | Graph tools on structural questions | `entities`, `gold` |
-| 6 | Router, filter and entity-extraction accuracy | `gold_route`, `about_tests`, `entities` |
+| 6 | Router, filter, grader, grounding and entity-extraction accuracy | `gold_route`, `about_tests`, `entities`, the gold, `reference_answer`, and the files in `decider/` |
 | 7–8 | Answer correctness, citation accuracy, refusals | `reference_answer`, derived gold line ranges, `answerable` |
 | 8 | CI regression gate | The `test` split |
 
