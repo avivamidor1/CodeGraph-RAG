@@ -5,6 +5,7 @@ import hashlib
 import json
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Any
 
@@ -32,20 +33,25 @@ class RecordingLangfuse:
 
     def __init__(self) -> None:
         self.observations: list[dict[str, Any]] = []
-        self._stack: list[dict[str, Any]] = []
+        # The open observations, per context like OpenTelemetry's current span: parallel
+        # LangGraph branches run in copied contexts, so each sees only its own parents.
+        self._stack: ContextVar[tuple[dict[str, Any], ...]] = ContextVar(
+            f"recording-langfuse-{id(self)}", default=()
+        )
 
     @contextmanager
     def start_as_current_observation(
         self, *, as_type: str, name: str, **fields: Any
     ) -> Iterator[Any]:
+        stack = self._stack.get()
         record = {
             "as_type": as_type,
             "name": name,
-            "parent": self._stack[-1]["name"] if self._stack else None,
+            "parent": stack[-1]["name"] if stack else None,
             **fields,
         }
         self.observations.append(record)
-        self._stack.append(record)
+        token = self._stack.set((*stack, record))
 
         class Span:
             def update(self, **kwargs: Any) -> "Span":
@@ -55,7 +61,16 @@ class RecordingLangfuse:
         try:
             yield Span()
         finally:
-            self._stack.pop()
+            self._stack.reset(token)
+
+    def get_current_trace_id(self) -> str:
+        return "trace-1"
+
+    def get_trace_url(self, *, trace_id: str) -> str:
+        return f"http://langfuse.test/traces/{trace_id}"
+
+    def flush(self) -> None:
+        pass
 
     def named(self, name: str) -> list[dict[str, Any]]:
         return [o for o in self.observations if o["name"] == name]

@@ -11,7 +11,7 @@ A LangGraph agent routes each question, retrieves, checks that the context is re
 
 The target codebase is [FastAPI](https://github.com/fastapi/fastapi), pinned to release `0.165.2`.
 
-> **Status:** Stages 0–6 of 13 done: foundations, parsing and chunking, the evaluation dataset, hybrid retrieval with its evaluation, the code graph with its validation, the graph retrieval tools, and the decision layer, each measured. See [the plan](docs/HLevelP.md) and [progress](CLAUDE.md#progress).
+> **Status:** Stages 0–7 of 13 done: foundations, parsing and chunking, the evaluation dataset, hybrid retrieval with its evaluation, the code graph with its validation, the graph retrieval tools, the decision layer, and the LangGraph agent, each measured. See [the plan](docs/HLevelP.md) and [progress](CLAUDE.md#progress).
 
 ## Stack
 
@@ -41,6 +41,7 @@ uv run codegraph chunk           # chunk it into data/chunks/
 uv run codegraph index --dry-run # what embedding the chunks would cost (about $0.41, inside Voyage's free tokens)
 uv run codegraph index           # embed and build the Qdrant collection
 uv run codegraph graph build     # build the code graph into data/graph/ (about 3 seconds)
+uv run codegraph ask "Which functions call solve_dependencies?"
 ```
 
 `codegraph doctor` makes one cheap call to each service and prints a pass, warn or fail line for each:
@@ -84,6 +85,8 @@ PASS  jev            model jev-1.14.0: route=structural (confidence 0.98)
 | `uv run codegraph eval decider-gold` | Derives the test-policy gold for the decision layer's filter from the frozen dataset (`--check` fails if the committed file differs) |
 | `uv run codegraph eval decider-sets` | Builds and checks the context grader's and grounding check's labeled sets (`--fetch` retrieves C's rankings for the unanswerable questions once; `--check` validates every file and hand label) |
 | `uv run codegraph eval decider --backend jev\|llm` | Runs one decision backend alone on every decision of a split (`--split dev`, the default, or `test`), scores it and saves the run; a Langfuse experiment on the dataset. `--filter-recall` also reruns configuration C with each chosen test policy; `--tag` names a repeat run; `--no-cache` measures real latency |
+| `uv run codegraph ask "QUESTION"` | Answers a question with the agent: the answer with its citations (each checked against the context), status, grounding, route, the nodes it went through, its graph tool calls, cost and the Langfuse trace link. `--show-context`, `--json`, `--max-rewrites N`, `--no-trace` |
+| `uv run codegraph eval agent` | Runs the agent on a split (`--split dev`, the default) as a Langfuse experiment, saves each answer with its path and cost, reads every trace back to check it against the trace contract, and prints the path metrics. `--question ID`, `--tag`, `--no-cache` (real cost and latency), `--no-trace` |
 | `uv run codegraph eval decider-report` | Compares the backends' saved runs of a split, with label flips between repeated runs |
 | `uv run codegraph eval retrieval-compare A B` | Paired differences between two saved runs per metric and category, with 95% bootstrap intervals |
 | `uv run codegraph eval retrieval-misses --config NAME` | For each essential evidence group a run missed in its top 10: where it ranked in each list, and what filled the top 10 |
@@ -260,6 +263,44 @@ Jev writes no text, so entity extraction and query rewriting are always Haiku's 
 
 Grounding is strong on both; sufficiency is the weak decision (at 0.5 Jev calls 75% of incomplete contexts sufficient, so the agent uses the dev-tuned 0.90). Every unsafe test policy was a question answered from the tests without asking about them, which the question alone cannot show: Jev's filter lowered configuration C's recall@10 on test from 78.9 to 77.2, so the agent searches everything by default and Stage 8 compares the filter end to end. Details in [the Stage 6 file](docs/stages/stage-06-decision-layer.md#results); run files in [evals/fastapi-0124309/results/decider](evals/fastapi-0124309/results/decider).
 
+## Agent
+
+The agent (`codegraph.agent`) is a LangGraph workflow. (The *LangGraph graph* is the agent's workflow; the *code graph* is the NetworkX graph of the repo.)
+
+```
+route ──> hybrid_search ─┐
+     └──> graph_search ──┴─> merge ─> grade_context ─> generate ─> grounding_check ─> answer
+                                          │    ▲           ▲               │
+                                          ▼    │           └── revise once ┘
+                                      rewrite_query (at most 2)
+```
+
+- **route:** Jev picks `lookup`, `structural` or `both`. For the graph routes, Haiku pulls the code names out of the question and the code graph resolves them. `both` runs the two searches in parallel.
+- **hybrid_search:** configuration C's top 10. **graph_search:** Haiku plans up to 4 graph tool calls over 2 rounds. Our code runs them; refused arguments go back to Haiku to correct, and repeats are skipped.
+- **merge** keeps at most 20 chunks: relevant ones first, then the round's new ones, then partial ones.
+- **grade_context:** Jev grades each chunk and decides whether the context suffices, at 0.90 (0.80 if it fell back to Haiku). If not, **rewrite_query** has Haiku write a query for what is missing, and the next round *adds* to the context rather than replacing it.
+- **generate:** Sonnet 5.5 answers from the chunks, shown with their file line numbers, and the graph tools' outlines. It cites every claim as `path:start-end`, and each citation is checked to fall inside a chunk it was given. The answer is `answered`, `partial` (still not sufficient, but something relevant was found: it says what is missing) or `refused`, a fixed sentence written without a model call.
+- **grounding_check:** Jev checks every sentence. An answer with an unsupported sentence, or a citation outside the context, is revised once, then checked again; one still ungrounded is returned marked as such.
+
+When every decider backend fails, the agent takes the conservative path and marks it in the trace: a failed plan searches both routes, a failed grade answers from the ungraded context, and a failed grounding check returns the answer unchecked. Each node is one Langfuse span under the question's `agent.run` root. Each span carries the node's decision, confidence, chunk ids, tokens, every model call and the cost. Each model and tool call is recorded once.
+
+**Results** on the 20 dev questions (path metrics only; correctness and faithfulness are judged in Stage 8; test not run). Answer prompt v2 came from reading the v1 run's failures:
+
+| | v1 | **v2** |
+|---|---|---|
+| Traces meeting the trace contract (read back from Langfuse) | 20 of 20 | **20 of 20** |
+| Route accuracy | 85.0 | **85.0** |
+| Essential gold groups in the final context / cited by the answer | 82.8 / 84.3 | **82.8 / 85.8** |
+| Grounded answers | 88.9 | **100** |
+| Citations outside the context | 0 of 165 | **0 of 154** |
+| Unanswerable refused; answerable not refused | 2 of 3; 17 of 17 | **2 of 3; 17 of 17** |
+| Time p50 / p95 | 13.0 s / 25.4 s | **13.9 s / 22.2 s** |
+| Cost per question, p50 (all 20) | $0.036 ($0.87) | **$0.036 ($0.77)** |
+
+By category in v2, the essential groups in the context are: lookup 100, explanation 86.7, structural 80.0, multi-hop 58.3. The misses are mostly routing: 3 structural or multi-hop questions were routed `lookup`, Stage 6's pattern, which Stage 8's fallback to `both` addresses.
+
+The clearest open question is the sufficiency threshold. Six answerable questions ended `partial` with every essential group already in their context, at probabilities of 0.70 to 0.89. 12 of 20 questions used both rewrites, and at 0.85 the run's 28 rewrites would have been 13. Stage 8 chooses it end to end. Details in [the Stage 7 file](docs/stages/stage-07-langgraph-agent.md#progress-notes); the run files are in [evals/fastapi-0124309/results/agent](evals/fastapi-0124309/results/agent).
+
 ## Configuration
 
 All settings are environment variables, read from `.env`; [.env.example](.env.example) lists every one. Model and provider choices (embedding model, reranker, decision backend, Claude models) are settings, so experiments can switch them without code changes.
@@ -288,7 +329,9 @@ src/codegraph/
   retrieval/    BM25, embeddings, the Qdrant index, hybrid search, reranking, filters
   decider/      the decision layer: models, prompts, state, the frame (cache, tracing, fallback),
                 the Jev and Haiku backends, and the query writer
-  agent/        LangGraph agent
+  agent/        the LangGraph agent: state, the traced node frame, route and searches, the
+                grading loop, the answer with its citations, the grounding check, the compiled
+                workflow and AgentAnswer
   evaluation/   evaluation harness and experiments
   api/, ui/     FastAPI backend and Streamlit UI
   cli.py, doctor.py, tracing.py
@@ -297,5 +340,6 @@ docs/
   stages/       one file per stage, with its sub-tasks
 evals/          evaluation datasets, their labeling guide, retrieval configurations and run files,
                 the code graph's labeled edge sample and validation results, the graph
-                tools' plans and run files, and the decision layer's labels and run files
+                tools' plans and run files, the decision layer's labels and run files, and
+                the agent's run files
 ```

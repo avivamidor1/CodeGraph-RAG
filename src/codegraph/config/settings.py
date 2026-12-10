@@ -121,10 +121,14 @@ class Settings(BaseSettings):
     decider_llm_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
     decider_llm_thinking: Literal["adaptive", "disabled"] = "adaptive"
     decider_llm_max_tokens: int = Field(default=4096, ge=256)
-    # USD per million tokens per usage bucket, keyed by the model a response reports.
-    # Jev: $0.042 input, output free (typesafe.ai/pricing, checked in 6.1). Haiku 5.5: prompts
-    # up to 100K tokens; cache reads 0.1x input, 5-minute cache writes 1.25x.
-    decider_prices_per_mtok: dict[str, dict[str, float]] = Field(
+    # --- Model prices: USD per million tokens per usage bucket, keyed by the model a response
+    # reports, for every Claude and Jev call (decisions, the graph planner, answers). The
+    # buckets are Anthropic's usage names: input (uncached), output, cache reads, cache writes.
+    # Jev: $0.042 input, output free (typesafe.ai/pricing, checked in 6.1). Haiku 5.5 (prompts
+    # up to 100K tokens) and Sonnet 5.5: cache reads 0.1x input (Sonnet 5.5: $0.10), 5-minute
+    # cache writes 1.25x input (checked in 7.1). Renamed from DECIDER_PRICES_PER_MTOK in 7.2;
+    # the old name is still read.
+    llm_prices_per_mtok: dict[str, dict[str, float]] = Field(
         default_factory=lambda: {
             "jev-1.14.0": {"input": 0.042, "output": 0.0},
             "claude-haiku-5-5": {
@@ -133,14 +137,58 @@ class Settings(BaseSettings):
                 "cache_read_input_tokens": 0.01,
                 "cache_creation_input_tokens": 0.125,
             },
-        }
+            "claude-sonnet-5-5": {
+                "input": 2.00,
+                "output": 10.00,
+                "cache_read_input_tokens": 0.10,
+                "cache_creation_input_tokens": 2.50,
+            },
+            # The server-side fallback for Sonnet 5.5's refusals answers on Sonnet 5.
+            "claude-sonnet-5": {
+                "input": 2.00,
+                "output": 10.00,
+                "cache_read_input_tokens": 0.20,
+                "cache_creation_input_tokens": 2.50,
+            },
+        },
+        validation_alias=AliasChoices(
+            "LLM_PRICES_PER_MTOK", "DECIDER_PRICES_PER_MTOK", "llm_prices_per_mtok"
+        ),
     )
+
+    # --- The agent (Stage 7; the decisions behind each value are in the Stage 7 file) ---
+    agent_hybrid_top_k: int = Field(default=10, ge=1, le=50)  # chunks per hybrid search
+    # The pool the grader sees: C's top 20 fits the decider's state budget (measured in 7.1).
+    agent_max_context_chunks: int = Field(default=20, ge=1)
+    agent_max_rewrites: int = Field(default=2, ge=0)
+    agent_graph_max_tool_calls: int = Field(default=4, ge=1)  # per graph search, all rounds
+    agent_graph_max_rounds: int = Field(default=2, ge=1)
+    agent_planner_effort: Literal["low", "medium", "high", "xhigh", "max"] = "low"
+    agent_planner_max_tokens: int = Field(default=4096, ge=256)
+    # Sufficient when the yes probability reaches the threshold of the backend that answered
+    # (tuned on dev in 6.7).
+    agent_sufficient_thresholds: dict[str, float] = Field(
+        default_factory=lambda: {"jev": 0.90, "llm": 0.80}
+    )
+    agent_supported_threshold: float = Field(default=0.50, ge=0, le=1)
+    # Stage 6: the decided test policy hid answers that sit in the tests, so it is recorded
+    # but not applied unless this is on (Stage 8 compares).
+    agent_apply_test_policy: bool = False
+    # Search both routes when the route's confidence is below this; unset is off (Stage 8).
+    agent_route_fallback_confidence: float | None = Field(default=None, ge=0, le=1)
 
     # --- Claude models ---
     fast_llm_model: str = "claude-haiku-5-5"  # routing fallback, entity extraction, rewrites
     # Final answers. Sonnet 5.5 by the user's decision until the evaluation (Stages 2 and 8)
     # shows whether claude-opus-5-5 is worth its higher cost.
     answer_llm_model: str = "claude-sonnet-5-5"
+    # Sonnet 5.5 defaults to effort high; medium is the starting point for multistep work
+    # (7.1). Its thinking cannot be disabled: between_tools is the only thinking-off mode.
+    answer_llm_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
+    answer_llm_thinking: Literal["adaptive", "between_tools"] = "adaptive"
+    answer_llm_max_tokens: int = Field(default=16_000, ge=1024)
+    # Anthropic's server-side fallback when the answer model refuses ("default"), or none.
+    answer_llm_fallbacks: Literal["default", "none"] = "default"
     # Writes candidate evaluation questions (Stage 2.4); every candidate is checked by hand.
     dataset_llm_model: str = "claude-sonnet-5-5"
     dataset_llm_effort: Literal["low", "medium", "high", "xhigh", "max"] = "high"
@@ -163,6 +211,13 @@ class Settings(BaseSettings):
     def _known_dimension(cls, value: int) -> int:
         if value not in EMBEDDING_DIMENSIONS:
             raise ValueError(f"must be one of {EMBEDDING_DIMENSIONS}")
+        return value
+
+    @field_validator("agent_sufficient_thresholds")
+    @classmethod
+    def _thresholds_in_range(cls, value: dict[str, float]) -> dict[str, float]:
+        if not all(0 <= v <= 1 for v in value.values()):
+            raise ValueError("thresholds must be between 0 and 1")
         return value
 
     def missing_secrets(self) -> list[str]:

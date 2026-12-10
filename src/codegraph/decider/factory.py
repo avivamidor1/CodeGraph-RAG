@@ -71,7 +71,7 @@ def make_decider(
         backends,
         cache=cache,
         langfuse=langfuse,
-        prices=Prices(settings.decider_prices_per_mtok),
+        prices=Prices(settings.llm_prices_per_mtok),
         state_budget_tokens=settings.decider_state_budget_tokens,
     )
 
@@ -95,5 +95,5 @@ def make_query_writer(
         resolver=resolver,
         cache=cache,
         langfuse=langfuse,
-        prices=Prices(settings.decider_prices_per_mtok),
+        prices=Prices(settings.llm_prices_per_mtok),
     )
