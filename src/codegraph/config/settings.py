@@ -192,6 +192,14 @@ class Settings(BaseSettings):
     # Writes candidate evaluation questions (Stage 2.4); every candidate is checked by hand.
     dataset_llm_model: str = "claude-sonnet-5-5"
     dataset_llm_effort: Literal["low", "medium", "high", "xhigh", "max"] = "high"
+    # The answer judges (Stage 8.2): correctness against reviewed key points, faithfulness
+    # against the cited lines. Haiku 5.5 by the user's decision (cheap, not the answer
+    # model); Stage 8.3 checks it against hand grades before its scores are trusted.
+    judge_llm_model: str = "claude-haiku-5-5"
+    judge_llm_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
+    judge_llm_thinking: Literal["adaptive", "disabled"] = "adaptive"
+    judge_llm_max_tokens: int = Field(default=8192, ge=1024)
+    judge_timeout_s: float = Field(default=60.0, gt=0)
 
     @property
     def repos_dir(self) -> Path:

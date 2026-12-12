@@ -1,0 +1,1056 @@
+# Key points for the answer judge's correctness score (Stage 8.2).
+# Proposed by the judge model from each question's reference answer (codegraph eval
+# judge-points), then checked by hand against the reference and the code: `reviewed_by` says
+# who. A point is `essential` when the question is not answered without it. An entry whose
+# reference_sha256 no longer matches its reference answer is stale and must be redone.
+format: 1
+questions:
+  lookup-001:
+    reference_sha256: 3d5ef6f9f13eb066b141a91338e788f755fb8bbf04e3a21e1fe5802925eef535
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: FastAPI answers a request that fails validation with status code 422.
+    - role: essential
+      text: The response body is JSON with a "detail" key whose value is the list of validation errors.
+    - role: supporting
+      text: The error list comes from exc.errors() and is made JSON-safe with jsonable_encoder.
+  lookup-002:
+    reference_sha256: e0ba46f0146624de5f88d7a2344355621f35230f537a9a4664a71fadd853fc72
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: No, the default handler does not send a JSON body for a 304 HTTPException.
+    - role: essential
+      text: The default handler first checks whether the status code allows a body, and if not, returns
+        a plain Response with only the status code and the exception's headers.
+    - role: supporting
+      text: Status 304 is one of the codes that may not have a body, along with 204, 205, and any status
+        code below 200.
+  lookup-003:
+    reference_sha256: 901a9432c1440bbbb0ae7f8742502721a2048782ef7224d09ad88cdb20905967
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: Yes, the test test_override_with_sub_main_depends shows this.
+    - role: essential
+      text: The test replaces common_parameters with an override that has its own sub-dependency, and
+        calling the route without query parameter k returns a 422 error with "Field required".
+    - role: supporting
+      text: The parameter k is supplied by the override's own sub-dependency, overrider_sub_dependency.
+    - role: supporting
+      text: The same required-parameter check is repeated for a decorator dependency in a later test.
+  lookup-004:
+    reference_sha256: d994e757d1c96ddde404ce1a707b595cf8b30c84367eba35fad47577fa9d9384
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: The client receives a 401 status code when the API key is missing.
+    - role: essential
+      text: The response detail message is "Not authenticated".
+    - role: essential
+      text: 'The response includes the header "WWW-Authenticate: APIKey".'
+    - role: supporting
+      text: The APIKey challenge value is custom because WWW-Authenticate is not standardized for API
+        keys.
+    - role: supporting
+      text: HTTP requires a 401 response to carry a WWW-Authenticate header.
+  lookup-005:
+    reference_sha256: 207fda6ff53b4ee99dc37c2544543264361d5554d4c592a9abfbaa2351d90107
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: The environment variable is OTEL_INSTRUMENTATION_HTTP_KNOWN_METHODS.
+    - role: supporting
+      text: A non-empty value is split on commas, each entry is stripped of whitespace, and empty entries
+        are dropped.
+    - role: essential
+      text: When the variable is unset or empty, the module's default set _HTTP_METHODS is used.
+  lookup-006:
+    reference_sha256: 5b4c6105cf7a41bd4f006c75265fce0e1671f7d05edf71a3f5d5844ea627e001
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: The test is test_decimal_encoder_infinity in tests/test_jsonable_encoder.py.
+    - role: supporting
+      text: The test encodes a dict holding Decimal("Infinity") and asserts the encoded value is infinite.
+    - role: supporting
+      text: The test repeats the check with Decimal("-Infinity") to cover negative infinity.
+  lookup-007:
+    reference_sha256: 4aec029ac114dbc1679d46a7b6756fadd503a31a5b27b1bb9895dff21f246f5e
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: Yes, the endpoint's UploadFile still starts where the first dependency's read stopped, at
+        position 2, and reads "llo".
+    - role: essential
+      text: Yes, the bytes dependency receives only the rest of the upload, which is "llo".
+    - role: supporting
+      text: The first dependency calls file.read(2) and gets "he" from the uploaded b"hello".
+    - role: supporting
+      text: The test test_automatic_file_read_preserves_nonzero_position checks this behavior.
+  lookup-008:
+    reference_sha256: 316af3d3a7415c2cf6f64981e49d769455146005cc153209df8e80612af0b9a3
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: jsonable_encoder passes Decimal values through a decimal_encoder function.
+    - role: essential
+      text: decimal_encoder returns an int when the Decimal's exponent is zero or positive, and a float
+        otherwise.
+    - role: essential
+      text: Decimal("1") is encoded as the int 1, while Decimal("1.0") is encoded as the float 1.0.
+    - role: supporting
+      text: The int-or-float choice keeps integer-valued decimals from being turned into floats.
+  lookup-009:
+    reference_sha256: 582c608b994c7af78708ab346e6765e58a2a82ef85d9e604eaf860bcf4afefed
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: FastAPI reads the HTTP header x-request-id, because Header converts underscores in the parameter
+        name to hyphens by default.
+    - role: supporting
+      text: HTTP headers are case-insensitive, so x-request-id matches whatever the client's capitalization.
+    - role: supporting
+      text: The underscore-to-hyphen conversion applies only when no alias is set and convert_underscores
+        is enabled.
+    - role: essential
+      text: To turn the conversion off, pass convert_underscores=False to Header.
+    - role: supporting
+      text: Some proxies and servers reject headers containing underscores, so disabling the conversion
+        may be unsafe in those environments.
+  lookup-010:
+    reference_sha256: 37ec9a6637f1d8e4d99c70e701bffc3f0cc6115360148a488f1a363143089db3
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: By default the /docs page loads Swagger UI from the jsDelivr CDN.
+    - role: essential
+      text: The default Swagger UI JavaScript is https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js.
+    - role: essential
+      text: The default Swagger UI CSS is https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css.
+    - role: supporting
+      text: The default favicon is https://fastapi.tiangolo.com/img/favicon.png.
+  lookup-011:
+    reference_sha256: 518589d1ae1b87100f3e8fbb88a7a1dfcebe786e12e8e085ed7a925c94ba685d
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: FastAPI always generates OpenAPI 3.1.0, so the answer is no.
+    - role: essential
+      text: The openapi_version setting, which defaults to "3.1.0", only changes the version string written
+        into the schema.
+    - role: supporting
+      text: Setting app.openapi_version to "3.0.2" can get past tools that reject 3.1.0.
+    - role: supporting
+      text: This workaround is a hack that may only work if the app avoids features added in OpenAPI 3.1.0.
+    - role: supporting
+      text: openapi_version is an attribute rather than a FastAPI() parameter for this reason.
+  lookup-012:
+    reference_sha256: 1d341b3b87d746fa68cfa0b99ba5220f638bf595f94e16d522294be36da79e73
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: auto_error=False does not suppress the error when the Basic credentials are malformed; it
+        still raises the not-authenticated error.
+    - role: essential
+      text: auto_error=False only returns None for a missing Authorization header or a non-Basic scheme.
+    - role: essential
+      text: Credentials that fail base64 or ASCII decoding, or that have no colon between username and
+        password, raise the error without checking auto_error.
+    - role: supporting
+      text: The raised error is a 401 response with detail "Not authenticated".
+  lookup-013:
+    reference_sha256: 9b173dc65df2f1cd893ed18dec79ca6738cbd40fba5bf383c3141fd677089d5c
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: OAuth2PasswordRequestFormStrict requires the grant_type form field to be present in the token
+        request.
+    - role: essential
+      text: The grant_type field in the strict form must match the pattern ^password$.
+    - role: supporting
+      text: OAuth2PasswordRequestForm accepts grant_type as optional and does not enforce its value.
+    - role: supporting
+      text: The strict form's grant_type requirement follows the OAuth2 spec.
+  lookup-014:
+    reference_sha256: 416311add2b6cc32e08b3523fce9587304ed7d05ed261acd5ad9de86c2ba211f
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: The default operationId is produced by the generate_unique_id function, which is the default
+        generate_unique_id_function.
+    - role: essential
+      text: It joins the route's name and its path format, replaces every non-word character with an underscore,
+        and appends an underscore plus the route's first HTTP method in lowercase.
+    - role: supporting
+      text: For an endpoint named read_item at /items/{item_id} with a GET method, the operationId becomes
+        read_item_items__item_id__get.
+  lookup-015:
+    reference_sha256: a12fe8a5b6929a6a73292d69de120f705b85aa17e9b7849c94ccce51f0cd1f9f
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: FastAPI automatically adds a 422 response to a route's OpenAPI path when the route has parameters
+        or a request body.
+    - role: essential
+      text: The automatic 422 is added only when the route does not declare its own 422, 4XX or default
+        response.
+    - role: supporting
+      text: The automatic 422 response is described as "Validation Error" with a JSON body referencing
+        the HTTPValidationError schema.
+    - role: supporting
+      text: The ValidationError and HTTPValidationError definitions are added to the OpenAPI components.
+  lookup-016:
+    reference_sha256: 3ffc0d804fefd9b87747123e18994abadea59c2e0c7fada825ae4091616eaf9d
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: Yes, FastAPI sends a keep-alive comment when the SSE generator is idle.
+    - role: essential
+      text: 'The keep-alive comment is ": ping".'
+    - role: essential
+      text: The keep-alive is sent when the generator has been idle for 15 seconds.
+    - role: supporting
+      text: The stream forwarder waits for the next item with a 15-second timeout and sends the keep-alive
+        comment when that timeout expires.
+  lookup-017:
+    reference_sha256: f3b0e8cf8063767b9c1aa5eab4f03cc94213353feaa0a36afba7042f489d9f41
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: The default limit for max_fields and max_files is 1,000 each.
+    - role: essential
+      text: Exceeding a form parser limit makes FastAPI return HTTP 400.
+    - role: supporting
+      text: The default max_part_size, the size limit for each text field, is 1 MiB.
+    - role: supporting
+      text: Each limit can be set separately on the app, a router, include_router() or a single path operation.
+  lookup-018:
+    reference_sha256: 2f4b2101096aa675e5bfb49c89de46eb1a86003168feec925e445135b161d884
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: An UploadFile parameter appears in the OpenAPI schema as a string with format "binary".
+    - role: essential
+      text: The schema also includes contentMediaType "application/octet-stream" for an UploadFile parameter.
+    - role: supporting
+      text: The binary format is kept because Swagger UI needs it to show file pickers for arrays of UploadFile.
+  lookup-019:
+    reference_sha256: 863cefc0cfb7309e0cd90a2519895eae29312ec576dd22723411462d1c72a9b7
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: FastAPI has no built-in rate limiting feature, so there is no switch to turn it on for a route.
+    - role: supporting
+      text: Neither the FastAPI library nor its English documentation provides rate limiting.
+    - role: supporting
+      text: Rate limiting would have to come from your own middleware or dependency, or from a separate
+        third-party package.
+  lookup-020:
+    reference_sha256: 3931fe2112ec221440ba072c28d0d4942adbd40ccebf42abc80822c8abbb7bec
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: FastAPI has no cache_ttl parameter or any other response-caching parameter on its route decorators.
+    - role: essential
+      text: FastAPI has no built-in response cache.
+    - role: supporting
+      text: FastAPI only caches dependency results within a single request.
+    - role: supporting
+      text: Response caching must be implemented with your own code, a middleware, a separate package,
+        or an HTTP cache in front of the app.
+  explanation-001:
+    reference_sha256: c762cc6b75db679dc9524dca423fd694972478429d0ee3b556b2ae2c11544430
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: A single body parameter is read as the whole body by default, without a key wrapper.
+    - role: essential
+      text: FastAPI embeds the body under the parameter name when there is more than one body parameter.
+    - role: essential
+      text: To request the embedded form deliberately, declare the parameter as Annotated[Item, Body(embed=True)].
+    - role: essential
+      text: 'With embed=True, FastAPI expects the body as a JSON object keyed by the parameter name, such
+        as {"item": {...}}.'
+    - role: supporting
+      text: FastAPI also embeds a Form field that is not a Pydantic model.
+  explanation-002:
+    reference_sha256: 886741a1a605163acddd7d7742d7d1d1cc14580c401d6385e70334748438f032
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: OAuth2PasswordBearer reads the Authorization header, splits it into scheme and value, and
+        returns the value when the scheme is "bearer", compared case-insensitively.
+    - role: essential
+      text: When the Authorization header is missing or uses another scheme, it raises a 401 error with
+        the detail "Not authenticated".
+    - role: supporting
+      text: 'The 401 error response includes a "WWW-Authenticate: Bearer" header.'
+    - role: essential
+      text: When created with auto_error=False, it returns None instead of raising an error.
+  explanation-003:
+    reference_sha256: ea2892e27c0edc4ea8eeca32bae961c59671d19518bab019cf6582aae68c4f13
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: BackgroundTasks runs its tasks after the response has been sent to the client.
+    - role: essential
+      text: BackgroundTasks is enough for small jobs such as sending an email notification, especially
+        when the job needs variables and objects from the same FastAPI app.
+    - role: essential
+      text: For heavy computation that does not need to run in the same process or share its memory, the
+        docs suggest bigger tools like Celery.
+    - role: supporting
+      text: Celery needs more configuration and a message or job queue such as RabbitMQ or Redis.
+    - role: supporting
+      text: Celery-style tools can run tasks in several processes and on several servers.
+  explanation-004:
+    reference_sha256: d47e7fcd1b8a18315e5d6ec3c329541e863fd778c7b0a475f1441757f1ef94ad
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: get_db is called once per request, and its cached value is passed to every dependency that
+        depends on it.
+    - role: essential
+      text: Declaring the sub-dependency with Depends(get_db, use_cache=False) makes FastAPI call it again
+        instead of reusing the cached value.
+    - role: supporting
+      text: During dependency solving, FastAPI reuses a cached value only when the dependency has use_cache
+        enabled and its cache key is already present in the request's dependency cache.
+    - role: supporting
+      text: The dependency cache key is the dependency callable, plus its security scopes when it uses
+        them and its scope.
+  explanation-005:
+    reference_sha256: dec8a6f341ae976ac6246d75f72ba8ec9b7bee8437b762ae0227f3cc2906634a
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: Register the exception handler for Starlette's HTTPException rather than FastAPI's.
+    - role: essential
+      text: FastAPI's HTTPException is a subclass of Starlette's HTTPException.
+    - role: essential
+      text: A handler for Starlette's HTTPException also catches HTTPExceptions raised by Starlette's
+        internals or Starlette plug-ins.
+    - role: supporting
+      text: FastAPI's HTTPException differs only in that its detail accepts any JSON-able data instead
+        of only strings.
+    - role: supporting
+      text: You can keep raising FastAPI's HTTPException in your own code while registering the handler
+        for Starlette's class.
+    - role: supporting
+      text: FastAPI's default handler for HTTPException is registered the same way, using Starlette's
+        HTTPException class.
+  explanation-006:
+    reference_sha256: 34e88f79f3afde66bebecad7776ab59904e308c68e735dfe88f297c5bcf0f658
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: Path operations are matched in the order they are declared, so an earlier /users/{user_id}
+        route also matches /users/me.
+    - role: essential
+      text: The fix is to declare the /users/me path operation before /users/{user_id}.
+    - role: supporting
+      text: Because the first matching path operation always wins, a later duplicate path operation with
+        the same path is never used.
+  explanation-007:
+    reference_sha256: 548ba0a567a629de31ca0571ed7da92088b7e51caf9017192a228cc389c4f4ee
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: A parameter with no FastAPI marker defaults to Query only when its type is a scalar; any non-scalar
+        type such as list[str] defaults to a Body parameter.
+    - role: essential
+      text: Because list[str] is not a scalar type, FastAPI treats q as the request body instead of a
+        query parameter.
+    - role: essential
+      text: Declaring the parameter as Annotated[list[str], Query()] makes it a query parameter that collects
+        every repeated ?q= value into the list.
+    - role: supporting
+      text: analyze_param is the function that classifies a parameter that has no FastAPI marker.
+  explanation-008:
+    reference_sha256: fb2b4e3a51ade1129aaa35b1e7aa8ac8050b07a37f8841acfeb5005871120982
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: No, the password will not appear in the response.
+    - role: essential
+      text: FastAPI includes only the fields declared in the return type, and class inheritance does not
+        widen that set.
+    - role: essential
+      text: Without an explicit response_model, the return annotation becomes the route's response model.
+    - role: supporting
+      text: The response field is created from the return annotation in serialization mode.
+    - role: essential
+      text: Each returned value is validated against the response field and serialized from it, so undeclared
+        fields are dropped.
+  explanation-009:
+    reference_sha256: 3461acdce4da0dd78c96def7bfcd4f8c8fd16115f0891bf35696650d1f99cf52
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: No, a lifespan function and @app.on_event startup handlers cannot be used together in the
+        same app.
+    - role: essential
+      text: If a lifespan is passed, the startup and shutdown event handlers are no longer called.
+    - role: supporting
+      text: The app uses either all lifespan or all event handlers, never a mix.
+    - role: supporting
+      text: The on_event decorator is deprecated in favour of lifespan event handlers.
+    - role: supporting
+      text: Startup and shutdown events run only for the main application, not for mounted sub-applications.
+  explanation-010:
+    reference_sha256: d01bd832c84c819449ef9c2f57bdbcd8ed75877e7f2572c3c1daeb4111c36b7d
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: A wildcard "*" origin does not allow credentials such as cookies or Authorization headers
+        with bearer tokens.
+    - role: essential
+      text: The fix is to list the allowed origins explicitly instead of using the wildcard.
+    - role: supporting
+      text: When allow_credentials=True, allow_origins, allow_methods and allow_headers cannot be ["*"]
+        and must be listed explicitly.
+  explanation-011:
+    reference_sha256: 2632d4a8c4b3575c41395d1b6ac977d5653c50f237b6caa62ce79dff0f273a9a
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: 'The most specific limit that is set applies: the path operation''s limit, otherwise its router''s,
+        otherwise the app''s.'
+    - role: essential
+      text: A limit of None means inherit, so if no limit is set anywhere the request body is unlimited.
+    - role: essential
+      text: When a body exceeds the limit, FastAPI stops reading and returns a 413 Content Too Large response
+        if the response has not started yet.
+    - role: supporting
+      text: FastAPI counts the bytes it reads, so the limit is enforced even when there is no Content-Length
+        header.
+    - role: supporting
+      text: In code, get_body_size_limit returns the first limit that is not None.
+  explanation-012:
+    reference_sha256: bc262a5654ce4896191d81034d7b8b594bfa4ce7b6007473d80e39f8e9afc009
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: When the endpoint raises and the dependency swallows the exception without re-raising, the
+        client gets a 500 Internal Server Error.
+    - role: essential
+      text: The original exception is not reported when the dependency catches it and does not re-raise.
+    - role: supporting
+      text: Swallowing the exception in a dependency with yield can make FastAPI raise a FastAPIError
+        saying the dependency probably has a bare except that does not re-raise.
+    - role: essential
+      text: The fix is to re-raise the exception with raise in the except block.
+    - role: supporting
+      text: Alternatively, the dependency can raise a new exception such as an HTTPException.
+  explanation-013:
+    reference_sha256: 876ecb625d2e0aa6fe26b4c8362f5a00bed3f4d21a538fd3fe96e4fc24e40b9a
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: Yes, Depends, Cookie and Query work in WebSocket endpoints the same way as in other path operations.
+    - role: essential
+      text: An HTTPException should not be raised on a WebSocket connection.
+    - role: essential
+      text: A dependency should raise a WebSocketException with a valid closing code to reject a connection
+        without credentials.
+    - role: supporting
+      text: The docs example raises WebSocketException with code WS_1008_POLICY_VIOLATION when neither
+        a session cookie nor a token query parameter is present.
+    - role: supporting
+      text: Security, Header and Path also work in WebSocket endpoints like Depends, Cookie and Query.
+  explanation-014:
+    reference_sha256: 069d7c876ce785b8e4f3ac9c8bb28e0683606932773170de02b47857578f5e4b
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: OAuth2PasswordBearer appears as a security scheme because FastAPI treats a dependency as a
+        security scheme only when its callable is an instance of SecurityBase.
+    - role: essential
+      text: OAuth2PasswordBearer is a SecurityBase instance through its OAuth2 base class.
+    - role: essential
+      text: OAuth2PasswordRequestForm is only a class dependency that declares form fields, something
+        a user could write themselves.
+    - role: supporting
+      text: OAuth2PasswordBearer is what tells FastAPI there is a security scheme to add to the OpenAPI
+        docs.
+  explanation-015:
+    reference_sha256: 2e46693382272a69ab40a9c298a0a0c6ca48da67c91c8cec503095387a973c57
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: With scope="function", the client gets the 503 error with its detail, because the exception
+        raised after yield is handled as the response.
+    - role: essential
+      text: With scope="request", the client gets the endpoint's normal 200 response because the exception
+        comes too late to change it.
+    - role: essential
+      text: The function-scoped exit stack closes as soon as the endpoint returns, before the response
+        is sent.
+    - role: essential
+      text: The request-scoped exit stack closes only after the response has been sent.
+    - role: supporting
+      text: FastAPI's tests show both cases with a dependency that raises HTTPException(503) after yield.
+  explanation-016:
+    reference_sha256: de23015e347f32b178eb4d4291638c5c108ec1768eb9cdd5df50f338887afb68
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: The dependency cache key includes the callable, its sorted OAuth scopes when scopes are in
+        use, and its scope, so Security(dep) and Security(dep, scopes=["scope"]) produce different keys.
+    - role: essential
+      text: The plain Security(dep) declaration and the two scoped declarations get separate cache entries,
+        so the dependency runs once for the plain form and once for the scoped forms, which share a key.
+    - role: supporting
+      text: A dependant uses scopes if it declares scopes of its own, takes SecurityScopes, is a security
+        scheme, or has a sub-dependency that does.
+    - role: supporting
+      text: 'FastAPI''s test_security_cache shows this with a counting dependency: the plain declaration
+        gets 1 and both scoped declarations share 2.'
+  explanation-017:
+    reference_sha256: dab09b0dd5b1c991d9fc5a3c09380805b521a050146eab89c2fe6fb6e9765870
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: FastAPI has no built-in ORM and does not map Pydantic models to database tables.
+    - role: essential
+      text: FastAPI leaves the choice of database library to the developer.
+    - role: supporting
+      text: FastAPI uses Pydantic models only to validate and serialize request and response data.
+    - role: supporting
+      text: SQLModel is one example of a library the developer can use for database work with FastAPI.
+  explanation-018:
+    reference_sha256: 092a06b36192eb6eedb812b194811f4f07bdc25987914727875090c5a4321ad3
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: FastAPI has no @app.cron decorator and no built-in job scheduler.
+    - role: essential
+      text: FastAPI does not provide recurring or persistent jobs, which need a separate scheduler or
+        task queue.
+    - role: supporting
+      text: BackgroundTasks runs a task once, after a response has been sent.
+    - role: supporting
+      text: Lifespan startup and shutdown code is the other thing FastAPI offers for work around the application's
+        run.
+  structural-001:
+    reference_sha256: 6b3955be4fc49dff7c677541ebb2adf4fa9025c04521891e9117a505a08334e1
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: Four functions call solve_dependencies.
+    - role: essential
+      text: The HTTP request handler built by get_request_handler calls solve_dependencies.
+    - role: essential
+      text: The WebSocket handler built by get_websocket_app calls solve_dependencies.
+    - role: essential
+      text: The method _FrontendRouteGroup._solve_dependencies calls solve_dependencies.
+    - role: essential
+      text: solve_dependencies also calls itself for each sub-dependency, which makes it one of the four.
+  structural-002:
+    reference_sha256: 51626fd2a243a092ede07b070718514ef4209d39da96dfa7efaa1d54c51a4013
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: 'Three security classes subclass HTTPBase: HTTPBasic, HTTPBearer and HTTPDigest.'
+    - role: supporting
+      text: These classes are defined in the fastapi/security/http.py module.
+  structural-003:
+    reference_sha256: 82419f8c6cdc63c5b11e4045b0236d358be1d5a6008db346c67d07aadf8e78b9
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: 'Six security classes call get_authorization_scheme_param in their __call__ method: HTTPBase,
+        HTTPBasic, HTTPBearer, HTTPDigest, OAuth2PasswordBearer, and OAuth2AuthorizationCodeBearer.'
+    - role: supporting
+      text: The call reads the Authorization header and splits it into a scheme and a value.
+  structural-004:
+    reference_sha256: ed50713dddae4f008d5e72a689effb8b9cf88baf8325e38e804b5cbf8f360d85
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: Ten functions besides jsonable_encoder's own recursive calls call it directly.
+    - role: essential
+      text: 'Response building is affected: serialize_response when there is no response field, and the
+        request handler''s nested _serialize_data and _serialize_sse_item helpers.'
+    - role: essential
+      text: The default validation error handlers for HTTP and WebSocket both call it when reporting errors.
+    - role: essential
+      text: 'Schema generation is affected: get_openapi, _get_openapi_security_definitions, _get_openapi_operation_parameters
+        and get_openapi_operation_request_body call it.'
+    - role: essential
+      text: 'Docs generation is affected too: get_swagger_ui_html calls it.'
+  structural-005:
+    reference_sha256: 8d8407235ff251c3acaa345edbfd0d96dce37f2acd28056673d7163eea8e8393
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: All eight HTTP-method decorators of APIRouter delegate to its api_route method.
+    - role: essential
+      text: Each of these decorators returns self.api_route(...) with its own HTTP method passed in the
+        methods argument.
+    - role: essential
+      text: The eight decorators are get, put, post, delete, options, head, patch and trace.
+  structural-006:
+    reference_sha256: 09cd650896bc5e27fd281c5a3748c4a9df4bc98579df63cfdac75efa346b6f85
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: Four FastAPI functions call get_dependant to analyze a callable's parameters.
+    - role: essential
+      text: get_parameterless_sub_dependant builds the dependant for a parameter-less Depends(), such
+        as one in a dependencies list.
+    - role: essential
+      text: get_dependant calls itself for each sub-dependency it finds in a signature.
+    - role: essential
+      text: solve_dependencies calls get_dependant at request time to rebuild a dependant when the dependency
+        is overridden.
+    - role: essential
+      text: _build_dependant_with_parameterless_dependencies builds the dependant of a route's endpoint.
+    - role: supporting
+      text: _build_dependant_with_parameterless_dependencies places the route's parameter-less dependencies
+        ahead of the endpoint's own.
+  structural-007:
+    reference_sha256: 8460fb0df0234e33c4bfed8fdc855c3e7b79ffe468f8fdc94a09eeb0da53f876
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: The check is done by the function is_body_allowed_for_status_code.
+    - role: essential
+      text: The default HTTPException handler sends a bare Response without a body for status codes that
+        must not have a body.
+    - role: essential
+      text: The request handler empties the body of the response it built when the status code does not
+        allow one.
+    - role: essential
+      text: When a route is set up, assertions reject a response_model or additional response model on
+        a status code that must not have a body.
+    - role: essential
+      text: get_openapi_path documents a response body only when the route's status code allows one.
+  structural-008:
+    reference_sha256: 4eb13cff0164b39b9d0f025ef909a6387666323bb2b45077ca11c8fec741d460
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: 'Four classes in fastapi.security inherit directly from SecurityBase: APIKeyBase, HTTPBase,
+        OAuth2 and OpenIdConnect.'
+    - role: supporting
+      text: Each of the four direct subclasses is the base for one kind of security scheme.
+  structural-009:
+    reference_sha256: 159bd66b0dba6f52f1eff36fcbe72bbd5536379dfb35f0e3ee4412ddb260b68d
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: Four parameter classes in fastapi.params subclass Param.
+    - role: essential
+      text: The four subclasses are Path, Query, Header and Cookie.
+    - role: supporting
+      text: Each subclass sets its request location through the in_ attribute, one per location.
+  structural-010:
+    reference_sha256: 946cdfeb14714a590e16d2a275e376705f131b1265c014a72d1d6f36284b7824
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: Exactly three exception classes derive from ValidationException.
+    - role: essential
+      text: The three classes are RequestValidationError, WebSocketRequestValidationError and ResponseValidationError.
+  structural-011:
+    reference_sha256: 441cff5687b40765f8c6009ecd2d94fe60ddd9939cd78e44443b10e80acbba52
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: Three public classes in fastapi.routing extend Starlette's routing classes.
+    - role: essential
+      text: APIRoute extends Starlette's routing.Route.
+    - role: essential
+      text: APIWebSocketRoute extends Starlette's routing.WebSocketRoute.
+    - role: essential
+      text: APIRouter extends Starlette's routing.Router.
+  structural-012:
+    reference_sha256: 32ba51e0172d1cf13c8fe2c01758a524e60cdbe68e0f4cf46cefef9d05c05689
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: The routes version counter is incremented by the internal method _mark_routes_changed.
+    - role: essential
+      text: 'Six APIRouter methods call _mark_routes_changed after changing the routes: add_route, add_websocket_route,
+        frontend, add_api_route, add_api_websocket_route and include_router.'
+    - role: supporting
+      text: FastAPI checks this counter to know when its cached OpenAPI schema is out of date.
+  structural-013:
+    reference_sha256: ed6bd67a4c18e72dbcea3b606acff18bdd20e4906ddf1d2dea72f8e6bf40c6f5
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: solve_dependencies calls request_params_to_args four times, once each for path params, query
+        params, headers and cookies.
+    - role: essential
+      text: request_body_to_args is called with the received body when the dependant has body parameters.
+    - role: supporting
+      text: The values and errors from all five calls are merged into one result.
+  structural-014:
+    reference_sha256: de7a85f46040ca7918dbb46eafa430366e1134066e1b9512aaf583adb97cb31d
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: 'Two functions declare required scopes with Security: get_current_active_user and the path
+        operation read_own_items.'
+    - role: essential
+      text: get_current_active_user depends on get_current_user through Security with the scope "me".
+    - role: essential
+      text: read_own_items depends on get_current_active_user through Security with the scope "items".
+    - role: supporting
+      text: A request to read_own_items therefore needs both the "me" and "items" scopes.
+  structural-015:
+    reference_sha256: 9c9ed6ab2a1c0472afbc31e6589db96eec9165f0f4919c1432ba871f789b91c0
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: Four test modules exercise the HTTPDigest security scheme.
+    - role: essential
+      text: tests/test_security_http_digest.py uses a plain HTTPDigest() instance.
+    - role: essential
+      text: tests/test_security_http_digest_description.py uses HTTPDigest with a description.
+    - role: essential
+      text: tests/test_security_http_digest_optional.py uses HTTPDigest with auto_error=False.
+    - role: essential
+      text: tests/test_security_websockets.py includes HTTPDigest among the schemes its WebSocket test
+        is parametrized over.
+  structural-016:
+    reference_sha256: 5459284e8df1a625ea7c9dc2ae89d6fc7dac8063ccd22919f6b98a70acac8132
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: 'Exactly two tests match: test_background_tasks_with_depends_annotated and test_background_task_spans.'
+    - role: essential
+      text: test_background_tasks_with_depends_annotated gets the endpoint's BackgroundTasks through a
+        dependency that adds a task, and the endpoint adds another task.
+    - role: essential
+      text: test_background_task_spans adds a task in a route dependency and another in the endpoint.
+    - role: supporting
+      text: test_background_tasks_with_depends_annotated asserts that both tasks ran, and test_background_task_spans
+        checks that they ran in that order.
+  multi_hop-001:
+    reference_sha256: 415a86abb575658d857d8265d03fcd3c0b72e6be37ddc219cc6479c4072a3ceb
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: The request handler raises RequestValidationError after collecting the validation errors.
+    - role: essential
+      text: The default handler request_validation_exception_handler turns the exception into a 422 JSON
+        response containing the errors.
+    - role: essential
+      text: FastAPI.__init__ registers the default handler using exception_handlers.setdefault.
+    - role: supporting
+      text: A custom handler passed by the user takes precedence over the default one because setdefault
+        does not overwrite it.
+  multi_hop-002:
+    reference_sha256: ccb26c2bcba1e9f24f607c4325b96a5be851a86d0a5790b0dd623fac9299f978
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: The test test_two_scopes calls an endpoint streaming the state of a function-scoped session
+        and a request-scoped session and asserts the function-scoped one is closed while the request-scoped
+        one is still open.
+    - role: essential
+      text: solve_dependencies enters a yield dependency on the function exit stack when its scope is
+        "function" and on the request exit stack otherwise.
+    - role: essential
+      text: The route wrapper leaves the function exit stack as soon as the endpoint returns, before the
+        response is sent.
+    - role: essential
+      text: The request exit stack is only left after the response, including a streamed body, has been
+        sent.
+  multi_hop-003:
+    reference_sha256: d57b1732ecc561dff23fbca2aa695d64c15865ee181129298460ab5ec54a22d2
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: Yes, a route added to an included router after /openapi.json was served once appears in the
+        schema.
+    - role: essential
+      text: app.openapi() keeps the schema it built and rebuilds it with get_openapi only when the routes
+        version differs from the version it was built for.
+    - role: essential
+      text: The routes version combines the router's own counter with the counters of the routers included
+        in it, recursively.
+    - role: essential
+      text: add_api_route increments the counter of the router the route is added to.
+    - role: essential
+      text: The /openapi.json endpoint calls app.openapi() on every request.
+  multi_hop-004:
+    reference_sha256: c186540ce7f8925d17b1467af8ac8b9b753311b0c10cff8a7166116485bc184d
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: FastAPI stores the swagger_ui_parameters dict on the app object.
+    - role: essential
+      text: The /docs endpoint passes the stored swagger_ui_parameters to get_swagger_ui_html on each
+        request.
+    - role: essential
+      text: get_swagger_ui_html starts from a copy of the default Swagger UI parameters and updates it
+        with the user's values.
+    - role: essential
+      text: Setting deepLinking to False overrides the default deepLinking value.
+    - role: essential
+      text: Swagger UI parameters not overridden keep their default values.
+    - role: essential
+      text: Each resulting key and value is written as JSON into the SwaggerUIBundle configuration on
+        the docs page.
+  multi_hop-005:
+    reference_sha256: 87b7ccef268ace72bb8e6404e6453771d18ef0caa9f10ca6b32ea16d84b5e2e4
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: Yes, the dependency and the endpoint receive the same BackgroundTasks object for a given request.
+    - role: essential
+      text: solve_dependencies passes the current BackgroundTasks into each sub-dependency and reuses
+        the one it gets back.
+    - role: supporting
+      text: solve_dependencies creates a BackgroundTasks object only when a parameter requests one and
+        none exists yet for the request.
+    - role: essential
+      text: The request handler builds the response with that same BackgroundTasks object as its background.
+    - role: supporting
+      text: If the endpoint returns its own Response, the tasks are attached only when that response has
+        no background of its own.
+  multi_hop-006:
+    reference_sha256: 390722c27f93ed64db2a51e218542dc32b9e330aa0e87fa8b61d79d10c9949d8
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: serialize_response validates the returned value against the route's response field and raises
+        ResponseValidationError when validation fails.
+    - role: supporting
+      text: ResponseValidationError carries the validation errors and the returned value.
+    - role: essential
+      text: FastAPI has no default handler for ResponseValidationError.
+    - role: supporting
+      text: FastAPI registers default handlers only for HTTPException, RequestValidationError and WebSocketRequestValidationError.
+    - role: supporting
+      text: An unhandled ResponseValidationError passes the exception middleware and reaches the outermost
+        ServerErrorMiddleware.
+  multi_hop-007:
+    reference_sha256: d923319821de58d9259d8ac59d876b9d654db05b279ac617876a03362338994a
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: The app object itself is passed as the dependency_overrides_provider when the router is created.
+    - role: essential
+      text: The router gives the dependency_overrides_provider to every route it creates.
+    - role: essential
+      text: Each route passes the provider into its request handler, which hands it to solve_dependencies
+        on every request.
+    - role: essential
+      text: solve_dependencies looks up each sub-dependency's original callable in the provider's dependency_overrides
+        dict.
+    - role: essential
+      text: When an override exists, solve_dependencies builds a new dependant from the override and solves
+        that instead.
+    - role: supporting
+      text: Because the lookup happens per request, an override set after the app was created still takes
+        effect.
+  multi_hop-008:
+    reference_sha256: 76d00a560789bb0b6b8b4950494feebd629e47c7be2a76f5d3974e5e639cdd2e
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: 'A parameter with no FastAPI marker is classified by elimination: a path parameter if its
+        name is in the path, a file for upload types, a body if its type is not scalar, and otherwise
+        a query parameter.'
+    - role: supporting
+      text: params.Query marks its location as ParamTypes.query.
+    - role: essential
+      text: add_param_to_fields uses that query location to put the field in the dependant's query_params.
+    - role: essential
+      text: On each request, solve_dependencies validates those fields against request.query_params with
+        request_params_to_args.
+  multi_hop-009:
+    reference_sha256: c023735837147d983a4a0002a3fedc5d13738d8324e4bcc6be35c801b9132e60
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: OAuth2PasswordBearer builds an OAuth2 password flow from the tokenUrl, refreshUrl and scopes
+        it is given, and passes that model to the OAuth2 base class.
+    - role: essential
+      text: When a path is documented, get_openapi_path passes the route's security dependencies to _get_openapi_security_definitions
+        and adds the returned requirements to the operation's security list.
+    - role: supporting
+      text: _get_openapi_security_definitions serializes each scheme's model with jsonable_encoder under
+        the scheme's name and merges in the OAuth2 scopes required for that operation.
+    - role: essential
+      text: get_openapi collects the security schemes from all paths into components.securitySchemes.
+  multi_hop-010:
+    reference_sha256: fd7a742a082e98fa8d18cccd8cf76100703be755d6aa31173e2c8b284e9bf96e
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: The request handler registers the form's close method on an exit stack taken from the request
+        scope, after parsing the form.
+    - role: essential
+      text: AsyncExitStackMiddleware opens that exit stack around the rest of the request and closes it
+        once the inner app has finished.
+    - role: supporting
+      text: build_middleware_stack adds AsyncExitStackMiddleware inside the exception middleware and user
+        middleware, so it wraps the router directly.
+  multi_hop-011:
+    reference_sha256: ba325e4325880de7d3578f7496e32d2acf5b11dd9a91c8d8436466d3ab83c17f
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: When a WebSocket query parameter fails validation, FastAPI raises WebSocketRequestValidationError.
+    - role: essential
+      text: The default handler closes the WebSocket connection with code 1008 (policy violation).
+    - role: essential
+      text: The close reason is the JSON-encoded validation errors.
+    - role: supporting
+      text: FastAPI's constructor registers the default handler using setdefault, so a user-registered
+        handler for this exception takes precedence.
+  multi_hop-012:
+    reference_sha256: 333283ed10b6be1228fa816925b98ab85c4fed6aca53577c08b2665e94f038f3
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: app.get forwards all its arguments to the get method of the app's router.
+    - role: essential
+      text: APIRouter.get returns self.api_route with methods set to GET.
+    - role: essential
+      text: The decorator returned by api_route calls add_api_route with the decorated function as the
+        endpoint.
+    - role: essential
+      text: add_api_route creates the route using the router's route class and prefixes the path with
+        the router's prefix.
+    - role: essential
+      text: add_api_route appends the new route to the router's routes and bumps the routes version.
+  multi_hop-013:
+    reference_sha256: 327d67f75de72ba8afc441ff915f03782b91fee522c282558fba6a6c81957a62
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: FastAPI runs a plain def endpoint in a threadpool via run_in_threadpool instead of awaiting
+        it on the event loop.
+    - role: essential
+      text: The decision is made when the route handler is built, where get_request_handler checks once
+        whether the endpoint is a coroutine function.
+    - role: supporting
+      text: On each request, run_endpoint_function awaits an async endpoint directly and runs a sync endpoint
+        with run_in_threadpool.
+    - role: essential
+      text: 'For dependencies, the choice is made inside solve_dependencies: coroutine functions are awaited
+        and any other callable is run with run_in_threadpool.'
+  multi_hop-014:
+    reference_sha256: a61b49b06f54b18984460262eefc4b2693360fa3361dc2ad21b1707bd16a7f00
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: While building the dependency tree, get_dependant takes the scopes of each Security(...) declaration
+        as that sub-dependency's own scopes, and passes the scopes gathered so far down as its parent
+        scopes.
+    - role: essential
+      text: _get_oauth_scopes combines a dependant's parent scopes with its own, in order and without
+        duplicates.
+    - role: essential
+      text: When the dependency runs, solve_dependencies fills its SecurityScopes parameter with that
+        combined list.
+  multi_hop-015:
+    reference_sha256: ab9269623cbd710b6369f28141c01b0068f69a80835306e3f5ff2efe3418589e
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: The app passes default_response_class to the APIRouter it creates.
+    - role: essential
+      text: When a route is added, add_api_route resolves its response class with get_value_or_default,
+        using the router's default_response_class as fallback when the route's response_class is unset.
+    - role: essential
+      text: get_value_or_default returns the first value that is not a DefaultPlaceholder, so an unset
+        response_class falls back to the app's default class.
+    - role: essential
+      text: The resolved response class is given to the route, and the request handler builds the response
+        from the endpoint's return value using that class.
+    - role: supporting
+      text: get_request_handler unwraps a DefaultPlaceholder or uses the class as it is.
+  multi_hop-016:
+    reference_sha256: 1409053947f1a5cc3976d00b7d5d568481415f94849bf68e85da36707048b76a
+    source: claude-haiku-5-5 (judge-v1)
+    reviewed_by: claude
+    points:
+    - role: essential
+      text: FastAPI has no built-in JWT authentication and no enable_jwt method.
+    - role: essential
+      text: Nothing in FastAPI verifies tokens or loads users automatically on each request.
+    - role: supporting
+      text: OAuth2PasswordBearer only reads the bearer token from the Authorization header.
+    - role: essential
+      text: Decoding and checking the JWT, and loading the user, must be done in your own dependency.
+    - role: supporting
+      text: The docs' OAuth2 with JWT tutorial shows decoding the JWT with PyJWT.

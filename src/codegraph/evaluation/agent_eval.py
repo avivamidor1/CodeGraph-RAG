@@ -44,6 +44,7 @@ from codegraph.agent.prompts import AGENT_PROMPT_VERSION
 from codegraph.decider.prompts import PROMPT_VERSION as DECIDER_PROMPT_VERSION
 from codegraph.evaluation.build import DatasetPaths
 from codegraph.evaluation.dataset import EvalItem
+from codegraph.evaluation.judge import JUDGE_METRICS
 from codegraph.evaluation.retrieval_metrics import group_ranks
 
 RUN_FORMAT = 1
@@ -367,6 +368,9 @@ def summarize(records: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     def metric(name: str, subset: Sequence[Mapping[str, Any]] = records) -> float | None:
         return _mean([r["metrics"].get(name) for r in subset])
 
+    # The judges' metrics (8.2), once a run has been judged.
+    judged = [m for m in JUDGE_METRICS if any(m in r["metrics"] for r in records)]
+
     answers = [r["answer"] for r in records]
     statuses = {
         s: sum(a["status"] == s for a in answers) for s in ("answered", "partial", "refused")
@@ -379,6 +383,7 @@ def summarize(records: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         by_category[category] = {
             "n": len(subset),
             **{m: metric(m, subset) for m in METRICS if m not in ("cost_usd", "elapsed_s")},
+            **{m: metric(m, subset) for m in judged},
             "cost_usd": metric("cost_usd", subset),
             "rewrites": _mean([r["answer"]["rewrites"] for r in subset]),
         }
@@ -387,6 +392,7 @@ def summarize(records: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         "n": len(records),
         "statuses": statuses,
         **{m: metric(m) for m in METRICS},
+        **{m: metric(m) for m in judged},
         "rewrites_mean": _mean([a["rewrites"] for a in answers]),
         "rewrites_hist": {k: sum(a["rewrites"] == k for a in answers) for k in range(3)},
         "revised": sum(a["revised"] for a in answers),
@@ -436,6 +442,15 @@ def format_run(run: Mapping[str, Any]) -> str:
         f"${s['cost_usd_p50']:.4f}, total "
         + ("unknown" if s["cost_usd_total"] is None else f"${s['cost_usd_total']:.3f}"),
         f"traces meeting the contract: {_pct(s['trace_ok'])}",
+    ]
+    if "correctness" in s:
+        lines.append(
+            f"judged: correctness {_pct(s['correctness'])}, correct {_pct(s['correct'])}   "
+            f"faithfulness {_pct(s['faithfulness'])}, faithful {_pct(s['faithful'])}   "
+            f"citations supported {_pct(s['citation_support'])}, claims cited "
+            f"{_pct(s.get('claims_cited'))}, on gold lines {_pct(s['citation_gold_overlap'])}"
+        )
+    lines += [
         "",
         "| Category | n | Route | Pool recall | Cited | Grounded | Rewrites | Cost |",
         "|---|---|---|---|---|---|---|---|",
@@ -462,4 +477,18 @@ def format_run(run: Mapping[str, Any]) -> str:
             f"{_pct(m['pool_recall'])} | {_pct(m['essential_cited'])} | {a['rewrites']} | "
             f"{len(a['tool_calls'])} | {cost} | {a['elapsed_ms'] / 1000:.0f} |"
         )
+    if "correctness" in s:
+        lines += [
+            "",
+            "| Category | n | Correctness | Correct | Faithfulness | Faithful | Citations "
+            "supported | Claims cited | On gold lines |",
+            "|---|---|---|---|---|---|---|---|---|",
+        ]
+        for category, c in s["by_category"].items():
+            lines.append(
+                f"| {category} | {c['n']} | {_pct(c.get('correctness'))} | "
+                f"{_pct(c.get('correct'))} | {_pct(c.get('faithfulness'))} | "
+                f"{_pct(c.get('faithful'))} | {_pct(c.get('citation_support'))} | "
+                f"{_pct(c.get('claims_cited'))} | {_pct(c.get('citation_gold_overlap'))} |"
+            )
     return "\n".join(lines)

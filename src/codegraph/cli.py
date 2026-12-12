@@ -160,6 +160,10 @@ def _eval(args: argparse.Namespace) -> int:
         return _eval_agent_report(args, settings)
     if args.eval_command == "agent-compare":
         return _eval_agent_compare(args, settings)
+    if args.eval_command == "judge-points":
+        return _eval_judge_points(args, settings)
+    if args.eval_command == "judge":
+        return _eval_judge(args, settings)
     if args.eval_command == "decider-report":
         return _eval_decider_report(args, settings)
     if args.eval_command == "graph-tools" or args.eval_command.startswith("retrieval"):
@@ -736,6 +740,111 @@ def _eval_agent_compare(args, settings) -> int:  # type: ignore[no-untyped-def]
         return 1
     print(ar.format_comparison(comparison, args.a, args.b))
     return 0
+
+
+def _eval_judge_points(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Stage 8.2: propose key points for questions that have none (or stale ones)."""
+    from codegraph.evaluation import judge as jd
+    from codegraph.evaluation.build import DatasetPaths
+    from codegraph.evaluation.dataset import DatasetError
+    from codegraph.ingestion.repo import repo_name
+
+    paths = DatasetPaths.for_repo(
+        settings.eval_dir, repo_name(settings.target_repo_url), settings.target_repo_commit
+    )
+    path = jd.points_path(paths.root)
+    try:
+        items, _ = _frozen_items(paths)
+        existing = jd.read_points(path)
+    except (DatasetError, FileNotFoundError, ValueError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    if args.check:
+        problems = jd.points_problems(items, existing)
+        for problem in problems:
+            print(f"  {problem}")
+        print(f"{len(items) - len(problems)} of {len(items)} questions ready to judge")
+        return 1 if problems else 0
+    langfuse = _optional_langfuse(settings, args.no_trace)
+    try:
+        judge = jd.Judge.from_settings(settings, langfuse=langfuse, use_cache=not args.no_cache)
+        points = jd.propose_points(items, existing, judge, redo=set(args.redo or ()))
+    except (MissingSecretError, jd.JudgeError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    finally:
+        if langfuse is not None:
+            langfuse.flush()
+    jd.write_points(path, points, [i.id for i in items])
+    new = [qid for qid, kp in points.items() if kp.reviewed_by is None]
+    print(f"Wrote {path}: {len(points)} questions, {len(new)} to review by hand")
+    print(f"judge requests: {judge.spend.as_dict()}")
+    return 0
+
+
+def _eval_judge(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Stage 8.2: judge a saved agent run's answers; scores go into the file and Langfuse."""
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import judge as jd
+    from codegraph.evaluation.build import DatasetPaths
+    from codegraph.evaluation.dataset import DatasetError
+    from codegraph.ingestion.repo import repo_name
+
+    paths = DatasetPaths.for_repo(
+        settings.eval_dir, repo_name(settings.target_repo_url), settings.target_repo_commit
+    )
+    try:
+        run_file = _agent_run_file(settings, args.run)
+        run = ae.read_run(run_file)
+        items, _ = _frozen_items(paths)
+        points = jd.read_points(jd.points_path(paths.root))
+        info = ensure_repo(settings)
+    except (DatasetError, FileNotFoundError, ValueError, RepoPinError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    by_id = {i.id: i for i in items}
+    only = set(args.question) if args.question else None
+    wanted = [by_id[q["id"]] for q in run["questions"] if only is None or q["id"] in only]
+    problems = jd.points_problems(wanted, points, need_review=not args.allow_unreviewed)
+    if problems:
+        print("error: some questions cannot be judged yet:", file=sys.stderr)
+        for problem in problems:
+            print(f"  {problem}", file=sys.stderr)
+        return 1
+    langfuse = _optional_langfuse(settings, args.no_trace)
+
+    def progress(record, judgment) -> None:  # type: ignore[no-untyped-def]
+        m = judgment["metrics"]
+        c = judgment["correctness"] or {}
+        print(
+            f"  {record['id']:<16} {record['answer']['status']:<8} "
+            f"{c.get('label', '-'):<15} correctness={_fmt(m['correctness'])} "
+            f"faithfulness={_fmt(m['faithfulness'])} cites={_fmt(m['citation_support'])}"
+            + (f"  ERRORS {judgment['errors']}" if judgment["errors"] else ""),
+            flush=True,
+        )
+
+    try:
+        judge = jd.Judge.from_settings(settings, langfuse=langfuse, use_cache=not args.no_cache)
+        summary = jd.judge_run(
+            run, by_id, points, judge, jd.RepoLines(info.path), only=only, on_question=progress
+        )
+    except MissingSecretError as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    finally:
+        if langfuse is not None:
+            langfuse.flush()
+    run["summary"] = ae.summarize(run["questions"])
+    ae.write_run(run_file, run)
+    print(f"\nWrote {run_file}")
+    print(f"judge: {summary}\n")
+    print(ae.format_run(run))
+    return 1 if summary["failed"] else 0
+
+
+def _fmt(value) -> str:  # type: ignore[no-untyped-def]
+    return "-" if value is None else f"{value:.2f}"
 
 
 def _eval_decider(args, settings) -> int:  # type: ignore[no-untyped-def]
@@ -1683,6 +1792,27 @@ def build_parser() -> argparse.ArgumentParser:
     eval_agent_compare.add_argument("a", help="the baseline run file, or its name")
     eval_agent_compare.add_argument("b", help="the run compared with it")
     eval_agent_compare.set_defaults(handler=_eval)
+    eval_judge_points = eval_commands.add_parser(
+        "judge-points", help="propose the judge's key points for questions without them"
+    )
+    eval_judge_points.add_argument(
+        "--redo", action="append", help="propose this question's points again (repeatable)"
+    )
+    eval_judge_points.add_argument(
+        "--check", action="store_true", help="report missing, stale or unreviewed points"
+    )
+    eval_judge = eval_commands.add_parser(
+        "judge", help="judge a saved agent run's answers (correctness, faithfulness, citations)"
+    )
+    eval_judge.add_argument("run", help="a run file, or its name (agent-v2-dev)")
+    eval_judge.add_argument("--question", action="append", help="only this question id")
+    eval_judge.add_argument(
+        "--allow-unreviewed", action="store_true", help="judge with unreviewed key points"
+    )
+    for sub in (eval_judge_points, eval_judge):
+        sub.add_argument("--no-cache", action="store_true", help="ask the judge model again")
+        sub.add_argument("--no-trace", action="store_true", help="no Langfuse traces or scores")
+        sub.set_defaults(handler=_eval)
     eval_decider_report = eval_commands.add_parser(
         "decider-report", help="compare the decider backends' saved runs"
     )
