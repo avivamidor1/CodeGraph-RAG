@@ -79,7 +79,7 @@ Every node is a Langfuse span carrying its decision, confidence, chunk IDs, toke
 - **End-to-end metrics:** correctness, faithfulness, citation accuracy, and agent path metrics (route accuracy, tool use, number of loops)
 - **Experiment D:** the full agent with graph tools, compared with A, B and C, **reported per question category**
 - **Jev against the LLM decider:** accuracy, p50 and p95 latency, cost per 1,000 queries, and whether falling back to both routes on low confidence helps
-- **Checking the LLM judge:** compare it with your own grading on about 20 answers and report how often you agree
+- **Checking the LLM judge:** compare it with your own grading on about 20 answers and report how often you agree. The judge is **Haiku 5.5** (`JUDGE_LLM_MODEL`), cheap and not the answering model; this check decides whether it is good enough
 - **CI regression gate:** a pull request fails if scores fall below a threshold
 
 **Done when:** the final results tables are complete, with experiments recorded in Langfuse.

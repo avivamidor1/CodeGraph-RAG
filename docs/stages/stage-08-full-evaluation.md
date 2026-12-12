@@ -1,6 +1,6 @@
 # Stage 8: Full evaluation and experiments
 
-**Status:** Not started. Sub-tasks will be detailed when we reach this stage.
+**Status:** In progress (sub-tasks agreed; 8.1 next).
 
 ## Goal
 - **End-to-end metrics:** correctness, faithfulness, citation accuracy, and agent path metrics (route accuracy, tool use, number of loops)
@@ -28,5 +28,62 @@
 ## Done when
 The final results tables are complete, with experiments recorded in Langfuse.
 
+## What the dev run shows (read before planning)
+Read from `results/agent/agent-v2-dev.json` and its 20 Langfuse traces (per-chunk grade labels from the `agent.grade_context` spans, per-round pools from `agent.merge`, latencies from every observation). All 20 questions ran one after another (262 s of wall time).
+
+**Where the money goes ($0.768 for 20 questions):**
+
+| Part | Cost share | Notes |
+|---|---|---|
+| Sonnet 5.5, the answer (`generate`) | **87.7%** | 280k input tokens against 11k output: input is about 83% of Sonnet's bill, so **the answer's context size is the main cost lever** |
+| Voyage rerank-3 | 5.7% | about 18k tokens per call (50 candidates with headers); every rewrite reranks again |
+| Jev (route, grade, grounding) | 3.6% | 652k input tokens at Jev's price |
+| Haiku 5.5 (rewrites, graph planner, entities) | 3.0% | the planner reads about 6.6k tokens per call (system prompt, seven tool schemas, outlines), with no prompt caching |
+
+**What the answer's context holds:** the final pools hold 260 chunk slots on the 18 answered or partial questions. Chunks graded `partial` are 145 of them and **53% of the context's tokens, but only 21 of the 145 were cited**; chunks graded `relevant` are 115, and 85 were cited. **Essential gold chunks were graded `relevant` 38 times out of 40.** Test chunks are 39% of the context's tokens and 19% of the cited tokens (large `test_openapi_schema` JSON chunks of about 1,400 tokens show up often). Only 40% of the context's tokens are in a chunk the answer cites.
+
+**What the loop buys:** 28 rewrites (12 of 20 questions used both). Of the 22 rewrites on answerable questions, **3 added an essential gold group, all in the first round**; one second round lost one (multi_hop-008, 0.75 to 0.50, cut by the 20-chunk cap). The yes probability barely moves between rounds (for example 0.86, 0.87, 0.86), so 6 complete contexts stayed `partial`. Two contexts were called sufficient without their evidence (structural-014 at 0.91 with no essential group, explanation-008 at 0.90 with one of three).
+
+**Where the time goes (summed node time, p50 per call):**
+
+| Step | Share of time | p50 | Notes |
+|---|---|---|---|
+| `generate` (Sonnet, effort medium) | 33% | 3.7 s | 24 calls, 4 of them revisions that resend the whole context |
+| `rewrite_query` (Haiku, effort medium, adaptive thinking) | **27%** | 2.5 s | about 260 output tokens per rewrite, mostly thinking, for a one-line query |
+| `hybrid_search` | 17% | 0.76 s | embed 0.27 s, rerank 0.41 s |
+| `graph_search` | 14% | 3.0 s | two planner rounds of 1.5 s each |
+| `route` | 7% | 0.2 s | Jev 0.18 s, but **entity extraction (Haiku) adds 2.2 s p50** on every graph route, before the planner, which can resolve names itself |
+| `grade_context`, `grounding_check` (Jev) | 7% | 0.24 s | |
+
+**Routing:** the 3 misroutes had confidence 0.56, 0.37 and 0.24. At a fallback of 0.6 all three go to `both`, and so do two correctly routed structural questions (0.46, 0.52); at 0.7 three correctly routed explanation questions (0.61 to 0.68) join them.
+
+**Checked and set aside:** prompt caching for the answer. A cache write costs 1.25 times the input price on every first answer, and only 4 of 22 answers were revised (a cached read is 0.05 times), so it would cost more than it saves.
+
+## Agreed changes to the proposal
+- **The judge is Haiku 5.5**, not Opus 5.5 (8.2): the hand check in 8.3 decides whether it is good enough.
+- **8.6 also caps graph outlines.**
+- **8.14 is skipped** (Jev as a reranker, the local Qwen models), with the reason written in the results.
+
+## How decisions are made
+- **Tune on dev, report on test, once.** Every choice below is made on the 20 dev questions (or on dev and Stage 6's labeled sets); the test split runs only in 8.12, with everything fixed.
+- **Dev is small, so the rule is written in advance.** A cheaper or faster setting replaces the default when dev correctness does not drop by more than the noise measured in 8.4 (the default run twice) and no category loses more than one question's worth; a setting that costs more must win on correctness by more than that noise. Comparisons are paired by question, with a bootstrap interval, and reported per category.
+- **Change one thing at a time where the data allows**, through the replay harness (8.5) for the answer step, and with full runs only for steps that change what is retrieved.
+
 ## Sub-tasks
-To be detailed when we reach this stage (each with effort: medium or high).
+| # | Sub-task | Details | Effort |
+|---|---|---|---|
+| 8.1 | Run-file groundwork and comparisons | Add to `AgentAnswer` and the run file what this stage's analyses need and today live only in traces: each grade's per-chunk labels, each round's pool (chunk ids after `merge`), the answer's context tokens, and per-node time and tokens. `codegraph eval compare RUN_A RUN_B`: paired differences per metric and per category with a bootstrap interval, cost per 1,000 questions, p50 and p95 latency per node. Store the analysis above as a script (`codegraph eval agent-report RUN`) so it can be rerun on every later run. Fix CLAUDE.md's Stage 7 row (merged). | medium |
+| 8.2 | Answer judges | `codegraph eval judge RUN` adds scores to an existing run file (no agent rerun) and attaches them to the run's Langfuse traces as scores. **Correctness** (judge model, against the reference answer and gold): the reference's key points found, any contradicted, a label correct / partly correct / incorrect; for unanswerable questions, whether the answer says FastAPI does not provide it, whatever its status. **Faithfulness**: each sentence against only the lines it cites (independent of Jev's grounding check, which reads the whole context). **Citation accuracy** in code: each citation's overlap with gold lines (precision), essential groups cited (exists), and the narrowness of ranges. Judge model in configuration (`JUDGE_LLM_MODEL`, **Haiku 5.5**: cheap, not the answerer, and 8.3 checks it against hand grades before it is frozen; the project has no other provider configured, and the setting can point elsewhere later), versioned prompts (`JUDGE_PROMPT_VERSION`), cached; tests on recorded responses. Then score the existing v2 dev run. | high |
+| 8.3 | Checking the judge (needs you) | Pick 24 answers across categories and statuses (the v2 dev run plus weaker answers from 8.4's baselines so the set holds real errors). You grade them blind in a YAML sheet with the same rubric (about an hour). Report agreement (exact share and Cohen's kappa) for correctness and faithfulness, and read every disagreement. Revise the judge's prompt at most once, on 12 of the answers, and report agreement on the other 12 before and after; then freeze it. | high |
+| 8.4 | Baselines A, B, C and the agent D on dev, and the noise floor | A pipeline runner without the agent: configuration A, B or C's top 10 → the same answer prompt and model → the same grounding check and one revision (no route, grade or loop). Run A, B, C and D (the Stage 7 default) on dev, judged, reported per category. Run D twice more to measure run-to-run noise (Sonnet is not deterministic; decisions are cached), which sets the margin for every later decision. Define the ablations reported in 8.12: D without the graph (route forced to `lookup`), without the loop (0 rewrites), without grading (always answer), without the grounding revision. | high |
+| 8.5 | The replay harness for the answer step | `codegraph eval replay --from RUN --variant NAME`: rerun only `generate` and `grounding_check` on each question's recorded final pool, with variants from `evals/fastapi-0124309/answer-variants.yaml` (context policy, answer model, effort, thinking). Costs one answer per question and keeps retrieval fixed, so a change in scores is the answer step's. Also replays an earlier round's pool, which simulates stopping the loop sooner (8.8). Each replay is a Langfuse experiment, judged by 8.2. | medium |
+| 8.6 | The answer's context volume | On replay, compare: the whole pool (today); `relevant` chunks only; `relevant` plus `partial` up to a token budget (about 6k and 10k); long test chunks cut to a numbered window around what the grader matched; and **graph outlines capped or trimmed** (on dev one `get_callees` outline listed 30 nodes in about 1,460 tokens, and the planner repeated near-identical calls across rounds, each outline going to the answer). Measure correctness, faithfulness, citation accuracy, input tokens and cost. From the dev data, `relevant` only would remove about half of the context's tokens and 2 of 40 essential chunks; the replay shows whether the answers suffer. Also look at the 20-chunk merge cap that cut an essential group (multi_hop-008). | high |
+| 8.7 | Model and effort choices | On replay with 8.6's context policy: the answer on Haiku 5.5, Sonnet 5.5 (effort low and medium) and Opus 5.5 (medium), and a split by route (a cheaper model for `lookup`, Sonnet for `both`) if the per-category results suggest it. Cost per 1,000 questions, latency, correctness, revision rate. The HLevelP rule applies: Opus only if it wins by more than the noise. Separately, the rewrite and entity steps: Haiku at effort low and thinking off, judged offline on the recorded rewrite inputs (each rewritten query run through hybrid search: new essential groups found), since a rewrite takes 2.5 s to write one line. Opus's prices go into `LLM_PRICES_PER_MTOK` first. | high |
+| 8.8 | The loop: sufficiency threshold, rewrites and a stop rule | The open question from Stage 7, settled with the data above. Compare thresholds 0.80, 0.85 and 0.90 with at most 0, 1 or 2 rewrites, and a stop rule (stop when a round adds no newly `relevant` chunk). Stopping earlier is simulated by replaying the earlier round's pool (8.5); the chosen setting gets one full dev run. Measured: rewrites per question, correctness, essential groups in context, cost, time. Also an early refusal (nothing `relevant` and a low yes probability after the first search), checked against Stage 6's unanswerable contexts, since the 2 refusals took both rewrites (7 s) to refuse, and multi_hop-016 (unanswerable) ended `partial`. | high |
+| 8.9 | Jev against the Haiku decider, and the route fallback | Full dev runs with `DECIDER_BACKEND=jev` and `llm`: route accuracy, sufficiency, decisions' p50 and p95 latency, cost per 1,000 queries, and end-to-end correctness. The route fallback swept at 0.5, 0.6 and 0.7 on every recorded dev and test route decision (cached, free), then end to end at the chosen value. On dev, 0.6 sends all 3 misroutes to `both` and moves 2 correct ones. Also graph routes without Haiku's entity extraction (the planner resolves names with `find_entity`): graph recall against the hand plans, and 2.2 s saved per graph route if recall holds. | high |
+| 8.10 | The test policy and the test-chunk weight end to end | Three settings on dev: search everything (default), the decided filter (`AGENT_APPLY_TEST_POLICY`), and the 0.85 soft weight on test chunks. Besides quality, the weight may shrink the answer's context, where test chunks are 39% of the tokens and 19% of what is cited. | medium |
+| 8.11 | Cheaper and faster retrieval steps | Rerank depth 25 against 50 inside the agent (Stage 3 measured recall; rerank is 5.7% of cost and 0.41 s per search), prompt caching on the graph planner's fixed prefix (6.6k tokens per call), and running the eval's questions concurrently (wall time only, not per-question latency). Each kept only under the decision rule. | medium |
+| 8.12 | The final configuration and the test split | Fix D* from 8.6 to 8.11 and run it on dev once more. Then the test split, each run judged and recorded as a Langfuse experiment: A, B, C, D (Stage 7 default), D*, the ablations of 8.4 on D*, Jev against the Haiku decider, and the test-policy settings. Tables per question category: correctness, faithfulness, citation accuracy, route accuracy, tool calls, loops, cost per 1,000 questions, p50 and p95 latency. | high |
+| 8.13 | CI regression gate | CI has no secrets and no Langfuse, so the gate reads committed results: `codegraph eval gate` checks the newest committed run files against thresholds in `evals/fastapi-0124309/gate.yaml` (set from 8.12, minus the noise margin), and fails when a run's prompt versions or configuration hash do not match the code, so a pull request that changes the agent must commit a fresh run. Added as a CI step, with unit tests for both failures. | medium |
+| 8.14 | Optional experiments (decide after 8.12) | Jev as a reranker against rerank-3, and the local Qwen3-Embedding-0.6B and Qwen3-Reranker-0.6B (they need `torch`). The dev data gives them little to win: rerank is 5.7% of cost and its recall is not the bottleneck. **Agreed: skipped**; the results say why. | - |
+| 8.15 | Results and documentation | The final tables and findings in this file; the decisions in `docs/HLevelP.md` and CLAUDE.md (new defaults, the judge, the gate); `.env.example` for new settings. | medium |
