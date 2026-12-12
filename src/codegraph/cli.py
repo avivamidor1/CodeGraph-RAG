@@ -156,6 +156,10 @@ def _eval(args: argparse.Namespace) -> int:
         return _eval_decider(args, settings)
     if args.eval_command == "agent":
         return _eval_agent(args, settings)
+    if args.eval_command == "agent-report":
+        return _eval_agent_report(args, settings)
+    if args.eval_command == "agent-compare":
+        return _eval_agent_compare(args, settings)
     if args.eval_command == "decider-report":
         return _eval_decider_report(args, settings)
     if args.eval_command == "graph-tools" or args.eval_command.startswith("retrieval"):
@@ -650,6 +654,87 @@ def _eval_agent(args, settings) -> int:  # type: ignore[no-untyped-def]
     ae.write_run(path, run)
     print(f"\nWrote {path}\n")
     print(ae.format_run(run))
+    return 0
+
+
+def _agent_run_file(settings, name: str) -> Path:  # type: ignore[no-untyped-def]
+    """A run file named by its path, or by its name in the results folder (agent-v2-dev)."""
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation.build import DatasetPaths
+    from codegraph.ingestion.repo import repo_name
+
+    path = Path(name)
+    if path.exists():
+        return path
+    paths = DatasetPaths.for_repo(
+        settings.eval_dir, repo_name(settings.target_repo_url), settings.target_repo_commit
+    )
+    path = ae.results_dir(paths) / (name if name.endswith(".json") else f"{name}.json")
+    if not path.exists():
+        raise FileNotFoundError(f"no agent run file {name!r} (looked for {path})")
+    return path
+
+
+def _eval_agent_report(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Stage 8.1: where a run's cost, time and context went (old runs filled from traces)."""
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import agent_report as ar
+    from codegraph.evaluation.build import DatasetPaths
+    from codegraph.evaluation.dataset import DatasetError
+    from codegraph.ingestion.chunk import iter_chunks
+    from codegraph.ingestion.pipeline import output_paths
+    from codegraph.ingestion.repo import repo_name
+
+    repo = repo_name(settings.target_repo_url)
+    paths = DatasetPaths.for_repo(settings.eval_dir, repo, settings.target_repo_commit)
+    chunks_path, _ = output_paths(settings.chunks_dir, repo, settings.target_repo_commit)
+    try:
+        run = ae.read_run(_agent_run_file(settings, args.run))
+        items, _ = _frozen_items(paths)
+        if not chunks_path.exists():
+            raise DatasetError(f"{chunks_path} is missing: run 'codegraph chunk'")
+    except (DatasetError, FileNotFoundError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    if ar.needs_backfill(run) and not args.no_traces:
+        from codegraph.tracing import get_langfuse
+
+        try:
+            langfuse = get_langfuse(settings)
+        except MissingSecretError as err:
+            print(f"warning: per-round data not filled from traces: {err}", file=sys.stderr)
+        else:
+            filled = ar.backfill_from_traces(
+                run, lambda trace_id: ae.fetch_observations(langfuse, trace_id)
+            )
+            print(f"Filled {filled} questions' rounds from their Langfuse traces.\n")
+    wanted = {cid for q in run["questions"] for cid in q["answer"]["chunk_ids"]}
+    chunks = {
+        c.chunk_id: (c.token_estimate, c.source_kind)
+        for c in iter_chunks(chunks_path)
+        if c.chunk_id in wanted
+    }
+    report = ar.agent_report(run, {i.id: i for i in items}, chunks)
+    if args.json:
+        Path(args.json).write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
+        print(f"Wrote {args.json}\n")
+    print(ar.format_report(report))
+    return 0
+
+
+def _eval_agent_compare(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Stage 8.1: two agent runs on the same split, paired by question (b minus a)."""
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import agent_report as ar
+
+    try:
+        a = ae.read_run(_agent_run_file(settings, args.a))
+        b = ae.read_run(_agent_run_file(settings, args.b))
+        comparison = ar.compare_agent_runs(a, b)
+    except (FileNotFoundError, ValueError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    print(ar.format_comparison(comparison, args.a, args.b))
     return 0
 
 
@@ -1581,6 +1666,23 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-trace", action="store_true", help="run locally: no experiment, no trace check"
     )
     eval_agent.set_defaults(handler=_eval)
+    eval_agent_report = eval_commands.add_parser(
+        "agent-report", help="where an agent run's cost, time and context went"
+    )
+    eval_agent_report.add_argument("run", help="a run file, or its name (agent-v2-dev)")
+    eval_agent_report.add_argument(
+        "--no-traces",
+        action="store_true",
+        help="do not fill an older run's per-round data from its Langfuse traces",
+    )
+    eval_agent_report.add_argument("--json", help="also write the report as JSON here")
+    eval_agent_report.set_defaults(handler=_eval)
+    eval_agent_compare = eval_commands.add_parser(
+        "agent-compare", help="paired differences between two agent runs (b minus a)"
+    )
+    eval_agent_compare.add_argument("a", help="the baseline run file, or its name")
+    eval_agent_compare.add_argument("b", help="the run compared with it")
+    eval_agent_compare.set_defaults(handler=_eval)
     eval_decider_report = eval_commands.add_parser(
         "decider-report", help="compare the decider backends' saved runs"
     )

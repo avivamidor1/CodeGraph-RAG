@@ -235,6 +235,7 @@ def test_generate_answers_with_checked_citations() -> None:
     )
     (draft,) = outcome.update["drafts"]
     assert draft.status == "answered" and draft.chunk_ids == ("h", "x")
+    assert draft.context_tokens == outcome.decision["context_tokens"] > 0
     assert [c.chunk_id for c in draft.citations] == ["h", None]
     assert outcome.decision["outside_context"] == ["fastapi/logging.py:4"]
     assert outcome.decision["fallback"] is False and outcome.confidence == 0.5

@@ -57,7 +57,7 @@ def make_grade_context(decider: Any, thresholds: dict[str, float]) -> Any:
         try:
             grade = decider.grade_context(state["question"], documents)
         except DeciderError as exc:
-            record = GradeRecord(round=call.round, grade=None)  # next: generate
+            record = GradeRecord(round=call.round, grade=None, pool=tuple(pool))  # next: generate
             return NodeOutcome(
                 update={"grades": [record]},
                 decision={"graded": False, "next": record.next},
@@ -72,6 +72,7 @@ def make_grade_context(decider: Any, thresholds: dict[str, float]) -> Any:
         record = GradeRecord(
             round=call.round,
             grade=grade,
+            pool=tuple(pool),
             threshold=threshold,
             p_sufficient=p,
             sufficient=p >= threshold,

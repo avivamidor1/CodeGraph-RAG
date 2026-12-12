@@ -13,7 +13,7 @@ from codegraph.agent.loop import (
     make_rewrite_query,
     threshold_for,
 )
-from codegraph.agent.models import AgentOptions, Draft, GradeRecord
+from codegraph.agent.models import AgentOptions, Draft, GradeRecord, grade_summary
 from codegraph.agent.node import NodeCall, NodeOutcome, traced_node
 from codegraph.agent.retrieve import make_hybrid_search, make_merge, search_branches
 from codegraph.agent.state import AgentState, PoolUpdate, initial_state, merge_pool
@@ -127,6 +127,10 @@ def test_jev_yes_under_its_threshold_is_not_enough_and_irrelevant_chunks_leave()
     pool = merge_pool(pooled("a", "b", "c"), outcome.update["pool"])
     assert list(pool) == ["a", "c"]
     assert outcome.decision["grades"] == {"a": "relevant", "b": "irrelevant", "c": "partial"}
+    # 8.1: the run file keeps what was graded, before pruning, and how.
+    summary = grade_summary(record)
+    assert summary["pool"] == ["a", "b", "c"]
+    assert summary["labels"] == {"a": "relevant", "b": "irrelevant", "c": "partial"}
 
 
 def test_haiku_fallback_uses_its_own_threshold_and_confidence() -> None:
@@ -161,6 +165,7 @@ def test_failed_grade_answers_from_the_ungraded_pool() -> None:
     )
     (record,) = outcome.update["grades"]
     assert record.failed and record.next == "generate"
+    assert record.pool == ("a", "b") and grade_summary(record)["labels"] == {}
     assert isinstance(outcome.error, DeciderError) and "pool" not in outcome.update
 
 

@@ -61,6 +61,7 @@ class Draft(BaseModel):
     revision: bool = False
     stop_reason: str | None = None
     chunk_ids: tuple[str, ...] = ()  # the chunks it was given
+    context_tokens: int | None = None  # the rendered context, estimated (characters / 4)
 
     @property
     def outside_context(self) -> tuple[Citation, ...]:
@@ -74,6 +75,7 @@ class GradeRecord(BaseModel):
 
     round: int = Field(ge=0)
     grade: ContextGrade | None  # None when the pool was empty or every backend failed
+    pool: tuple[str, ...] = ()  # the chunk ids in the pool when it was graded (8.1)
     threshold: float | None = None
     p_sufficient: float | None = None  # the yes probability the threshold was applied to
     sufficient: bool = False
@@ -132,7 +134,10 @@ class StepRecord(BaseModel):
 
 
 def grade_summary(record: GradeRecord) -> dict[str, Any]:
-    """One grading round in a few numbers, so thresholds can be studied without new calls."""
+    """One grading round in a few numbers, so thresholds can be studied without new calls.
+
+    ``pool`` and ``labels`` (from 8.1) say which chunks the round graded and how, so the
+    context and the loop can be studied, and earlier rounds replayed, from the run file."""
     labels = [c.label for c in record.grade.chunks] if record.grade else []
     return {
         "round": record.round,
@@ -146,6 +151,8 @@ def grade_summary(record: GradeRecord) -> dict[str, Any]:
         "irrelevant": labels.count("irrelevant"),
         "empty": record.empty,
         "failed": record.failed,
+        "pool": list(record.pool),
+        "labels": {c.chunk_id: c.label for c in record.grade.chunks} if record.grade else {},
     }
 
 
@@ -170,6 +177,7 @@ class AgentAnswer(BaseModel):
     queries: tuple[str, ...] = ()
     tool_calls: tuple[ToolCallRecord, ...] = ()
     chunk_ids: tuple[str, ...] = ()  # the chunks the final answer was given
+    context_tokens: int | None = None  # the final answer's rendered context (characters / 4)
     usage: dict[str, int] = Field(default_factory=dict)
     cost_usd: float | None = None
     elapsed_ms: float = 0.0
@@ -222,6 +230,7 @@ class AgentAnswer(BaseModel):
             queries=tuple(state.get("queries") or ()),
             tool_calls=tuple(state.get("tool_calls") or ()),
             chunk_ids=draft.chunk_ids,
+            context_tokens=draft.context_tokens,
             usage=usage,
             cost_usd=sum_costs(step.cost_usd for step in steps),
             elapsed_ms=elapsed_ms,

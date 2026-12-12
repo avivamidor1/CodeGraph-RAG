@@ -191,6 +191,7 @@ def make_generate(
         if not text:
             raise AnswerError("the answer model returned no text")
         citations = tuple(check_citations(parse_citations(text), documents))
+        context_tokens = len(context) // 4
         draft = Draft(
             text=text,
             status=status,
@@ -198,6 +199,7 @@ def make_generate(
             revision=revising,
             stop_reason=stop,
             chunk_ids=ids,
+            context_tokens=context_tokens,
         )
         outside = [c.text for c in draft.outside_context]
         return NodeOutcome(
@@ -210,7 +212,7 @@ def make_generate(
                 "model": cost.model,
                 "fallback": configured_model is not None and cost.model != configured_model,
                 "stop_reason": stop,
-                "context_tokens": len(context) // 4,
+                "context_tokens": context_tokens,
             },
             confidence=(1 - len(outside) / len(citations)) if citations else None,
             chunk_ids=ids,
