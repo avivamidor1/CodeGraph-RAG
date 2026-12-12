@@ -1,0 +1,2052 @@
+{
+ "halves": {
+  "tune": {
+   "answers": 12,
+   "points": {
+    "n": 47,
+    "agree": 0.9148936170212766,
+    "kappa": 0.6269841269841269,
+    "confusion": {
+     "missing->covered": 3,
+     "covered->missing": 1
+    }
+   },
+   "labels": {
+    "n": 12,
+    "agree": 0.9166666666666666,
+    "kappa": 0.764705882352941,
+    "confusion": {
+     "partly_correct->correct": 1
+    }
+   },
+   "correctness_mae": 0.05555555555555556,
+   "sentences": {
+    "n": 58,
+    "agree": 0.8103448275862069,
+    "kappa": 0.12362637362637326,
+    "confusion": {
+     "unsupported->supported": 1,
+     "supported->partly": 5,
+     "partly->supported": 4,
+     "unsupported->partly": 1
+    }
+   }
+  },
+  "held": {
+   "answers": 12,
+   "points": {
+    "n": 50,
+    "agree": 0.96,
+    "kappa": 0.8753117206982542,
+    "confusion": {
+     "missing->covered": 2
+    }
+   },
+   "labels": {
+    "n": 12,
+    "agree": 1.0,
+    "kappa": 1.0,
+    "confusion": {}
+   },
+   "correctness_mae": 0.0,
+   "sentences": {
+    "n": 37,
+    "agree": 0.8648648648648649,
+    "kappa": 0.5667447306791571,
+    "confusion": {
+     "partly->supported": 2,
+     "unsupported->partly": 1,
+     "supported->partly": 2
+    }
+   }
+  },
+  "all": {
+   "answers": 24,
+   "points": {
+    "n": 97,
+    "agree": 0.9381443298969072,
+    "kappa": 0.7787072243346007,
+    "confusion": {
+     "missing->covered": 5,
+     "covered->missing": 1
+    }
+   },
+   "labels": {
+    "n": 24,
+    "agree": 0.9583333333333334,
+    "kappa": 0.8995815899581591,
+    "confusion": {
+     "partly_correct->correct": 1
+    }
+   },
+   "correctness_mae": 0.02777777777777778,
+   "sentences": {
+    "n": 95,
+    "agree": 0.8315789473684211,
+    "kappa": 0.341991341991342,
+    "confusion": {
+     "unsupported->supported": 1,
+     "supported->partly": 7,
+     "partly->supported": 6,
+     "unsupported->partly": 2
+    }
+   }
+  }
+ },
+ "rows": [
+  {
+   "label": "A01",
+   "run": "agent-v2-dev",
+   "question": "explanation-002",
+   "half": "held",
+   "points": [
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ]
+   ],
+   "point_ids": [
+    "K0",
+    "K1",
+    "K2",
+    "K3"
+   ],
+   "ungraded": [],
+   "label_pair": [
+    "correct",
+    "correct"
+   ],
+   "score_pair": [
+    1.0,
+    1.0
+   ],
+   "errors": [
+    [],
+    []
+   ],
+   "sentences": [],
+   "notes": ""
+  },
+  {
+   "label": "A02",
+   "run": "agent-v2-dev-haiku-r0",
+   "question": "lookup-004",
+   "half": "held",
+   "points": [
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ]
+   ],
+   "point_ids": [
+    "K0",
+    "K1",
+    "K2",
+    "K3",
+    "K4"
+   ],
+   "ungraded": [],
+   "label_pair": [
+    "correct",
+    "correct"
+   ],
+   "score_pair": [
+    1.0,
+    1.0
+   ],
+   "errors": [
+    [],
+    []
+   ],
+   "sentences": [
+    {
+     "index": 0,
+     "text": "A request missing its API key gets HTTP status 401 with the detail \"Not authenticated\" and a `WWW-Authenticate: APIKey` header.",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 1,
+     "text": "The error is built in `make_not_authenticated_error` (fastapi/security/api_key.py:41-44), and the header is a custom `APIKey` challenge because the spec requires a `WWW-Authenticate` header on 401 responses (fastapi/security/api_key.py:33-39).",
+     "pair": [
+      "partly",
+      "partly"
+     ],
+     "reason": "cited lines do not name the function make_not_authenticated_error"
+    },
+    {
+     "index": 2,
+     "text": "The header, query, and cookie API key tests all assert this same response (tests/test_security_api_key_header.py:37-39; tests/test_security_api_key_query.py:37-39; tests/test_security_api_key_cookie.py:36-38).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    }
+   ],
+   "notes": ""
+  },
+  {
+   "label": "A03",
+   "run": "agent-v2-dev",
+   "question": "multi_hop-016",
+   "half": "tune",
+   "points": [
+    [
+     "missing",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ]
+   ],
+   "point_ids": [
+    "K0",
+    "K1",
+    "K2",
+    "K3",
+    "K4"
+   ],
+   "ungraded": [],
+   "label_pair": [
+    "partly_correct",
+    "correct"
+   ],
+   "score_pair": [
+    0.6666666666666666,
+    1.0
+   ],
+   "errors": [
+    [],
+    []
+   ],
+   "sentences": [
+    {
+     "index": 0,
+     "text": "The context shows no `app.enable_jwt(secret_key=...)` method, so FastAPI does not appear to have a built-in JWT switch like that.",
+     "pair": [
+      "unsupported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 1,
+     "text": "In the tutorial code, JWT handling is written by hand in the app's own `get_current_user` dependency.",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 2,
+     "text": "In the tutorial, `get_current_user` receives the token from the `oauth2_scheme` dependency (docs_src/security/tutorial004.py:93).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 3,
+     "text": "It verifies the token with `jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])` (docs_src/security/tutorial004.py:100).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 4,
+     "text": "It raises `credentials_exception` if the `sub` claim is missing or the token is invalid (docs_src/security/tutorial004.py:101-106).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 5,
+     "text": "It loads the user by calling `get_user(fake_users_db, username=token_data.username)` and raises if no user is found (docs_src/security/tutorial004.py:107-109).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 6,
+     "text": "`get_user` looks the name up in the `db` argument and builds a `UserInDB` (docs_src/security/tutorial005.py:81-84).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 7,
+     "text": "In the example, that database is the in-memory `fake_users_db` dict (docs_src/security/tutorial004.py:18-26).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 8,
+     "text": "The scopes variant does the same decode and user lookup, and also checks the token's scopes against `security_scopes` (docs_src/security/tutorial005.py:120-140).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 9,
+     "text": "The token is extracted from the `Authorization: Bearer` header by `OAuth2PasswordBearer.__call__`, which returns the token string (fastapi/security/oauth2.py:536-544).",
+     "pair": [
+      "supported",
+      "partly"
+     ],
+     "reason": "class name OAuth2PasswordBearer not shown in cited lines"
+    }
+   ],
+   "notes": ""
+  },
+  {
+   "label": "A04",
+   "run": "agent-v2-dev-haiku-r0",
+   "question": "multi_hop-008",
+   "half": "held",
+   "points": [
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "missing",
+     "covered"
+    ],
+    [
+     "missing",
+     "missing"
+    ],
+    [
+     "missing",
+     "missing"
+    ]
+   ],
+   "point_ids": [
+    "K0",
+    "K1",
+    "K2",
+    "K3"
+   ],
+   "ungraded": [],
+   "label_pair": [
+    "partly_correct",
+    "partly_correct"
+   ],
+   "score_pair": [
+    0.3333333333333333,
+    0.3333333333333333
+   ],
+   "errors": [
+    [],
+    []
+   ],
+   "sentences": [
+    {
+     "index": 0,
+     "text": "FastAPI decides this in `analyze_param`.",
+     "pair": [
+      "partly",
+      "partly"
+     ],
+     "reason": "cited lines show the decision logic but not the function name analyze_param"
+    },
+    {
+     "index": 1,
+     "text": "When a parameter has no `Annotated` FastAPI annotation, no `Depends`, and no `Query`/`Path`/`File` default, it falls through to the inference branch.",
+     "pair": [
+      "partly",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 2,
+     "text": "A path parameter becomes `params.Path`, an uploaded file becomes `params.File`, and a parameter whose type is not scalar becomes `params.Body`.",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 3,
+     "text": "Otherwise it becomes `params.Query` (fastapi/dependencies/utils.py:525-539).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 4,
+     "text": "For `str | None`, the scalar check at line 536 is what sends it to `params.Query`, though the context does not show how that check is implemented.",
+     "pair": [
+      "partly",
+      "partly"
+     ],
+     "reason": "does not show that str | None counts as scalar"
+    },
+    {
+     "index": 5,
+     "text": "The docs state the same rule: a singular type such as `str` or `int` is interpreted as a query parameter, and a Pydantic model is interpreted as a body (docs/en/docs/tutorial/body.md:150-152).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 6,
+     "text": "The `= None` default only controls whether the parameter is required.",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 7,
+     "text": "It does not make it a query parameter (docs/en/docs/tutorial/query-params-str-validations.md:9; docs/en/docs/tutorial/query-params-str-validations.md:13).",
+     "pair": [
+      "unsupported",
+      "partly"
+     ],
+     "reason": "lines show the default makes it not required, not that it is not a query parameter"
+    },
+    {
+     "index": 8,
+     "text": "Once the inferred field is built, `analyze_param` sets its location to query when no location was given (fastapi/dependencies/utils.py:561-565).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 9,
+     "text": "As for the value, the docs say query parameter values arrive as strings in the URL, so `?q=` sends an empty string (docs/en/docs/tutorial/query-params-str-validations.md:229).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    }
+   ],
+   "notes": ""
+  },
+  {
+   "label": "A05",
+   "run": "agent-v2-dev-haiku-r0",
+   "question": "lookup-016",
+   "half": "tune",
+   "points": [
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ]
+   ],
+   "point_ids": [
+    "K0",
+    "K1",
+    "K2",
+    "K3"
+   ],
+   "ungraded": [],
+   "label_pair": [
+    "correct",
+    "correct"
+   ],
+   "score_pair": [
+    1.0,
+    1.0
+   ],
+   "errors": [
+    [],
+    []
+   ],
+   "sentences": [],
+   "notes": ""
+  },
+  {
+   "label": "A06",
+   "run": "agent-v2-dev",
+   "question": "explanation-006",
+   "half": "tune",
+   "points": [
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "missing"
+    ]
+   ],
+   "point_ids": [
+    "K0",
+    "K1",
+    "K2"
+   ],
+   "ungraded": [],
+   "label_pair": [
+    "correct",
+    "correct"
+   ],
+   "score_pair": [
+    1.0,
+    1.0
+   ],
+   "errors": [
+    [],
+    []
+   ],
+   "sentences": [
+    {
+     "index": 0,
+     "text": "Path operations are evaluated in order, and `/users/{user_id}` also matches `/users/me`, treating `\"me\"` as the value of `user_id` (docs/en/docs/tutorial/path-params.md:119; docs/en/docs/tutorial/path-params.md:123).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 1,
+     "text": "So if the parameterized route is declared first, it handles the request.",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 2,
+     "text": "The fix is to declare `/users/me` before `/users/{user_id}` (docs/en/docs/tutorial/path-params.md:119).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 3,
+     "text": "The tutorial example does this, with `read_user_me` on `/users/me` first and `read_user` on `/users/{user_id}` after it (docs_src/path_params/tutorial003.py:6-11).",
+     "pair": [
+      "supported",
+      "partly"
+     ],
+     "reason": "function name read_user is not in the cited lines"
+    },
+    {
+     "index": 4,
+     "text": "Its test shows `/users/me` returns the current-user response while `/users/alice` returns `alice` (tests/test_tutorial/test_path_params/test_tutorial003.py:13-14).",
+     "pair": [
+      "partly",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 5,
+     "text": "The same rule applies with routers.",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 6,
+     "text": "In the bigger-applications example, `/users/me` is declared before `/users/{username}` in the same router (docs_src/bigger_applications/app/routers/users.py:11-16).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 7,
+     "text": "The router loop picks the first route with a full match, and keeps a partial match only as a fallback (fastapi/routing.py:2921-2933).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 8,
+     "text": "That is why declaration order decides which handler runs.",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    }
+   ],
+   "notes": ""
+  },
+  {
+   "label": "A07",
+   "run": "agent-v2-dev",
+   "question": "multi_hop-003",
+   "half": "held",
+   "points": [
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "missing",
+     "missing"
+    ],
+    [
+     "missing",
+     "missing"
+    ]
+   ],
+   "point_ids": [
+    "K0",
+    "K1",
+    "K2",
+    "K3",
+    "K4"
+   ],
+   "ungraded": [],
+   "label_pair": [
+    "partly_correct",
+    "partly_correct"
+   ],
+   "score_pair": [
+    0.6,
+    0.6
+   ],
+   "errors": [
+    [],
+    []
+   ],
+   "sentences": [],
+   "notes": ""
+  },
+  {
+   "label": "A08",
+   "run": "agent-v2-dev",
+   "question": "multi_hop-008",
+   "half": "held",
+   "points": [
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "missing",
+     "covered"
+    ],
+    [
+     "missing",
+     "missing"
+    ],
+    [
+     "covered",
+     "covered"
+    ]
+   ],
+   "point_ids": [
+    "K0",
+    "K1",
+    "K2",
+    "K3"
+   ],
+   "ungraded": [],
+   "label_pair": [
+    "partly_correct",
+    "partly_correct"
+   ],
+   "score_pair": [
+    0.6666666666666666,
+    0.6666666666666666
+   ],
+   "errors": [
+    [],
+    []
+   ],
+   "sentences": [],
+   "notes": ""
+  },
+  {
+   "label": "A09",
+   "run": "agent-v2-dev-haiku-r0",
+   "question": "lookup-011",
+   "half": "tune",
+   "points": [
+    [
+     "contradicted",
+     "contradicted"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ]
+   ],
+   "point_ids": [
+    "K0",
+    "K1",
+    "K2",
+    "K3",
+    "K4"
+   ],
+   "ungraded": [],
+   "label_pair": [
+    "incorrect",
+    "incorrect"
+   ],
+   "score_pair": [
+    0.5,
+    0.5
+   ],
+   "errors": [
+    [],
+    []
+   ],
+   "sentences": [],
+   "notes": ""
+  },
+  {
+   "label": "A10",
+   "run": "agent-v2-dev",
+   "question": "structural-005",
+   "half": "tune",
+   "points": [
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ]
+   ],
+   "point_ids": [
+    "K0",
+    "K1",
+    "K2"
+   ],
+   "ungraded": [],
+   "label_pair": [
+    "correct",
+    "correct"
+   ],
+   "score_pair": [
+    1.0,
+    1.0
+   ],
+   "errors": [
+    [],
+    []
+   ],
+   "sentences": [
+    {
+     "index": 0,
+     "text": "All eight HTTP-method decorators shown in the context delegate to `api_route`: `get`, `put`, `post`, `delete`, `options`, `head`, `patch` and `trace`.",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 1,
+     "text": "Each one ends with `return self.api_route(...)`, passing a fixed `methods` list for its verb.",
+     "pair": [
+      "supported",
+      "partly"
+     ],
+     "reason": "closing of the return statement not shown for most methods"
+    },
+    {
+     "index": 2,
+     "text": "The line ranges below are the delegating call sites: - `get` passes `methods=[\"GET\"]` (fastapi/routing.py:4005-4016).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 3,
+     "text": "- `put` passes `methods=[\"PUT\"]` (fastapi/routing.py:4413-4424).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 4,
+     "text": "- `post` passes `methods=[\"POST\"]` (fastapi/routing.py:4821-4832).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 5,
+     "text": "- `delete` passes `methods=[\"DELETE\"]` (fastapi/routing.py:5224-5235).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 6,
+     "text": "- `options` passes `methods=[\"OPTIONS\"]` (fastapi/routing.py:5627-5638).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 7,
+     "text": "- `head` passes `methods=[\"HEAD\"]` (fastapi/routing.py:6035-6046).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 8,
+     "text": "- `patch` passes `methods=[\"PATCH\"]` (fastapi/routing.py:6443-6454).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 9,
+     "text": "- `trace` passes `methods=[\"TRACE\"]` (fastapi/routing.py:6851-6862).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 10,
+     "text": "These are pure forwards.",
+     "pair": [
+      "partly",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 11,
+     "text": "Each one hands over the same set of parameters, including `max_body_size` and `form_limits`, and adds no logic of its own (fastapi/routing.py:5224-5251).",
+     "pair": [
+      "partly",
+      "partly"
+     ],
+     "reason": "only the DELETE call is shown in full, not each method"
+    },
+    {
+     "index": 12,
+     "text": "`api_route` itself returns a decorator that calls `self.add_api_route` (fastapi/routing.py:3284-3313).",
+     "pair": [
+      "partly",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 13,
+     "text": "The test suite parametrizes over these eight methods plus `api_route` and `add_api_route`, which fits the shared forwarding (tests/test_request_body_limits.py:103-141).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    }
+   ],
+   "notes": ""
+  },
+  {
+   "label": "A11",
+   "run": "agent-v2-dev-haiku-r0",
+   "question": "multi_hop-016",
+   "half": "tune",
+   "points": [
+    [
+     "missing",
+     "missing"
+    ],
+    [
+     "missing",
+     "covered"
+    ],
+    [
+     "missing",
+     "missing"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ]
+   ],
+   "point_ids": [
+    "K0",
+    "K1",
+    "K2",
+    "K3",
+    "K4"
+   ],
+   "ungraded": [],
+   "label_pair": [
+    "partly_correct",
+    "partly_correct"
+   ],
+   "score_pair": [
+    0.3333333333333333,
+    0.6666666666666666
+   ],
+   "errors": [
+    [],
+    []
+   ],
+   "sentences": [],
+   "notes": ""
+  },
+  {
+   "label": "A12",
+   "run": "agent-v2-dev-haiku-r0",
+   "question": "multi_hop-003",
+   "half": "held",
+   "points": [
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "missing",
+     "missing"
+    ],
+    [
+     "missing",
+     "missing"
+    ]
+   ],
+   "point_ids": [
+    "K0",
+    "K1",
+    "K2",
+    "K3",
+    "K4"
+   ],
+   "ungraded": [],
+   "label_pair": [
+    "partly_correct",
+    "partly_correct"
+   ],
+   "score_pair": [
+    0.6,
+    0.6
+   ],
+   "errors": [
+    [],
+    []
+   ],
+   "sentences": [
+    {
+     "index": 0,
+     "text": "Yes. A test adds a route to an included router after `/openapi.json` has been fetched once, and the second fetch includes `/api/later` (tests/test_router_include_context.py:324-332).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 1,
+     "text": "The docs say the same: routers included in an app see path operations added to them later (docs/en/docs/tutorial/bigger-applications.md:534-536; docs/en/docs/release-notes.md:1043).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 2,
+     "text": "FastAPI decides whether to rebuild by comparing a version number.",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 3,
+     "text": "`FastAPI.openapi` gets `routes_version` from `self.router._get_routes_version()` and regenerates the schema only when there is no cached schema or the stored `_openapi_routes_version` differs (fastapi/applications.py:1129-1130).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 4,
+     "text": "It then stores the new version alongside the new schema (fastapi/applications.py:1147-1148).",
+     "pair": [
+      "partly",
+      "partly"
+     ],
+     "reason": "the cited lines do not show the new schema being assigned, only the version being stored"
+    },
+    {
+     "index": 5,
+     "text": "`_get_routes_version` starts with the router's own `_routes_version` and adds the versions of every included router it finds, so a change in a nested router changes the total (fastapi/routing.py:2763-2774).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 6,
+     "text": "`APIRouter.add_route` calls `_mark_routes_changed()` after registering the route (fastapi/routing.py:2802-2809).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 7,
+     "text": "The same version check is used for the cached effective route list in included routers (fastapi/routing.py:1732-1755).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    }
+   ],
+   "notes": ""
+  },
+  {
+   "label": "A13",
+   "run": "agent-v2-dev",
+   "question": "structural-014",
+   "half": "tune",
+   "points": [
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "missing",
+     "missing"
+    ]
+   ],
+   "point_ids": [
+    "K0",
+    "K1",
+    "K2",
+    "K3"
+   ],
+   "ungraded": [],
+   "label_pair": [
+    "correct",
+    "correct"
+   ],
+   "score_pair": [
+    1.0,
+    1.0
+   ],
+   "errors": [
+    [],
+    []
+   ],
+   "sentences": [
+    {
+     "index": 0,
+     "text": "In the tutorial example, two functions declare required scopes with `Security`.",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 1,
+     "text": "The dependency function `get_current_active_user` declares a sub-dependency on `get_current_user` and requires the scope `me` (docs/en/docs/advanced/security/oauth2-scopes.md:115-117).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 2,
+     "text": "The path operation `read_own_items` declares `Security(get_current_active_user, scopes=[\"items\"])`, so it asks for the scope `items` (docs_src/security/tutorial005.py:173-174; docs/en/docs/advanced/security/oauth2-scopes.md:105-113).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 3,
+     "text": "`get_current_user` itself requires no scopes.",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 4,
+     "text": "It only receives `security_scopes` and depends on `oauth2_scheme` (docs/en/docs/advanced/security/oauth2-scopes.md:209-212).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 5,
+     "text": "The scopes `me` and `items` are the ones declared on `oauth2_scheme` (docs_src/security/tutorial005.py:65-68).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 6,
+     "text": "The path operations `read_users_me` and `read_system_status` use plain `Depends`.",
+     "pair": [
+      "unsupported",
+      "partly"
+     ],
+     "reason": "plain Depends usage in these path operations not shown"
+    },
+    {
+     "index": 7,
+     "text": "As a result, `read_users_me` ends up with only `me`, and `read_system_status` with none (docs_src/security/tutorial005.py:166-167, 180-181; docs/en/docs/advanced/security/oauth2-scopes.md:215-216).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    }
+   ],
+   "notes": ""
+  },
+  {
+   "label": "A14",
+   "run": "agent-v2-dev",
+   "question": "lookup-016",
+   "half": "tune",
+   "points": [
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ]
+   ],
+   "point_ids": [
+    "K0",
+    "K1",
+    "K2",
+    "K3"
+   ],
+   "ungraded": [],
+   "label_pair": [
+    "correct",
+    "correct"
+   ],
+   "score_pair": [
+    1.0,
+    1.0
+   ],
+   "errors": [
+    [],
+    []
+   ],
+   "sentences": [
+    {
+     "index": 0,
+     "text": "Yes. FastAPI sends a keep-alive comment, `: ping`, every 15 seconds when no message has been sent (docs/en/docs/tutorial/server-sent-events.md:116).",
+     "pair": [
+      "supported",
+      "partly"
+     ],
+     "reason": "cited docs line does not show the literal ': ping' text"
+    },
+    {
+     "index": 1,
+     "text": "The comment is the bytes `: ping\\n\\n` (fastapi/sse.py:237).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 2,
+     "text": "The default interval is 15.0 seconds (fastapi/sse.py:241).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 3,
+     "text": "The mechanism is a task that waits on the generator's output with a timeout of `_PING_INTERVAL`.",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 4,
+     "text": "If nothing arrives in that time, it sends the keep-alive comment to the response stream (fastapi/routing.py:646-657).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 5,
+     "text": "The generator is read by a separate producer task, so the timer never wraps the generator's own `__anext__` (fastapi/routing.py:619-625; fastapi/routing.py:637-640).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 6,
+     "text": "This works for sync generators running in a thread pool as well as async ones (fastapi/routing.py:623-625).",
+     "pair": [
+      "partly",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 7,
+     "text": "Tests confirm a ping appears between slow events in both the async and sync cases (tests/test_sse.py:345-354; tests/test_sse.py:357-365).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 8,
+     "text": "If items arrive quickly, no ping is sent (tests/test_sse.py:368-373).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 9,
+     "text": "FastAPI also sets `Cache-Control: no-cache` and `X-Accel-Buffering: no` on the response, so proxies like Nginx don't buffer or cache the stream (fastapi/routing.py:700-702).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    }
+   ],
+   "notes": ""
+  },
+  {
+   "label": "A15",
+   "run": "agent-v2-dev",
+   "question": "lookup-004",
+   "half": "held",
+   "points": [
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ]
+   ],
+   "point_ids": [
+    "K0",
+    "K1",
+    "K2",
+    "K3",
+    "K4"
+   ],
+   "ungraded": [],
+   "label_pair": [
+    "correct",
+    "correct"
+   ],
+   "score_pair": [
+    1.0,
+    1.0
+   ],
+   "errors": [
+    [],
+    []
+   ],
+   "sentences": [],
+   "notes": ""
+  },
+  {
+   "label": "A16",
+   "run": "agent-v2-dev",
+   "question": "structural-010",
+   "half": "held",
+   "points": [
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ]
+   ],
+   "point_ids": [
+    "K0",
+    "K1"
+   ],
+   "ungraded": [],
+   "label_pair": [
+    "correct",
+    "correct"
+   ],
+   "score_pair": [
+    1.0,
+    1.0
+   ],
+   "errors": [
+    [],
+    []
+   ],
+   "sentences": [],
+   "notes": ""
+  },
+  {
+   "label": "A17",
+   "run": "agent-v2-dev-haiku-r0",
+   "question": "explanation-009",
+   "half": "held",
+   "points": [
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "missing",
+     "missing"
+    ]
+   ],
+   "point_ids": [
+    "K0",
+    "K1",
+    "K2",
+    "K3",
+    "K4"
+   ],
+   "ungraded": [],
+   "label_pair": [
+    "correct",
+    "correct"
+   ],
+   "score_pair": [
+    1.0,
+    1.0
+   ],
+   "errors": [
+    [],
+    []
+   ],
+   "sentences": [
+    {
+     "index": 0,
+     "text": "No, the docs say that once you pass a `lifespan` parameter, the `startup` and `shutdown` handlers are no longer called, so it is all lifespan or all events, not both (docs/en/docs/advanced/events.md:91).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 1,
+     "text": "The code matches this.",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 2,
+     "text": "`APIRouter.__init__` uses its default lifespan, which runs the `on_startup` and `on_shutdown` handlers, only when `lifespan` is `None` (fastapi/routing.py:2704-2706).",
+     "pair": [
+      "supported",
+      "partly"
+     ],
+     "reason": "cited lines do not name APIRouter.__init__"
+    },
+    {
+     "index": 3,
+     "text": "When you pass a lifespan, that value is used instead (fastapi/routing.py:2711-2712).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 4,
+     "text": "The `on_event` methods are also deprecated and point to lifespan handlers (fastapi/applications.py:5012-5019; fastapi/routing.py:6932-6939).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    }
+   ],
+   "notes": ""
+  },
+  {
+   "label": "A18",
+   "run": "agent-v2-dev-haiku-r0",
+   "question": "structural-010",
+   "half": "held",
+   "points": [
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ]
+   ],
+   "point_ids": [
+    "K0",
+    "K1"
+   ],
+   "ungraded": [],
+   "label_pair": [
+    "correct",
+    "correct"
+   ],
+   "score_pair": [
+    1.0,
+    1.0
+   ],
+   "errors": [
+    [],
+    []
+   ],
+   "sentences": [
+    {
+     "index": 0,
+     "text": "FastAPI's context shows three classes that derive from ValidationException: RequestValidationError, ResponseValidationError, and WebSocketRequestValidationError (fastapi/exceptions.py:212; fastapi/exceptions.py:234; fastapi/exceptions.py:224).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 1,
+     "text": "Each is declared as a subclass of ValidationException in its class line (fastapi/exceptions.py:212; fastapi/exceptions.py:234; fastapi/exceptions.py:224).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    }
+   ],
+   "notes": ""
+  },
+  {
+   "label": "A19",
+   "run": "agent-v2-dev",
+   "question": "explanation-009",
+   "half": "held",
+   "points": [
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "missing",
+     "missing"
+    ]
+   ],
+   "point_ids": [
+    "K0",
+    "K1",
+    "K2",
+    "K3",
+    "K4"
+   ],
+   "ungraded": [],
+   "label_pair": [
+    "correct",
+    "correct"
+   ],
+   "score_pair": [
+    1.0,
+    1.0
+   ],
+   "errors": [
+    [],
+    []
+   ],
+   "sentences": [],
+   "notes": ""
+  },
+  {
+   "label": "A20",
+   "run": "agent-v2-dev-haiku-r0",
+   "question": "structural-005",
+   "half": "tune",
+   "points": [
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ]
+   ],
+   "point_ids": [
+    "K0",
+    "K1",
+    "K2"
+   ],
+   "ungraded": [],
+   "label_pair": [
+    "correct",
+    "correct"
+   ],
+   "score_pair": [
+    1.0,
+    1.0
+   ],
+   "errors": [
+    [],
+    []
+   ],
+   "sentences": [],
+   "notes": ""
+  },
+  {
+   "label": "A21",
+   "run": "agent-v2-dev-haiku-r0",
+   "question": "explanation-006",
+   "half": "tune",
+   "points": [
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ]
+   ],
+   "point_ids": [
+    "K0",
+    "K1",
+    "K2"
+   ],
+   "ungraded": [],
+   "label_pair": [
+    "correct",
+    "correct"
+   ],
+   "score_pair": [
+    1.0,
+    1.0
+   ],
+   "errors": [
+    [],
+    []
+   ],
+   "sentences": [],
+   "notes": ""
+  },
+  {
+   "label": "A22",
+   "run": "agent-v2-dev-haiku-r0",
+   "question": "explanation-002",
+   "half": "held",
+   "points": [
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ]
+   ],
+   "point_ids": [
+    "K0",
+    "K1",
+    "K2",
+    "K3"
+   ],
+   "ungraded": [],
+   "label_pair": [
+    "correct",
+    "correct"
+   ],
+   "score_pair": [
+    1.0,
+    1.0
+   ],
+   "errors": [
+    [],
+    []
+   ],
+   "sentences": [
+    {
+     "index": 0,
+     "text": "`OAuth2PasswordBearer.__call__` reads the `Authorization` header from the request and splits it into a scheme and a parameter (fastapi/security/oauth2.py:537-538).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 1,
+     "text": "If the header is missing or the scheme is not `bearer` (compared case-insensitively), it either raises an error or returns `None` (fastapi/security/oauth2.py:539-543).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 2,
+     "text": "Otherwise it returns the parameter, which is the token (fastapi/security/oauth2.py:544).",
+     "pair": [
+      "partly",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 3,
+     "text": "The `auto_error` parameter is declared with the value `True` (fastapi/security/oauth2.py:507).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 4,
+     "text": "When `auto_error` is true in that check, the dependency raises `make_not_authenticated_error()` (fastapi/security/oauth2.py:540-541).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 5,
+     "text": "The docstring says that when `auto_error` is `False`, the dependency result is `None` instead, which is useful for optional authentication (fastapi/security/oauth2.py:496-500).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 6,
+     "text": "The tests confirm both behaviours.",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 7,
+     "text": "With default settings, a request without the header gets a 401 with detail `\"Not authenticated\"` and a `WWW-Authenticate: Bearer` header (tests/test_security_oauth2.py:57-61).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 8,
+     "text": "With `auto_error=False`, the same kind of request reaches the endpoint, which returns a message asking the user to create an account first (tests/test_security_oauth2_password_bearer_optional.py:11-15; tests/test_security_oauth2_password_bearer_optional.py:21-24).",
+     "pair": [
+      "supported",
+      "partly"
+     ],
+     "reason": "the auto_error=False setting is not shown in the cited test lines"
+    }
+   ],
+   "notes": ""
+  },
+  {
+   "label": "A23",
+   "run": "agent-v2-dev",
+   "question": "lookup-011",
+   "half": "tune",
+   "points": [
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ]
+   ],
+   "point_ids": [
+    "K0",
+    "K1",
+    "K2",
+    "K3"
+   ],
+   "ungraded": [
+    "K4"
+   ],
+   "label_pair": [
+    "correct",
+    "correct"
+   ],
+   "score_pair": [
+    1.0,
+    1.0
+   ],
+   "errors": [
+    [],
+    []
+   ],
+   "sentences": [
+    {
+     "index": 0,
+     "text": "Not really: FastAPI only generates OpenAPI 3.1.0, but you can change the version string it reports.",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 1,
+     "text": "The `openapi_version` attribute defaults to \"3.1.0\" and its docs say FastAPI will generate 3.1.0 and output that as the version (fastapi/applications.py:917-947).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 2,
+     "text": "The docs describe overriding it as a hack that tricks tools into accepting the schema, and say it might work if you avoid features added in 3.1.0 (fastapi/applications.py:927-930).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 3,
+     "text": "It is deliberately not an `__init__` parameter, to avoid suggesting FastAPI would generate a different schema, and is only an attribute (fastapi/applications.py:932-934).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 4,
+     "text": "The example sets `app.openapi_version = \"3.0.2\"` (fastapi/applications.py:943).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 5,
+     "text": "`FastAPI.openapi()` passes `self.openapi_version` to `get_openapi`, which writes it into the output's `openapi` field (fastapi/applications.py:1131-1134; fastapi/openapi/utils.py:605).",
+     "pair": [
+      "supported",
+      "supported"
+     ],
+     "reason": ""
+    },
+    {
+     "index": 6,
+     "text": "So only the version label changes, not the schema content.",
+     "pair": [
+      "supported",
+      "partly"
+     ],
+     "reason": "cited lines do not show the rest of get_openapi, so schema content is not shown"
+    }
+   ],
+   "notes": ""
+  },
+  {
+   "label": "A24",
+   "run": "agent-v2-dev-haiku-r0",
+   "question": "structural-014",
+   "half": "tune",
+   "points": [
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "covered",
+     "covered"
+    ],
+    [
+     "missing",
+     "covered"
+    ]
+   ],
+   "point_ids": [
+    "K0",
+    "K1",
+    "K2",
+    "K3"
+   ],
+   "ungraded": [],
+   "label_pair": [
+    "correct",
+    "correct"
+   ],
+   "score_pair": [
+    1.0,
+    1.0
+   ],
+   "errors": [
+    [],
+    []
+   ],
+   "sentences": [],
+   "notes": ""
+  }
+ ]
+}

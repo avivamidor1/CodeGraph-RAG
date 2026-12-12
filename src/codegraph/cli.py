@@ -164,6 +164,8 @@ def _eval(args: argparse.Namespace) -> int:
         return _eval_judge_points(args, settings)
     if args.eval_command == "judge":
         return _eval_judge(args, settings)
+    if args.eval_command == "judge-check":
+        return _eval_judge_check(args, settings)
     if args.eval_command == "decider-report":
         return _eval_decider_report(args, settings)
     if args.eval_command == "graph-tools" or args.eval_command.startswith("retrieval"):
@@ -841,6 +843,83 @@ def _eval_judge(args, settings) -> int:  # type: ignore[no-untyped-def]
     print(f"judge: {summary}\n")
     print(ae.format_run(run))
     return 1 if summary["failed"] else 0
+
+
+def _eval_judge_check(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Stage 8.3: prepare the hand-grading packet, or compare the filled sheet with the judge."""
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import judge as jd
+    from codegraph.evaluation import judge_check as jc
+    from codegraph.evaluation.build import DatasetPaths
+    from codegraph.evaluation.dataset import DatasetError
+    from codegraph.ingestion.repo import repo_name
+
+    paths = DatasetPaths.for_repo(
+        settings.eval_dir, repo_name(settings.target_repo_url), settings.target_repo_commit
+    )
+    directory = jc.check_dir(paths.root)
+    try:
+        items, _ = _frozen_items(paths)
+        points = jd.read_points(jd.points_path(paths.root))
+        by_id = {i.id: i for i in items}
+        if args.prepare:
+            if not args.run or len(args.run) < 2:
+                raise ValueError("--prepare needs two or more --run files")
+            sheet_file = directory / "sheet.yaml"
+            if sheet_file.exists() and not args.force:
+                filled = [
+                    v
+                    for e in jc.read_sheet(directory).values()
+                    for v in (e["correctness"]["points"] or {}).values()
+                    if v is not None
+                ]
+                if filled:
+                    raise ValueError(f"{sheet_file} has grades in it; pass --force to replace it")
+            runs = {
+                _agent_run_file(settings, r).stem: ae.read_run(_agent_run_file(settings, r))
+                for r in args.run
+            }
+            check = jc.select_items(runs, by_id)
+            info = ensure_repo(settings)
+            packet, sheet = jc.build_packet(check, runs, by_id, points, jd.RepoLines(info.path))
+            jc.write_check(directory, check, packet, sheet)
+            halves = {h: sum(c.half == h for c in check) for h in ("tune", "held")}
+            print(
+                f"Wrote {directory}/packet.md, sheet.yaml and key.json: {len(check)} answers "
+                f"{halves}, faithfulness graded on {sum(c.faithfulness for c in check)}"
+            )
+            return 0
+        check = jc.read_key(directory)
+        sheet = jc.read_sheet(directory)
+        problems, warnings = jc.sheet_problems(sheet, check, points)
+        for warning in warnings:
+            print(f"warning: {warning}", file=sys.stderr)
+        if problems:
+            print("error: the sheet is not complete:", file=sys.stderr)
+            for problem in problems[:40]:
+                print(f"  {problem}", file=sys.stderr)
+            return 1
+        names = sorted({c.run for c in check})
+        runs = {n: ae.read_run(_agent_run_file(settings, n)) for n in names}
+        versions = {r.get("judge", {}).get("prompt_version") for r in runs.values()}
+        if args.repeat:
+            info = ensure_repo(settings)
+            judge = jd.Judge.from_settings(settings, use_cache=False)
+            again = jc.repeatability(check, runs, by_id, points, judge, jd.RepoLines(info.path))
+            print(f"Judge ({', '.join(sorted(map(str, versions)))}) against itself, uncached:")
+            for name, a in again.items():
+                kappa = "-" if a["kappa"] is None else f"{a['kappa']:.2f}"
+                print(f"  {name}: n={a['n']}, agree {100 * a['agree']:.1f}%, kappa {kappa}")
+            print(f"judge requests: {judge.spend.as_dict()}")
+            return 0
+        report = jc.compare_check(check, sheet, runs, points)
+    except (DatasetError, FileNotFoundError, ValueError, RepoPinError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    if args.json:
+        Path(args.json).write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
+    print(jc.format_check(report, ", ".join(sorted(str(v) for v in versions))))
+    return 0
 
 
 def _fmt(value) -> str:  # type: ignore[no-untyped-def]
@@ -1809,6 +1888,25 @@ def build_parser() -> argparse.ArgumentParser:
     eval_judge.add_argument(
         "--allow-unreviewed", action="store_true", help="judge with unreviewed key points"
     )
+    eval_judge_check = eval_commands.add_parser(
+        "judge-check", help="check the judge against hand grades (prepare the sheet, or compare)"
+    )
+    eval_judge_check.add_argument(
+        "--prepare", action="store_true", help="pick the answers and write the packet and sheet"
+    )
+    eval_judge_check.add_argument(
+        "--run", action="append", help="with --prepare: a judged run file (two or more)"
+    )
+    eval_judge_check.add_argument(
+        "--force", action="store_true", help="with --prepare: replace a sheet with grades in it"
+    )
+    eval_judge_check.add_argument("--json", help="also write the comparison as JSON here")
+    eval_judge_check.add_argument(
+        "--repeat",
+        action="store_true",
+        help="judge the check's answers again, uncached, and compare the judge with itself",
+    )
+    eval_judge_check.set_defaults(handler=_eval)
     for sub in (eval_judge_points, eval_judge):
         sub.add_argument("--no-cache", action="store_true", help="ask the judge model again")
         sub.add_argument("--no-trace", action="store_true", help="no Langfuse traces or scores")

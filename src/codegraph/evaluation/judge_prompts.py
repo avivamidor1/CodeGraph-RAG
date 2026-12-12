@@ -5,6 +5,9 @@ so a score can be traced to the text that produced it. Change it whenever any te
 changes; Stage 8.3 freezes it after the check against hand grades.
 """
 
+# judge-v1 (8.2) is frozen: in 8.3 a revision (judge-v2) tried on the hand-graded check's tuning
+# half made agreement on its held-out half no better on key points and worse on sentences, so
+# it was not kept. Its two changes are recorded in the Stage 8 file.
 JUDGE_PROMPT_VERSION = "judge-v1"
 
 KEY_POINTS_SYSTEM = """\
