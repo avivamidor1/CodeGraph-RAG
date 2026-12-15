@@ -1,6 +1,6 @@
 # Stage 8: Full evaluation and experiments
 
-**Status:** In progress (8.1 to 8.7 done; 8.8 next).
+**Status:** In progress (8.1 to 8.8 done; 8.9 next).
 
 ## Goal
 - **End-to-end metrics:** correctness, faithfulness, citation accuracy, and agent path metrics (route accuracy, tool use, number of loops)
@@ -79,10 +79,11 @@ Planned spend (estimates; updated as runs finish):
 | 8.5: the Haiku replay of `agent-v2-dev`, judged | (in the line below) | $0.07 (replay $0.05, judging $0.02; first estimate $0.022, see 8.5) |
 | 8.6: three Haiku replays of `agent-v2-dev` with context policies, judged | (in the line below; estimated $0.13 plus judging) | $0.16 (replays $0.10, judging $0.06) |
 | 8.7: a Haiku low-effort replay, judged; the rewrite check (Voyage searches) and entity check | (in the line below; estimated $0.08 to $0.12) | $0.10 (replay $0.04, judging $0.02, Voyage about $0.04, Haiku writer $0.004) |
-| 8.5 to 8.11: about ten dev runs or replays with Haiku answering, judged | $0.60 | $0.33 so far |
+| 8.8: 36 replayed answers for the loop simulation and one live Haiku dev run, judged | (in the line below; estimated $0.15 to $0.25) | $0.20 (replays $0.075, their judging $0.045, the live run $0.063, its judging $0.018) |
+| 8.5 to 8.11: about ten dev runs or replays with Haiku answering, judged | $0.60 | $0.53 so far |
 | 8.12: C and D* on test with Haiku answering, judged | $0.35 | |
 | 8.12: D* on dev with Sonnet answering, judged | $0.50 | |
-| **Total** | **$1.95** | **$0.95 so far; $1.05 left** |
+| **Total** | **$1.95** | **$1.15 so far; $0.85 left** |
 
 ## How decisions are made
 - **Tune on dev, report on test, once.** Every choice below is made on the 20 dev questions (or on dev and Stage 6's labeled sets); the test split runs only in 8.12, with everything fixed.
@@ -100,7 +101,7 @@ Planned spend (estimates; updated as runs finish):
 | 8.5 ✅ | The replay harness for the answer step | `codegraph eval replay --from RUN --variant NAME`: rerun only `generate` and `grounding_check` on each question's recorded final pool, with variants from `evals/fastapi-0124309/answer-variants.yaml` (context policy, answer model, effort, thinking). Costs one answer per question and keeps retrieval fixed, so a change in scores is the answer step's. Also replays an earlier round's pool, which simulates stopping the loop sooner (8.8). Each replay is a Langfuse experiment, judged by 8.2. | medium |
 | 8.6 ✅ | The answer's context volume | On replay, compare: the whole pool (today); `relevant` chunks only; `relevant` plus `partial` up to a token budget (about 6k and 10k); long test chunks cut to a numbered window around what the grader matched; and **graph outlines capped or trimmed** (on dev one `get_callees` outline listed 30 nodes in about 1,460 tokens, and the planner repeated near-identical calls across rounds, each outline going to the answer). Measure correctness, faithfulness, citation accuracy, input tokens and cost. From the dev data, `relevant` only would remove about half of the context's tokens and 2 of 40 essential chunks; the replay shows whether the answers suffer. Also look at the 20-chunk merge cap that cut an essential group (multi_hop-008). | high |
 | 8.7 ✅ | Model and effort choices | On replay with 8.6's context policy: the answer on Haiku 5.5 and Sonnet 5.5 (Opus 5.5 dropped: it does not fit the budget; Sonnet is compared only from runs already paid for, `agent-v2-dev` against `agent-v2-dev-haiku-r0` and 8.4's), and a split by route (a cheaper model for `lookup`, Sonnet for `both`) if the per-category results suggest it. Cost per 1,000 questions, latency, correctness, revision rate. The HLevelP rule applies: Opus only if it wins by more than the noise. Separately, the rewrite and entity steps: Haiku at effort low and thinking off, judged offline on the recorded rewrite inputs (each rewritten query run through hybrid search: new essential groups found), since a rewrite takes 2.5 s to write one line. Opus's prices go into `LLM_PRICES_PER_MTOK` first. | high |
-| 8.8 | The loop: sufficiency threshold, rewrites and a stop rule | The open question from Stage 7, settled with the data above. Compare thresholds 0.80, 0.85 and 0.90 with at most 0, 1 or 2 rewrites, and a stop rule (stop when a round adds no newly `relevant` chunk). Stopping earlier is simulated by replaying the earlier round's pool (8.5); the chosen setting gets one full dev run. Measured: rewrites per question, correctness, essential groups in context, cost, time. Also an early refusal (nothing `relevant` and a low yes probability after the first search), checked against Stage 6's unanswerable contexts, since the 2 refusals took both rewrites (7 s) to refuse, and multi_hop-016 (unanswerable) ended `partial`. | high |
+| 8.8 ✅ | The loop: sufficiency threshold, rewrites and a stop rule | The open question from Stage 7, settled with the data above. Compare thresholds 0.80, 0.85 and 0.90 with at most 0, 1 or 2 rewrites, and a stop rule (stop when a round adds no newly `relevant` chunk). Stopping earlier is simulated by replaying the earlier round's pool (8.5); the chosen setting gets one full dev run. Measured: rewrites per question, correctness, essential groups in context, cost, time. Also an early refusal (nothing `relevant` and a low yes probability after the first search), checked against Stage 6's unanswerable contexts, since the 2 refusals took both rewrites (7 s) to refuse, and multi_hop-016 (unanswerable) ended `partial`. | high |
 | 8.9 | Jev against the Haiku decider, and the route fallback | Full dev runs with `DECIDER_BACKEND=jev` and `llm`: route accuracy, sufficiency, decisions' p50 and p95 latency, cost per 1,000 queries, and end-to-end correctness. The route fallback swept at 0.5, 0.6 and 0.7 on every recorded dev and test route decision (cached, free), then end to end at the chosen value. On dev, 0.6 sends all 3 misroutes to `both` and moves 2 correct ones. Also graph routes without Haiku's entity extraction (the planner resolves names with `find_entity`): graph recall against the hand plans, and 2.2 s saved per graph route if recall holds. | high |
 | 8.10 | The test policy and the test-chunk weight end to end | Three settings on dev: search everything (default), the decided filter (`AGENT_APPLY_TEST_POLICY`), and the 0.85 soft weight on test chunks. Besides quality, the weight may shrink the answer's context, where test chunks are 39% of the tokens and 19% of what is cited. | medium |
 | 8.11 | Cheaper and faster retrieval steps | Rerank depth 25 against 50 inside the agent (Stage 3 measured recall; rerank is 5.7% of cost and 0.41 s per search), prompt caching on the graph planner's fixed prefix (6.6k tokens per call), and running the eval's questions concurrently (wall time only, not per-question latency). Each kept only under the decision rule. | medium |
@@ -247,4 +248,33 @@ Both unanswerable refusals are correct by rule, and multi_hop-016 (unanswerable,
 - **Rewrites rarely add evidence:** 3 of 28 added an essential group whichever writer wrote them. That is the question for 8.8: the loop costs about 2.5 s a rewrite plus a search and a grade per round.
 
 *Entity extraction* at effort low with thinking off (20 dev questions, against the cached medium answers): the same entities on only 8 of 20 questions (it adds names like `lifespan` and `get_db` and rewrites descriptions), at 1.2 s against 2.1 s. Entities choose the graph tools' starting points, so a change this large needs a live run to judge; **entity extraction stays at medium**.
+
+**8.8 (done).** The loop, simulated on `agent-v2-dev`'s recorded rounds (`codegraph.evaluation.loop_sim`, `uv run codegraph eval loop-sim --from RUN --replays ...`). A setting that stops no later than the run did is exact to simulate: the loop would have stopped after an earlier grading round, with that round's pool and the status its grade gives under the setting, so its answer is the replay of that pool (`eval replay --round N --threshold T`, new in 8.8: the round's status from its `p_sufficient` against T). Thresholds above the run's 0.90 would search longer and cannot be simulated. The grid: thresholds 0.80, 0.85, 0.90; at most 0, 1 or 2 rewrites; the stop rule (stop after a round whose grade found no newly relevant chunk); an early refusal (after round 0, nothing relevant and `p_sufficient` below 0.5). Of the 30 settings' answers, 36 were not yet replayed (`--needed` lists them, each distinct question, round and status once); they were replayed with Haiku on 8.6's trimmed contexts and judged; the run's own end is `replay-haiku-trim-agent-v2-dev`. The loop's saved cost and time come from the run's steps after the stop round (a round's parallel searches count the slower). Full table in `results/agent/reports/8.8-loop-sim.md`.
+
+| Setting (Haiku answers, trimmed contexts) | Correctness | Essential in context | Rewrites/q | Answered / partial / refused | Loop time saved/q |
+|---|---|---|---|---|---|
+| 0.90, 2 rewrites (the run) | 91.9 | 82.8 | 1.40 | 9 / 9 / 2 | - |
+| **0.90, 1 rewrite** | **93.4** | **84.3** | 0.80 | 8 / 10 / 2 | 2.5 s |
+| 0.90, 1 rewrite, early refusal 0.5 | 93.4 | 84.3 | 0.70 | 8 / 10 / 2 | 2.8 s |
+| 0.90, 2 rewrites, stop rule | 90.3 | 82.8 | 1.25 | 9 / 9 / 2 | 0.5 s |
+| 0.90, no rewrite | 80.9 | 72.5 | 0 | 4 / 14 / 2 | 5.7 s |
+| 0.85, 2 rewrites | 90.3 | 75.5 | 0.65 | 15 / 3 / 2 | 3.0 s |
+| 0.85, 1 rewrite | 88.6 | 75.5 | 0.40 | 15 / 3 / 2 | 4.0 s |
+| 0.80, 2 rewrites | 90.3 | 75.5 | 0.50 | 16 / 2 / 2 | 3.7 s |
+
+- **The first rewrite pays, the second does not.** No rewrite against two: −11.0 [−21.0, −2.7], clear; one against two: +1.5 [−5.0, +9.2] and 2.5 s saved per question [1.6, 3.5]. One rewrite also keeps more evidence: the second round is where the 20-chunk cap cut multi_hop-008's `add_param_to_fields` (8.6), so with one rewrite that cut does not happen. Per question, one rewrite wins on lookup-011 and multi_hop-008 and loses on multi_hop-003 and multi_hop-016.
+- **Lower thresholds stop too early:** at 0.85 or 0.80 most questions stop after round 0 called answered, and essential groups in context fall from 82.8 to 75.5. **The threshold stays 0.90** (6.4's choice for Jev).
+- **The stop rule never helps:** it stops rounds that would still have found evidence (−1.6 correctness with two rewrites, nothing with one).
+- **Early refusal** refuses dev's two unanswerable questions (lookup-019, lookup-020) after round 0 instead of after two rewrites (about 7 s each), with no other change on dev. On Stage 6's graded C contexts (`results/decider/jev-*.json`, the `retrieved` sets) it refuses 3 of 5 unanswerable questions and 0 of 65 answerable ones, but 4 of 64 contexts with an essential group removed (6%): when the first search misses, a rewrite could still find the evidence, and a wrong refusal scores zero. It saves 0.3 s per question on dev for that risk, so **it is not adopted**.
+
+*The live check* (`agent-v2-dev-haiku-rw1`: the agent with `--option max_rewrites=1`, Haiku answering, untrimmed contexts, judged; $0.063 for the run): correctness 93.8, 85% fully correct, essential in context 86.3, $3.13 per 1,000 questions, p50 6.0 s. The simulation predicted 93.4.
+
+| `agent-v2-dev-haiku-rw1` minus | Correctness | Essential in context | Faithfulness | Cost per 1,000 | Time per question |
+|---|---|---|---|---|---|
+| `agent-v2-dev-haiku-r0` (Haiku, no rewrite) | +15.4 [+3.3, +29.6] | +15.2 [+3.4, +29.4] | −0.7 | +$1.15 | +1.6 s |
+| `agent-v2-dev` (Stage 7's D: Sonnet, two rewrites) | +0.4 [−6.3, +6.3] | +3.4 [0, +8.3] | **−8.7 [−16.3, −1.6]** | −$35.28 | −6.2 s |
+
+- The loop is worth its cost: the live runs agree with the simulation that one rewrite adds about 12 to 15 points over none.
+- Haiku with one rewrite matches Stage 7's Sonnet agent on correctness at a twelfth of the cost and half the time, but its answers are **clearly less faithful** to the lines they cite (−8.7): Haiku states more than its citations hold. Faithfulness is read as a mean (8.3), and this gap is what the one Sonnet comparison in 8.12 has to weigh against the cost.
+- **For D\*:** at most one rewrite at threshold 0.90 (with 8.6's trim and 8.7's low-effort rewrite); the agent's defaults change when D\* is fixed in 8.12.
 

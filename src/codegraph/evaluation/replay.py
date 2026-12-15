@@ -147,8 +147,12 @@ class Recorded:
     windows: Mapping[str, tuple[tuple[int, int], ...]] = field(default_factory=dict)  # 8.6
 
 
-def recorded_context(record: Mapping[str, Any], round_: int | None = None) -> Recorded:
-    """The final context of ``record``, or the one after grading round ``round_``."""
+def recorded_context(
+    record: Mapping[str, Any], round_: int | None = None, threshold: float | None = None
+) -> Recorded:
+    """The final context of ``record``, or the one after grading round ``round_``; with
+    ``threshold``, that round counts as sufficient when its ``p_sufficient`` reaches it
+    (8.8: a loop setting with another threshold) instead of as the run decided."""
     a = record["answer"]
     calls = tuple(ToolCallRecord.model_validate(c) for c in a.get("tool_calls") or ())
     grades = a.get("grades") or []
@@ -174,7 +178,11 @@ def recorded_context(record: Mapping[str, Any], round_: int | None = None) -> Re
     kept = tuple(c for c in grade["pool"] if labels.get(c) != "irrelevant")
     if not kept:
         status: Status = "refused"
-    elif grade.get("sufficient"):
+    elif (
+        grade.get("sufficient")
+        if threshold is None
+        else (grade.get("p_sufficient") or 0.0) >= threshold
+    ):
         status = "answered"
     elif grade.get("failed") or any(labels.get(c) == "relevant" for c in kept):
         status = "partial"
@@ -479,6 +487,10 @@ class Replay(Agent):
         }
 
 
-def replay_name(variant: str, source: str, round_: int | None) -> str:
+def replay_name(
+    variant: str, source: str, round_: int | None, threshold: float | None = None
+) -> str:
     suffix = "" if round_ is None else f"-round{round_}"
+    if threshold is not None:
+        suffix += f"-t{threshold:.2f}"
     return f"replay-{variant}-{source}{suffix}"

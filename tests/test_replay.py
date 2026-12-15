@@ -109,6 +109,12 @@ def test_an_earlier_round_prunes_and_takes_its_own_status() -> None:
     assert [c.round for c in first.tool_calls] == [0] and first.context_tokens is None
     second = recorded_context(record(), 1)
     assert second.status == "answered" and len(second.tool_calls) == 2
+    # 8.8: another threshold decides the round's status from its p_sufficient
+    probed = record()
+    probed["answer"]["grades"][0].update(p_sufficient=0.86, labels={A.chunk_id: "relevant"})
+    assert recorded_context(probed, 0).status == "partial"
+    assert recorded_context(probed, 0, threshold=0.85).status == "answered"
+    assert replay_name("h", "run", 0, 0.85) == "replay-h-run-round0-t0.85"
     with pytest.raises(ValueError, match="no grading round 2"):
         recorded_context(record(), 2)
     old = record(grades=[{"round": 0, "sufficient": False}])

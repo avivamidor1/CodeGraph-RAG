@@ -164,6 +164,8 @@ def _eval(args: argparse.Namespace) -> int:
         return _eval_replay(args, settings)
     if args.eval_command == "rewrites":
         return _eval_rewrites(args, settings)
+    if args.eval_command == "loop-sim":
+        return _eval_loop_sim(args, settings)
     if args.eval_command == "agent-table":
         return _eval_agent_table(args, settings)
     if args.eval_command == "judge-points":
@@ -1022,7 +1024,9 @@ def _eval_replay(args, settings) -> int:  # type: ignore[no-untyped-def]
         records = [
             q for q in source["questions"] if not args.question or q["id"] in set(args.question)
         ]
-        recorded = {q["id"]: rp.recorded_context(q, args.round) for q in records}
+        if args.threshold is not None and args.round is None:
+            raise ValueError("--threshold needs --round")
+        recorded = {q["id"]: rp.recorded_context(q, args.round, args.threshold) for q in records}
     except (DatasetError, FileNotFoundError, ValueError, RepoPinError, MissingSecretError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 1
@@ -1132,7 +1136,8 @@ def _eval_replay(args, settings) -> int:  # type: ignore[no-untyped-def]
             langfuse.flush()
     run["summary"] = ae.summarize(run["questions"])
     path = (
-        ae.results_dir(paths) / f"{rp.replay_name(variant.name, source_file.stem, args.round)}.json"
+        ae.results_dir(paths)
+        / f"{rp.replay_name(variant.name, source_file.stem, args.round, args.threshold)}.json"
     )
     ae.write_run(path, run)
     print(f"\nWrote {path}\n")
@@ -1188,6 +1193,51 @@ def _eval_rewrites(args, settings) -> int:  # type: ignore[no-untyped-def]
         Path(args.json).write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
     print(rc.format_check(report))
     print(f"\nwriter cost ${spent:.4f}")
+    return 0
+
+
+def _eval_loop_sim(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Stage 8.8: the loop's settings simulated on a run's recorded rounds."""
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import agent_report as ar
+    from codegraph.evaluation import loop_sim as ls
+    from codegraph.evaluation.build import DatasetPaths
+    from codegraph.evaluation.dataset import DatasetError
+    from codegraph.ingestion.repo import repo_name
+    from codegraph.tracing import get_langfuse
+
+    repo = repo_name(settings.target_repo_url)
+    paths = DatasetPaths.for_repo(settings.eval_dir, repo, settings.target_repo_commit)
+    try:
+        run = ae.read_run(_agent_run_file(settings, args.source))
+        items, _ = _frozen_items(paths)
+        if ar.needs_backfill(run):
+            client = get_langfuse(settings)
+            ar.backfill_from_traces(run, lambda t: ae.fetch_observations(client, t))
+        records = run["questions"]
+        replays = [
+            (ls.replay_round(name), ae.read_run(_agent_run_file(settings, name)))
+            for name in args.replays
+        ]
+    except (DatasetError, FileNotFoundError, ValueError, MissingSecretError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    grid = ls.default_grid()
+    index = ls.replay_index(replays, records)
+    needed = ls.needed_replays(records, grid, have=index)
+    if args.needed or needed:
+        for (round_, threshold), ids in needed.items():
+            qs = " ".join(f"--question {q}" for q in ids)
+            print(f"--round {round_} --threshold {threshold:.2f} {qs}")
+        if needed:
+            print(f"{len(needed)} replays still needed", file=sys.stderr)
+            return 1
+        return 0
+    answerable = {i.id: i.answerable for i in items}
+    results = [ls.combine(records, s, index, answerable) for s in grid]
+    if args.json:
+        Path(args.json).write_text(json.dumps(results, indent=1) + "\n", encoding="utf-8")
+    print(ls.format_settings(results))
     return 0
 
 
@@ -2171,6 +2221,11 @@ def build_parser() -> argparse.ArgumentParser:
     eval_replay.add_argument(
         "--round", type=int, help="replay the pool after this grading round (default: final)"
     )
+    eval_replay.add_argument(
+        "--threshold",
+        type=float,
+        help="with --round: the round is sufficient when its p_sufficient reaches this (8.8)",
+    )
     eval_replay.add_argument("--question", action="append", help="only this question id")
     eval_replay.add_argument(
         "--dry-run", action="store_true", help="rebuild and check the contexts; call no model"
@@ -2196,6 +2251,18 @@ def build_parser() -> argparse.ArgumentParser:
     )
     eval_rewrites.add_argument("--json", help="also write the report here")
     eval_rewrites.set_defaults(handler=_eval)
+    eval_loop_sim = eval_commands.add_parser(
+        "loop-sim", help="loop settings simulated on a run's rounds, answered by replays (8.8)"
+    )
+    eval_loop_sim.add_argument("--from", dest="source", required=True, help="a run file or name")
+    eval_loop_sim.add_argument(
+        "--replays", nargs="+", default=[], help="replay runs of the source (final or --round)"
+    )
+    eval_loop_sim.add_argument(
+        "--needed", action="store_true", help="list the replays the grid still needs, and stop"
+    )
+    eval_loop_sim.add_argument("--json", help="also write the results here")
+    eval_loop_sim.set_defaults(handler=_eval)
     eval_agent_table = eval_commands.add_parser(
         "agent-table", help="saved agent and pipeline runs side by side (Markdown)"
     )
