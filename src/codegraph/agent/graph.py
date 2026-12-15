@@ -152,6 +152,53 @@ def compile_workflow(
     return builder.compile()
 
 
+def compile_pipeline(
+    components: AgentComponents,
+    config: AgentConfig,
+    retrieval: Any,
+    *,
+    prices: Prices,
+    langfuse: Any = None,
+    callbacks: list[Any] | None = None,
+) -> Any:
+    """The baselines A, B and C (8.4): one search with ``retrieval`` (its top ``top_k``), then
+    the agent's own answer and grounding nodes, with one revision. No route, grade or loop:
+    every answer is "answered" (``fixed_status``), so the answer step is the agent's and only
+    what reaches it differs.
+
+    ::
+
+        START -> hybrid_search -> generate -> grounding_check -> generate (one revision) | END
+    """
+    c = components
+    nodes = {
+        "hybrid_search": make_hybrid_search(c.retriever, config.top_k, retrieval),
+        "generate": make_generate(
+            c.answer_model,
+            c.lines,
+            commit=config.commit,
+            callbacks=callbacks,
+            configured_model=config.answer_model,
+        ),
+        "grounding_check": make_grounding_check(c.decider, config.supported_threshold),
+    }
+    inputs = {
+        "hybrid_search": lambda s: {"query": (s.get("queries") or [None])[-1]},
+        "generate": lambda s: {"chunk_ids": list(s.get("pool") or {})},
+        "grounding_check": lambda s: {"answer": s["drafts"][-1].text if s.get("drafts") else None},
+    }
+    builder = StateGraph(AgentState, context_schema=AgentOptions)
+    for name, fn in nodes.items():
+        builder.add_node(
+            name, traced_node(name, fn, prices=prices, langfuse=langfuse, inputs=inputs.get(name))
+        )
+    builder.add_edge(START, "hybrid_search")
+    builder.add_edge("hybrid_search", "generate")
+    builder.add_conditional_edges("generate", after_generate, ["grounding_check", END])
+    builder.add_conditional_edges("grounding_check", after_grounding, ["generate", END])
+    return builder.compile()
+
+
 class Agent:
     def __init__(
         self,
@@ -162,14 +209,20 @@ class Agent:
         options: AgentOptions | None = None,
         langfuse: Any = None,
         callbacks: list[Any] | None = None,
+        workflow: Any = None,
     ) -> None:
         self.components = components
         self.config = config
         self.options = options or AgentOptions()
         self.langfuse = langfuse
-        self.workflow = compile_workflow(
+        self.workflow = workflow or compile_workflow(
             components, config, prices=prices, langfuse=langfuse, callbacks=callbacks
         )
+
+    system = "agent"
+
+    def initial(self, question: str) -> AgentState:
+        return initial_state(question)
 
     def metadata(self, options: AgentOptions) -> dict[str, Any]:
         return {
@@ -195,7 +248,7 @@ class Agent:
             try:
                 with _trace_attributes(self.langfuse):
                     final = self.workflow.invoke(
-                        initial_state(question),
+                        self.initial(question),
                         context=options,
                         config={"recursion_limit": RECURSION_LIMIT},
                     )
@@ -251,6 +304,82 @@ def _trace_attributes(langfuse: Any) -> Any:
     from langfuse import propagate_attributes
 
     return propagate_attributes(trace_name=TRACE_NAME, tags=["agent", AGENT_PROMPT_VERSION])
+
+
+class Pipeline(Agent):
+    """A baseline (8.4): ``compile_pipeline`` behind the agent's interface, so the eval runner,
+    the trace check, the judge and the reports work on it unchanged."""
+
+    def __init__(
+        self,
+        components: AgentComponents,
+        config: AgentConfig,
+        retrieval_name: str,
+        retrieval: Any,
+        *,
+        prices: Prices,
+        options: AgentOptions | None = None,
+        langfuse: Any = None,
+        callbacks: list[Any] | None = None,
+    ) -> None:
+        self.retrieval_name = retrieval_name
+        self.retrieval = retrieval
+        self.system = f"pipeline {retrieval_name}"
+        workflow = compile_pipeline(
+            components, config, retrieval, prices=prices, langfuse=langfuse, callbacks=callbacks
+        )
+        super().__init__(
+            components,
+            config,
+            prices=prices,
+            options=options,
+            langfuse=langfuse,
+            callbacks=callbacks,
+            workflow=workflow,
+        )
+
+    def initial(self, question: str) -> AgentState:
+        state = initial_state(question)
+        state.update(
+            route="lookup", route_reason="pipeline", fixed_status="answered", queries=[question]
+        )
+        return state
+
+    def metadata(self, options: AgentOptions) -> dict[str, Any]:
+        return {
+            **super().metadata(options),
+            "pipeline": {"retrieval": self.retrieval_name, "config": self.retrieval.model_dump()},
+        }
+
+
+def build_pipeline(
+    settings: Any,
+    retrieval_name: str,
+    retrieval: Any,
+    *,
+    langfuse: Any = None,
+    components: AgentComponents | None = None,
+    use_cache: bool = True,
+) -> Pipeline:
+    """A baseline on the agent's components (only the retriever, the answer model, the
+    decider's grounding check and the source lines are used)."""
+    if components is None:
+        components = real_components(settings, langfuse=langfuse, use_cache=use_cache)
+    callbacks = None
+    if langfuse is not None:
+        from langfuse.langchain import CallbackHandler
+
+        callbacks = [CallbackHandler()]
+    return Pipeline(
+        components,
+        AgentConfig.from_settings(settings),
+        retrieval_name,
+        retrieval,
+        prices=Prices(settings.llm_prices_per_mtok),
+        options=AgentOptions(),
+        langfuse=langfuse,
+        callbacks=callbacks,
+    )
 
 
 def build_agent(

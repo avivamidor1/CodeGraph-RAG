@@ -82,6 +82,7 @@ Every node is a Langfuse span carrying its decision, confidence, chunk IDs, toke
 - **Jev against the LLM decider:** accuracy, p50 and p95 latency, cost per 1,000 queries, and whether falling back to both routes on low confidence helps
 - **Checking the LLM judge:** compare it with your own grading on about 20 answers and report how often you agree. The judge is **Haiku 5.5** (`JUDGE_LLM_MODEL`), cheap and not the answering model; this check decides whether it is good enough
 - **CI regression gate:** a pull request fails if scores fall below a threshold
+- **Budget (decided 2026-12-15):** the rest of the stage is capped at **$2.00** of API spend. Haiku 5.5 writes the answers in every dev experiment and ablation; Sonnet 5.5 only in the final comparison (and baseline C, to match A, B and D). No Sonnet repeats of the agent (noise from bootstrap intervals), and **Opus 5.5 is not tried**. A ledger in the Stage 8 file records every run's cost
 
 **Done when:** the final results tables are complete, with experiments recorded in Langfuse.
 

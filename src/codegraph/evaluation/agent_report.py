@@ -619,3 +619,124 @@ def format_comparison(comparison: Mapping[str, Any], name_a: str, name_b: str) -
             f"{pair('cost_per_q', 4)} |"
         )
     return "\n".join(out)
+
+
+# --- many runs in one table, and the noise between repeats (8.4) ------------------------------
+
+TABLE_METRICS = (
+    "correctness",
+    "correct",
+    "faithfulness",
+    "claims_cited",
+    "pool_recall",
+    "essential_cited",
+    "citation_gold_overlap",
+    "route_correct",
+)
+
+
+def _metric_mean(questions: Sequence[Mapping[str, Any]], metric: str) -> float | None:
+    from codegraph.evaluation.agent_eval import _mean
+
+    return _mean([q["metrics"].get(metric) for q in questions])
+
+
+def run_row(name: str, run: Mapping[str, Any]) -> dict[str, Any]:
+    """One run in a few numbers: the headline metrics, overall and per category."""
+    questions = run["questions"]
+    totals = run_totals(questions)
+    categories = sorted({q["category"] for q in questions})
+    return {
+        "name": name,
+        "system": run.get("system", "agent"),
+        "n": len(questions),
+        **{m: _metric_mean(questions, m) for m in TABLE_METRICS},
+        "statuses": totals["statuses"],
+        "rewrites_mean": totals["rewrites_mean"],
+        "tool_calls_mean": totals["tool_calls_mean"],
+        "context_tokens_mean": totals["context_tokens_mean"],
+        "per_1000_usd": totals["per_1000_usd"],
+        "p50_s": totals["p50_s"],
+        "p95_s": totals["p95_s"],
+        "by_category": {
+            c: _metric_mean([q for q in questions if q["category"] == c], "correctness")
+            for c in categories
+        },
+    }
+
+
+def format_table(rows: Sequence[Mapping[str, Any]]) -> str:
+    categories = sorted({c for r in rows for c in r["by_category"]})
+    header = [
+        "Run", "n", "Correctness", "Correct", "Faithfulness", "Claims cited",
+        "Essential in context", "Essential cited", "Route", "Rewrites", "Tool calls",
+        "Context tokens", "$/1k", "p50 s", "p95 s", *(f"{c} corr." for c in categories),
+    ]  # fmt: skip
+    out = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
+    for r in rows:
+        cells = [
+            r["name"], str(r["n"]), _pct(r["correctness"]), _pct(r["correct"]),
+            _pct(r["faithfulness"]), _pct(r["claims_cited"]), _pct(r["pool_recall"]),
+            _pct(r["essential_cited"]), _pct(r["route_correct"]), _num(r["rewrites_mean"]),
+            _num(r["tool_calls_mean"]), _num(r["context_tokens_mean"], 0),
+            _num(r["per_1000_usd"]), _num(r["p50_s"], 1), _num(r["p95_s"], 1),
+            *(_pct(r["by_category"].get(c)) for c in categories),
+        ]  # fmt: skip
+        out.append("| " + " | ".join(cells) + " |")
+    return "\n".join(out).replace("%", "")
+
+
+def repeat_noise(
+    runs: Mapping[str, Mapping[str, Any]], metrics: Sequence[str] = TABLE_METRICS
+) -> dict[str, Any]:
+    """How much repeats of one configuration differ: each metric's run means and their spread,
+    and per question how often the correctness label differs between repeats."""
+    names = list(runs)
+    if len(names) < 2:
+        raise ValueError("noise needs two or more runs of the same configuration")
+    by_run = {n: {q["id"]: q for q in runs[n]["questions"]} for n in names}
+    ids = sorted(set.intersection(*(set(b) for b in by_run.values())))
+    out: dict[str, Any] = {"runs": names, "n": len(ids), "metrics": {}}
+    for metric in (*metrics, "cost_usd", "elapsed_s"):
+        means = [_metric_mean([by_run[n][i] for i in ids], metric) for n in names]
+        kept = [m for m in means if m is not None]
+        out["metrics"][metric] = {
+            "means": means,
+            "spread": max(kept) - min(kept) if kept else None,
+        }
+    flips = []
+    for i in ids:
+        labels = {
+            ((by_run[n][i].get("judge") or {}).get("correctness") or {}).get("label") for n in names
+        }
+        labels.discard(None)
+        flips.append(len(labels) > 1)
+    out["label_differs"] = sum(flips) / len(flips) if flips else None
+    out["questions_with_label_change"] = [i for i, f in zip(ids, flips, strict=True) if f]
+    return out
+
+
+def format_noise(noise: Mapping[str, Any]) -> str:
+    out = [
+        f"Repeats: {', '.join(noise['runs'])} ({noise['n']} questions)",
+        "| Metric | Run means | Spread |",
+        "|---|---|---|",
+    ]
+    for metric, v in noise["metrics"].items():
+        if metric == "cost_usd":
+            means = ", ".join(_num(None if m is None else 1000 * m) for m in v["means"])
+            spread = _num(None if v["spread"] is None else 1000 * v["spread"])
+            out.append(f"| $/1k | {means} | {spread} |")
+        elif metric == "elapsed_s":
+            out.append(
+                f"| mean s | {', '.join(_num(m, 1) for m in v['means'])} | {_num(v['spread'], 1)} |"
+            )
+        else:
+            out.append(
+                f"| {metric} | {', '.join(_pct(m) for m in v['means'])} | {_pct(v['spread'])} |"
+            )
+    out.append(
+        f"Correctness label differs between repeats on {_pct(noise['label_differs'])} of "
+        f"questions: {', '.join(noise['questions_with_label_change']) or 'none'}"
+    )
+    return "\n".join(out)

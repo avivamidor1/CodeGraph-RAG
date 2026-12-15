@@ -42,7 +42,7 @@ def make_grounding_check(decider: Any, threshold: float) -> Any:
                 threshold=threshold,
                 grounded=None,
                 outside_context=outside,
-                revise=bool(outside) and not draft.revision,
+                revise=bool(outside) and not draft.revision and call.options.revise,
             )
             return NodeOutcome(
                 update={"groundings": [record]},
@@ -68,7 +68,7 @@ def make_grounding_check(decider: Any, threshold: float) -> Any:
             grounded=grounded,
             unsupported=unsupported,
             outside_context=outside,
-            revise=(not grounded or bool(outside)) and not draft.revision,
+            revise=(not grounded or bool(outside)) and not draft.revision and call.options.revise,
         )
         supported = sum(p >= threshold for _, p in verdicts)
         return NodeOutcome(

@@ -11,9 +11,13 @@ from codegraph.evaluation.agent_report import (
     backfill_from_traces,
     compare_agent_runs,
     format_comparison,
+    format_noise,
     format_report,
+    format_table,
     needs_backfill,
+    repeat_noise,
     rounds_from_observations,
+    run_row,
 )
 from codegraph.evaluation.dataset import read_items
 
@@ -268,3 +272,43 @@ def test_compare_refuses_different_splits_or_questions() -> None:
         compare_agent_runs(run(question()), run(question(), split="test"))
     with pytest.raises(ValueError, match="different questions"):
         compare_agent_runs(run(question()), run(question("lookup-001", category="lookup")))
+
+
+# --- many runs, and repeats (8.4) -------------------------------------------------------------
+
+
+def judged(q: dict[str, Any], label: str, correctness: float) -> dict[str, Any]:
+    q["metrics"]["correctness"] = correctness
+    q["judge"] = {"correctness": {"label": label}}
+    return q
+
+
+def test_run_rows_make_one_table_with_categories() -> None:
+    r = run(
+        judged(question(cost=0.02), "correct", 1.0),
+        judged(question("lookup-001", category="lookup", cost=0.04), "incorrect", 0.0),
+    )
+    row = run_row("agent-x", r)
+    assert row["correctness"] == 0.5 and row["by_category"] == {"explanation": 1.0, "lookup": 0.0}
+    assert row["per_1000_usd"] == pytest.approx(30)
+    text = format_table([row])
+    assert text.splitlines()[0].endswith("explanation corr. | lookup corr. |")
+    assert "| agent-x | 2 | 50.0 |" in text and "%" not in text
+
+
+def test_repeat_noise_spreads_and_label_changes() -> None:
+    a = run(
+        judged(question(cost=0.02), "correct", 1.0),
+        judged(question("lookup-001", category="lookup"), "correct", 1.0),
+    )
+    b = run(
+        judged(question(cost=0.04), "correct", 1.0),
+        judged(question("lookup-001", category="lookup"), "partly_correct", 0.5),
+    )
+    noise = repeat_noise({"r1": a, "r2": b})
+    assert noise["metrics"]["correctness"]["spread"] == pytest.approx(0.25)
+    assert noise["metrics"]["cost_usd"]["spread"] == pytest.approx(0.01)
+    assert noise["label_differs"] == 0.5 and noise["questions_with_label_change"] == ["lookup-001"]
+    assert "Correctness label differs between repeats on 50.0%" in format_noise(noise)
+    with pytest.raises(ValueError):
+        repeat_noise({"r1": a})

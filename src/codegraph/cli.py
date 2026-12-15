@@ -154,12 +154,14 @@ def _eval(args: argparse.Namespace) -> int:
         return _eval_decider_sets(args, settings)
     if args.eval_command == "decider":
         return _eval_decider(args, settings)
-    if args.eval_command == "agent":
+    if args.eval_command in ("agent", "pipeline"):
         return _eval_agent(args, settings)
     if args.eval_command == "agent-report":
         return _eval_agent_report(args, settings)
     if args.eval_command == "agent-compare":
         return _eval_agent_compare(args, settings)
+    if args.eval_command == "agent-table":
+        return _eval_agent_table(args, settings)
     if args.eval_command == "judge-points":
         return _eval_judge_points(args, settings)
     if args.eval_command == "judge":
@@ -581,8 +583,10 @@ DECIDER_METRICS = (
 
 
 def _eval_agent(args, settings) -> int:  # type: ignore[no-untyped-def]
-    """Stage 7.8: the agent end to end on a split, traces read back and checked."""
-    from codegraph.agent.graph import build_agent
+    """Stage 7.8: the agent end to end on a split, traces read back and checked. Stage 8.4:
+    ``eval pipeline --config NAME`` runs a baseline (one search, the same answer step) the same
+    way, and ``--option KEY=VALUE`` sets the agent's per-run options (the ablations)."""
+    from codegraph.agent.graph import build_agent, build_pipeline
     from codegraph.evaluation import agent_eval as ae
     from codegraph.evaluation import retrieval_eval as rev
     from codegraph.evaluation.build import DatasetPaths
@@ -602,8 +606,23 @@ def _eval_agent(args, settings) -> int:  # type: ignore[no-untyped-def]
         if not chunks_path.exists():
             raise DatasetError(f"{chunks_path} is missing: run 'codegraph chunk'")
         langfuse = _optional_langfuse(settings, args.no_trace)
-        agent = build_agent(settings, langfuse=langfuse, use_cache=not args.no_cache)
-    except (DatasetError, FileNotFoundError, MissingSecretError) as err:
+        if args.eval_command == "pipeline":
+            spec = rev.read_specs(rev.configs_path(paths)).get(args.config)
+            if spec is None:
+                raise DatasetError(f"no retrieval configuration {args.config!r}")
+            if spec.searcher != "hybrid" or spec.tests_filter != "none" or spec.filter.describe():
+                raise DatasetError(f"{args.config}: a pipeline takes a plain hybrid configuration")
+            agent = build_pipeline(
+                settings, spec.name, spec.config, langfuse=langfuse, use_cache=not args.no_cache
+            )
+            prefix = f"pipeline-{spec.name}"
+        else:
+            options = _agent_options(settings, args.option or [])
+            agent = build_agent(
+                settings, langfuse=langfuse, use_cache=not args.no_cache, options=options
+            )
+            prefix = "agent"
+    except (DatasetError, FileNotFoundError, MissingSecretError, ValueError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 1
     wanted = {e for i in items for g in i.resolved_gold for e in g.equivalents}
@@ -656,11 +675,44 @@ def _eval_agent(args, settings) -> int:  # type: ignore[no-untyped-def]
         if langfuse is not None:
             langfuse.flush()
     run["summary"] = ae.summarize(run["questions"])
-    path = ae.run_path(paths, args.split, args.tag)
+    path = ae.run_path(paths, args.split, args.tag, prefix)
     ae.write_run(path, run)
     print(f"\nWrote {path}\n")
     print(ae.format_run(run))
     return 0
+
+
+def _agent_options(settings, pairs):  # type: ignore[no-untyped-def]
+    """``AgentOptions`` from the settings, with ``KEY=VALUE`` overrides (8.4's ablations)."""
+    import dataclasses
+
+    from codegraph.agent.models import AgentOptions
+
+    options = AgentOptions.from_settings(settings)
+    fields = {f.name: f for f in dataclasses.fields(AgentOptions)}
+    changes = {}
+    for pair in pairs:
+        key, sep, raw = pair.partition("=")
+        if not sep or key not in fields:
+            raise ValueError(f"--option {pair!r}: expected KEY=VALUE with KEY in {sorted(fields)}")
+        current = getattr(options, key)
+        text = raw.strip()
+        if text.lower() in ("none", "null", ""):
+            value = None
+        elif isinstance(current, bool):
+            if text.lower() not in ("true", "false"):
+                raise ValueError(f"--option {key}: true or false")
+            value = text.lower() == "true"
+        elif isinstance(current, int):
+            value = int(text)
+        elif key == "route_fallback_confidence":
+            value = float(text)
+        else:
+            value = text
+        changes[key] = value
+    if changes.get("force_route") not in (None, "lookup", "structural", "both"):
+        raise ValueError("--option force_route: lookup, structural or both")
+    return dataclasses.replace(options, **changes)
 
 
 def _agent_run_file(settings, name: str) -> Path:  # type: ignore[no-untyped-def]
@@ -924,6 +976,23 @@ def _eval_judge_check(args, settings) -> int:  # type: ignore[no-untyped-def]
 
 def _fmt(value) -> str:  # type: ignore[no-untyped-def]
     return "-" if value is None else f"{value:.2f}"
+
+
+def _eval_agent_table(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Stage 8.4: saved agent and pipeline runs in one table; ``--noise`` for repeats."""
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import agent_report as ar
+
+    try:
+        runs = {name: ae.read_run(_agent_run_file(settings, name)) for name in args.runs}
+        print(ar.format_table([ar.run_row(name, run) for name, run in runs.items()]))
+        if args.noise:
+            print()
+            print(ar.format_noise(ar.repeat_noise({n: runs[n] for n in args.noise})))
+    except (FileNotFoundError, ValueError, KeyError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    return 0
 
 
 def _eval_decider(args, settings) -> int:  # type: ignore[no-untyped-def]
@@ -1842,18 +1911,28 @@ def build_parser() -> argparse.ArgumentParser:
     eval_agent = eval_commands.add_parser(
         "agent", help="run the agent end to end on a split, and check its traces"
     )
-    eval_agent.add_argument("--split", default="dev", choices=["dev", "test", "all"])
     eval_agent.add_argument(
-        "--question", action="append", help="only this question id (repeatable)"
+        "--option",
+        action="append",
+        help="a per-run option, KEY=VALUE (max_rewrites, force_route, grade, revise, ...)",
     )
-    eval_agent.add_argument("--tag", default="", help="a suffix for the run file, such as r2")
-    eval_agent.add_argument(
-        "--no-cache", action="store_true", help="call every service even when cached"
+    eval_pipeline = eval_commands.add_parser(
+        "pipeline", help="run a baseline (one search, then the agent's answer step) on a split"
     )
-    eval_agent.add_argument(
-        "--no-trace", action="store_true", help="run locally: no experiment, no trace check"
+    eval_pipeline.add_argument(
+        "--config", required=True, help="a retrieval configuration (a-dense, b-hybrid, ...)"
     )
-    eval_agent.set_defaults(handler=_eval)
+    for sub in (eval_agent, eval_pipeline):
+        sub.add_argument("--split", default="dev", choices=["dev", "test", "all"])
+        sub.add_argument("--question", action="append", help="only this question id (repeatable)")
+        sub.add_argument("--tag", default="", help="a suffix for the run file, such as r2")
+        sub.add_argument(
+            "--no-cache", action="store_true", help="call every service even when cached"
+        )
+        sub.add_argument(
+            "--no-trace", action="store_true", help="run locally: no experiment, no trace check"
+        )
+        sub.set_defaults(handler=_eval)
     eval_agent_report = eval_commands.add_parser(
         "agent-report", help="where an agent run's cost, time and context went"
     )
@@ -1871,6 +1950,14 @@ def build_parser() -> argparse.ArgumentParser:
     eval_agent_compare.add_argument("a", help="the baseline run file, or its name")
     eval_agent_compare.add_argument("b", help="the run compared with it")
     eval_agent_compare.set_defaults(handler=_eval)
+    eval_agent_table = eval_commands.add_parser(
+        "agent-table", help="saved agent and pipeline runs side by side (Markdown)"
+    )
+    eval_agent_table.add_argument("runs", nargs="+", help="run files, or their names")
+    eval_agent_table.add_argument(
+        "--noise", nargs="+", help="runs that repeat one configuration: their spread"
+    )
+    eval_agent_table.set_defaults(handler=_eval)
     eval_judge_points = eval_commands.add_parser(
         "judge-points", help="propose the judge's key points for questions without them"
     )

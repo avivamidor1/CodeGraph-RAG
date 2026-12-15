@@ -15,7 +15,8 @@ from codegraph.agent.usage import add_usage, sum_costs
 from codegraph.decider.models import ContextGrade, GroundingResult, Route, TestPolicy
 
 Status = Literal["answered", "partial", "refused"]
-RouteReason = Literal["decided", "fallback", "plan_failed"]
+# forced: an ablation fixed the route (8.4); pipeline: a baseline without the route step (8.4).
+RouteReason = Literal["decided", "fallback", "plan_failed", "forced", "pipeline"]
 
 _FROZEN = ConfigDict(frozen=True, extra="forbid", arbitrary_types_allowed=True)
 
@@ -28,6 +29,11 @@ class AgentOptions:
     max_rewrites: int = 2
     apply_test_policy: bool = False
     route_fallback_confidence: float | None = None  # below this, search both routes
+    # Ablations (8.4), all off by default: a fixed route (lookup: the agent without the
+    # graph); no grading (every answer "answered", no loop); no grounding revision.
+    force_route: Route | None = None
+    grade: bool = True
+    revise: bool = True
 
     @classmethod
     def from_settings(cls, settings: Any) -> "AgentOptions":

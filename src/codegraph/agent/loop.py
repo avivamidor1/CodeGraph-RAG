@@ -48,6 +48,12 @@ def make_grade_context(decider: Any, thresholds: dict[str, float]) -> Any:
         pool = state.get("pool") or {}
         documents = list(pool.values())
         limit = call.options.max_rewrites
+        if not call.options.grade:  # the ablation: answer whatever was found, ungraded
+            return NodeOutcome(
+                update={"fixed_status": "answered"},
+                decision={"graded": False, "reason": "grading off", "next": "generate"},
+                chunk_ids=list(pool),
+            )
         if not documents:
             record = GradeRecord(round=call.round, grade=None, empty=True)
             record = record.model_copy(update={"next": next_step(record, call.round, limit)})

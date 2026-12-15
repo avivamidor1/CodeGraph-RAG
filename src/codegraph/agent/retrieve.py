@@ -80,6 +80,8 @@ def make_route(decider: Any, writer: Any) -> Any:
             floor = call.options.route_fallback_confidence
             if floor is not None and chosen != "both" and plan.route.confidence < floor:
                 chosen, reason = "both", "fallback"
+        if call.options.force_route is not None:  # an ablation; the plan is still recorded
+            chosen, reason = call.options.force_route, "forced"
 
         entities = None
         if chosen in GRAPH_ROUTES:
@@ -145,8 +147,9 @@ def _voyage_counters(retriever: Any) -> dict[str, tuple[int, float]]:
     return counters
 
 
-def make_hybrid_search(retriever: Any, top_k: int) -> Any:
-    config = DEFAULT_CONFIG.model_copy(update={"top_k": top_k})
+def make_hybrid_search(retriever: Any, top_k: int, retrieval: Any = None) -> Any:
+    """``retrieval``: a ``RetrievalConfig`` (configuration C when None), searched to ``top_k``."""
+    config = (retrieval or DEFAULT_CONFIG).model_copy(update={"top_k": top_k})
 
     def hybrid_search(state: AgentState, call: NodeCall) -> NodeOutcome:
         query = (state.get("queries") or [state["question"]])[-1]

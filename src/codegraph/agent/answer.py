@@ -45,6 +45,8 @@ def answer_status(state: AgentState) -> Status:
     grades: list[GradeRecord] = state.get("grades") or []
     if not pool:
         return "refused"
+    if state.get("fixed_status"):
+        return state["fixed_status"]
     last = grades[-1] if grades else None
     if last is None or last.failed:
         return "partial"

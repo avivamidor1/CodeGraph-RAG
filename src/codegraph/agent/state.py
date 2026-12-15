@@ -19,6 +19,7 @@ from codegraph.agent.models import (
     GradeRecord,
     GroundingRecord,
     RouteReason,
+    Status,
     StepRecord,
     ToolCallRecord,
 )
@@ -110,6 +111,9 @@ class AgentState(TypedDict, total=False):
     groundings: Annotated[list[GroundingRecord], operator.add]
     errors: Annotated[list[ErrorRecord], operator.add]
     steps: Annotated[list[StepRecord], operator.add]
+    # The answer's status when nothing grades the pool (8.4: the pipeline baselines and the
+    # no-grading ablation): "answered" unless the pool is empty.
+    fixed_status: Status | None
 
 
 def initial_state(question: str) -> AgentState:

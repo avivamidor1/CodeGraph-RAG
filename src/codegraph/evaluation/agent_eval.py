@@ -67,9 +67,10 @@ def results_dir(paths: DatasetPaths) -> Path:
     return paths.root / "results" / "agent"
 
 
-def run_path(paths: DatasetPaths, split: str, tag: str = "") -> Path:
+def run_path(paths: DatasetPaths, split: str, tag: str = "", prefix: str = "agent") -> Path:
+    """``agent-v2-dev[-tag].json``; a baseline's prefix is ``pipeline-<config>`` (8.4)."""
     suffix = f"-{tag}" if tag else ""
-    return results_dir(paths) / f"agent-{AGENT_PROMPT_VERSION}-{split}{suffix}.json"
+    return results_dir(paths) / f"{prefix}-{AGENT_PROMPT_VERSION}-{split}{suffix}.json"
 
 
 # --- scoring ----------------------------------------------------------------------------------
@@ -313,12 +314,13 @@ def run_agent_eval(
 
     started = datetime.now(UTC)
     clock = time.perf_counter()
-    run_name = f"agent {AGENT_PROMPT_VERSION} {split} {started:%Y-%m-%dT%H:%M:%SZ}"
+    system = getattr(agent, "system", "agent")
+    run_name = f"{system} {AGENT_PROMPT_VERSION} {split} {started:%Y-%m-%dT%H:%M:%SZ}"
     records, info = backend.run(
         selected,
         task,
         run_name=run_name,
-        description=f"The LangGraph agent end to end ({split})",
+        description=f"{system} end to end ({split})",
         metadata={
             "split": split,
             "agent_prompt_version": AGENT_PROMPT_VERSION,
@@ -328,6 +330,7 @@ def run_agent_eval(
     )
     return {
         "format": RUN_FORMAT,
+        "system": system,
         "split": split,
         "agent_prompt_version": AGENT_PROMPT_VERSION,
         "decider_prompt_version": DECIDER_PROMPT_VERSION,
@@ -424,7 +427,8 @@ def _pct(value: float | None) -> str:
 def format_run(run: Mapping[str, Any]) -> str:
     s = run["summary"]
     lines = [
-        f"agent {run['agent_prompt_version']} on {run['split']} ({s['n']} questions)",
+        f"{run.get('system', 'agent')} {run['agent_prompt_version']} on {run['split']} "
+        f"({s['n']} questions)",
         f"statuses: {s['statuses']}    revised: {s['revised']}    handled errors: "
         f"{s['handled_errors']}",
         f"route accuracy {_pct(s['route_correct'])}   pool essential recall "
