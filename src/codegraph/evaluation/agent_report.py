@@ -104,7 +104,7 @@ def _share(part: float, whole: float) -> float | None:
     return part / whole if whole else None
 
 
-def _essential_found(item: EvalItem, ids: Sequence[str]) -> tuple[int, int]:
+def essential_found(item: EvalItem, ids: Sequence[str]) -> tuple[int, int]:
     """(essential groups found in ``ids``, essential groups)."""
     ranks = [r for r in group_ranks(item, list(ids)) if r.role == "essential"]
     return sum(r.rank is not None for r in ranks), len(ranks)
@@ -244,7 +244,7 @@ def loop_section(
                 if "pool" not in g:
                     recall.append(None)
                     continue
-                found, total = _essential_found(item, g["pool"])
+                found, total = essential_found(item, g["pool"])
                 recall.append(found / total if total else None)
             rewrites_answerable += a["rewrites"]
             for round_, (before, after) in enumerate(pairwise(recall), start=1):

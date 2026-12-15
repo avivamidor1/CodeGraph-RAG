@@ -15,7 +15,9 @@ have been had the loop stopped there (8.8). The status is the one that round's g
 answered when it was sufficient, partial when some chunk was relevant, refused when none was.
 
 Variants live in ``evals/<dataset>/answer-variants.yaml``: the answer model's settings
-(``ANSWER_LLM_*``) and the context policy (``all`` here; 8.6 adds others).
+(``ANSWER_LLM_*``) and the context policy (``ContextPolicy``, 8.6): which graded chunks go to
+the answer (all, or only ``relevant`` ones, with ``partial`` ones added up to a token budget),
+long test chunks cut to windows around the question's terms, and the graph outlines capped.
 
 ``--dry-run`` calls no model: it rebuilds every context, compares its size with the one the
 run recorded (a check that the replay gives the model what the run gave it), and estimates
@@ -23,7 +25,7 @@ the cost from the configured prices.
 """
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
@@ -32,18 +34,18 @@ from langchain_core.documents import Document
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, ConfigDict, Field
 
-from codegraph.agent.answer import make_generate, render_context
+from codegraph.agent.answer import SourceLines, make_generate, render_context
 from codegraph.agent.graph import Agent, AgentComponents, AgentConfig
 from codegraph.agent.grounding import after_generate, after_grounding, make_grounding_check
 from codegraph.agent.models import AgentOptions, Status, ToolCallRecord
 from codegraph.agent.node import traced_node
 from codegraph.agent.prompts import ANSWER_SYSTEM, answer_message
-from codegraph.agent.state import AgentState, initial_state
+from codegraph.agent.state import AgentState, chunk_id, initial_state
 from codegraph.decider import Prices
+from codegraph.retrieval.bm25 import tokenize
 from codegraph.retrieval.retriever import RetrievedChunk
 
 VARIANTS_FILE = "answer-variants.yaml"
-CONTEXT_POLICIES = ("all",)
 # The cost estimate, calibrated on 8.5's first replay (Haiku on agent-v2-dev: estimated
 # $0.022 with the first figures, actual $0.051). Real input tokens are about 1.6 times the
 # characters / 4 estimate (code with line numbers tokenizes densely); about one answer in five
@@ -77,19 +79,40 @@ class AnswerSettings(BaseModel):
         return {k: v for k, v in fields.items() if v is not None}
 
 
+class ContextPolicy(BaseModel):
+    """What of the recorded context goes to the answer (8.6); the defaults change nothing.
+
+    ``chunks``: ``all`` keeps the pool; ``relevant`` keeps the chunks the last grade labelled
+    relevant (ungraded ones too: nothing says they are not), and adds ``partial`` ones in pool
+    order while the chunks stay within ``budget_tokens`` (none without a budget). A pool with no
+    relevant chunk is kept whole, since its answer has nothing else to stand on.
+    ``test_max_lines``: a test chunk longer than this is cut to windows of ``test_window`` lines
+    around the lines that hold one of the question's terms (its first lines, the test's name,
+    always stay); with no such line, its first ``test_max_lines`` lines.
+    ``outline_max_entries``: each graph outline keeps its header and this many entries; the rest
+    are listed by name only.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    chunks: Literal["all", "relevant"] = "all"
+    budget_tokens: int | None = Field(default=None, ge=0)
+    test_max_lines: int | None = Field(default=None, ge=5)
+    test_window: int = Field(default=3, ge=0)
+    outline_max_entries: int | None = Field(default=None, ge=1)
+
+    def model_post_init(self, _: Any) -> None:
+        if self.budget_tokens is not None and self.chunks == "all":
+            raise ValueError("budget_tokens needs chunks: relevant")
+
+
 class Variant(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     name: str = Field(pattern=r"^[a-z0-9][a-z0-9._-]*$")
     description: str = ""
     answer: AnswerSettings = AnswerSettings()
-    context: str = "all"
-
-    def model_post_init(self, _: Any) -> None:
-        if self.context not in CONTEXT_POLICIES:
-            raise ValueError(
-                f"{self.name}: context policy {self.context!r} not in {CONTEXT_POLICIES}"
-            )
+    context: ContextPolicy = ContextPolicy()
 
 
 def variants_path(dataset_root: Path) -> Path:
@@ -120,13 +143,17 @@ class Recorded:
     tool_calls: tuple[ToolCallRecord, ...]
     status: Status
     context_tokens: int | None  # as the run recorded it (None before 8.1, or for a refusal)
+    labels: Mapping[str, str] = field(default_factory=dict)  # the grade's labels, by chunk
+    windows: Mapping[str, tuple[tuple[int, int], ...]] = field(default_factory=dict)  # 8.6
 
 
 def recorded_context(record: Mapping[str, Any], round_: int | None = None) -> Recorded:
     """The final context of ``record``, or the one after grading round ``round_``."""
     a = record["answer"]
     calls = tuple(ToolCallRecord.model_validate(c) for c in a.get("tool_calls") or ())
+    grades = a.get("grades") or []
     if round_ is None:
+        last = grades[-1] if grades else {}
         return Recorded(
             question=a["question"],
             route=a["route"],
@@ -136,8 +163,8 @@ def recorded_context(record: Mapping[str, Any], round_: int | None = None) -> Re
             tool_calls=calls,
             status=a["status"],
             context_tokens=a.get("context_tokens"),
+            labels=dict(last.get("labels") or {}),
         )
-    grades = a.get("grades") or []
     if not 0 <= round_ < len(grades):
         raise ValueError(f"{record['id']}: no grading round {round_} (it has {len(grades)})")
     grade = grades[round_]
@@ -162,24 +189,175 @@ def recorded_context(record: Mapping[str, Any], round_: int | None = None) -> Re
         tool_calls=tuple(c for c in calls if c.round <= round_),
         status=status,
         context_tokens=None,
+        labels=dict(labels),
     )
 
 
-def documents_for(chunk_ids: Sequence[str], chunks: Any) -> list[Document]:
-    """The chunks as the hybrid search gives them (header on), in the recorded order."""
+def documents_for(
+    chunk_ids: Sequence[str],
+    chunks: Any,
+    windows: Mapping[str, tuple[tuple[int, int], ...]] | None = None,
+) -> list[Document]:
+    """The chunks as the hybrid search gives them (header on), in the recorded order; a
+    chunk with line windows carries them in ``line_windows`` (``WindowedLines`` reads them)."""
     documents = []
     for rank, cid in enumerate(chunk_ids, start=1):
         chunk = chunks.get(cid)
         if chunk is None:
             raise ValueError(f"chunk {cid!r} is not in the chunk store")
         hit = RetrievedChunk(chunk, rank, 0.0, {}, {}, rank, 0.0)
-        documents.append(hit.to_document(header=True))
+        document = hit.to_document(header=True)
+        if windows and cid in windows:
+            document.metadata["line_windows"] = windows[cid]
+        documents.append(document)
     return documents
+
+
+# --- the context policy (8.6) -----------------------------------------------------------------
+
+
+class WindowedLines(SourceLines):
+    """``SourceLines`` that shows only a document's ``line_windows`` (when it has them): the
+    lines in them keep their numbers, and each gap becomes one ``...`` line."""
+
+    def numbered(self, document: Document) -> list[tuple[int | None, str]]:
+        lines = super().numbered(document)
+        windows = document.metadata.get("line_windows")
+        if not windows:
+            return lines
+        keep = set()
+        for start, end in windows:
+            keep.update(range(start, end + 1))
+        shown: list[tuple[int | None, str]] = []
+        gap = False
+        for index, line in enumerate(lines):
+            if index in keep:
+                shown.append(line)
+                gap = False
+            elif not gap:
+                shown.append((None, "    ..."))
+                gap = True
+        return shown
+
+
+def question_terms(question: str) -> frozenset[str]:
+    """The question's BM25 tokens of five characters or more (short ones match everywhere)."""
+    return frozenset(t for t in tokenize(question) if len(t) >= 5)
+
+
+def line_windows(
+    source: str, terms: frozenset[str], max_lines: int, window: int
+) -> tuple[tuple[int, int], ...] | None:
+    """Index ranges (0-based, inclusive) to show of a long chunk, or None to show it all."""
+    lines = source.splitlines()
+    if len(lines) <= max_lines:
+        return None
+    hits = [i for i, line in enumerate(lines) if terms & set(tokenize(line))]
+    if not hits:
+        return ((0, max_lines - 1),)
+    ranges = [(0, min(window, len(lines) - 1))]
+    for i in hits:
+        start, end = max(0, i - window), min(len(lines) - 1, i + window)
+        if start <= ranges[-1][1] + 1:
+            ranges[-1] = (ranges[-1][0], max(ranges[-1][1], end))
+        else:
+            ranges.append((start, end))
+    return tuple(ranges)
+
+
+def trim_outline(outline: str, max_entries: int) -> str:
+    """An outline with its header lines and ``max_entries`` entries; the rest by name only.
+
+    Entry lines are the indented lines after the header (``  name  path:line ...``); the
+    header is the call, its start node and the depth line."""
+    lines = outline.splitlines()
+    head = [
+        i
+        for i, line in enumerate(lines)
+        if line.startswith("  depth") or line.startswith("  start")
+    ]
+    first = (max(head) + 1) if head else 1
+    entries = lines[first:]
+    if len(entries) <= max_entries:
+        return outline
+    rest = [e.split()[0] for e in entries[max_entries:] if e.strip()]
+    return "\n".join(
+        [*lines[:first], *entries[:max_entries], f"  ... {len(rest)} more: {', '.join(rest)}"]
+    )
+
+
+def select_chunks(
+    recorded: Recorded, policy: ContextPolicy, sizes: Mapping[str, int]
+) -> tuple[str, ...]:
+    """The chunk ids the policy keeps, in the recorded order."""
+    ids = recorded.chunk_ids
+    if policy.chunks == "all":
+        return ids
+    labels = recorded.labels
+    keep = {c for c in ids if labels.get(c, "relevant") == "relevant"}
+    if not any(labels.get(c) == "relevant" for c in ids):
+        return ids
+    if policy.budget_tokens is not None:
+        used = sum(sizes[c] for c in keep)
+        for c in ids:
+            if (
+                c not in keep
+                and labels.get(c) == "partial"
+                and used + sizes[c] <= policy.budget_tokens
+            ):
+                keep.add(c)
+                used += sizes[c]
+    return tuple(c for c in ids if c in keep)
+
+
+def apply_policy(
+    recorded: Recorded, policy: ContextPolicy, chunks: Any, lines: SourceLines
+) -> tuple[Recorded, dict[str, tuple[tuple[int, int], ...]]]:
+    """The recorded context as the policy gives it, and the line windows by chunk id."""
+    sizes = {
+        chunk_id(d): len(render_context([d], lines)) // 4
+        for d in documents_for(recorded.chunk_ids, chunks)
+    }
+    kept = select_chunks(recorded, policy, sizes)
+    windows: dict[str, tuple[tuple[int, int], ...]] = {}
+    if policy.test_max_lines is not None:
+        terms = question_terms(recorded.question)
+        for cid in kept:
+            chunk = chunks.get(cid)
+            if getattr(chunk, "source_kind", None) != "test":
+                continue
+            found = line_windows(chunk.source, terms, policy.test_max_lines, policy.test_window)
+            if found is not None:
+                windows[cid] = found
+    calls = recorded.tool_calls
+    if policy.outline_max_entries is not None:
+        calls = tuple(
+            c.model_copy(update={"outline": trim_outline(c.outline, policy.outline_max_entries)})
+            if c.outline
+            else c
+            for c in calls
+        )
+    changed = Recorded(
+        question=recorded.question,
+        route=recorded.route,
+        route_reason=recorded.route_reason,
+        route_confidence=recorded.route_confidence,
+        chunk_ids=kept,
+        tool_calls=calls,
+        status=recorded.status,
+        context_tokens=recorded.context_tokens if policy == ContextPolicy() else None,
+        labels=recorded.labels,
+        windows=windows,
+    )
+    return changed, windows
 
 
 def replay_state(recorded: Recorded, chunks: Any) -> AgentState:
     state = initial_state(recorded.question)
-    pool = {d.metadata["chunk_id"]: d for d in documents_for(recorded.chunk_ids, chunks)}
+    pool = {
+        d.metadata["chunk_id"]: d
+        for d in documents_for(recorded.chunk_ids, chunks, recorded.windows)
+    }
     state.update(
         route=recorded.route,
         route_reason=recorded.route_reason,
@@ -193,7 +371,7 @@ def replay_state(recorded: Recorded, chunks: Any) -> AgentState:
 
 def context_size(recorded: Recorded, chunks: Any, lines: Any) -> int:
     """Estimated tokens of the rendered context, as ``generate`` counts them."""
-    documents = documents_for(recorded.chunk_ids, chunks)
+    documents = documents_for(recorded.chunk_ids, chunks, recorded.windows)
     return len(render_context(documents, lines, recorded.tool_calls)) // 4
 
 

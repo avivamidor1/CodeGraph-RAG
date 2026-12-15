@@ -982,10 +982,11 @@ def _fmt(value) -> str:  # type: ignore[no-untyped-def]
 
 def _eval_replay(args, settings) -> int:  # type: ignore[no-untyped-def]
     """Stage 8.5: the answer step again on a saved run's contexts, with a variant."""
-    from codegraph.agent.answer import SourceLines, make_answer_model
+    from codegraph.agent.answer import make_answer_model
     from codegraph.agent.graph import AgentComponents, AgentConfig
     from codegraph.decider import Prices, make_decider
     from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import agent_report as ar
     from codegraph.evaluation import replay as rp
     from codegraph.evaluation import retrieval_eval as rev
     from codegraph.evaluation.build import DatasetPaths
@@ -1008,15 +1009,47 @@ def _eval_replay(args, settings) -> int:  # type: ignore[no-untyped-def]
         manifest = read_manifest(paths.manifest)
         info = ensure_repo(settings)
         chunks = ChunkStore.from_path(chunks_path, info.path)
+        if ar.needs_backfill(source):  # a run from before 8.1: its labels are in the traces
+            from codegraph.tracing import get_langfuse
+
+            client = get_langfuse(settings)
+            filled = ar.backfill_from_traces(
+                source, lambda trace_id: ae.fetch_observations(client, trace_id)
+            )
+            print(f"Filled {filled} questions' grades from their Langfuse traces.")
         records = [
             q for q in source["questions"] if not args.question or q["id"] in set(args.question)
         ]
-        contexts = {q["id"]: rp.recorded_context(q, args.round) for q in records}
-    except (DatasetError, FileNotFoundError, ValueError, RepoPinError) as err:
+        recorded = {q["id"]: rp.recorded_context(q, args.round) for q in records}
+    except (DatasetError, FileNotFoundError, ValueError, RepoPinError, MissingSecretError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 1
     run_settings = settings.model_copy(update=variant.answer.settings_update())
-    lines = SourceLines(chunks)
+    lines = rp.WindowedLines(chunks)
+    contexts = {
+        qid: rp.apply_policy(r, variant.context, chunks, lines)[0] for qid, r in recorded.items()
+    }
+    if variant.context != rp.ContextPolicy():
+        before = sum(rp.context_size(r, chunks, lines) for r in recorded.values())
+        kept = sum(len(c.chunk_ids) for c in contexts.values())
+        total = sum(len(r.chunk_ids) for r in recorded.values())
+        print(
+            f"context policy {variant.context.model_dump(exclude_defaults=True)}: "
+            f"{kept} of {total} chunks kept; recorded contexts {before:,} tokens"
+        )
+        by_id = {i.id: i for i in items}
+        found = [
+            (
+                ar.essential_found(by_id[q], recorded[q].chunk_ids),
+                ar.essential_found(by_id[q], c.chunk_ids),
+            )
+            for q, c in contexts.items()
+            if q in by_id and by_id[q].answerable and c.status != "refused"
+        ]
+        print(
+            f"essential gold groups in the contexts: {sum(a[0] for a, _ in found)} of "
+            f"{sum(a[1] for a, _ in found)} recorded, {sum(b[0] for _, b in found)} kept"
+        )
     sizes = {qid: rp.context_size(r, chunks, lines) for qid, r in contexts.items()}
     answered = {qid: n for qid, n in sizes.items() if contexts[qid].status != "refused"}
     prices = Prices(settings.llm_prices_per_mtok)
