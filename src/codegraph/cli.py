@@ -160,6 +160,8 @@ def _eval(args: argparse.Namespace) -> int:
         return _eval_agent_report(args, settings)
     if args.eval_command == "agent-compare":
         return _eval_agent_compare(args, settings)
+    if args.eval_command == "replay":
+        return _eval_replay(args, settings)
     if args.eval_command == "agent-table":
         return _eval_agent_table(args, settings)
     if args.eval_command == "judge-points":
@@ -976,6 +978,131 @@ def _eval_judge_check(args, settings) -> int:  # type: ignore[no-untyped-def]
 
 def _fmt(value) -> str:  # type: ignore[no-untyped-def]
     return "-" if value is None else f"{value:.2f}"
+
+
+def _eval_replay(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Stage 8.5: the answer step again on a saved run's contexts, with a variant."""
+    from codegraph.agent.answer import SourceLines, make_answer_model
+    from codegraph.agent.graph import AgentComponents, AgentConfig
+    from codegraph.decider import Prices, make_decider
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import replay as rp
+    from codegraph.evaluation import retrieval_eval as rev
+    from codegraph.evaluation.build import DatasetPaths
+    from codegraph.evaluation.dataset import DatasetError
+    from codegraph.evaluation.freeze import read_manifest
+    from codegraph.graph.context import ChunkStore
+    from codegraph.ingestion.pipeline import output_paths
+    from codegraph.ingestion.repo import repo_name
+
+    repo = repo_name(settings.target_repo_url)
+    paths = DatasetPaths.for_repo(settings.eval_dir, repo, settings.target_repo_commit)
+    chunks_path, _ = output_paths(settings.chunks_dir, repo, settings.target_repo_commit)
+    try:
+        source_file = _agent_run_file(settings, args.source)
+        source = ae.read_run(source_file)
+        variant = rp.read_variants(rp.variants_path(paths.root)).get(args.variant)
+        if variant is None:
+            raise DatasetError(f"no answer variant {args.variant!r}")
+        items, name = _frozen_items(paths)
+        manifest = read_manifest(paths.manifest)
+        info = ensure_repo(settings)
+        chunks = ChunkStore.from_path(chunks_path, info.path)
+        records = [
+            q for q in source["questions"] if not args.question or q["id"] in set(args.question)
+        ]
+        contexts = {q["id"]: rp.recorded_context(q, args.round) for q in records}
+    except (DatasetError, FileNotFoundError, ValueError, RepoPinError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    run_settings = settings.model_copy(update=variant.answer.settings_update())
+    lines = SourceLines(chunks)
+    sizes = {qid: rp.context_size(r, chunks, lines) for qid, r in contexts.items()}
+    answered = {qid: n for qid, n in sizes.items() if contexts[qid].status != "refused"}
+    prices = Prices(settings.llm_prices_per_mtok)
+    estimate = rp.estimate_cost(list(answered.values()), run_settings.answer_llm_model, prices)
+    known = [(qid, n) for qid, n in answered.items() if contexts[qid].context_tokens is not None]
+    same = sum(contexts[qid].context_tokens == n for qid, n in known)
+    print(
+        f"{len(contexts)} questions from {source_file.name}, round "
+        f"{'final' if args.round is None else args.round}; {len(answered)} need an answer; "
+        f"context {sum(answered.values()):,} tokens; rebuilt contexts matching the recorded "
+        f"size: {same} of {len(known)}"
+    )
+    for qid, n in known:
+        if contexts[qid].context_tokens != n:
+            print(f"  {qid}: recorded {contexts[qid].context_tokens}, rebuilt {n}")
+    cost = "unknown (no price)" if estimate is None else f"${estimate:.3f}"
+    print(f"estimated answer cost with {run_settings.answer_llm_model}: {cost} (judging extra)")
+    if args.dry_run:
+        return 0
+    langfuse = _optional_langfuse(settings, args.no_trace)
+    try:
+        components = AgentComponents(
+            decider=make_decider(settings, langfuse=langfuse, use_cache=not args.no_cache),
+            writer=None,
+            retriever=None,
+            toolkit=None,
+            planner=None,
+            answer_model=make_answer_model(run_settings),
+            lines=lines,
+        )
+        callbacks = None
+        if langfuse is not None:
+            from langfuse.langchain import CallbackHandler
+
+            callbacks = [CallbackHandler()]
+        replay = rp.Replay(
+            components,
+            AgentConfig.from_settings(run_settings),
+            {contexts[q["id"]].question: contexts[q["id"]] for q in records},
+            variant=variant,
+            source=source_file.stem,
+            round_=args.round,
+            prices=prices,
+            langfuse=langfuse,
+            callbacks=callbacks,
+        )
+        wanted = {q["id"] for q in records}
+        selected = [i for i in items if i.id in wanted]
+        runner = (
+            rev.LocalBackend()
+            if langfuse is None
+            else rev.LangfuseBackend(
+                langfuse,
+                name,
+                manifest["sha256"],
+                metrics=[m for m in ae.METRICS if m != "trace_ok"],
+            )
+        )
+        run = ae.run_agent_eval(
+            replay,
+            selected,
+            runner,
+            split="all",
+            dataset={"name": name, "version": manifest["version"], "sha256": manifest["sha256"]},
+        )
+        run["split"] = source["split"]
+        run["cache"] = not args.no_cache
+        if langfuse is not None:
+            print("\nReading the traces back from Langfuse ...", flush=True)
+            for qid, found in ae.check_traces(langfuse, run["questions"]).items():
+                for problem in found:
+                    print(f"  trace {qid}: {problem}")
+    except (MissingSecretError, ValueError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    finally:
+        if langfuse is not None:
+            langfuse.flush()
+    run["summary"] = ae.summarize(run["questions"])
+    path = (
+        ae.results_dir(paths) / f"{rp.replay_name(variant.name, source_file.stem, args.round)}.json"
+    )
+    ae.write_run(path, run)
+    print(f"\nWrote {path}\n")
+    print(ae.format_run(run))
+    return 0
 
 
 def _eval_agent_table(args, settings) -> int:  # type: ignore[no-untyped-def]
@@ -1950,6 +2077,21 @@ def build_parser() -> argparse.ArgumentParser:
     eval_agent_compare.add_argument("a", help="the baseline run file, or its name")
     eval_agent_compare.add_argument("b", help="the run compared with it")
     eval_agent_compare.set_defaults(handler=_eval)
+    eval_replay = eval_commands.add_parser(
+        "replay", help="the answer step again on a saved run's contexts, with a variant"
+    )
+    eval_replay.add_argument("--from", dest="source", required=True, help="a run file or name")
+    eval_replay.add_argument("--variant", required=True, help="a variant in answer-variants.yaml")
+    eval_replay.add_argument(
+        "--round", type=int, help="replay the pool after this grading round (default: final)"
+    )
+    eval_replay.add_argument("--question", action="append", help="only this question id")
+    eval_replay.add_argument(
+        "--dry-run", action="store_true", help="rebuild and check the contexts; call no model"
+    )
+    eval_replay.add_argument("--no-cache", action="store_true", help="ask the decider again")
+    eval_replay.add_argument("--no-trace", action="store_true", help="no Langfuse experiment")
+    eval_replay.set_defaults(handler=_eval)
     eval_agent_table = eval_commands.add_parser(
         "agent-table", help="saved agent and pipeline runs side by side (Markdown)"
     )

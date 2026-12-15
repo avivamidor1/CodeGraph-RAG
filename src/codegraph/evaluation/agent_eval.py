@@ -228,7 +228,10 @@ def check_trace(observations: Sequence[Any], answer: Mapping[str, Any]) -> list[
         problems.append(f"error in {node} but no span")
     types = [str(_get(o, "type")).upper().removeprefix("OBSERVATIONTYPE.") for o in observations]
     tools = sum(t == "TOOL" for t in types)
+    # Graph calls are traced where they run: a replay (8.5) carries recorded ones, not run.
     ran = sum(1 for c in answer["tool_calls"] if not c["error"])
+    if "graph_search" not in answer["nodes"]:
+        ran = 0
     if tools != ran:
         problems.append(f"{tools} tool observations for {ran} graph calls")
     generations = [

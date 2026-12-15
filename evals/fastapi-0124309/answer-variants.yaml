@@ -1,0 +1,11 @@
+# Answer-step variants for 'codegraph eval replay --from RUN --variant NAME' (Stage 8.5).
+# answer: ANSWER_LLM_* fields to change (model, effort, thinking, max_tokens, fallbacks);
+#   unset fields keep the configured ones.
+# context: the context policy, "all" (the recorded pool as it was); 8.6 adds others.
+# Budget (Stage 8): dev experiments answer with Haiku; Sonnet only for the final comparison.
+- name: sonnet
+  description: The configured answer step (Sonnet 5.5, effort medium); replays the run as it was
+  answer: {model: claude-sonnet-5-5}
+- name: haiku
+  description: Haiku 5.5 (effort medium, adaptive thinking) on the same contexts
+  answer: {model: claude-haiku-5-5, fallbacks: none}

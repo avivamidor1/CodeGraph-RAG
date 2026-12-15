@@ -1,6 +1,6 @@
 # Stage 8: Full evaluation and experiments
 
-**Status:** In progress (8.1 to 8.4 done; 8.5 next).
+**Status:** In progress (8.1 to 8.5 done; 8.6 next).
 
 ## Goal
 - **End-to-end metrics:** correctness, faithfulness, citation accuracy, and agent path metrics (route accuracy, tool use, number of loops)
@@ -76,10 +76,11 @@ Planned spend (estimates; updated as runs finish):
 | Item | Estimate | Actual |
 |---|---|---|
 | 8.4: judge A and B, run and judge C (Sonnet, to match A, B and D) | $0.50 | $0.62 (C $0.53, judging $0.09) |
-| 8.5 to 8.11: about ten dev runs or replays with Haiku answering, judged | $0.60 | |
+| 8.5: the Haiku replay of `agent-v2-dev`, judged | (in the line below) | $0.07 (replay $0.05, judging $0.02; first estimate $0.022, see 8.5) |
+| 8.5 to 8.11: about ten dev runs or replays with Haiku answering, judged | $0.60 | $0.07 so far |
 | 8.12: C and D* on test with Haiku answering, judged | $0.35 | |
 | 8.12: D* on dev with Sonnet answering, judged | $0.50 | |
-| **Total** | **$1.95** | **$0.62 so far; $1.38 left** |
+| **Total** | **$1.95** | **$0.69 so far; $1.31 left** |
 
 ## How decisions are made
 - **Tune on dev, report on test, once.** Every choice below is made on the 20 dev questions (or on dev and Stage 6's labeled sets); the test split runs only in 8.12, with everything fixed.
@@ -94,7 +95,7 @@ Planned spend (estimates; updated as runs finish):
 | 8.2 ✅ | Answer judges | `codegraph eval judge RUN` adds scores to an existing run file (no agent rerun) and attaches them to the run's Langfuse traces as scores. **Correctness** (judge model, against the reference answer and gold): the reference's key points found, any contradicted, a label correct / partly correct / incorrect; for unanswerable questions, whether the answer says FastAPI does not provide it, whatever its status. **Faithfulness**: each sentence against only the lines it cites (independent of Jev's grounding check, which reads the whole context). **Citation accuracy** in code: each citation's overlap with gold lines (precision), essential groups cited (exists), and the narrowness of ranges. Judge model in configuration (`JUDGE_LLM_MODEL`, **Haiku 5.5**: cheap, not the answerer, and 8.3 checks it against hand grades before it is frozen; the project has no other provider configured, and the setting can point elsewhere later), versioned prompts (`JUDGE_PROMPT_VERSION`), cached; tests on recorded responses. Then score the existing v2 dev run. | high |
 | 8.3 ✅ | Checking the judge (needs you) | Pick 24 answers across categories and statuses (the v2 dev run plus weaker answers from 8.4's baselines so the set holds real errors). You grade them blind in a YAML sheet with the same rubric (about an hour). Report agreement (exact share and Cohen's kappa) for correctness and faithfulness, and read every disagreement. Revise the judge's prompt at most once, on 12 of the answers, and report agreement on the other 12 before and after; then freeze it. | high |
 | 8.4 ✅ | Baselines A, B, C and the agent D on dev | A pipeline runner without the agent (`codegraph eval pipeline --config NAME`): configuration A, B or C's top 10, then the agent's own answer and grounding steps with one revision (no route, grade or loop). A, B and C on dev with **Sonnet** answering, like the default D (`agent-v2-dev`), so the four compare directly; judged, reported per category. **Budget (2026-12-15): no Sonnet repeats of D and no Sonnet ablations.** Noise comes from the paired bootstrap intervals of `agent-compare` instead. The ablations are built as per-run options (`--option force_route=lookup`, `max_rewrites=0`, `grade=false`, `revise=false`) and run with Haiku answering in later sub-tasks. `eval agent-table` puts runs side by side. | high |
-| 8.5 | The replay harness for the answer step | `codegraph eval replay --from RUN --variant NAME`: rerun only `generate` and `grounding_check` on each question's recorded final pool, with variants from `evals/fastapi-0124309/answer-variants.yaml` (context policy, answer model, effort, thinking). Costs one answer per question and keeps retrieval fixed, so a change in scores is the answer step's. Also replays an earlier round's pool, which simulates stopping the loop sooner (8.8). Each replay is a Langfuse experiment, judged by 8.2. | medium |
+| 8.5 ✅ | The replay harness for the answer step | `codegraph eval replay --from RUN --variant NAME`: rerun only `generate` and `grounding_check` on each question's recorded final pool, with variants from `evals/fastapi-0124309/answer-variants.yaml` (context policy, answer model, effort, thinking). Costs one answer per question and keeps retrieval fixed, so a change in scores is the answer step's. Also replays an earlier round's pool, which simulates stopping the loop sooner (8.8). Each replay is a Langfuse experiment, judged by 8.2. | medium |
 | 8.6 | The answer's context volume | On replay, compare: the whole pool (today); `relevant` chunks only; `relevant` plus `partial` up to a token budget (about 6k and 10k); long test chunks cut to a numbered window around what the grader matched; and **graph outlines capped or trimmed** (on dev one `get_callees` outline listed 30 nodes in about 1,460 tokens, and the planner repeated near-identical calls across rounds, each outline going to the answer). Measure correctness, faithfulness, citation accuracy, input tokens and cost. From the dev data, `relevant` only would remove about half of the context's tokens and 2 of 40 essential chunks; the replay shows whether the answers suffer. Also look at the 20-chunk merge cap that cut an essential group (multi_hop-008). | high |
 | 8.7 | Model and effort choices | On replay with 8.6's context policy: the answer on Haiku 5.5 and Sonnet 5.5 (Opus 5.5 dropped: it does not fit the budget; Sonnet is compared only from runs already paid for, `agent-v2-dev` against `agent-v2-dev-haiku-r0` and 8.4's), and a split by route (a cheaper model for `lookup`, Sonnet for `both`) if the per-category results suggest it. Cost per 1,000 questions, latency, correctness, revision rate. The HLevelP rule applies: Opus only if it wins by more than the noise. Separately, the rewrite and entity steps: Haiku at effort low and thinking off, judged offline on the recorded rewrite inputs (each rewritten query run through hybrid search: new essential groups found), since a rewrite takes 2.5 s to write one line. Opus's prices go into `LLM_PRICES_PER_MTOK` first. | high |
 | 8.8 | The loop: sufficiency threshold, rewrites and a stop rule | The open question from Stage 7, settled with the data above. Compare thresholds 0.80, 0.85 and 0.90 with at most 0, 1 or 2 rewrites, and a stop rule (stop when a round adds no newly `relevant` chunk). Stopping earlier is simulated by replaying the earlier round's pool (8.5); the chosen setting gets one full dev run. Measured: rewrites per question, correctness, essential groups in context, cost, time. Also an early refusal (nothing `relevant` and a low yes probability after the first search), checked against Stage 6's unanswerable contexts, since the 2 refusals took both rewrites (7 s) to refuse, and multi_hop-016 (unanswerable) ended `partial`. | high |
@@ -173,4 +174,23 @@ Both unanswerable refusals are correct by rule, and multi_hop-016 (unanswerable,
 - **Multi-hop is weak everywhere**: one in four fully correct for C and D alike. D finds more of the evidence (+16.7 in context over C) but its answers still miss steps; this is where 8.6 to 8.9 should look.
 - **B's context is the smallest** (4,474 tokens a question against 5,544 for C), so it is the cheapest: the reranker picks longer chunks.
 - **No noise floor from repeats** (dropped for the budget): differences are read with the bootstrap intervals above, which cover question sampling but not the answer model's run-to-run variation.
+
+**8.5 (done).** `uv run codegraph eval replay --from RUN --variant NAME [--round N] [--dry-run]` (`codegraph.evaluation.replay`) reruns only `generate` and `grounding_check` (one revision) on each question's recorded context: the same chunks in the same order rebuilt from the chunk store (header on, as hybrid search gives them), the graph tools' outlines, and the status the run had. `--round N` takes the pool after grading round N instead (irrelevant chunks pruned, tool calls up to that round, the status that round's grade gives), for 8.8. Variants are in `evals/fastapi-0124309/answer-variants.yaml` (`ANSWER_LLM_*` settings and a context policy, only `all` for now; 8.6 adds more). The output is an ordinary run file, `replay-<variant>-<from>.json`, whose cost is the answer step's alone, traced as a Langfuse experiment (`replay <variant>`).
+- **The contexts are the recorded ones:** `--dry-run` calls no model, rebuilds every context and compares its size with the run's record: 20 of 20 on C, 17 of 17 on the Haiku run (graph outlines included), and 18 of 18 on `agent-v2-dev` against the sizes 8.1 read from its traces.
+- **The cost estimate** printed before every replay was first $0.022 against an actual $0.051: real input tokens are about 1.6 times the characters / 4 estimate, one answer in five is revised (the context is sent again), Haiku writes about 970 output tokens with its thinking, and Jev's grounding check costs about $0.0004. Calibrated on that run, it now estimates $0.051; later runs will show how well it travels.
+- **The trace check** no longer expects tool observations for graph calls that a replay carries without running (`graph_search` not in its path); every replay trace met the contract.
+
+*Haiku against Sonnet on identical contexts* (`agent-v2-dev` against `replay-haiku-agent-v2-dev`, dev, paired):
+
+| | Sonnet 5.5 | Haiku 5.5 | Difference (95% interval) |
+|---|---|---|---|
+| Correctness | 93.4 | 88.6 | −4.8 [−12.3, +1.0] |
+| Fully correct | 75.0 | 70.0 | −5.0 [−20, +10] |
+| Faithfulness | 92.6 | 88.7 | −3.9 [−10.0, +1.5] |
+| Claims cited | 78.7 | 83.1 | +4.4 [−2.2, +10.9] |
+| Answer step cost (20 questions) | $0.682 | $0.050 | about 13.5 times cheaper |
+| Answer step p50 | about 3.8 s a call | 4.9 s a question | |
+
+- The loss is concentrated in **multi-hop** (correctness 73.3 to 61.7, fully correct 1 of 4 to 0, faithfulness −9.8, clear); explanation is unchanged and lookup loses one answer. On 20 questions the overall difference is not clear. For 8.7 this makes Haiku the cost option to weigh: with it the agent's cost per question would fall from about $0.038 to about $0.007.
+- **A lead for 8.8:** Haiku on the agent's full contexts (88.6) scores 10 points above the earlier Haiku run without rewrites (`agent-v2-dev-haiku-r0`, 78.4, its own searches, the same answer model). That run differs in more than the loop (its route and graph calls were fresh), so this is not yet the loop's effect, but it is larger than 8.1's recall numbers suggested.
 
