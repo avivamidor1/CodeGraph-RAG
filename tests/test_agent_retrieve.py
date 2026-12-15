@@ -215,6 +215,14 @@ def test_structural_route_extracts_entities() -> None:
     assert outcome.decision["entities"][0]["status"] == "resolved"
 
 
+def test_graph_route_without_entity_extraction() -> None:
+    writer = FakeWriter()
+    call = node_call(extract_entities=False)
+    outcome = make_route(FakeDecider(plan("structural")), writer)(initial_state("Q"), call)
+    assert outcome.update["route"] == "structural" and outcome.update["entities"] is None
+    assert writer.asked == [] and len(call.usage.calls) == 1  # the plan alone
+
+
 def test_failed_plan_searches_both_and_says_so() -> None:
     outcome = make_route(FakeDecider(None), FakeWriter())(initial_state("Q"), node_call())
     assert (outcome.update["route"], outcome.update["route_reason"]) == ("both", "plan_failed")

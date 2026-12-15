@@ -4,7 +4,8 @@ Each ``make_*`` returns a node function ``fn(state, call) -> NodeOutcome`` for
 ``codegraph.agent.node.traced_node``; ``build_agent`` (7.7) wires them together with
 ``search_branches``, which says which searches a round runs.
 
-- ``route``: ``Decider.plan``, then, when the route uses the graph, ``extract_entities``.
+- ``route``: ``Decider.plan``, then, when the route uses the graph, ``extract_entities``
+  (unless the run's ``extract_entities`` option is off, 8.9).
   A failed plan searches ``both`` (a superset of either route); a failed extraction leaves the
   planner without names. Both are recorded, neither is guessed.
 - ``hybrid_search``: configuration C's top k for the round's query.
@@ -84,7 +85,7 @@ def make_route(decider: Any, writer: Any) -> Any:
             chosen, reason = call.options.force_route, "forced"
 
         entities = None
-        if chosen in GRAPH_ROUTES:
+        if chosen in GRAPH_ROUTES and call.options.extract_entities:
             try:
                 entities = writer.extract_entities(question)
                 call.usage.add_decision(entities.meta)

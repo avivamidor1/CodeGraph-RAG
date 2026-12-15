@@ -29,6 +29,9 @@ class AgentOptions:
     max_rewrites: int = 2
     apply_test_policy: bool = False
     route_fallback_confidence: float | None = None  # below this, search both routes
+    # 8.9: on graph routes, ask Haiku for the question's entities first (about 2 s); off, the
+    # graph planner gets the question alone and resolves names with its tools.
+    extract_entities: bool = True
     # Ablations (8.4), all off by default: a fixed route (lookup: the agent without the
     # graph); no grading (every answer "answered", no loop); no grounding revision.
     force_route: Route | None = None

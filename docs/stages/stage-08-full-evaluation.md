@@ -1,6 +1,6 @@
 # Stage 8: Full evaluation and experiments
 
-**Status:** In progress (8.1 to 8.8 done; 8.9 next).
+**Status:** In progress (8.1 to 8.9 done; 8.10 next).
 
 ## Goal
 - **End-to-end metrics:** correctness, faithfulness, citation accuracy, and agent path metrics (route accuracy, tool use, number of loops)
@@ -66,9 +66,9 @@ Read from `results/agent/agent-v2-dev.json` and its 20 Langfuse traces (per-chun
 - **A $2.00 budget for the rest of the stage** (2026-12-15, after the API credit ran out mid-8.4): see Budget below.
 
 ## Budget (decided 2026-12-15)
-- **The rest of Stage 8 is capped at $2.00 of API spend** (Anthropic, Voyage, Jev), counted from 8.4's remaining work. What Stage 8 spent before (the Haiku dev run, key points, judging and the judge check, and 8.4's runs A and B: about $1.25) is outside the cap.
+- **The rest of Stage 8 is capped at $3.50 of API spend** (Anthropic, Voyage, Jev), counted from 8.4's remaining work: $2.00 at first, raised by $1.50 after 8.8 (2026-12-15) so that 8.9 to 8.11 can run their live dev runs (Jev against the Haiku decider, the route fallback, the test policy) with 8.12 still fully funded. What Stage 8 spent before (the Haiku dev run, key points, judging and the judge check, and 8.4's runs A and B: about $1.25) is outside the cap.
 - **Haiku 5.5 answers in every dev experiment and ablation** (`ANSWER_LLM_MODEL=claude-haiku-5-5 ANSWER_LLM_FALLBACKS=none`; about $0.002 per question against $0.036 for Sonnet). **Sonnet is kept for the final comparison only** (8.12), plus 8.4's baseline C, which must match A, B and D, already run with Sonnet.
-- **Every run's cost is estimated before it starts and recorded after it ends** in the ledger below; nothing starts that would take the total past $2.00. Judging is Haiku (about $0.001 per answer).
+- **Every run's cost is estimated before it starts and recorded after it ends** in the ledger below; nothing starts that would take the total past $3.50, and 8.12's reserve is not spent on 8.9 to 8.11. Judging is Haiku (about $0.001 per answer).
 - **What this costs the evaluation:** decisions in 8.5 to 8.11 are made on Haiku's answers, which are weaker (8.3: correctness 78.4 against 93.4 for Sonnet, though that run also had no rewrites), so an effect measured with Haiku may be smaller or larger with Sonnet. The final Sonnet run checks the chosen configuration, not every alternative. No repeats of D: run-to-run noise is estimated from bootstrap intervals, not measured. Opus 5.5 is not tried.
 
 Planned spend (estimates; updated as runs finish):
@@ -80,10 +80,14 @@ Planned spend (estimates; updated as runs finish):
 | 8.6: three Haiku replays of `agent-v2-dev` with context policies, judged | (in the line below; estimated $0.13 plus judging) | $0.16 (replays $0.10, judging $0.06) |
 | 8.7: a Haiku low-effort replay, judged; the rewrite check (Voyage searches) and entity check | (in the line below; estimated $0.08 to $0.12) | $0.10 (replay $0.04, judging $0.02, Voyage about $0.04, Haiku writer $0.004) |
 | 8.8: 36 replayed answers for the loop simulation and one live Haiku dev run, judged | (in the line below; estimated $0.15 to $0.25) | $0.20 (replays $0.075, their judging $0.045, the live run $0.063, its judging $0.018) |
-| 8.5 to 8.11: about ten dev runs or replays with Haiku answering, judged | $0.60 | $0.53 so far |
-| 8.12: C and D* on test with Haiku answering, judged | $0.35 | |
-| 8.12: D* on dev with Sonnet answering, judged | $0.50 | |
-| **Total** | **$1.95** | **$1.15 so far; $0.85 left** |
+| 8.5 to 8.8: replays and one live run with Haiku answering, judged (sum of the four lines above) | $0.60 | $0.53 |
+| 8.9: a dev run with the Haiku decider and one with the chosen route fallback, entity-free graph routes, judged | $0.40 (estimated $0.21) | $0.24 (runs $0.196, judging $0.046) |
+| 8.10: two dev runs (the decided test filter, the 0.85 test weight), judged | $0.25 | |
+| 8.11: rerank depth 25, planner prompt caching, concurrency (one or two dev runs) | $0.20 | |
+| 8.12: C and D* on test with Haiku answering, judged | $0.45 | |
+| 8.12: D* on dev with Sonnet answering, judged | $0.55 | |
+| Contingency (reruns, an estimate that runs over) | $0.50 | |
+| **Total** | **$3.50** | **$1.39 so far; $2.11 left** |
 
 ## How decisions are made
 - **Tune on dev, report on test, once.** Every choice below is made on the 20 dev questions (or on dev and Stage 6's labeled sets); the test split runs only in 8.12, with everything fixed.
@@ -102,7 +106,7 @@ Planned spend (estimates; updated as runs finish):
 | 8.6 ✅ | The answer's context volume | On replay, compare: the whole pool (today); `relevant` chunks only; `relevant` plus `partial` up to a token budget (about 6k and 10k); long test chunks cut to a numbered window around what the grader matched; and **graph outlines capped or trimmed** (on dev one `get_callees` outline listed 30 nodes in about 1,460 tokens, and the planner repeated near-identical calls across rounds, each outline going to the answer). Measure correctness, faithfulness, citation accuracy, input tokens and cost. From the dev data, `relevant` only would remove about half of the context's tokens and 2 of 40 essential chunks; the replay shows whether the answers suffer. Also look at the 20-chunk merge cap that cut an essential group (multi_hop-008). | high |
 | 8.7 ✅ | Model and effort choices | On replay with 8.6's context policy: the answer on Haiku 5.5 and Sonnet 5.5 (Opus 5.5 dropped: it does not fit the budget; Sonnet is compared only from runs already paid for, `agent-v2-dev` against `agent-v2-dev-haiku-r0` and 8.4's), and a split by route (a cheaper model for `lookup`, Sonnet for `both`) if the per-category results suggest it. Cost per 1,000 questions, latency, correctness, revision rate. The HLevelP rule applies: Opus only if it wins by more than the noise. Separately, the rewrite and entity steps: Haiku at effort low and thinking off, judged offline on the recorded rewrite inputs (each rewritten query run through hybrid search: new essential groups found), since a rewrite takes 2.5 s to write one line. Opus's prices go into `LLM_PRICES_PER_MTOK` first. | high |
 | 8.8 ✅ | The loop: sufficiency threshold, rewrites and a stop rule | The open question from Stage 7, settled with the data above. Compare thresholds 0.80, 0.85 and 0.90 with at most 0, 1 or 2 rewrites, and a stop rule (stop when a round adds no newly `relevant` chunk). Stopping earlier is simulated by replaying the earlier round's pool (8.5); the chosen setting gets one full dev run. Measured: rewrites per question, correctness, essential groups in context, cost, time. Also an early refusal (nothing `relevant` and a low yes probability after the first search), checked against Stage 6's unanswerable contexts, since the 2 refusals took both rewrites (7 s) to refuse, and multi_hop-016 (unanswerable) ended `partial`. | high |
-| 8.9 | Jev against the Haiku decider, and the route fallback | Full dev runs with `DECIDER_BACKEND=jev` and `llm`: route accuracy, sufficiency, decisions' p50 and p95 latency, cost per 1,000 queries, and end-to-end correctness. The route fallback swept at 0.5, 0.6 and 0.7 on every recorded dev and test route decision (cached, free), then end to end at the chosen value. On dev, 0.6 sends all 3 misroutes to `both` and moves 2 correct ones. Also graph routes without Haiku's entity extraction (the planner resolves names with `find_entity`): graph recall against the hand plans, and 2.2 s saved per graph route if recall holds. | high |
+| 8.9 ✅ | Jev against the Haiku decider, and the route fallback | Full dev runs with `DECIDER_BACKEND=jev` and `llm`: route accuracy, sufficiency, decisions' p50 and p95 latency, cost per 1,000 queries, and end-to-end correctness. The route fallback swept at 0.5, 0.6 and 0.7 on every recorded dev and test route decision (cached, free), then end to end at the chosen value. On dev, 0.6 sends all 3 misroutes to `both` and moves 2 correct ones. Also graph routes without Haiku's entity extraction (the planner resolves names with `find_entity`): graph recall against the hand plans, and 2.2 s saved per graph route if recall holds. | high |
 | 8.10 | The test policy and the test-chunk weight end to end | Three settings on dev: search everything (default), the decided filter (`AGENT_APPLY_TEST_POLICY`), and the 0.85 soft weight on test chunks. Besides quality, the weight may shrink the answer's context, where test chunks are 39% of the tokens and 19% of what is cited. | medium |
 | 8.11 | Cheaper and faster retrieval steps | Rerank depth 25 against 50 inside the agent (Stage 3 measured recall; rerank is 5.7% of cost and 0.41 s per search), prompt caching on the graph planner's fixed prefix (6.6k tokens per call), and running the eval's questions concurrently (wall time only, not per-question latency). Each kept only under the decision rule. | medium |
 | 8.12 | The final configuration and the test split | Fix D* from 8.6 to 8.11. **Within the budget:** on the test split with Haiku answering, C and D* (and the cheaper ablations if money is left), judged; then the one Sonnet comparison, D* on dev with Sonnet answering against `agent-v2-dev` (Stage 7's D) and 8.4's C. Tables per question category: correctness, faithfulness (mean), citation accuracy, route accuracy, tool calls, loops, cost per 1,000 questions, p50 and p95 latency, each table saying which model answered. Recorded as Langfuse experiments. | high |
@@ -277,4 +281,20 @@ Both unanswerable refusals are correct by rule, and multi_hop-016 (unanswerable,
 - The loop is worth its cost: the live runs agree with the simulation that one rewrite adds about 12 to 15 points over none.
 - Haiku with one rewrite matches Stage 7's Sonnet agent on correctness at a twelfth of the cost and half the time, but its answers are **clearly less faithful** to the lines they cite (−8.7): Haiku states more than its citations hold. Faithfulness is read as a mean (8.3), and this gap is what the one Sonnet comparison in 8.12 has to weigh against the cost.
 - **For D\*:** at most one rewrite at threshold 0.90 (with 8.6's trim and 8.7's low-effort rewrite); the agent's defaults change when D\* is fixed in 8.12.
+
+**8.9 (done).** Live dev runs, each against `agent-v2-dev-haiku-rw1` (8.8: Jev deciding, Haiku answering, at most one rewrite) with one thing changed; report in `results/agent/reports/8.9-decider-fallback.md`.
+
+| Run | Correctness | Fully correct | Faithfulness | Essential in context | Rewrites/q | $/1k | p50 / p95 s |
+|---|---|---|---|---|---|---|---|
+| Jev decider (`agent-v2-dev-haiku-rw1`) | 93.8 | 85 | 84.0 | 86.3 | 0.75 | 3.13 | 6.0 / 13.9 |
+| Haiku decider (`-llm`, `DECIDER_BACKEND=llm`) | 95.5 (+1.7 [0, +5.0]) | 90 | 87.9 | 90.7 | 0.35 | 4.43 (+42%, clear) | 8.7 / 28.4 (+5.7 s, clear) |
+| Jev, route fallback 0.6 (`-fb0.6`) | 93.4 (−0.4 [−6.3, +6.3]) | 80 | 88.0 | 92.2 (+5.9 [0, +17.6]) | 0.80 | 3.64 | 7.3 / 15.7 |
+
+*Jev against the Haiku decider.* The Haiku decider changed four questions: it routed multi_hop-008 to `both` (answered, 0.67 to 1.0), refused the unanswerable multi_hop-016 (right either way), and routed explanation-008 and structural-014 differently without changing their scores. It rewrites half as often (0.35 against 0.75 a question: its sufficiency threshold is 0.80, 6.4's choice for Haiku, against Jev's 0.90). Its decisions are much slower: grading p50 1.6 s (p95 5.9 s) and the grounding check p50 3.8 s (p95 6.0 s), against Jev's 0.27 s and 0.22 s uncached (Stage 6; Jev's calls in these runs were mostly cache hits), so a question takes 5.7 s longer and costs 42% more. Route accuracy is 85.0 for both. By the rule (a gain must be clear to pay for a clear cost), **Jev stays the primary decider**; the +1.7 is one question.
+
+*The route fallback.* The sweep on recorded route decisions (free): on the agent's dev runs a floor of 0.6 sends all three misroutes (structural-014, multi_hop-003, multi_hop-008, all routed `lookup` with confidence 0.24 to 0.56) to `both`, and widens two correct `structural` routes; on Stage 6's decisions (`results/decider/jev-*.json`) 0.6 sends 1 of 2 dev and 3 of 6 test misroutes to `both` and widens 3 and 5 correct routes, 0.7 sends 2 and 4 and widens 4 and 5. Live at 0.6, the five widened questions kept exactly their correctness: the graph search added structural-014's missing evidence, but multi_hop-003 and multi_hop-008 still had half their essential groups. Cost +$0.52 per 1,000 and +0.4 s, neither clear. **No fallback is adopted** (`AGENT_ROUTE_FALLBACK_CONFIDENCE` stays unset): the misroutes it fixes cost nothing in correctness here.
+
+*A noise floor, at last.* The fallback run left 15 questions' routes unchanged, so on them it repeats `agent-v2-dev-haiku-rw1` (the decisions cached, the planner and the answer fresh): 3 of 15 answers scored differently (lookup-011 +50, explanation-008 −25, multi_hop-016 −33), a mean difference of −0.6 and a mean absolute difference of 7.2 points a question. Differences of 2 points or so on 20 questions are noise.
+
+*Graph routes without entity extraction* (`--option extract_entities=false`, new in 8.9: the planner gets the question alone and resolves names with its tools; run on the 6 dev questions routed to the graph, $0.034): the four structural questions are unchanged (graph recall against Stage 5's hand plans the same on all four), but on multi_hop-009 the planner made 8 calls instead of 4 and lost an essential group (0.67 correctness), and multi_hop-016's answer lost points. None of the six got faster: the 2 s the extraction takes (8.7, uncached) went into the planner's extra calls. **Entity extraction stays.**
 
