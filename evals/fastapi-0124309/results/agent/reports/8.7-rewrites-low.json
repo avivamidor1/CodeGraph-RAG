@@ -1,0 +1,468 @@
+{
+ "rows": [
+  {
+   "id": "lookup-004",
+   "round": 0,
+   "recorded": {
+    "query": "APIKeyHeader APIKeyQuery APIKeyCookie auto_error HTTP_403_FORBIDDEN Not authenticated detail WWW-Authenticate",
+    "elapsed_s": 2.8478000000000003,
+    "added": 0
+   },
+   "low-disabled": {
+    "query": "APIKeyBase make_not_authenticated_error HTTPException 403 Not authenticated WWW-Authenticate header auto_error",
+    "entity": "APIKeyBase.make_not_authenticated_error",
+    "elapsed_s": 1.9680623749736696,
+    "cost_usd": 0.000161125,
+    "added": 0
+   }
+  },
+  {
+   "id": "lookup-011",
+   "round": 0,
+   "recorded": {
+    "query": "openapi_version parameter set to 3.0.2 in get_openapi and FastAPI openapi_version override",
+    "elapsed_s": 2.2718000000000003,
+    "added": 0
+   },
+   "low-disabled": {
+    "query": "openapi_version parameter FastAPI constructor set OpenAPI 3.0.2 schema version override",
+    "entity": "FastAPI",
+    "elapsed_s": 1.3025565000716597,
+    "cost_usd": 8.303000000000001e-05,
+    "added": 0
+   }
+  },
+  {
+   "id": "lookup-011",
+   "round": 1,
+   "recorded": {
+    "query": "get_openapi openapi_version argument default 3.1.0 OpenAPI version field in generated schema",
+    "elapsed_s": 2.1917,
+    "added": 0
+   },
+   "low-disabled": {
+    "query": "FastAPI openapi_version parameter 3.0.2 vs 3.1.0 OpenAPI schema generation option",
+    "entity": "fastapi.openapi.utils.get_openapi",
+    "elapsed_s": 1.307113999966532,
+    "cost_usd": 0.00012313000000000002,
+    "added": 0
+   }
+  },
+  {
+   "id": "lookup-018",
+   "round": 0,
+   "recorded": {
+    "query": "UploadFile openapi schema type string format binary multipart/form-data requestBody",
+    "elapsed_s": 2.2968,
+    "added": 0
+   },
+   "low-disabled": {
+    "query": "UploadFile schema format binary type string OpenAPI body multipart/form-data requestBody encoding",
+    "entity": "UploadFile",
+    "elapsed_s": 1.8861237089149654,
+    "cost_usd": 8.823e-05,
+    "added": 0
+   }
+  },
+  {
+   "id": "lookup-019",
+   "round": 0,
+   "recorded": {
+    "query": "rate limiting throttling slowapi middleware requests per minute FastAPI route dependency",
+    "elapsed_s": 1.7024000000000001,
+    "added": null
+   },
+   "low-disabled": {
+    "query": "FastAPI rate limiting middleware slowapi limiter decorator per route",
+    "entity": null,
+    "elapsed_s": 1.2701532919891179,
+    "cost_usd": 7.043e-05,
+    "added": null
+   }
+  },
+  {
+   "id": "lookup-019",
+   "round": 1,
+   "recorded": {
+    "query": "429 Too Many Requests HTTPException rate limit exceeded dependency third-party ASGI middleware limiter",
+    "elapsed_s": 1.9734,
+    "added": null
+   },
+   "low-disabled": {
+    "query": "FastAPI does not include built-in rate limiting; no rate limit parameter on routes, recommended third-party middleware or dependency approach",
+    "entity": null,
+    "elapsed_s": 1.2288678330369294,
+    "cost_usd": 8.623e-05,
+    "added": null
+   }
+  },
+  {
+   "id": "lookup-020",
+   "round": 0,
+   "recorded": {
+    "query": "FastAPI route decorator caching response cache_ttl support built-in HTTP caching Cache-Control max-age",
+    "elapsed_s": 1.5635,
+    "added": null
+   },
+   "low-disabled": {
+    "query": "route decorator caching response cache parameter FastAPI GET endpoint built-in response caching",
+    "entity": null,
+    "elapsed_s": 1.127016874961555,
+    "cost_usd": 7.073000000000001e-05,
+    "added": null
+   }
+  },
+  {
+   "id": "lookup-020",
+   "round": 1,
+   "recorded": {
+    "query": "Response parameter set Cache-Control header in path operation docs tutorial response headers",
+    "elapsed_s": 1.9427999999999999,
+    "added": null
+   },
+   "low-disabled": {
+    "query": "FastAPI route decorator keyword arguments passed to APIRoute response_class response_model options list unknown parameter extra kwargs",
+    "entity": null,
+    "elapsed_s": 1.4343915418721735,
+    "cost_usd": 9.613e-05,
+    "added": null
+   }
+  },
+  {
+   "id": "explanation-002",
+   "round": 0,
+   "recorded": {
+    "query": "get_authorization_scheme_param splits Authorization header into scheme and token, raises HTTPException 401 Not authenticated with WWW-Authenticate Bearer header",
+    "elapsed_s": 2.6447,
+    "added": 1
+   },
+   "low-disabled": {
+    "query": "OAuth2PasswordBearer auto_error raise HTTPException 401 Not authenticated WWW-Authenticate Bearer header missing authorization",
+    "entity": "OAuth2PasswordBearer",
+    "elapsed_s": 1.2420999580062926,
+    "cost_usd": 9.673e-05,
+    "added": 1
+   }
+  },
+  {
+   "id": "explanation-006",
+   "round": 0,
+   "recorded": {
+    "query": "path operation order matters, fixed path /users/me declared before /users/{user_id} path parameter route matching",
+    "elapsed_s": 2.8524000000000003,
+    "added": 0
+   },
+   "low-disabled": {
+    "query": "path operation order matters fixed path before path parameter route matching /users/me /users/{user_id}",
+    "entity": null,
+    "elapsed_s": 1.2803308330476284,
+    "cost_usd": 7.693e-05,
+    "added": 0
+   }
+  },
+  {
+   "id": "explanation-006",
+   "round": 1,
+   "recorded": {
+    "query": "Starlette router first matching route wins, path parameter route declared before fixed path shadows later route, reorder include_router",
+    "elapsed_s": 2.4307,
+    "added": 0
+   },
+   "low-disabled": {
+    "query": "APIRouter route matching order first matching route wins path parameter shadows fixed path declaration order _match",
+    "entity": null,
+    "elapsed_s": 1.2389529580250382,
+    "cost_usd": 0.00010663000000000001,
+    "added": 0
+   }
+  },
+  {
+   "id": "explanation-009",
+   "round": 0,
+   "recorded": {
+    "query": "lifespan parameter with on_event startup handlers: which runs when both are defined, on_event ignored when lifespan is provided, router lifespan_context",
+    "elapsed_s": 2.465,
+    "added": 0
+   },
+   "low-disabled": {
+    "query": "lifespan and on_event startup shutdown handlers both registered warning when lifespan parameter is passed to FastAPI constructor",
+    "entity": null,
+    "elapsed_s": 1.6361081250943244,
+    "cost_usd": 7.753e-05,
+    "added": 0
+   }
+  },
+  {
+   "id": "explanation-009",
+   "round": 1,
+   "recorded": {
+    "query": "FastAPI app lifespan parameter combined with on_event startup and shutdown handlers, which handlers run and in what order, DeprecationWarning on_event",
+    "elapsed_s": 4.2482,
+    "added": 0
+   },
+   "low-disabled": {
+    "query": "on_event startup handlers ignored when lifespan parameter provided, router.on_startup and lifespan context manager precedence, DeprecationWarning on_event",
+    "entity": "FastAPI.on_event",
+    "elapsed_s": 1.3207036249805242,
+    "cost_usd": 0.00010563,
+    "added": 0
+   }
+  },
+  {
+   "id": "structural-005",
+   "round": 0,
+   "recorded": {
+    "query": "APIRouter add_api_route called by get post put delete patch options head trace route decorator wrapper",
+    "elapsed_s": 2.5263,
+    "added": 0
+   },
+   "low-disabled": {
+    "query": "APIRouter.get delete post put patch options head trace decorator body return self.api_route call with methods list",
+    "entity": "APIRouter.api_route",
+    "elapsed_s": 1.3280217919964343,
+    "cost_usd": 7.323e-05,
+    "added": 0
+   }
+  },
+  {
+   "id": "structural-005",
+   "round": 1,
+   "recorded": {
+    "query": "APIRouter.api_route decorator wrapper calling self.add_api_route with methods=[GET] for router.get shortcut",
+    "elapsed_s": 1.9614,
+    "added": 0
+   },
+   "low-disabled": {
+    "query": "APIRouter.get calls self.api_route with methods=[\"GET\"] delegating decorator body",
+    "entity": "APIRouter.api_route",
+    "elapsed_s": 1.2617834168486297,
+    "cost_usd": 0.00010933,
+    "added": 0
+   }
+  },
+  {
+   "id": "structural-008",
+   "round": 0,
+   "recorded": {
+    "query": "classes subclassing SecurityBase in fastapi security module APIKeyBase HTTPBase OAuth2 OpenIdConnect",
+    "elapsed_s": 2.2938,
+    "added": 0
+   },
+   "low-disabled": {
+    "query": "class APIKeyBase HTTPBase OAuth2 OpenIdConnect SecurityBase subclass security scheme",
+    "entity": "SecurityBase",
+    "elapsed_s": 1.3015671249013394,
+    "cost_usd": 6.113e-05,
+    "added": 0
+   }
+  },
+  {
+   "id": "structural-008",
+   "round": 1,
+   "recorded": {
+    "query": "class definitions that inherit from SecurityBase in fastapi/security/ such as APIKeyBase, HTTPBase, OAuth2, OpenIdConnect and HTTPBearer",
+    "elapsed_s": 2.6683000000000003,
+    "added": 0
+   },
+   "low-disabled": {
+    "query": "class definitions inheriting from SecurityBase in fastapi/security base.py, APIKeyBase HTTPBase OAuth2 OpenIdConnect subclass declarations",
+    "entity": "SecurityBase",
+    "elapsed_s": 1.3909385418519378,
+    "cost_usd": 9.263e-05,
+    "added": 0
+   }
+  },
+  {
+   "id": "structural-010",
+   "round": 0,
+   "recorded": {
+    "query": "class RequestValidationError(ValidationException) class WebSocketRequestValidationError(ValidationException) class ResponseValidationError(ValidationException) subclasses",
+    "elapsed_s": 1.6597,
+    "added": 0
+   },
+   "low-disabled": {
+    "query": "class RequestValidationError ResponseValidationError WebSocketRequestValidationError inherit from ValidationException base exception fastapi exceptions",
+    "entity": "ValidationException",
+    "elapsed_s": 1.3278151659760624,
+    "cost_usd": 6.0230000000000004e-05,
+    "added": 0
+   }
+  },
+  {
+   "id": "structural-016",
+   "round": 0,
+   "recorded": {
+    "query": "test dependency function with background_tasks: BackgroundTasks parameter calling background_tasks.add_task, used with Depends in endpoint that also adds a task",
+    "elapsed_s": 2.7034000000000002,
+    "added": 2
+   },
+   "low-disabled": {
+    "query": "dependency with BackgroundTasks parameter Depends add_task test endpoint background tasks run in order",
+    "entity": null,
+    "elapsed_s": 1.245537499897182,
+    "cost_usd": 7.183e-05,
+    "added": 2
+   }
+  },
+  {
+   "id": "structural-016",
+   "round": 1,
+   "recorded": {
+    "query": "test endpoint with Depends dependency taking background_tasks parameter and both adding tasks, checking response order of background task outputs",
+    "elapsed_s": 2.3256,
+    "added": 0
+   },
+   "low-disabled": {
+    "query": "dependency with BackgroundTasks parameter and endpoint with BackgroundTasks, both calling add_task, tests response background tasks ordering",
+    "entity": null,
+    "elapsed_s": 1.3263427498750389,
+    "cost_usd": 0.00011003,
+    "added": 0
+   }
+  },
+  {
+   "id": "multi_hop-003",
+   "round": 0,
+   "recorded": {
+    "query": "FastAPI openapi_schema cache reset when routes_version changes, _get_routes_version invalidation of cached OpenAPI schema",
+    "elapsed_s": 2.971,
+    "added": 0
+   },
+   "low-disabled": {
+    "query": "openapi_schema cache invalidation routes version APIRouter _get_routes_version _IncludedRouter included router routes changed rebuild schema",
+    "entity": "APIRouter._get_routes_version",
+    "elapsed_s": 1.19706999999471,
+    "cost_usd": 9.743000000000001e-05,
+    "added": 0
+   }
+  },
+  {
+   "id": "multi_hop-003",
+   "round": 1,
+   "recorded": {
+    "query": "FastAPI.openapi stores openapi_schema on the app and returns the cached dict on later requests, include_router prefix tags dependencies applied to OpenAPI paths",
+    "elapsed_s": 3.3094,
+    "added": 0
+   },
+   "low-disabled": {
+    "query": "FastAPI.openapi openapi_schema cached None routes version check, _get_routes_version and _mark_routes_changed invalidate openapi cache when route added to APIRouter after include_router",
+    "entity": "FastAPI.openapi",
+    "elapsed_s": 1.4987667079549283,
+    "cost_usd": 0.00013253,
+    "added": 0
+   }
+  },
+  {
+   "id": "multi_hop-008",
+   "round": 0,
+   "recorded": {
+    "query": "request_params_to_args read query parameter value from request.query_params for scalar field in dependencies utils",
+    "elapsed_s": 2.9282,
+    "added": 2
+   },
+   "low-disabled": {
+    "query": "analyze_param field_info default Query when no Param class annotation, is_scalar_field, request_params_to_args query params from request.query_params",
+    "entity": "analyze_param",
+    "elapsed_s": 1.4306757079903036,
+    "cost_usd": 9.873000000000001e-05,
+    "added": 0
+   }
+  },
+  {
+   "id": "multi_hop-008",
+   "round": 1,
+   "recorded": {
+    "query": "analyze_param fallback to Query field_info when no Query, Path, Header or Cookie default is given and type is scalar",
+    "elapsed_s": 2.8491,
+    "added": 0
+   },
+   "low-disabled": {
+    "query": "analyze_param scalar field not path param not body determines query parameter ParamTypes.query and request.query_params.get in request_params_to_args",
+    "entity": "analyze_param",
+    "elapsed_s": 1.2787107909098268,
+    "cost_usd": 0.00013723,
+    "added": 1
+   }
+  },
+  {
+   "id": "multi_hop-009",
+   "round": 0,
+   "recorded": {
+    "query": "OAuth2PasswordBearer security scheme model scheme_name security requirements added to operation security list in get_openapi_operation",
+    "elapsed_s": 2.8165,
+    "added": 0
+   },
+   "low-disabled": {
+    "query": "OAuth2PasswordBearer security scheme OpenAPI components securitySchemes operation security requirement get_openapi_security_schemes dependency security_requirements",
+    "entity": "_get_openapi_security_definitions",
+    "elapsed_s": 1.6152890000957996,
+    "cost_usd": 0.00014613,
+    "added": 0
+   }
+  },
+  {
+   "id": "multi_hop-009",
+   "round": 1,
+   "recorded": {
+    "query": "OpenAPI models OAuth2 SecurityScheme flows password tokenUrl serialized into components securitySchemes by_alias model_dump",
+    "elapsed_s": 3.4602,
+    "added": 0
+   },
+   "low-disabled": {
+    "query": "SecurityBase.model_as_schema OAuth2PasswordBearer scheme_name security_schemes dependant security_requirements get_openapi_security_definitions",
+    "entity": "OAuth2PasswordBearer",
+    "elapsed_s": 1.3543551668990403,
+    "cost_usd": 0.00013173000000000001,
+    "added": 0
+   }
+  },
+  {
+   "id": "multi_hop-016",
+   "round": 0,
+   "recorded": {
+    "query": "enable_jwt method FastAPI application built-in JWT authentication secret_key token verification",
+    "elapsed_s": 2.0208,
+    "added": null
+   },
+   "low-disabled": {
+    "query": "enable_jwt secret_key JWT verification per request decode token load user FastAPI built-in JWT",
+    "entity": "enable_jwt",
+    "elapsed_s": 1.5321266250684857,
+    "cost_usd": 9.373e-05,
+    "added": null
+   }
+  },
+  {
+   "id": "multi_hop-016",
+   "round": 1,
+   "recorded": {
+    "query": "jwt.decode with SECRET_KEY and ALGORITHM inside get_current_user, catching InvalidTokenError and raising HTTPException 401 WWW-Authenticate Bearer, then fake_users_db lookup",
+    "elapsed_s": 2.1052,
+    "added": null
+   },
+   "low-disabled": {
+    "query": "app.enable_jwt built-in JWT middleware verify token per request load user secret_key FastAPI source",
+    "entity": null,
+    "elapsed_s": 1.0392982501070946,
+    "cost_usd": 0.00010212999999999999,
+    "added": null
+   }
+  }
+ ],
+ "summary": {
+  "recorded": {
+   "rewrites": 28,
+   "added_groups": 5,
+   "rewrites_adding": 3,
+   "elapsed_p50_s": 2.465,
+   "elapsed_mean_s": 2.501075
+  },
+  "low-disabled": {
+   "rewrites": 28,
+   "added_groups": 4,
+   "rewrites_adding": 3,
+   "elapsed_p50_s": 1.3207036249805242,
+   "elapsed_mean_s": 1.3703850059038294
+  }
+ }
+}

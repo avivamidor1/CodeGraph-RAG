@@ -162,6 +162,8 @@ def _eval(args: argparse.Namespace) -> int:
         return _eval_agent_compare(args, settings)
     if args.eval_command == "replay":
         return _eval_replay(args, settings)
+    if args.eval_command == "rewrites":
+        return _eval_rewrites(args, settings)
     if args.eval_command == "agent-table":
         return _eval_agent_table(args, settings)
     if args.eval_command == "judge-points":
@@ -1135,6 +1137,57 @@ def _eval_replay(args, settings) -> int:  # type: ignore[no-untyped-def]
     ae.write_run(path, run)
     print(f"\nWrote {path}\n")
     print(ae.format_run(run))
+    return 0
+
+
+def _eval_rewrites(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Stage 8.7: a run's rewrites written again (uncached) with each writer setting."""
+    from codegraph.decider import make_query_writer
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import agent_report as ar
+    from codegraph.evaluation import rewrite_check as rc
+    from codegraph.evaluation.build import DatasetPaths
+    from codegraph.evaluation.dataset import DatasetError
+    from codegraph.ingestion.repo import repo_name
+    from codegraph.retrieval.filters import SearchFilter
+    from codegraph.retrieval.retriever import DEFAULT_CONFIG, HybridRetriever
+    from codegraph.tracing import get_langfuse
+
+    repo = repo_name(settings.target_repo_url)
+    paths = DatasetPaths.for_repo(settings.eval_dir, repo, settings.target_repo_commit)
+    try:
+        run = ae.read_run(_agent_run_file(settings, args.source))
+        items, _ = _frozen_items(paths)
+        if ar.needs_backfill(run):
+            client = get_langfuse(settings)
+            ar.backfill_from_traces(run, lambda t: ae.fetch_observations(client, t))
+        rewrites = rc.recorded_rewrites(run)
+        retriever = HybridRetriever.from_settings(settings)
+        config = DEFAULT_CONFIG.model_copy(update={"top_k": settings.agent_hybrid_top_k})
+        writers = {}
+        for effort in args.effort or ["medium", "low"]:
+            thinking = "adaptive" if effort == "medium" else args.thinking
+            name = effort if effort == "medium" else f"{effort}-{thinking}"
+            writers[name] = make_query_writer(
+                settings.model_copy(
+                    update={"decider_llm_effort": effort, "decider_llm_thinking": thinking}
+                ),
+                use_cache=False,
+            )
+    except (DatasetError, FileNotFoundError, ValueError, MissingSecretError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    print(f"{len(rewrites)} rewrites in {args.source}; writers {list(writers)} (uncached)\n")
+
+    def search(query: str) -> list[str]:
+        return [c.chunk.chunk_id for c in retriever.search(query, config, SearchFilter()).chunks]
+
+    report = rc.check_rewrites(rewrites, writers, search, {i.id: i for i in items})
+    spent = sum(row[name]["cost_usd"] or 0.0 for row in report["rows"] for name in writers)
+    if args.json:
+        Path(args.json).write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
+    print(rc.format_check(report))
+    print(f"\nwriter cost ${spent:.4f}")
     return 0
 
 
@@ -2125,6 +2178,24 @@ def build_parser() -> argparse.ArgumentParser:
     eval_replay.add_argument("--no-cache", action="store_true", help="ask the decider again")
     eval_replay.add_argument("--no-trace", action="store_true", help="no Langfuse experiment")
     eval_replay.set_defaults(handler=_eval)
+    eval_rewrites = eval_commands.add_parser(
+        "rewrites", help="a run's recorded query rewrites written again with other settings"
+    )
+    eval_rewrites.add_argument("--from", dest="source", required=True, help="a run file or name")
+    eval_rewrites.add_argument(
+        "--effort",
+        action="append",
+        choices=["low", "medium", "high"],
+        help="a writer at this effort (repeatable; default: medium and low)",
+    )
+    eval_rewrites.add_argument(
+        "--thinking",
+        choices=["adaptive", "disabled"],
+        default="disabled",
+        help="thinking for the writers other than medium (default: disabled)",
+    )
+    eval_rewrites.add_argument("--json", help="also write the report here")
+    eval_rewrites.set_defaults(handler=_eval)
     eval_agent_table = eval_commands.add_parser(
         "agent-table", help="saved agent and pipeline runs side by side (Markdown)"
     )
