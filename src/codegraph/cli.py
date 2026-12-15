@@ -711,7 +711,7 @@ def _agent_options(settings, pairs):  # type: ignore[no-untyped-def]
             value = text.lower() == "true"
         elif isinstance(current, int):
             value = int(text)
-        elif key == "route_fallback_confidence":
+        elif key in ("route_fallback_confidence", "test_weight"):
             value = float(text)
         else:
             value = text

@@ -155,8 +155,11 @@ def make_hybrid_search(retriever: Any, top_k: int, retrieval: Any = None) -> Any
     def hybrid_search(state: AgentState, call: NodeCall) -> NodeOutcome:
         query = (state.get("queries") or [state["question"]])[-1]
         search_filter = search_filter_for(state, call.options.apply_test_policy)
+        searched = config
+        if call.options.test_weight is not None:
+            searched = config.model_copy(update={"test_weight": call.options.test_weight})
         before = _voyage_counters(retriever)
-        result = retriever.search(query, config, search_filter)
+        result = retriever.search(query, searched, search_filter)
         after = _voyage_counters(retriever)
         models = {
             "embedder": getattr(retriever.embedder, "model", "voyage"),

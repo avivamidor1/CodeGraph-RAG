@@ -123,6 +123,7 @@ class _Hit:
 class FakeRetriever:
     ids: list[str]
     searches: list[tuple[str, Any]] = field(default_factory=list)
+    seen_configs: list[Any] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         self.embedder = SimpleNamespace(
@@ -132,6 +133,7 @@ class FakeRetriever:
 
     def search(self, query: str, config: Any, search_filter: Any) -> Any:
         self.searches.append((query, search_filter))
+        self.seen_configs.append(config)
         self.embedder.usage.tokens += 10
         self.embedder.usage.cost_usd += 0.0000012
         self.reranker.usage.tokens += 1000
@@ -280,6 +282,15 @@ def test_hybrid_search_adds_top_k_with_voyage_cost() -> None:
     assert added[0].metadata["retrieval"] == "hybrid" and added[0].metadata["query"] == "rewritten"
     assert {c.model for c in call.usage.calls} == {"voyage-code-4", "rerank-3"}
     assert call.usage.cost_usd == pytest.approx(0.0000512)
+
+
+def test_hybrid_search_weights_test_chunks_when_the_option_says() -> None:
+    retriever = FakeRetriever(["c1"])
+    search = make_hybrid_search(retriever, top_k=10)
+    search(initial_state("Q"), node_call())
+    search(initial_state("Q"), node_call(test_weight=0.85))
+    assert [c.test_weight for c in retriever.seen_configs] == [1.0, 0.85]
+    assert retriever.seen_configs[1].top_k == 10
 
 
 @pytest.mark.parametrize(

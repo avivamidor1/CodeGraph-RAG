@@ -32,6 +32,8 @@ class AgentOptions:
     # 8.9: on graph routes, ask Haiku for the question's entities first (about 2 s); off, the
     # graph planner gets the question alone and resolves names with its tools.
     extract_entities: bool = True
+    # 8.10: hybrid search scores test chunks times this (Stage 3's soft weight); None, unweighted
+    test_weight: float | None = None
     # Ablations (8.4), all off by default: a fixed route (lookup: the agent without the
     # graph); no grading (every answer "answered", no loop); no grounding revision.
     force_route: Route | None = None
