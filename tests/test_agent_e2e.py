@@ -219,7 +219,7 @@ def test_build_agent_uses_settings_and_the_given_components() -> None:
     _, _, parts = make_agent()
     agent = build_agent(settings, components=AgentComponents(**parts, lines=LINES))
     assert agent.options == AgentOptions(max_rewrites=1)
-    assert agent.config.top_k == 7 and agent.config.answer_model == "claude-sonnet-5-5"
+    assert agent.config.top_k == 7 and agent.config.answer_model == "claude-haiku-5-5"
     assert agent.run(QUESTION).status == "answered"  # untraced
 
 

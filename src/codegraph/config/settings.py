@@ -195,16 +195,19 @@ class Settings(BaseSettings):
 
     # --- Claude models ---
     fast_llm_model: str = "claude-haiku-5-5"  # routing fallback, entity extraction, rewrites
-    # Final answers. Sonnet 5.5 by the user's decision until the evaluation (Stages 2 and 8)
-    # shows whether claude-opus-5-5 is worth its higher cost.
-    answer_llm_model: str = "claude-sonnet-5-5"
-    # Sonnet 5.5 defaults to effort high; medium is the starting point for multistep work
-    # (7.1). Its thinking cannot be disabled: between_tools is the only thinking-off mode.
+    # Final answers. Haiku 5.5 by the user's decision after Stage 8.12: as correct as Sonnet
+    # 5.5 on dev (89.2 against 89.4) and 91.6 on test, at a tenth of the cost, but less
+    # faithful to its citations (8.8: -8.7). Sonnet 5.5 is the high-faithfulness option:
+    # ANSWER_LLM_MODEL=claude-sonnet-5-5 ANSWER_LLM_FALLBACKS=default.
+    answer_llm_model: str = "claude-haiku-5-5"
+    # Medium is the starting point for multistep work (7.1). Sonnet's thinking cannot be
+    # disabled: between_tools is the only thinking-off mode.
     answer_llm_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
     answer_llm_thinking: Literal["adaptive", "between_tools"] = "adaptive"
     answer_llm_max_tokens: int = Field(default=16_000, ge=1024)
-    # Anthropic's server-side fallback when the answer model refuses ("default"), or none.
-    answer_llm_fallbacks: Literal["default", "none"] = "default"
+    # Anthropic's server-side fallback when the answer model refuses ("default"), or none
+    # (every Haiku run in Stage 8 used none; Sonnet's runs used default).
+    answer_llm_fallbacks: Literal["default", "none"] = "none"
     # Writes candidate evaluation questions (Stage 2.4); every candidate is checked by hand.
     dataset_llm_model: str = "claude-sonnet-5-5"
     dataset_llm_effort: Literal["low", "medium", "high", "xhigh", "max"] = "high"

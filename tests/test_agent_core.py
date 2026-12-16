@@ -88,7 +88,7 @@ def test_agent_settings_defaults(clean_env: pytest.MonkeyPatch) -> None:
     assert s.agent_apply_test_policy is False
     assert s.agent_route_fallback_confidence is None
     assert (s.answer_llm_effort, s.answer_llm_thinking) == ("medium", "adaptive")
-    assert s.answer_llm_fallbacks == "default"
+    assert (s.answer_llm_model, s.answer_llm_fallbacks) == ("claude-haiku-5-5", "none")
     assert s.llm_prices_per_mtok["claude-sonnet-5-5"]["output"] == 10.00
     assert AgentOptions.from_settings(s) == AgentOptions()
 

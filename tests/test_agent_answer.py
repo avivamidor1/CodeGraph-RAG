@@ -290,7 +290,12 @@ def test_fallback_model_is_reported_and_priced() -> None:
 
 
 def test_answer_model_request_carries_effort_thinking_and_fallbacks() -> None:
-    settings = Settings(_env_file=None, anthropic_api_key="test-key")
+    settings = Settings(  # the high-faithfulness option (the default is Haiku since 8.12)
+        _env_file=None,
+        anthropic_api_key="test-key",
+        answer_llm_model="claude-sonnet-5-5",
+        answer_llm_fallbacks="default",
+    )
     payload = make_answer_model(settings)._get_request_payload([HumanMessage("Q")])
     assert payload["model"] == "claude-sonnet-5-5" and payload["max_tokens"] == 16_000
     assert payload["thinking"] == {"type": "adaptive"}

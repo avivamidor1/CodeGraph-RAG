@@ -333,7 +333,7 @@ Both unanswerable refusals are correct by rule, and multi_hop-016 (unanswerable,
 | Query rewrite (`WRITER_REWRITE_EFFORT`, `_THINKING`) | Haiku, medium, adaptive | **Haiku, low, no thinking** (its own query writer; entity extraction keeps `DECIDER_LLM_*`) | 8.7 |
 | Planner prompt cache (`AGENT_PLANNER_CACHE`) | off | **on** | 8.11 |
 | Decider, route fallback, test policy, test weight, rerank depth, entities | Jev, none, off, 1.0, 50, on | unchanged | 8.9 to 8.11 |
-| Answer model (`ANSWER_LLM_MODEL`) | Sonnet 5.5 | Sonnet 5.5 (the user's decision; see below) | 8.7, 8.12 |
+| Answer model (`ANSWER_LLM_MODEL`, `ANSWER_LLM_FALLBACKS`) | Sonnet 5.5, server-side fallback | **Haiku 5.5, no fallback** (the user's decision, 2026-12-16; Sonnet 5.5 the high-faithfulness option) | 8.7, 8.12 |
 
 The trim moved from the replay into the agent (`codegraph.agent.context`, used by both, and `SourceLines` shows a chunk's `line_windows` itself), and applies in `generate` for the agent and the pipeline baselines alike, so C on test has the same answer step. A bug found on the way: the run file's configuration could not hold the new `ContextTrim` (the first dev check ran and was lost at the write); `jsonable` now handles dataclasses, with a test.
 
@@ -377,6 +377,6 @@ The trim moved from the replay into the agent (`codegraph.agent.context`, used b
 
 - **D\* against Stage 7's D, both Sonnet:** correctness −4.0 [−12.3, +2.0] (not clear), faithfulness the same, **34% cheaper and twice as fast** (−$12.93 per 1,000 and −7.0 s a question, both clear). The correctness gap is three multi-hop questions whose searches found less this time (multi_hop-009's essential groups in context 0.75 to 0.25, multi_hop-008 0.5 to 0.25), not the answer step: the same configuration with Haiku answering found multi_hop-009's evidence and scored it 1.0. Multi-hop retrieval varies from run to run, and 20 questions cannot separate that from a change.
 - **Sonnet against Haiku in D\*:** the same correctness (89.4 against 89.2, +0.2 [−13.0, +10.3]), Sonnet more faithful (+5.3 [−0.6, +12.0]; 8.8 measured +8.7, clear), at ten times the cost ($25.47 against $2.53 per 1,000) and 0.8 s faster.
-- **The answer model is a cost decision, not settled by the data:** Haiku matches Sonnet on correctness wherever they were compared (8.5, 8.8, here) but is clearly less faithful to its citations; Sonnet costs ten times as much. D\* keeps Sonnet 5.5 as configured until the user chooses; Haiku is one setting away (`ANSWER_LLM_MODEL=claude-haiku-5-5 ANSWER_LLM_FALLBACKS=none`).
+- **The answer model is a cost decision, not settled by the data:** Haiku matches Sonnet on correctness wherever they were compared (8.5, 8.8, here) but is clearly less faithful to its citations; Sonnet costs ten times as much. **Decided (the user, 2026-12-16): Haiku 5.5 is the default answer model** (`ANSWER_LLM_MODEL=claude-haiku-5-5`, `ANSWER_LLM_FALLBACKS=none`, in the settings and `.env.example`); Sonnet 5.5 is documented as the high-faithfulness option (`ANSWER_LLM_MODEL=claude-sonnet-5-5 ANSWER_LLM_FALLBACKS=default`). D\*'s test numbers above are therefore the default agent's.
 - Every run met the trace contract (100%), and each is a Langfuse experiment with its scores.
 
