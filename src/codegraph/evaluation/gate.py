@@ -1,0 +1,254 @@
+"""Stage 8.13: the CI regression gate on committed evaluation runs.
+
+CI has no secrets and no Langfuse, so it cannot run the agent. ``codegraph eval gate`` reads the
+run files committed in ``evals/<dataset>/results/agent/`` instead and checks, for every run
+named in ``evals/<dataset>/gate.yaml``:
+
+- **That the run is of this code.** Its prompt versions (the agent's, the decider's, the
+  judge's), its configuration (``AgentConfig`` and ``AgentOptions`` as the settings give them,
+  and from 8.13 the other settings a run depends on, ``recorded_settings``) and the dataset and
+  key points it was scored on must equal the code's. A pull request that changes any of them
+  fails until it commits a fresh run (and points the gate at it). A run from before 8.13 has
+  no ``settings`` block; that is reported, not failed.
+- **That it is good enough.** Each threshold (``min`` or ``max``) on the run's headline numbers:
+  the judge's correctness and faithfulness, essential groups in context and cited, route
+  accuracy, the trace contract, the cost per 1,000 questions. The thresholds are 8.12's
+  results minus a noise margin (8.9 measured a repeat moving a question 7.2 points).
+
+Nothing here calls a service; the run files hold everything.
+"""
+
+import hashlib
+import json
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import yaml
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+GATE_FILE = "gate.yaml"
+GATE_FORMAT = 1
+
+
+class Threshold(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    min: float | None = None
+    max: float | None = None
+
+    @model_validator(mode="after")
+    def _one_bound(self) -> "Threshold":
+        if self.min is None and self.max is None:
+            raise ValueError("a threshold needs min or max")
+        return self
+
+
+class GatedRun(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    name: str  # a run file in results/agent/, without .json
+    split: str
+    why: str = ""
+    thresholds: dict[str, Threshold] = Field(min_length=1)
+
+
+class GateFile(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    format: int
+    runs: list[GatedRun] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _format(self) -> "GateFile":
+        if self.format != GATE_FORMAT:
+            raise ValueError(f"gate format {self.format}, expected {GATE_FORMAT}")
+        return self
+
+
+def gate_path(dataset_root: Path) -> Path:
+    return dataset_root / GATE_FILE
+
+
+def read_gate(path: Path) -> GateFile:
+    return GateFile.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+
+
+# --- what the code expects --------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Expected:
+    """What a run of this code records: the fingerprint, and what it was scored against."""
+
+    fingerprint: Mapping[str, Any]  # prompt versions, config, options, settings
+    judge_prompt_version: str
+    points_sha256: str
+    dataset_sha256: str
+    split_sizes: Mapping[str, int]
+
+
+def expected_fingerprint(settings: Any) -> dict[str, Any]:
+    """The run metadata an agent built from ``settings`` records (``Agent.metadata``)."""
+    from codegraph.agent.graph import AgentConfig, recorded_settings
+    from codegraph.agent.models import AgentOptions
+    from codegraph.agent.node import jsonable
+    from codegraph.agent.prompts import AGENT_PROMPT_VERSION
+    from codegraph.decider.prompts import PROMPT_VERSION as DECIDER_PROMPT_VERSION
+
+    return {
+        "agent_prompt_version": AGENT_PROMPT_VERSION,
+        "decider_prompt_version": DECIDER_PROMPT_VERSION,
+        "config": jsonable(AgentConfig.from_settings(settings).__dict__),
+        "options": jsonable(AgentOptions.from_settings(settings).__dict__),
+        "settings": jsonable(recorded_settings(settings)),
+    }
+
+
+def digest(value: Any) -> str:
+    """A short hash of a JSON value (keys sorted)."""
+    text = json.dumps(value, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
+
+
+# --- checking one run -------------------------------------------------------------------------
+
+
+@dataclass
+class GateResult:
+    name: str
+    failures: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+    values: dict[str, float | None] = field(default_factory=dict)
+    run_hash: str = ""
+    code_hash: str = ""
+
+    @property
+    def passed(self) -> bool:
+        return not self.failures
+
+
+def _differences(prefix: str, run: Any, code: Any) -> list[str]:
+    """Each place where the run's value and the code's differ, as ``prefix.key: run -> code``."""
+    if isinstance(run, Mapping) and isinstance(code, Mapping):
+        found = []
+        for key in sorted(set(run) | set(code)):
+            if key not in run:
+                found.append(f"{prefix}.{key}: not in the run (the code has {code[key]!r})")
+            elif key not in code:
+                found.append(f"{prefix}.{key}: {run[key]!r} in the run, gone from the code")
+            else:
+                found.extend(_differences(f"{prefix}.{key}", run[key], code[key]))
+        return found
+    return [] if run == code else [f"{prefix}: {run!r} in the run, {code!r} in the code"]
+
+
+def run_values(run: Mapping[str, Any]) -> dict[str, float | None]:
+    """The numbers a threshold can name, from the run's questions."""
+    from codegraph.evaluation.agent_report import _metric_mean, run_row
+
+    row = run_row("run", run)
+    questions = run["questions"]
+    return {
+        "correctness": row["correctness"],
+        "correct": row["correct"],
+        "faithfulness": row["faithfulness"],
+        "claims_cited": row["claims_cited"],
+        "pool_recall": row["pool_recall"],
+        "essential_cited": row["essential_cited"],
+        "route_correct": row["route_correct"],
+        "trace_ok": _metric_mean(questions, "trace_ok"),
+        "grounded": _metric_mean(questions, "grounded"),
+        "per_1000_usd": row["per_1000_usd"],
+        "p95_s": row["p95_s"],
+    }
+
+
+def check_run(run: Mapping[str, Any], gated: GatedRun, expected: Expected) -> GateResult:
+    result = GateResult(gated.name)
+    fail, warn = result.failures.append, result.warnings.append
+    # Scored on this dataset, this split, in full.
+    if run.get("split") != gated.split:
+        fail(f"split {run.get('split')!r}, the gate expects {gated.split!r}")
+    size = expected.split_sizes.get(gated.split)
+    if size is not None and len(run["questions"]) != size:
+        fail(f"{len(run['questions'])} questions, the {gated.split} split has {size}")
+    dataset = (run.get("dataset") or {}).get("sha256")
+    if dataset != expected.dataset_sha256:
+        fail(f"dataset {dataset} in the run, {expected.dataset_sha256} in the manifest")
+    # Of this code: prompts and configuration.
+    recorded = dict(run.get("config") or {})
+    code = dict(expected.fingerprint)
+    if "settings" not in recorded:
+        warn("the run predates 8.13 and does not record its settings; they are not checked")
+        code.pop("settings")
+    result.run_hash, result.code_hash = digest(recorded), digest(code)
+    for difference in _differences("config", recorded, code):
+        fail(difference)
+    # Judged by this judge, on these key points.
+    judge = run.get("judge") or {}
+    if not judge:
+        fail("the run is not judged ('codegraph eval judge')")
+    else:
+        if judge.get("prompt_version") != expected.judge_prompt_version:
+            fail(
+                f"judged with {judge.get('prompt_version')}, the code's judge is "
+                f"{expected.judge_prompt_version}"
+            )
+        if judge.get("points_sha256") != expected.points_sha256:
+            fail("judged against other key points than the committed ones")
+        if judge.get("failed"):
+            fail(f"questions the judge failed on: {', '.join(judge['failed'])}")
+    # Good enough.
+    values = run_values(run)
+    for metric, bound in gated.thresholds.items():
+        if metric not in values:
+            fail(f"unknown metric {metric!r} (known: {', '.join(sorted(values))})")
+            continue
+        value = values[metric]
+        result.values[metric] = value
+        if value is None:
+            fail(f"{metric}: not measured in the run")
+        elif bound.min is not None and value < bound.min:
+            fail(f"{metric} {value:.4g} below the minimum {bound.min:g}")
+        elif bound.max is not None and value > bound.max:
+            fail(f"{metric} {value:.4g} above the maximum {bound.max:g}")
+    return result
+
+
+def check_gate(
+    gate: GateFile, runs: Mapping[str, Mapping[str, Any] | None], expected: Expected
+) -> list[GateResult]:
+    """Every gated run; a missing run file fails."""
+    results = []
+    for gated in gate.runs:
+        run = runs.get(gated.name)
+        if run is None:
+            results.append(GateResult(gated.name, failures=["no committed run file"]))
+        else:
+            results.append(check_run(run, gated, expected))
+    return results
+
+
+def format_gate(results: Sequence[GateResult], gate: GateFile) -> str:
+    lines = []
+    for result, gated in zip(results, gate.runs, strict=True):
+        verdict = "PASS" if result.passed else "FAIL"
+        lines.append(f"{verdict}  {result.name} ({gated.split})")
+        if result.run_hash:
+            same = "the same" if result.run_hash == result.code_hash else "different"
+            lines.append(
+                f"      configuration: run {result.run_hash}, code {result.code_hash} ({same})"
+            )
+        for metric, bound in gated.thresholds.items():
+            value = result.values.get(metric)
+            shown = "-" if value is None else f"{value:.4g}"
+            limit = f">= {bound.min:g}" if bound.min is not None else f"<= {bound.max:g}"
+            lines.append(f"      {metric:<15} {shown:>8}  {limit}")
+        lines.extend(f"      warning: {w}" for w in result.warnings)
+        lines.extend(f"      FAIL: {f}" for f in result.failures)
+    failed = sum(not r.passed for r in results)
+    lines.append("")
+    lines.append("gate passed" if not failed else f"gate failed: {failed} of {len(results)} run(s)")
+    return "\n".join(lines)

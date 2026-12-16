@@ -19,6 +19,7 @@ as LangGraph's ``Runtime`` context, and returns an ``AgentAnswer``.
 """
 
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -223,9 +224,11 @@ class Agent:
         langfuse: Any = None,
         callbacks: list[Any] | None = None,
         workflow: Any = None,
+        settings_record: Mapping[str, Any] | None = None,
     ) -> None:
         self.components = components
         self.config = config
+        self.settings_record = dict(settings_record) if settings_record else None
         self.options = options or AgentOptions()
         self.langfuse = langfuse
         self.workflow = workflow or compile_workflow(
@@ -243,6 +246,7 @@ class Agent:
             "decider_prompt_version": DECIDER_PROMPT_VERSION,
             "config": jsonable(self.config.__dict__),
             "options": jsonable(options.__dict__),
+            **({"settings": self.settings_record} if self.settings_record else {}),
         }
 
     def run(self, question: str, options: AgentOptions | None = None) -> AgentAnswer:
@@ -395,6 +399,33 @@ def build_pipeline(
     )
 
 
+def recorded_settings(settings: Any) -> dict[str, Any]:
+    """The settings a run depends on beyond ``AgentConfig`` and ``AgentOptions`` (8.13): the
+    decider, the models' effort, the retrieval configuration. Recorded in every run file from
+    8.13 and checked by ``codegraph eval gate``."""
+    from codegraph.retrieval.retriever import DEFAULT_CONFIG
+
+    names = (
+        "decider_backend",
+        "jev_model",
+        "fast_llm_model",
+        "decider_llm_effort",
+        "decider_llm_thinking",
+        "writer_rewrite_effort",
+        "writer_rewrite_thinking",
+        "agent_planner_effort",
+        "answer_llm_effort",
+        "answer_llm_thinking",
+        "answer_llm_max_tokens",
+        "answer_llm_fallbacks",
+        "embedding_model",
+        "reranker_model",
+    )
+    record: dict[str, Any] = {n: getattr(settings, n) for n in names}
+    record["retrieval"] = DEFAULT_CONFIG.model_dump(mode="json")
+    return record
+
+
 def build_agent(
     settings: Any,
     *,
@@ -418,6 +449,7 @@ def build_agent(
         options=options or AgentOptions.from_settings(settings),
         langfuse=langfuse,
         callbacks=callbacks,
+        settings_record=recorded_settings(settings),
     )
 
 

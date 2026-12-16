@@ -166,6 +166,8 @@ def _eval(args: argparse.Namespace) -> int:
         return _eval_rewrites(args, settings)
     if args.eval_command == "loop-sim":
         return _eval_loop_sim(args, settings)
+    if args.eval_command == "gate":
+        return _eval_gate(args, settings)
     if args.eval_command == "agent-table":
         return _eval_agent_table(args, settings)
     if args.eval_command == "judge-points":
@@ -1245,6 +1247,49 @@ def _eval_loop_sim(args, settings) -> int:  # type: ignore[no-untyped-def]
     return 0
 
 
+def _eval_gate(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Stage 8.13: the regression gate on committed run files; exit 1 when it fails."""
+    import dataclasses
+
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import gate as gt
+    from codegraph.evaluation import judge as jd
+    from codegraph.evaluation.build import DatasetPaths
+    from codegraph.evaluation.freeze import read_manifest
+    from codegraph.evaluation.judge_prompts import JUDGE_PROMPT_VERSION
+    from codegraph.ingestion.repo import repo_name
+
+    repo = repo_name(settings.target_repo_url)
+    paths = DatasetPaths.for_repo(settings.eval_dir, repo, settings.target_repo_commit)
+    try:
+        gate = gt.read_gate(gt.gate_path(paths.root))
+        manifest = read_manifest(paths.manifest)
+        if manifest is None:
+            raise FileNotFoundError(f"{paths.manifest} is missing")
+        expected = gt.Expected(
+            fingerprint=gt.expected_fingerprint(settings),
+            judge_prompt_version=JUDGE_PROMPT_VERSION,
+            points_sha256=jd.points_digest(jd.read_points(jd.points_path(paths.root))),
+            dataset_sha256=manifest["sha256"],
+            split_sizes=manifest.get("split") or {},
+        )
+        runs = {}
+        for gated in gate.runs:
+            path = ae.results_dir(paths) / f"{gated.name}.json"
+            runs[gated.name] = ae.read_run(path) if path.exists() else None
+    except (FileNotFoundError, ValueError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    results = gt.check_gate(gate, runs, expected)
+    if args.json:
+        Path(args.json).write_text(
+            json.dumps([dataclasses.asdict(r) for r in results], indent=1) + "\n",
+            encoding="utf-8",
+        )
+    print(gt.format_gate(results, gate))
+    return 0 if all(r.passed for r in results) else 1
+
+
 def _eval_agent_table(args, settings) -> int:  # type: ignore[no-untyped-def]
     """Stage 8.4: saved agent and pipeline runs in one table; ``--noise`` for repeats."""
     from codegraph.evaluation import agent_eval as ae
@@ -2273,6 +2318,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     eval_loop_sim.add_argument("--json", help="also write the results here")
     eval_loop_sim.set_defaults(handler=_eval)
+    eval_gate = eval_commands.add_parser(
+        "gate", help="check committed runs against gate.yaml (CI; no services needed)"
+    )
+    eval_gate.add_argument("--json", help="also write the results here")
+    eval_gate.set_defaults(handler=_eval)
     eval_agent_table = eval_commands.add_parser(
         "agent-table", help="saved agent and pipeline runs side by side (Markdown)"
     )
