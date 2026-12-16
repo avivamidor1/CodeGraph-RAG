@@ -26,7 +26,7 @@ class AgentOptions:
     """Per-run options, passed as LangGraph's ``Runtime`` context so a run can vary them
     without rebuilding the agent (Stage 8's experiments)."""
 
-    max_rewrites: int = 2
+    max_rewrites: int = 1  # Stage 8.8
     apply_test_policy: bool = False
     route_fallback_confidence: float | None = None  # below this, search both routes
     # 8.9: on graph routes, ask Haiku for the question's entities first (about 2 s); off, the

@@ -157,7 +157,7 @@ def test_partial_after_the_rewrites() -> None:
         rewrites=[("Q2", None), ("Q3", None)],
         by_query={QUESTION: ["h"], "Q2": ["y"], "Q3": ["z"]},
     )
-    answer = run(agent, langfuse)
+    answer = run(agent, langfuse, max_rewrites=2)  # two rounds, as before 8.12
     assert answer.status == "partial" and answer.rewrites == 2 and answer.grounded is True
 
 
@@ -236,3 +236,34 @@ def test_real_agent_answers_a_lookup_question() -> None:
     assert answer.status in ("answered", "partial")
     assert answer.citations and not answer.outside_context
     assert "422" in answer.answer and answer.cost_usd is not None
+
+
+def test_a_separate_rewriter_writes_the_rewrites() -> None:
+    """8.12: the rewrite has its own writer (its own effort); entities stay with the writer."""
+    agent, langfuse, parts = make_agent(
+        grades=[(0.3, {"h": "relevant"}, "jev"), (0.95, {"h": "relevant"}, "jev")],
+        by_query={QUESTION: ["h"], "Q2": ["y"]},
+    )
+    rewriter = Writer([("Q2", None)])
+    components = AgentComponents(**parts, lines=LINES, rewriter=rewriter)
+    agent = Agent(components, AgentConfig(commit="0124309abc"), prices=PRICES, langfuse=langfuse)
+    answer = run(agent, langfuse)
+    assert answer.rewrites == 1 and answer.queries[-1] == "Q2"
+    assert rewriter.rewriter.seen and not parts["writer"].rewriter.seen
+
+
+def test_the_agent_metadata_is_json() -> None:
+    """8.12: the run file records the configuration, the context trim included."""
+    import json
+
+    from codegraph.agent.context import ContextTrim
+
+    agent, _, parts = make_agent()
+    config = AgentConfig(commit="0124309abc", context_trim=ContextTrim(30, 3, 12))
+    agent = Agent(AgentComponents(**parts, lines=LINES), config, prices=PRICES)
+    meta = json.loads(json.dumps(agent.metadata(agent.options)))
+    assert meta["config"]["context_trim"] == {
+        "test_max_lines": 30,
+        "test_window": 3,
+        "outline_max_entries": 12,
+    }

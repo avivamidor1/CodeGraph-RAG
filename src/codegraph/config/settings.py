@@ -160,14 +160,27 @@ class Settings(BaseSettings):
     agent_hybrid_top_k: int = Field(default=10, ge=1, le=50)  # chunks per hybrid search
     # The pool the grader sees: C's top 20 fits the decider's state budget (measured in 7.1).
     agent_max_context_chunks: int = Field(default=20, ge=1)
-    agent_max_rewrites: int = Field(default=2, ge=0)
+    # Stage 8.8: one rewrite matched two at 2.5 s less a question; none lost 11 points.
+    agent_max_rewrites: int = Field(default=1, ge=0)
     agent_graph_max_tool_calls: int = Field(default=4, ge=1)  # per graph search, all rounds
     agent_graph_max_rounds: int = Field(default=2, ge=1)
     agent_planner_effort: Literal["low", "medium", "high", "xhigh", "max"] = "low"
     agent_planner_max_tokens: int = Field(default=4096, ge=256)
     # 8.11: mark the planner's fixed prefix (tool definitions and system prompt) for Anthropic's
     # prompt cache, so later calls within five minutes read it at a tenth of the input price
-    agent_planner_cache: bool = False
+    # (the graph search's cost fell 63% on dev)
+    agent_planner_cache: bool = True
+    # 8.6: the answer's context trimmed: test chunks longer than this many lines cut to windows
+    # of AGENT_CONTEXT_TEST_WINDOW lines around the question's terms, and each graph outline
+    # cut to this many entries (0 turns either off). 14% less context on dev, no loss.
+    agent_context_test_max_lines: int = Field(default=30, ge=0)
+    agent_context_test_window: int = Field(default=3, ge=0)
+    agent_context_outline_max_entries: int = Field(default=12, ge=0)
+    # 8.7: the query rewrite (Haiku, the query writer) at its own effort, apart from the Haiku
+    # decider's DECIDER_LLM_*: low effort without thinking wrote queries that found as much,
+    # in 1.3 s instead of 2.5 s. Entity extraction keeps DECIDER_LLM_* (low changed 12 of 20).
+    writer_rewrite_effort: Literal["low", "medium", "high", "xhigh", "max"] = "low"
+    writer_rewrite_thinking: Literal["adaptive", "disabled"] = "disabled"
     # Sufficient when the yes probability reaches the threshold of the backend that answered
     # (tuned on dev in 6.7).
     agent_sufficient_thresholds: dict[str, float] = Field(

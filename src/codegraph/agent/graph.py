@@ -19,7 +19,7 @@ as LangGraph's ``Runtime`` context, and returns an ``AgentAnswer``.
 """
 
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from langgraph.graph import END, START, StateGraph
@@ -30,6 +30,7 @@ from codegraph.agent.answer import (
     make_generate,
     make_planner_model,
 )
+from codegraph.agent.context import ContextTrim
 from codegraph.agent.grounding import after_generate, after_grounding, make_grounding_check
 from codegraph.agent.loop import after_grade, after_rewrite, make_grade_context, make_rewrite_query
 from codegraph.agent.models import AgentAnswer, AgentOptions
@@ -60,6 +61,7 @@ class AgentComponents:
     planner: Any  # a LangChain chat model for the graph tools
     answer_model: Any  # a LangChain chat model for the answer
     lines: SourceLines  # chunks' source with file line numbers
+    rewriter: Any = None  # rewrite_query (8.12: its own effort); None: the writer
 
 
 @dataclass(frozen=True)
@@ -76,6 +78,7 @@ class AgentConfig:
     answer_model: str | None = None
     planner_model: str | None = None
     planner_cache: bool = False
+    context_trim: ContextTrim = field(default_factory=ContextTrim)
 
     @classmethod
     def from_settings(cls, settings: Any) -> "AgentConfig":
@@ -90,6 +93,11 @@ class AgentConfig:
             answer_model=settings.answer_llm_model,
             planner_model=settings.fast_llm_model,
             planner_cache=settings.agent_planner_cache,
+            context_trim=ContextTrim(
+                test_max_lines=settings.agent_context_test_max_lines or None,
+                test_window=settings.agent_context_test_window,
+                outline_max_entries=settings.agent_context_outline_max_entries or None,
+            ),
         )
 
 
@@ -116,13 +124,14 @@ def compile_workflow(
         ),
         "merge": make_merge(config.max_context_chunks),
         "grade_context": make_grade_context(c.decider, thresholds),
-        "rewrite_query": make_rewrite_query(c.writer),
+        "rewrite_query": make_rewrite_query(c.rewriter or c.writer),
         "generate": make_generate(
             c.answer_model,
             c.lines,
             commit=config.commit,
             callbacks=callbacks,
             configured_model=config.answer_model,
+            trim=config.context_trim,
         ),
         "grounding_check": make_grounding_check(c.decider, config.supported_threshold),
     }
@@ -182,6 +191,7 @@ def compile_pipeline(
             commit=config.commit,
             callbacks=callbacks,
             configured_model=config.answer_model,
+            trim=config.context_trim,
         ),
         "grounding_check": make_grounding_check(c.decider, config.supported_threshold),
     }
@@ -425,6 +435,17 @@ def real_components(
         # Names are resolved on the code graph without search (Stage 6.6).
         writer=make_query_writer(
             settings,
+            langfuse=langfuse,
+            use_cache=use_cache,
+            resolver=EntityResolver(toolkit.store, None),
+        ),
+        rewriter=make_query_writer(
+            settings.model_copy(
+                update={
+                    "decider_llm_effort": settings.writer_rewrite_effort,
+                    "decider_llm_thinking": settings.writer_rewrite_thinking,
+                }
+            ),
             langfuse=langfuse,
             use_cache=use_cache,
             resolver=EntityResolver(toolkit.store, None),
