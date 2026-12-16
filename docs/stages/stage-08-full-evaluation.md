@@ -1,6 +1,6 @@
 # Stage 8: Full evaluation and experiments
 
-**Status:** In progress (8.1 to 8.10 done; 8.11 next).
+**Status:** In progress (8.1 to 8.11 done; 8.12 next).
 
 ## Goal
 - **End-to-end metrics:** correctness, faithfulness, citation accuracy, and agent path metrics (route accuracy, tool use, number of loops)
@@ -83,11 +83,11 @@ Planned spend (estimates; updated as runs finish):
 | 8.5 to 8.8: replays and one live run with Haiku answering, judged (sum of the four lines above) | $0.60 | $0.53 |
 | 8.9: a dev run with the Haiku decider and one with the chosen route fallback, entity-free graph routes, judged | $0.40 (estimated $0.21) | $0.24 (runs $0.196, judging $0.046) |
 | 8.10: two dev runs (the decided test filter, the 0.85 test weight), judged | $0.25 (estimated $0.18) | $0.20 (runs $0.155, judging $0.043; a first weight run failed at its first search, under $0.01) |
-| 8.11: rerank depth 25, planner prompt caching, concurrency (one or two dev runs) | $0.20 | |
+| 8.11: rerank depth 25, planner prompt caching, concurrency (one or two dev runs) | $0.20 (estimated $0.18) | $0.16 (runs $0.117, judging $0.041) |
 | 8.12: C and D* on test with Haiku answering, judged | $0.45 | |
 | 8.12: D* on dev with Sonnet answering, judged | $0.55 | |
 | Contingency (reruns, an estimate that runs over) | $0.50 | |
-| **Total** | **$3.50** | **$1.59 so far; $1.91 left** |
+| **Total** | **$3.50** | **$1.75 so far; $1.75 left** |
 
 ## How decisions are made
 - **Tune on dev, report on test, once.** Every choice below is made on the 20 dev questions (or on dev and Stage 6's labeled sets); the test split runs only in 8.12, with everything fixed.
@@ -108,7 +108,7 @@ Planned spend (estimates; updated as runs finish):
 | 8.8 ✅ | The loop: sufficiency threshold, rewrites and a stop rule | The open question from Stage 7, settled with the data above. Compare thresholds 0.80, 0.85 and 0.90 with at most 0, 1 or 2 rewrites, and a stop rule (stop when a round adds no newly `relevant` chunk). Stopping earlier is simulated by replaying the earlier round's pool (8.5); the chosen setting gets one full dev run. Measured: rewrites per question, correctness, essential groups in context, cost, time. Also an early refusal (nothing `relevant` and a low yes probability after the first search), checked against Stage 6's unanswerable contexts, since the 2 refusals took both rewrites (7 s) to refuse, and multi_hop-016 (unanswerable) ended `partial`. | high |
 | 8.9 ✅ | Jev against the Haiku decider, and the route fallback | Full dev runs with `DECIDER_BACKEND=jev` and `llm`: route accuracy, sufficiency, decisions' p50 and p95 latency, cost per 1,000 queries, and end-to-end correctness. The route fallback swept at 0.5, 0.6 and 0.7 on every recorded dev and test route decision (cached, free), then end to end at the chosen value. On dev, 0.6 sends all 3 misroutes to `both` and moves 2 correct ones. Also graph routes without Haiku's entity extraction (the planner resolves names with `find_entity`): graph recall against the hand plans, and 2.2 s saved per graph route if recall holds. | high |
 | 8.10 ✅ | The test policy and the test-chunk weight end to end | Three settings on dev: search everything (default), the decided filter (`AGENT_APPLY_TEST_POLICY`), and the 0.85 soft weight on test chunks. Besides quality, the weight may shrink the answer's context, where test chunks are 39% of the tokens and 19% of what is cited. | medium |
-| 8.11 | Cheaper and faster retrieval steps | Rerank depth 25 against 50 inside the agent (Stage 3 measured recall; rerank is 5.7% of cost and 0.41 s per search), prompt caching on the graph planner's fixed prefix (6.6k tokens per call), and running the eval's questions concurrently (wall time only, not per-question latency). Each kept only under the decision rule. | medium |
+| 8.11 ✅ | Cheaper and faster retrieval steps | Rerank depth 25 against 50 inside the agent (Stage 3 measured recall; rerank is 5.7% of cost and 0.41 s per search), prompt caching on the graph planner's fixed prefix (6.6k tokens per call), and running the eval's questions concurrently (wall time only, not per-question latency). Each kept only under the decision rule. | medium |
 | 8.12 | The final configuration and the test split | Fix D* from 8.6 to 8.11. **Within the budget:** on the test split with Haiku answering, C and D* (and the cheaper ablations if money is left), judged; then the one Sonnet comparison, D* on dev with Sonnet answering against `agent-v2-dev` (Stage 7's D) and 8.4's C. Tables per question category: correctness, faithfulness (mean), citation accuracy, route accuracy, tool calls, loops, cost per 1,000 questions, p50 and p95 latency, each table saying which model answered. Recorded as Langfuse experiments. | high |
 | 8.13 | CI regression gate | CI has no secrets and no Langfuse, so the gate reads committed results: `codegraph eval gate` checks the newest committed run files against thresholds in `evals/fastapi-0124309/gate.yaml` (set from 8.12, minus the noise margin), and fails when a run's prompt versions or configuration hash do not match the code, so a pull request that changes the agent must commit a fresh run. Added as a CI step, with unit tests for both failures. | medium |
 | 8.14 | Optional experiments (decide after 8.12) | Jev as a reranker against rerank-3, and the local Qwen3-Embedding-0.6B and Qwen3-Reranker-0.6B (they need `torch`). The dev data gives them little to win: rerank is 5.7% of cost and its recall is not the bottleneck. **Agreed: skipped**; the results say why. | - |
@@ -308,4 +308,17 @@ Both unanswerable refusals are correct by rule, and multi_hop-016 (unanswerable,
 
 - **Neither helps; the defaults stay** (no filter, test chunks unweighted), as Stage 6 found on retrieval alone. Both runs cost more and took longer (+$0.7 per 1,000 and about +1 s a question, clear), and their contexts shrank only 6 to 10%.
 - **What the losses are made of.** Two are real: the unanswerable lookup-020 is no longer refused under either setting (the reweighted pools held `partial` chunks, so it was answered `partial`, judged half right), and with the weight explanation-002 lost half its essential groups. The rest (lookup-011, multi_hop-008 and -016, explanation-008) changed with the same evidence in context, which is the answer noise 8.9 measured (7.2 points a question); the −13.2 is therefore larger than the weight's true effect, but its sign is not in doubt with the real losses above.
+
+**8.11 (done).** Three changes to the retrieval steps, each against `agent-v2-dev-haiku-rw1`; report in `results/agent/reports/8.11-retrieval-steps.md`. New: `--option rerank_depth=N`; `AGENT_PLANNER_CACHE` (the graph planner's system prompt carries Anthropic's `cache_control`, which caches the tool definitions and the system prompt before it; off by default until D\* is fixed); `--concurrency N` on `eval agent` and `eval pipeline` (the questions run in worker threads: Langfuse's experiment runner awaits a synchronous task in its event loop, so its `max_concurrency` alone ran them one by one; the hybrid search holds a lock around the search and the Voyage counters it reads each question's cost from, and the SQLite caches hold one around their connection).
+
+| Run | Correctness | Essential in context | Planner input tokens (uncached / cache read / written) | $/1k | Run wall time |
+|---|---|---|---|---|---|
+| Rerank 50, one at a time (`agent-v2-dev-haiku-rw1`) | 93.8 | 86.3 | 132,059 / 0 / 0 | 3.13 | 138 s |
+| Rerank 25 (`-rd25`) | 83.8 (−10.0 [−20.0, −1.7]) | 81.4 | 132,675 / 0 / 0 | 3.48 | 156 s |
+| Planner cache, 4 at a time (`-pcache-c4`) | 89.2 (−4.6 [−12.5, 0]) | 86.3 | 11,997 / 125,118 / 5,958 | 2.34 | 36.5 s |
+
+- **Rerank depth stays 50.** At 25, three questions lost evidence the reranker would have lifted from ranks 26 to 50 (explanation-002 and -008 lost essential groups; the unanswerable lookup-020 lost its refusal, as with 8.10's weight), and it saved nothing: rerank-3 is priced per token and the cost fell by $0.0001 a question.
+- **The planner's prompt cache works and is kept for D\*.** The fixed prefix (about 6,000 tokens: the seven tools' definitions and the system prompt) was written once and read on 21 of 22 planner calls, so the graph search's cost fell from $0.0008 to $0.0003 a question (−63%) and the run's from $3.13 to $2.34 per 1,000 (−$0.78, clear; part of that is hybrid searches whose Voyage calls were cached from the earlier runs, so the planner's share is about $0.5). The two questions that scored lower changed for other reasons: explanation-008 is routed `lookup` (no planner call), and multi_hop-016 made the same tool calls; both are the questions 8.9's noise measurement saw flip.
+- **Concurrency is kept for evaluation runs** (`--concurrency 4`): the 20 questions took 36.5 s instead of 138 s (3.8 times faster), and each question's own time did not grow (their sum 122.5 s against 137.9 s). Per-question latency is still reported per question, so the numbers stay comparable; runs that measure latency for a decision keep `--concurrency 1`.
+- **Infrastructure note.** Docker had stopped overnight; on restart a second, older Langfuse stack's Redis (`langfuse-redis-1`) took host port 6379 first and this project's Langfuse (`job-agent-langfuse`) lost its own Redis, so every API call timed out. With the user's approval its restart policy was set to `no` and it was stopped, and `job-agent-langfuse-redis-1` was started and attached to its network as `redis`.
 

@@ -137,6 +137,7 @@ def test_options_parse_and_refuse_bad_values() -> None:
     assert _agent_options(settings, ["force_route=none"]).force_route is None
     weighted = _agent_options(settings, ["test_weight=0.85", "extract_entities=false"])
     assert weighted.test_weight == 0.85 and weighted.extract_entities is False
+    assert _agent_options(settings, ["rerank_depth=25"]).rerank_depth == 25
     for bad in ("grade=maybe", "nope=1", "max_rewrites", "force_route=graph"):
         with pytest.raises(ValueError):
             _agent_options(settings, [bad])

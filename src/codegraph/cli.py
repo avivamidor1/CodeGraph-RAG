@@ -642,9 +642,11 @@ def _eval_agent(args, settings) -> int:  # type: ignore[no-untyped-def]
         items = [i for i in items if i.id in set(args.question)]
     scored = [m for m in ae.METRICS if m != "trace_ok"]
     runner = (
-        rev.LocalBackend()
+        rev.LocalBackend(args.concurrency)
         if langfuse is None
-        else rev.LangfuseBackend(langfuse, name, manifest["sha256"], metrics=scored)
+        else rev.LangfuseBackend(
+            langfuse, name, manifest["sha256"], metrics=scored, concurrency=args.concurrency
+        )
     )
     done = [0]
 
@@ -713,6 +715,8 @@ def _agent_options(settings, pairs):  # type: ignore[no-untyped-def]
             value = int(text)
         elif key in ("route_fallback_confidence", "test_weight"):
             value = float(text)
+        elif key == "rerank_depth":
+            value = int(text)
         else:
             value = text
         changes[key] = value
@@ -2189,6 +2193,12 @@ def build_parser() -> argparse.ArgumentParser:
         sub.add_argument("--split", default="dev", choices=["dev", "test", "all"])
         sub.add_argument("--question", action="append", help="only this question id (repeatable)")
         sub.add_argument("--tag", default="", help="a suffix for the run file, such as r2")
+        sub.add_argument(
+            "--concurrency",
+            type=int,
+            default=1,
+            help="questions at once (wall time only; each question's numbers are unchanged)",
+        )
         sub.add_argument(
             "--no-cache", action="store_true", help="call every service even when cached"
         )

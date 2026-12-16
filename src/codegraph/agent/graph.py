@@ -75,6 +75,7 @@ class AgentConfig:
     commit: str = ""
     answer_model: str | None = None
     planner_model: str | None = None
+    planner_cache: bool = False
 
     @classmethod
     def from_settings(cls, settings: Any) -> "AgentConfig":
@@ -88,6 +89,7 @@ class AgentConfig:
             commit=settings.target_repo_commit,
             answer_model=settings.answer_llm_model,
             planner_model=settings.fast_llm_model,
+            planner_cache=settings.agent_planner_cache,
         )
 
 
@@ -110,6 +112,7 @@ def compile_workflow(
             max_calls=config.graph_max_tool_calls,
             max_rounds=config.graph_max_rounds,
             callbacks=callbacks,
+            cache_prefix=config.planner_cache,
         ),
         "merge": make_merge(config.max_context_chunks),
         "grade_context": make_grade_context(c.decider, thresholds),

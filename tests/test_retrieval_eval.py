@@ -1,3 +1,5 @@
+import asyncio
+import threading
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -301,6 +303,8 @@ class FakeLangfuse:
             if item.metadata["question_id"] == self.drop:
                 continue  # Langfuse logs a failed item and leaves it out
             output = task(item=item)
+            if asyncio.iscoroutine(output):  # an async task, as with concurrency (8.11)
+                output = asyncio.run(output)
             for evaluator in evaluators:
                 self.evaluations.extend(evaluator(input=item.input, output=output))
             results.append(SimpleNamespace(item=item, output=output))
@@ -338,6 +342,30 @@ def test_a_langfuse_run_scores_each_item_and_the_run(items: list[EvalItem]) -> N
     assert langfuse.flushed and [q["id"] for q in run["questions"]] == [
         i.id for i in select_items(items, "dev")
     ]
+
+
+def test_concurrent_runs_keep_the_order_and_run_in_worker_threads(
+    items: list[EvalItem],
+) -> None:
+    threads: set[int] = set()
+
+    def task(item: EvalItem) -> dict[str, Any]:
+        threads.add(threading.get_ident())
+        return {"id": item.id, "metrics": {}}
+
+    chosen = select_items(items, "dev")[:5]
+    outputs, _ = LocalBackend(concurrency=3).run(
+        chosen, task, run_name="r", description="", metadata={}
+    )
+    assert [o["id"] for o in outputs] == [i.id for i in chosen]
+    langfuse = FakeLangfuse(items)
+    threads.clear()
+    outputs, _ = LangfuseBackend(langfuse, "d", "abc", metrics=(), concurrency=3).run(
+        chosen, task, run_name="r", description="", metadata={}
+    )
+    assert [o["id"] for o in outputs] == [i.id for i in chosen]
+    assert langfuse.kwargs["max_concurrency"] == 3
+    assert threading.get_ident() not in threads  # the task ran off the event loop's thread
 
 
 def test_a_langfuse_run_checks_the_dataset_and_lost_items(items: list[EvalItem]) -> None:

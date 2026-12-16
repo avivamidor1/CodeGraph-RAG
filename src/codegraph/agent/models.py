@@ -34,6 +34,8 @@ class AgentOptions:
     extract_entities: bool = True
     # 8.10: hybrid search scores test chunks times this (Stage 3's soft weight); None, unweighted
     test_weight: float | None = None
+    # 8.11: rerank only the top this many fused candidates (Stage 3's default is 50)
+    rerank_depth: int | None = None
     # Ablations (8.4), all off by default: a fixed route (lookup: the agent without the
     # graph); no grading (every answer "answered", no loop); no grounding revision.
     force_route: Route | None = None

@@ -165,6 +165,9 @@ class Settings(BaseSettings):
     agent_graph_max_rounds: int = Field(default=2, ge=1)
     agent_planner_effort: Literal["low", "medium", "high", "xhigh", "max"] = "low"
     agent_planner_max_tokens: int = Field(default=4096, ge=256)
+    # 8.11: mark the planner's fixed prefix (tool definitions and system prompt) for Anthropic's
+    # prompt cache, so later calls within five minutes read it at a tenth of the input price
+    agent_planner_cache: bool = False
     # Sufficient when the yes probability reaches the threshold of the backend that answered
     # (tuned on dev in 6.7).
     agent_sufficient_thresholds: dict[str, float] = Field(

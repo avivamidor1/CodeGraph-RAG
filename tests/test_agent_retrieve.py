@@ -535,3 +535,26 @@ def test_call_key_ignores_the_order_of_list_arguments() -> None:
     b = call_key("get_callers", {"contexts": ["signature", "body"], "name": "f"})
     assert a == b
     assert a != call_key("get_callers", {"name": "f", "contexts": ["body"], "depth": 2})
+
+
+# --- 8.11: the planner's cached prefix, the rerank depth --------------------------------------
+
+
+def test_planner_prefix_is_marked_for_the_prompt_cache_only_when_asked() -> None:
+    plain, cached = (ScriptedPlanner([reply(text="Enough.")]) for _ in range(2))
+    toolkit = FakeToolkit({})
+    make_graph_search(toolkit, plain, max_calls=4, max_rounds=2)(graph_state(), node_call())
+    make_graph_search(toolkit, cached, max_calls=4, max_rounds=2, cache_prefix=True)(
+        graph_state(), node_call()
+    )
+    assert isinstance(plain.seen[0][0].content, str)
+    (block,) = cached.seen[0][0].content
+    assert block["cache_control"] == {"type": "ephemeral"}
+    assert block["text"] == plain.seen[0][0].content  # the same prompt, only marked
+
+
+def test_hybrid_search_reranks_to_the_depth_the_option_sets() -> None:
+    retriever = FakeRetriever(["c1"])
+    make_hybrid_search(retriever, top_k=10)(initial_state("Q"), node_call(rerank_depth=25))
+    (config,) = retriever.seen_configs
+    assert config.rerank_depth == 25 and config.test_weight == 1.0
