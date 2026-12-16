@@ -59,7 +59,7 @@ A portfolio RAG project: ask questions about a Python codebase (FastAPI, pinned 
 | 5. Graph retrieval tools | [stage-05](docs/stages/stage-05-graph-tools.md) | Done, merged |
 | 6. Decision layer | [stage-06](docs/stages/stage-06-decision-layer.md) | Done, merged |
 | 7. LangGraph agent | [stage-07](docs/stages/stage-07-langgraph-agent.md) | Done, merged |
-| 8. Full evaluation and experiments | [stage-08](docs/stages/stage-08-full-evaluation.md) | In progress |
+| 8. Full evaluation and experiments | [stage-08](docs/stages/stage-08-full-evaluation.md) | Done, in review (PR) |
 | 9. Incremental indexing | [stage-09](docs/stages/stage-09-incremental-indexing.md) | Not started |
 | 10. Serving and UI | [stage-10](docs/stages/stage-10-serving-ui.md) | Not started |
 | 11. Generalization test | [stage-11](docs/stages/stage-11-generalization.md) | Not started |
