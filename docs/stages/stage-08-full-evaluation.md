@@ -1,6 +1,6 @@
 # Stage 8: Full evaluation and experiments
 
-**Status:** Done (8.1 to 8.13 and 8.15; 8.14 skipped as agreed). Results below; the pull request is open for review.
+**Status:** Done (8.1 to 8.13 and 8.15; 8.14 skipped as agreed). Results below, merged.
 
 ## Goal
 - **End-to-end metrics:** correctness, faithfulness, citation accuracy, and agent path metrics (route accuracy, tool use, number of loops)
