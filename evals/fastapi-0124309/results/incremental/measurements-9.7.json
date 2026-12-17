@@ -1,0 +1,801 @@
+{
+  "stage": "9.7",
+  "created_at": "2026-12-17T23:07:56+00:00",
+  "embedding_model": "voyage-code-4",
+  "embedding_dimension": 1024,
+  "bm25_refresh_drift": 0.01,
+  "full_build_cold_stage3": {
+    "texts": 19431,
+    "tokens": 3437919,
+    "cost_usd": 0.41,
+    "seconds": 105
+  },
+  "scenarios": {
+    "chain": {
+      "base_build_seconds": 13.9,
+      "updates": [
+        {
+          "base": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+          "target": "0.166.0",
+          "target_commit": "23f37aecf66e23d027c0603f9f04b40a400b9f1b",
+          "files_changed": 35,
+          "files_removed": 2,
+          "renames": 0,
+          "rechunked": 30,
+          "plan": {
+            "base": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+            "target": "23f37aecf66e23d027c0603f9f04b40a400b9f1b",
+            "points": 10204,
+            "add": 66,
+            "change": 981,
+            "change_payload": 981,
+            "change_vectors": {
+              "dense_header": 979,
+              "dense_source": 100,
+              "bm25_header": 979,
+              "bm25_source": 100
+            },
+            "delete": 22,
+            "sparse_refresh": 0,
+            "unchanged": 9157,
+            "dense_texts": 1209,
+            "reused": 52,
+            "to_embed": 1157,
+            "to_embed_cached": 0,
+            "tokens_to_embed": 468760,
+            "cost_usd": 0.056251199999999994,
+            "drift": {
+              "bm25_header": 0.0007276879626022525,
+              "bm25_source": 0.0009063241207782902
+            },
+            "refresh": false,
+            "refresh_reason": null,
+            "resumed": false
+          },
+          "shifted_only": 879,
+          "embedding": {
+            "texts": 1157,
+            "cache_hits": 0,
+            "sent": 1157,
+            "requests": 5,
+            "tokens": 467611,
+            "cost_usd": 0.05611332
+          },
+          "seconds": {
+            "wall": 26.7,
+            "chunk": {
+              "discover": 0.127,
+              "dependents": 0.016,
+              "chunk": 0.179
+            },
+            "index": {
+              "marker": 0.009,
+              "embed": 15.006,
+              "upsert": 0.126,
+              "change": 2.377,
+              "commit": 0.17,
+              "bm25-refresh": 0.0,
+              "delete": 0.004,
+              "vacuum": 2.056,
+              "metadata": 0.01,
+              "verify": 0.016
+            },
+            "graph": {
+              "definitions": 1.401,
+              "imports": 0.213,
+              "references": 0.963,
+              "depends": 0.348,
+              "write": 0.279
+            }
+          },
+          "graph_diff": {
+            "nodes": {
+              "before": 9151,
+              "after": 9203,
+              "added": 56,
+              "removed": 4,
+              "changed": 0,
+              "shifted": 279,
+              "added_by_kind": {
+                "class": 2,
+                "external": 6,
+                "function": 40,
+                "method": 2,
+                "module": 6
+              },
+              "removed_by_kind": {
+                "function": 4
+              }
+            },
+            "edges": {
+              "before": 26666,
+              "after": 26831,
+              "added": 181,
+              "removed": 16,
+              "changed": 8,
+              "shifted": 1048,
+              "added_by_type": {
+                "CALLS": 76,
+                "CONTAINS": 44,
+                "IMPORTS": 39,
+                "REFERENCES": 22
+              },
+              "removed_by_type": {
+                "CALLS": 12,
+                "CONTAINS": 4
+              },
+              "changed_by_type": {
+                "CALLS": 7,
+                "IMPORTS": 1
+              },
+              "added_sites_by_rule": {
+                "CALLS/annotation_type": 4,
+                "CALLS/constructor_type": 17,
+                "CALLS/module_attribute": 17,
+                "CALLS/scope": 61,
+                "CALLS/self_mro": 1,
+                "CALLS/unique_method_name": 1,
+                "CONTAINS/definition": 44,
+                "IMPORTS/import": 25,
+                "IMPORTS/reexport": 15,
+                "REFERENCES/scope": 22
+              },
+              "removed_sites_by_rule": {
+                "CALLS/constructor_type": 4,
+                "CALLS/module_attribute": 4,
+                "CALLS/scope": 4,
+                "CONTAINS/definition": 4
+              }
+            },
+            "outside_changed_files": 0
+          },
+          "rebuild": {
+            "seconds_warm": 19.26,
+            "sent": 0,
+            "chunks_identical": true,
+            "graph_identical": true
+          },
+          "compare": {
+            "a": "codegraph_m97_chain",
+            "b": "codegraph_m97_chain_ref",
+            "equal": true,
+            "points": [
+              10204,
+              10204
+            ],
+            "only_a": 0,
+            "only_b": 0,
+            "payload_diffs": 0,
+            "sparse_diffs": 0,
+            "dense_diffs": 0,
+            "dense_vectors": 20408,
+            "dense_bit_equal": 20408,
+            "dense_max_diff": 0.0,
+            "metadata_diffs": [],
+            "query_diffs": 0,
+            "queries_checked": 80
+          },
+          "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/904ded1d0a2087e5d6d411043a5d797c"
+        },
+        {
+          "base": "23f37aecf66e23d027c0603f9f04b40a400b9f1b",
+          "target": "0.167.0",
+          "target_commit": "db70c3c1a3369c2a0ae26ceb92239abaf305e17b",
+          "files_changed": 22,
+          "files_removed": 5,
+          "renames": 1,
+          "rechunked": 18,
+          "plan": {
+            "base": "23f37aecf66e23d027c0603f9f04b40a400b9f1b",
+            "target": "db70c3c1a3369c2a0ae26ceb92239abaf305e17b",
+            "points": 10215,
+            "add": 64,
+            "change": 758,
+            "change_payload": 758,
+            "change_vectors": {
+              "dense_header": 737,
+              "dense_source": 169,
+              "bm25_header": 737,
+              "bm25_source": 169
+            },
+            "delete": 53,
+            "sparse_refresh": 0,
+            "unchanged": 9393,
+            "dense_texts": 1033,
+            "reused": 136,
+            "to_embed": 897,
+            "to_embed_cached": 0,
+            "tokens_to_embed": 404377,
+            "cost_usd": 0.04852524,
+            "drift": {
+              "bm25_header": 0.0007400171282808676,
+              "bm25_source": 0.000990491034081331
+            },
+            "refresh": false,
+            "refresh_reason": null,
+            "resumed": false
+          },
+          "shifted_only": 568,
+          "embedding": {
+            "texts": 897,
+            "cache_hits": 0,
+            "sent": 897,
+            "requests": 5,
+            "tokens": 403489,
+            "cost_usd": 0.04841868
+          },
+          "seconds": {
+            "wall": 22.6,
+            "chunk": {
+              "discover": 0.134,
+              "dependents": 0.027,
+              "chunk": 0.27
+            },
+            "index": {
+              "marker": 0.007,
+              "embed": 9.964,
+              "upsert": 0.13,
+              "change": 1.626,
+              "commit": 0.159,
+              "bm25-refresh": 0.0,
+              "delete": 0.005,
+              "vacuum": 2.59,
+              "metadata": 0.006,
+              "verify": 0.016
+            },
+            "graph": {
+              "definitions": 1.673,
+              "imports": 0.229,
+              "references": 0.864,
+              "depends": 0.482,
+              "write": 0.275
+            }
+          },
+          "graph_diff": {
+            "nodes": {
+              "before": 9203,
+              "after": 9218,
+              "added": 39,
+              "removed": 24,
+              "changed": 0,
+              "shifted": 88,
+              "added_by_kind": {
+                "class": 1,
+                "external": 7,
+                "function": 25,
+                "method": 1,
+                "module": 5
+              },
+              "removed_by_kind": {
+                "class": 2,
+                "external": 3,
+                "function": 14,
+                "module": 5
+              }
+            },
+            "edges": {
+              "before": 26831,
+              "after": 26872,
+              "added": 115,
+              "removed": 74,
+              "changed": 4,
+              "shifted": 310,
+              "added_by_type": {
+                "CALLS": 46,
+                "CONTAINS": 27,
+                "IMPORTS": 33,
+                "REFERENCES": 9
+              },
+              "removed_by_type": {
+                "CALLS": 26,
+                "CONTAINS": 16,
+                "IMPORTS": 25,
+                "REFERENCES": 7
+              },
+              "changed_by_type": {
+                "CALLS": 4
+              },
+              "added_sites_by_rule": {
+                "CALLS/annotation_type": 4,
+                "CALLS/constructor_type": 9,
+                "CALLS/module_attribute": 7,
+                "CALLS/scope": 38,
+                "CONTAINS/definition": 27,
+                "IMPORTS/import": 20,
+                "IMPORTS/reexport": 13,
+                "REFERENCES/scope": 10
+              },
+              "removed_sites_by_rule": {
+                "CALLS/annotation_type": 1,
+                "CALLS/constructor_type": 2,
+                "CALLS/module_attribute": 9,
+                "CALLS/scope": 18,
+                "CONTAINS/definition": 16,
+                "IMPORTS/import": 16,
+                "IMPORTS/reexport": 9,
+                "REFERENCES/scope": 7
+              }
+            },
+            "outside_changed_files": 0
+          },
+          "rebuild": {
+            "seconds_warm": 20.51,
+            "sent": 0,
+            "chunks_identical": true,
+            "graph_identical": true
+          },
+          "compare": {
+            "a": "codegraph_m97_chain",
+            "b": "codegraph_m97_chain_ref",
+            "equal": true,
+            "points": [
+              10215,
+              10215
+            ],
+            "only_a": 0,
+            "only_b": 0,
+            "payload_diffs": 0,
+            "sparse_diffs": 0,
+            "dense_diffs": 0,
+            "dense_vectors": 20430,
+            "dense_bit_equal": 20430,
+            "dense_max_diff": 0.0,
+            "metadata_diffs": [],
+            "query_diffs": 0,
+            "queries_checked": 80
+          },
+          "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/9d8e0c88abeaaf66f9167f8329e00c6c"
+        },
+        {
+          "base": "db70c3c1a3369c2a0ae26ceb92239abaf305e17b",
+          "target": "0.168.0",
+          "target_commit": "a11076c7e22a1d756f3641e7e4a8d8b4b886b229",
+          "files_changed": 10,
+          "files_removed": 0,
+          "renames": 0,
+          "rechunked": 8,
+          "plan": {
+            "base": "db70c3c1a3369c2a0ae26ceb92239abaf305e17b",
+            "target": "a11076c7e22a1d756f3641e7e4a8d8b4b886b229",
+            "points": 10245,
+            "add": 36,
+            "change": 651,
+            "change_payload": 651,
+            "change_vectors": {
+              "dense_header": 651,
+              "dense_source": 51,
+              "bm25_header": 651,
+              "bm25_source": 51
+            },
+            "delete": 6,
+            "sparse_refresh": 0,
+            "unchanged": 9558,
+            "dense_texts": 773,
+            "reused": 52,
+            "to_embed": 721,
+            "to_embed_cached": 2,
+            "tokens_to_embed": 297786,
+            "cost_usd": 0.03564864,
+            "drift": {
+              "bm25_header": 0.001506956111137936,
+              "bm25_source": 0.002198457237910567
+            },
+            "refresh": false,
+            "refresh_reason": null,
+            "resumed": false
+          },
+          "shifted_only": 600,
+          "embedding": {
+            "texts": 721,
+            "cache_hits": 2,
+            "sent": 719,
+            "requests": 4,
+            "tokens": 296356,
+            "cost_usd": 0.03556272
+          },
+          "seconds": {
+            "wall": 19.66,
+            "chunk": {
+              "discover": 0.111,
+              "dependents": 0.005,
+              "chunk": 0.041
+            },
+            "index": {
+              "marker": 0.011,
+              "embed": 6.935,
+              "upsert": 0.108,
+              "change": 1.647,
+              "commit": 0.181,
+              "bm25-refresh": 0.0,
+              "delete": 0.003,
+              "vacuum": 2.051,
+              "metadata": 0.014,
+              "verify": 0.018
+            },
+            "graph": {
+              "definitions": 1.825,
+              "imports": 0.229,
+              "references": 0.936,
+              "depends": 0.578,
+              "write": 0.286
+            }
+          },
+          "graph_diff": {
+            "nodes": {
+              "before": 9218,
+              "after": 9247,
+              "added": 29,
+              "removed": 0,
+              "changed": 0,
+              "shifted": 47,
+              "added_by_kind": {
+                "function": 25,
+                "module": 4
+              },
+              "removed_by_kind": {}
+            },
+            "edges": {
+              "before": 26872,
+              "after": 26966,
+              "added": 95,
+              "removed": 1,
+              "changed": 0,
+              "shifted": 299,
+              "added_by_type": {
+                "CALLS": 36,
+                "CONTAINS": 25,
+                "IMPORTS": 23,
+                "REFERENCES": 11
+              },
+              "removed_by_type": {
+                "CALLS": 1
+              },
+              "changed_by_type": {},
+              "added_sites_by_rule": {
+                "CALLS/annotation_type": 2,
+                "CALLS/constructor_type": 7,
+                "CALLS/module_attribute": 4,
+                "CALLS/scope": 25,
+                "CONTAINS/definition": 25,
+                "IMPORTS/import": 14,
+                "IMPORTS/reexport": 9,
+                "REFERENCES/scope": 11
+              },
+              "removed_sites_by_rule": {
+                "CALLS/scope": 1
+              }
+            },
+            "outside_changed_files": 0
+          },
+          "rebuild": {
+            "seconds_warm": 18.36,
+            "sent": 0,
+            "chunks_identical": true,
+            "graph_identical": true
+          },
+          "compare": {
+            "a": "codegraph_m97_chain",
+            "b": "codegraph_m97_chain_ref",
+            "equal": true,
+            "points": [
+              10245,
+              10245
+            ],
+            "only_a": 0,
+            "only_b": 0,
+            "payload_diffs": 0,
+            "sparse_diffs": 0,
+            "dense_diffs": 0,
+            "dense_vectors": 20490,
+            "dense_bit_equal": 20490,
+            "dense_max_diff": 0.0,
+            "metadata_diffs": [],
+            "query_diffs": 0,
+            "queries_checked": 80
+          },
+          "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/a9ca1a77c586b3fad8f8101165d5454b"
+        },
+        {
+          "base": "a11076c7e22a1d756f3641e7e4a8d8b4b886b229",
+          "target": "0.168.1",
+          "target_commit": "37949d8ed5ff3be17e3ef776e8dd41f991707001",
+          "files_changed": 10,
+          "files_removed": 0,
+          "renames": 0,
+          "rechunked": 2,
+          "plan": {
+            "base": "a11076c7e22a1d756f3641e7e4a8d8b4b886b229",
+            "target": "37949d8ed5ff3be17e3ef776e8dd41f991707001",
+            "points": 10245,
+            "add": 25,
+            "change": 581,
+            "change_payload": 581,
+            "change_vectors": {
+              "dense_header": 581,
+              "dense_source": 61,
+              "bm25_header": 581,
+              "bm25_source": 61
+            },
+            "delete": 25,
+            "sparse_refresh": 0,
+            "unchanged": 9639,
+            "dense_texts": 692,
+            "reused": 84,
+            "to_embed": 608,
+            "to_embed_cached": 0,
+            "tokens_to_embed": 273623,
+            "cost_usd": 0.032834760000000004,
+            "drift": {
+              "bm25_header": 0.0014816817596314813,
+              "bm25_source": 0.0021610936404310443
+            },
+            "refresh": false,
+            "refresh_reason": null,
+            "resumed": false
+          },
+          "shifted_only": 520,
+          "embedding": {
+            "texts": 608,
+            "cache_hits": 0,
+            "sent": 608,
+            "requests": 3,
+            "tokens": 273015,
+            "cost_usd": 0.0327618
+          },
+          "seconds": {
+            "wall": 16.17,
+            "chunk": {
+              "discover": 0.131,
+              "dependents": 0.023,
+              "chunk": 0.028
+            },
+            "index": {
+              "marker": 0.01,
+              "embed": 6.069,
+              "upsert": 0.058,
+              "change": 1.433,
+              "commit": 0.145,
+              "bm25-refresh": 0.0,
+              "delete": 0.004,
+              "vacuum": 2.058,
+              "metadata": 0.009,
+              "verify": 0.016
+            },
+            "graph": {
+              "definitions": 1.513,
+              "imports": 0.214,
+              "references": 0.846,
+              "depends": 0.492,
+              "write": 0.267
+            }
+          },
+          "graph_diff": {
+            "nodes": {
+              "before": 9247,
+              "after": 9247,
+              "added": 0,
+              "removed": 0,
+              "changed": 0,
+              "shifted": 0,
+              "added_by_kind": {},
+              "removed_by_kind": {}
+            },
+            "edges": {
+              "before": 26966,
+              "after": 26966,
+              "added": 0,
+              "removed": 0,
+              "changed": 0,
+              "shifted": 0,
+              "added_by_type": {},
+              "removed_by_type": {},
+              "changed_by_type": {},
+              "added_sites_by_rule": {},
+              "removed_sites_by_rule": {}
+            },
+            "outside_changed_files": 0
+          },
+          "rebuild": {
+            "seconds_warm": 17.61,
+            "sent": 0,
+            "chunks_identical": true,
+            "graph_identical": true
+          },
+          "compare": {
+            "a": "codegraph_m97_chain",
+            "b": "codegraph_m97_chain_ref",
+            "equal": true,
+            "points": [
+              10245,
+              10245
+            ],
+            "only_a": 0,
+            "only_b": 0,
+            "payload_diffs": 0,
+            "sparse_diffs": 0,
+            "dense_diffs": 0,
+            "dense_vectors": 20490,
+            "dense_bit_equal": 20490,
+            "dense_max_diff": 0.0,
+            "metadata_diffs": [],
+            "query_diffs": 0,
+            "queries_checked": 80
+          },
+          "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/a2bfeb3899008d341514022925779c56"
+        }
+      ]
+    },
+    "jump": {
+      "base_build_seconds": 12.6,
+      "updates": [
+        {
+          "base": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+          "target": "0.168.1",
+          "target_commit": "37949d8ed5ff3be17e3ef776e8dd41f991707001",
+          "files_changed": 47,
+          "files_removed": 2,
+          "renames": 0,
+          "rechunked": 36,
+          "plan": {
+            "base": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+            "target": "37949d8ed5ff3be17e3ef776e8dd41f991707001",
+            "points": 10245,
+            "add": 134,
+            "change": 967,
+            "change_payload": 967,
+            "change_vectors": {
+              "dense_header": 966,
+              "dense_source": 206,
+              "bm25_header": 966,
+              "bm25_source": 206
+            },
+            "delete": 49,
+            "sparse_refresh": 0,
+            "unchanged": 9144,
+            "dense_texts": 1438,
+            "reused": 136,
+            "to_embed": 1302,
+            "to_embed_cached": 0,
+            "tokens_to_embed": 512943,
+            "cost_usd": 0.061553159999999996,
+            "drift": {
+              "bm25_header": 0.0014816817596314813,
+              "bm25_source": 0.0021610936404310443
+            },
+            "refresh": false,
+            "refresh_reason": null,
+            "resumed": false
+          },
+          "shifted_only": 760,
+          "embedding": {
+            "texts": 1302,
+            "cache_hits": 0,
+            "sent": 1302,
+            "requests": 6,
+            "tokens": 511657,
+            "cost_usd": 0.06139884
+          },
+          "seconds": {
+            "wall": 22.07,
+            "chunk": {
+              "discover": 0.097,
+              "dependents": 0.022,
+              "chunk": 0.13
+            },
+            "index": {
+              "marker": 0.018,
+              "embed": 10.295,
+              "upsert": 0.206,
+              "change": 2.223,
+              "commit": 0.161,
+              "bm25-refresh": 0.0,
+              "delete": 0.004,
+              "vacuum": 2.048,
+              "metadata": 0.008,
+              "verify": 0.013
+            },
+            "graph": {
+              "definitions": 1.532,
+              "imports": 0.217,
+              "references": 0.878,
+              "depends": 0.482,
+              "write": 0.267
+            }
+          },
+          "graph_diff": {
+            "nodes": {
+              "before": 9151,
+              "after": 9247,
+              "added": 100,
+              "removed": 4,
+              "changed": 0,
+              "shifted": 288,
+              "added_by_kind": {
+                "class": 1,
+                "external": 10,
+                "function": 76,
+                "method": 3,
+                "module": 10
+              },
+              "removed_by_kind": {
+                "function": 4
+              }
+            },
+            "edges": {
+              "before": 26666,
+              "after": 26966,
+              "added": 320,
+              "removed": 20,
+              "changed": 12,
+              "shifted": 1145,
+              "added_by_type": {
+                "CALLS": 134,
+                "CONTAINS": 80,
+                "IMPORTS": 71,
+                "REFERENCES": 35
+              },
+              "removed_by_type": {
+                "CALLS": 15,
+                "CONTAINS": 4,
+                "IMPORTS": 1
+              },
+              "changed_by_type": {
+                "CALLS": 11,
+                "IMPORTS": 1
+              },
+              "added_sites_by_rule": {
+                "CALLS/annotation_type": 9,
+                "CALLS/constructor_type": 31,
+                "CALLS/module_attribute": 20,
+                "CALLS/scope": 107,
+                "CALLS/self_mro": 1,
+                "CALLS/unique_method_name": 1,
+                "CONTAINS/definition": 80,
+                "IMPORTS/import": 44,
+                "IMPORTS/reexport": 28,
+                "REFERENCES/scope": 36
+              },
+              "removed_sites_by_rule": {
+                "CALLS/constructor_type": 4,
+                "CALLS/module_attribute": 5,
+                "CALLS/scope": 6,
+                "CONTAINS/definition": 4,
+                "IMPORTS/import": 1
+              }
+            },
+            "outside_changed_files": 0
+          },
+          "rebuild": {
+            "seconds_warm": 17.6,
+            "sent": 0,
+            "chunks_identical": true,
+            "graph_identical": true
+          },
+          "compare": {
+            "a": "codegraph_m97_jump",
+            "b": "codegraph_m97_jump_ref",
+            "equal": true,
+            "points": [
+              10245,
+              10245
+            ],
+            "only_a": 0,
+            "only_b": 0,
+            "payload_diffs": 0,
+            "sparse_diffs": 0,
+            "dense_diffs": 0,
+            "dense_vectors": 20490,
+            "dense_bit_equal": 20490,
+            "dense_max_diff": 0.0,
+            "metadata_diffs": [],
+            "query_diffs": 0,
+            "queries_checked": 80
+          },
+          "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/774685d68882691b6ba1cd9e7208d668"
+        }
+      ]
+    }
+  },
+  "evaluation_index_unchanged": true,
+  "total_cost_usd": 0.2343
+}
