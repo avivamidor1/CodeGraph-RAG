@@ -1,6 +1,6 @@
 # Stage 9: Incremental indexing
 
-**Status:** In progress: 9.1 and 9.2 done.
+**Status:** In progress: 9.1 to 9.3 done.
 
 ## Goal
 Save the last indexed commit, then use `git diff` to find changed files. For each file, compare chunk hashes so that only changed chunks are embedded again, and delete or add chunks as needed. The code graph is rebuilt in full at the new commit and its diff against the old graph reported (option A below). Run it with `uv run codegraph index --update`, and optionally from a GitHub Action.
@@ -88,7 +88,7 @@ Effort: **medium** for standard sub-tasks, **high** for hard ones that need more
 |---|---|---|---|
 | 9.1 ✅ | **API checks, a survey of real updates, and the design fixed** | Check current docs (Context7, then the installed source): qdrant-client 1.20 (`update_vectors`, `set_payload` by filter, `delete` by ids, `scroll` with vectors, how `update_collection(metadata=...)` merges keys, local mode's parity with the server for named and sparse vectors, IDF and metadata); git (`diff --name-status -M` between two depth-1 fetches, rename similarity, `worktree add`). A throwaway survey of 0.165.2 → 0.166.0 and → 0.168.1: files changed by source kind, chunks added, removed, source-changed and **only shifted**, the texts to embed per vector and their tokens and dollars, and the cross-file dependencies of chunking (doc includes; anything else found). Write here: the update algorithm, the definition of equal, the CLI and settings names, and any decision above the checks change | high |
 | 9.2 ✅ | **Incremental chunking** | `codegraph.ingestion.update`: `changed_files(repo, A, B)` (added, modified, deleted, renamed, filtered by include and exclude, with source kinds); re-chunk the changed files and the doc files whose include lines point at an added or deleted file; keep every other file's chunks with `commit` set to B; write the chunks file and stats under B's name. Tests on a fixture repo whose commits cover an edit, a line shift, an added, a deleted and a renamed file, a function moved between files, a split chunk gaining a part, and a doc include whose target appears: each equals a full `codegraph chunk` at that commit | high |
-| 9.3 | **The index update** | `codegraph.retrieval.update`: `plan_update(old payloads, new chunks)` gives the points to delete, add and change, per changed point which vectors need a new text, and the texts no stored vector covers (with tokens and dollars, as `plan_index` does); `apply_update` runs the steps in the order above under the `update_in_progress` marker (upsert, then delete, fingerprint last), reuses stored vectors by text hash, computes the new BM25 totals and averages before encoding, encodes sparse vectors with the stored averages and refreshes them all past 1% drift or on `--refresh-bm25` (the drift reported either way), and writes the new fingerprint last; then `verify_index`. Each step a Langfuse span under one `index-update` trace (texts reused, sent, tokens, cost, seconds). Tests on local Qdrant with a fake embedder: each change kind (including a class docstring edit and a method signature change that alters its class's skeleton), reuse of a moved function's vector, a crash after the upserts followed by a re-run that embeds nothing new, the token totals updated by deltas equal to totals recomputed from scratch, an update past the drift threshold that encodes each point once, a refused marked collection | high |
+| 9.3 ✅ | **The index update** | `codegraph.retrieval.update`: `plan_update(old payloads, new chunks)` gives the points to delete, add and change, per changed point which vectors need a new text, and the texts no stored vector covers (with tokens and dollars, as `plan_index` does); `apply_update` runs the steps in the order above under the `update_in_progress` marker (upsert, then delete, fingerprint last), reuses stored vectors by text hash, computes the new BM25 totals and averages before encoding, encodes sparse vectors with the stored averages and refreshes them all past 1% drift or on `--refresh-bm25` (the drift reported either way), and writes the new fingerprint last; then `verify_index`. Each step a Langfuse span under one `index-update` trace (texts reused, sent, tokens, cost, seconds). Tests on local Qdrant with a fake embedder: each change kind (including a class docstring edit and a method signature change that alters its class's skeleton), reuse of a moved function's vector, a crash after the upserts followed by a re-run that embeds nothing new, the token totals updated by deltas equal to totals recomputed from scratch, an update past the drift threshold that encodes each point once, a refused marked collection | high |
 | 9.4 | **The code graph at the new commit** | `run_graph_build` at B in the new worktree, then `codegraph.graph.diff`: nodes and edges added and removed by type, rule and file, written next to the graph as `<repo>-<B>.diff.json` and summarised in the trace. Tests: the diff of two fixture builds | medium |
 | 9.5 | **`codegraph index --update`** | `uv run codegraph index --update --to REF [--collection NAME] [--dry-run] [--no-cache]`: reads the base commit from the collection's fingerprint, fetches REF into its worktree, runs 9.2, 9.3 and 9.4, and prints the plan (with `--dry-run`, nothing more: files, chunks, texts to embed, tokens and dollars) or the report (each step's time, texts reused and sent, the graph diff, the trace URL). `--no-cache` turns off the embedding cache so the saving is real. Refuses `QDRANT_COLLECTION` unless `--collection` names it, so the evaluation index cannot be moved by accident. `.env.example` and settings for anything new | medium |
 | 9.6 | **The equality check and the CI test** | `codegraph.retrieval.compare.compare_collections(a, b)` and `uv run codegraph index --compare A B` (and `index --rebuild --at REF --collection NAME [--bm25-from C]` for the reference build): point ids, payloads, every vector, fingerprint and BM25 statistics, and the top 50 of a fixed query set, listing each difference. The CI test (unit, no services): on the fixture repo, a full build at the first commit, updates through each later commit, and at each commit the updated collection, chunks file and graph equal a full rebuild's with the index's stored BM25 averages, and after a forced or drift refresh a plain full rebuild's; also one jump over several commits. A `repo` test runs the same on 0.165.2 → 0.166.0 with the embedding cache | high |
@@ -188,4 +188,48 @@ The retriever refuses a collection that carries the marker.
 | 0.165.2 → 0.168.1 (one jump) | 36 | 1,141 | none | yes | 0.43 s / 1.02 s |
 
 The update's time is mostly reading and writing the 19 MB chunks file and walking the tree. Chunking itself took under 0.2 s. The re-chunked counts are lower than the "files changed" counts in the survey, because changed files outside the index globs and deleted files need no chunking.
+
+**9.3 (done, 2026-12-17).** `codegraph.retrieval.update`:
+- `plan_update(client, collection, chunks, fingerprint, embedder, drift_threshold=0.01, refresh_bm25=False)` reads every payload and compares it with the target chunks. It decides, per point, add, change (which named vectors, and whether the payload) or delete. It finds a stored point for each dense text it needs, and prices the rest: tokens, cache hits, dollars.
+- The BM25 decision is taken here, once. The current totals are updated by delta, and the drift is measured against the stored pivot. Past 1%, or with `refresh_bm25`, the pivot becomes the new totals, and every untouched point goes on a sparse-only list.
+- `apply_update(client, plan, embedder)` runs the agreed order:
+  1. write the marker (holding the base, the target and the BM25 decision);
+  2. fetch the reused vectors, then embed the rest;
+  3. upsert new points;
+  4. write changed vectors and overwritten payloads in one `batch_update_points` stream;
+  5. set `commit` on every point;
+  6. refresh sparse vectors, if decided;
+  7. delete removed points;
+  8. write the fingerprint, BM25 pivot, current totals and the marker's removal in one metadata write;
+  9. run `verify_index`.
+
+  Each step is an `index-update.<step>` span under an `index-update` span, with the plan's summary as its input and the embedding usage and seconds per step as its output.
+
+*Metadata.* `BM25Stats` gains an optional integer `total_length`, and documents are encoded with `BM25Stats.average`, the average of the integers. `BM25Totals` (count and total) is stored as `bm25_current`. Full builds now write both, and `build_index(..., bm25_pivot=...)` builds with another index's pivot (the reference an update is compared with). An index built before 9.3 has neither field. Its first update derives the totals from its payloads, which gives bit-for-bit the average it was built with (tested). `codegraph_chunks` is untouched and still reads as before.
+
+*Refusals.* `build_index` without `--recreate`, and `HybridRetriever.from_collection`, refuse a collection with an `update_in_progress` marker. `plan_update` refuses:
+- a missing index;
+- a fingerprint that differs in anything but `commit` and `chunks_sha256` (model, dimension, BM25 k1 or b, tokenizer version, repo);
+- an unfinished update to another commit.
+
+A re-run with the same target resumes. It takes the base and the BM25 decision from the marker, and on a refresh it rewrites every point's sparse vectors again, because the commit step has already moved every point's `commit`, so the points already refreshed can't be told apart.
+
+*Tests* (`tests/test_index_update.py`, 13, on local Qdrant with a hash-based fake embedder; the fixture repo of 9.2 builder was shared):
+- every update through the eight fixture commits, and one jump, equals a full build with the same pivot. This runs at a 100% threshold (never refreshing) and at 1%, which refreshes on this small repo; after a refresh the update also equals a plain full build;
+- the delta totals equal totals computed from scratch;
+- a shifted chunk sends only its header text;
+- a moved function reuses its stored source vector;
+- a crash at the delete step resumes, embeds nothing more and ends equal;
+- a forced refresh encodes each point's sparse vectors exactly once;
+- a pre-9.3 index gets its exact pivot;
+- an update to the same chunks does nothing;
+- a fingerprint mismatch, an unfinished update to another commit and a missing index are refused;
+- the plan prices before anything is embedded.
+
+*On the Qdrant server* (v1.20.3, scratch collections, deleted afterwards), 0.165.2 → 0.166.0. A copy of the 0.165.2 index was built from the cache (13.9 s, nothing sent), then updated:
+- **The plan** (1.2 s): add 66, change 981 (979 header vectors, 100 source vectors), delete 22, 9,157 unchanged. It needed 1,209 dense texts: 52 reused from stored points (moved code) and 1,157 to embed (none cached, 468,760 tokens, $0.056). Drift was 0.07% (header) and 0.09% (source), so no refresh.
+- **The update** took 16.9 s: embedding 14.4 s, change 2.2 s, upsert 0.19 s, commit 0.14 s, the rest under 0.02 s. Voyage was sent 1,157 texts, 467,611 tokens, **$0.0561**.
+- **Compared with a full build of the 0.166.0 chunks** with the same pivot (from the now-filled cache, 13.1 s): the same 10,204 point ids, no payload difference, no sparse difference, **every dense vector bit-equal**, and equal fingerprint, pivot and current totals. Those 1,157 texts are now in the embedding cache, so 9.7's runs will find them there; 9.7 measures the uncached cost from the plan.
+
+*Spend so far in Stage 9:* $0.29 (9.1, the header experiment) + $0.0001 (9.1, the determinism check) + $0.056 (9.3) = **$0.35**.
 

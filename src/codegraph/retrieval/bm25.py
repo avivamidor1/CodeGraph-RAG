@@ -100,12 +100,44 @@ def token_id(token: str) -> int:
     return int.from_bytes(hashlib.blake2b(token.encode("utf-8"), digest_size=4).digest(), "big")
 
 
+def average_length(total_length: int, doc_count: int) -> float:
+    """The average document length, computed one way everywhere so it is bit-for-bit stable."""
+    return max(total_length, 1) / doc_count
+
+
+class BM25Totals(BaseModel):
+    """A corpus' token total and document count for one sparse vector (Stage 9).
+
+    Integers, so an update can add and subtract chunks exactly, and so they read back
+    from Qdrant's metadata unchanged (floats there may lose their last digit).
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    doc_count: int = Field(ge=0)
+    total_length: int = Field(ge=0)
+
+    @property
+    def average(self) -> float:
+        return average_length(self.total_length, self.doc_count)
+
+    @classmethod
+    def from_texts(cls, texts: Iterable[str]) -> "BM25Totals":
+        lengths = [len(tokenize(text)) for text in texts]
+        return cls(doc_count=len(lengths), total_length=sum(lengths))
+
+
 class BM25Stats(BaseModel):
     """What the term-frequency part needs from the corpus: its average length.
 
     Stored with the index (one per named sparse vector, since texts with and without
     the context header differ in length), so queries and later updates use the same
-    numbers.
+    numbers. From Stage 9 this is the **pivot** documents are encoded with: an update
+    keeps it until the corpus' own average drifts past ``BM25_REFRESH_DRIFT``. It keeps
+    the integer total it was computed from (``total_length``), and documents are
+    encoded with the average of the integers, so a float read back from Qdrant with
+    its last digit changed is never used. Statistics stored before Stage 9 have no
+    total and use ``avg_length``.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -114,15 +146,36 @@ class BM25Stats(BaseModel):
     b: float = Field(default=0.75, ge=0, le=1)
     doc_count: int = Field(ge=1)
     avg_length: float = Field(gt=0)
+    total_length: int | None = Field(default=None, ge=0)
+
+    @property
+    def average(self) -> float:
+        """The average documents are encoded with."""
+        if self.total_length is None:
+            return self.avg_length
+        return average_length(self.total_length, self.doc_count)
+
+    @classmethod
+    def from_totals(cls, totals: BM25Totals, k1: float = 1.2, b: float = 0.75) -> "BM25Stats":
+        if totals.doc_count < 1:
+            raise ValueError("BM25 statistics need at least one text")
+        return cls(
+            k1=k1,
+            b=b,
+            doc_count=totals.doc_count,
+            avg_length=totals.average,
+            total_length=totals.total_length,
+        )
 
     @classmethod
     def from_texts(cls, texts: Iterable[str], k1: float = 1.2, b: float = 0.75) -> "BM25Stats":
-        lengths = [len(tokenize(text)) for text in texts]
-        if not lengths:
-            raise ValueError("BM25 statistics need at least one text")
-        return cls(
-            k1=k1, b=b, doc_count=len(lengths), avg_length=max(sum(lengths), 1) / len(lengths)
-        )
+        return cls.from_totals(BM25Totals.from_texts(texts), k1=k1, b=b)
+
+    @property
+    def totals(self) -> BM25Totals | None:
+        if self.total_length is None:
+            return None
+        return BM25Totals(doc_count=self.doc_count, total_length=self.total_length)
 
 
 class BM25Encoder:
@@ -135,7 +188,7 @@ class BM25Encoder:
         """Token id -> BM25 term-frequency weight, ``tf (k1 + 1) / (tf + k1 norm)``."""
         tokens = tokenize(text)
         k1, b = self.stats.k1, self.stats.b
-        norm = 1 - b + b * len(tokens) / self.stats.avg_length
+        norm = 1 - b + b * len(tokens) / self.stats.average
         weights: dict[int, float] = {}
         for token, tf in Counter(tokens).items():
             # Two tokens with the same id (a hash collision) add up, like one token.

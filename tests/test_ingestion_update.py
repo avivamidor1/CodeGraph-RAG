@@ -164,7 +164,11 @@ def git(root: Path, *args: str) -> str:
 @pytest.fixture(scope="module")
 def history(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, list[str]]:
     """A repo with one commit per step; returns its root and the commit ids."""
-    root = tmp_path_factory.mktemp("history") / "repo"
+    return build_history(tmp_path_factory.mktemp("history") / "repo")
+
+
+def build_history(root: Path) -> tuple[Path, list[str]]:
+    """Build the repo of ``commit_steps`` at ``root`` (also used by the index update tests)."""
     root.mkdir()
     git(root, "init", "--quiet")
     commits = []

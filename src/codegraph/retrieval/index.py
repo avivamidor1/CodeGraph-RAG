@@ -15,6 +15,12 @@ embedding model and dimension, BM25 k1 and b, tokenizer version) and the BM25 st
 sparse vector, which queries need. Building into a collection with a different
 fingerprint is refused unless it is recreated, so an index never mixes chunks or
 models.
+
+From Stage 9 the metadata also holds, per sparse vector, ``bm25`` (the pivot that
+documents are encoded with, with its integer token total) and ``bm25_current`` (the
+corpus' own totals, which ``codegraph.retrieval.update`` keeps up to date), and,
+while an update runs, an ``update_in_progress`` marker. A marked collection may hold
+old and new points side by side: searches and plain builds refuse it.
 """
 
 import hashlib
@@ -29,7 +35,7 @@ from qdrant_client import QdrantClient, models
 
 from codegraph.ingestion.chunk import Chunk
 from codegraph.ingestion.header import embedding_text
-from codegraph.retrieval.bm25 import BM25Encoder, BM25Stats
+from codegraph.retrieval.bm25 import BM25Encoder, BM25Stats, BM25Totals
 from codegraph.retrieval.embeddings import VoyageEmbeddings
 from codegraph.tracing import traced_span
 
@@ -58,6 +64,10 @@ class IndexMismatchError(RuntimeError):
     """The collection holds an index built from other chunks or another model."""
 
 
+class UpdateInProgressError(RuntimeError):
+    """The collection carries an ``update_in_progress`` marker: an update did not finish."""
+
+
 class IndexFingerprint(BaseModel):
     model_config = ConfigDict(frozen=True)
 
@@ -79,6 +89,8 @@ class IndexInfo:
     fingerprint: IndexFingerprint | None
     bm25: dict[str, BM25Stats]
     points: int
+    bm25_current: dict[str, BM25Totals] | None = None  # absent before Stage 9
+    update_in_progress: dict[str, Any] | None = None
 
 
 @dataclass
@@ -110,12 +122,29 @@ def chunk_from_payload(payload: dict[str, Any]) -> Chunk:
     return Chunk.model_validate({k: v for k, v in payload.items() if k != "location"})
 
 
+def bm25_totals_for(chunks: Sequence[Chunk]) -> dict[str, BM25Totals]:
+    """The token total and chunk count of each sparse vector's texts."""
+    return {
+        name: BM25Totals.from_texts(embedding_text(c, header) for c in chunks)
+        for header, name in SPARSE_VECTORS.items()
+    }
+
+
 def bm25_stats_for(chunks: Sequence[Chunk], k1: float, b: float) -> dict[str, BM25Stats]:
     """One set of statistics per sparse vector (with and without the header)."""
     return {
-        name: BM25Stats.from_texts((embedding_text(c, header) for c in chunks), k1=k1, b=b)
-        for header, name in SPARSE_VECTORS.items()
+        name: BM25Stats.from_totals(totals, k1=k1, b=b)
+        for name, totals in bm25_totals_for(chunks).items()
     }
+
+
+def bm25_metadata(
+    bm25: dict[str, BM25Stats], current: dict[str, BM25Totals] | None
+) -> dict[str, Any]:
+    out: dict[str, Any] = {"bm25": {name: stats.model_dump() for name, stats in bm25.items()}}
+    if current is not None:
+        out["bm25_current"] = {name: totals.model_dump() for name, totals in current.items()}
+    return out
 
 
 def read_index_info(client: QdrantClient, collection: str) -> IndexInfo | None:
@@ -127,10 +156,15 @@ def read_index_info(client: QdrantClient, collection: str) -> IndexInfo | None:
         fingerprint = IndexFingerprint.model_validate(metadata["fingerprint"])
     except (KeyError, ValidationError):
         fingerprint = None  # built by an older version, or not by us: it needs --recreate
+    current = metadata.get("bm25_current")
     return IndexInfo(
         fingerprint=fingerprint,
         bm25={name: BM25Stats.model_validate(s) for name, s in metadata.get("bm25", {}).items()},
         points=client.count(collection, exact=True).count,
+        bm25_current=(
+            {name: BM25Totals.model_validate(t) for name, t in current.items()} if current else None
+        ),
+        update_in_progress=metadata.get("update_in_progress"),
     )
 
 
@@ -139,6 +173,7 @@ def create_collection(
     collection: str,
     fingerprint: IndexFingerprint,
     bm25: dict[str, BM25Stats],
+    bm25_current: dict[str, BM25Totals] | None = None,
 ) -> None:
     client.create_collection(
         collection,
@@ -152,10 +187,7 @@ def create_collection(
             name: models.SparseVectorParams(modifier=models.Modifier.IDF)
             for name in SPARSE_VECTORS.values()
         },
-        metadata={
-            "fingerprint": fingerprint.model_dump(),
-            "bm25": {name: stats.model_dump() for name, stats in bm25.items()},
-        },
+        metadata={"fingerprint": fingerprint.model_dump(), **bm25_metadata(bm25, bm25_current)},
     )
     for name, schema in PAYLOAD_INDEXES.items():
         client.create_payload_index(collection, name, schema, wait=True)
@@ -169,10 +201,15 @@ def build_index(
     fingerprint: IndexFingerprint,
     *,
     recreate: bool = False,
+    bm25_pivot: dict[str, BM25Stats] | None = None,
     langfuse: Any = None,
     progress: Callable[[int, int], None] | None = None,
 ) -> IndexReport:
-    """Create (or refill) the collection from the chunks, then check it."""
+    """Create (or refill) the collection from the chunks, then check it.
+
+    ``bm25_pivot`` (with ``recreate``) encodes documents with another index's stored BM25
+    averages instead of these chunks' own: the full rebuild an update is compared with.
+    """
     if embedder.model != fingerprint.embedding_model:
         raise ValueError("the embedder's model differs from the fingerprint's")
     with traced_span(
@@ -180,6 +217,13 @@ def build_index(
     ) as span:
         existing = read_index_info(client, collection)
         recreated = existing is None or recreate
+        if bm25_pivot is not None and not recreated:
+            raise ValueError("bm25_pivot needs a new or recreated collection")
+        if existing is not None and existing.update_in_progress and not recreate:
+            raise UpdateInProgressError(
+                f"collection {collection!r} has an unfinished update "
+                f"({existing.update_in_progress}): finish it with 'index --update' or --recreate"
+            )
         if existing is not None and existing.fingerprint != fingerprint and not recreate:
             raise IndexMismatchError(
                 f"collection {collection!r} was built from other chunks or settings: "
@@ -188,8 +232,12 @@ def build_index(
         if recreated:
             if existing is not None:
                 client.delete_collection(collection)
-            bm25 = bm25_stats_for(chunks, fingerprint.bm25_k1, fingerprint.bm25_b)
-            create_collection(client, collection, fingerprint, bm25)
+            current = bm25_totals_for(chunks)
+            bm25 = bm25_pivot or {
+                name: BM25Stats.from_totals(totals, fingerprint.bm25_k1, fingerprint.bm25_b)
+                for name, totals in current.items()
+            }
+            create_collection(client, collection, fingerprint, bm25, current)
         else:
             # The same fingerprint means the same chunks and BM25 settings, so the stored
             # statistics apply. They are reused rather than recomputed and compared,

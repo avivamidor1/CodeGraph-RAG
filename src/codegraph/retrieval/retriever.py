@@ -225,6 +225,11 @@ class HybridRetriever(BaseRetriever):
         info = read_index_info(client, collection)
         if info is None or info.fingerprint is None:
             raise RuntimeError(f"no usable index in {collection!r}: run 'codegraph index'")
+        if info.update_in_progress:
+            raise RuntimeError(
+                f"{collection!r} has an unfinished update ({info.update_in_progress}): "
+                "finish it with 'codegraph index --update' before searching it"
+            )
         missing = set(SPARSE_VECTORS.values()) - set(info.bm25)
         if missing:
             raise RuntimeError(f"{collection!r} has no BM25 statistics for {sorted(missing)}")
