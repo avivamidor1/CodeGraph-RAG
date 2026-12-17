@@ -1,0 +1,45 @@
+Judge (judge-v1) against hand grades: agreement % and Cohen's kappa
+
+| Half | Answers | Key points (n, agree, kappa) | Label (agree, kappa) | Correctness MAE | Sentences (n, agree, kappa) |
+|---|---|---|---|---|---|
+| tune | 12 | 47, 91.5, 0.63 | 91.7, 0.76 | 0.056 | 58, 81.0, 0.12 |
+| held | 12 | 50, 96.0, 0.88 | 100.0, 1.00 | 0.000 | 37, 86.5, 0.57 |
+| all | 24 | 97, 93.8, 0.78 | 95.8, 0.90 | 0.028 | 95, 83.2, 0.34 |
+
+Disagreements (human -> judge):
+  A04 (held, multi_hop-008, agent-v2-dev-haiku-r0)
+    K1: missing -> covered
+    S1: partly -> supported (-) | When a parameter has no `Annotated` FastAPI annotation, no `Depends`, and no `Query`/`Path`/`File` d
+    S7: unsupported -> partly (lines show the default makes it not required, not that it is not a query parameter) | It does not make it a query parameter (docs/en/docs/tutorial/query-params-str-validations.md:9; docs
+  A08 (held, multi_hop-008, agent-v2-dev)
+    K1: missing -> covered
+  A17 (held, explanation-009, agent-v2-dev-haiku-r0)
+    S2: supported -> partly (cited lines do not name APIRouter.__init__) | `APIRouter.__init__` uses its default lifespan, which runs the `on_startup` and `on_shutdown` handle
+  A22 (held, explanation-002, agent-v2-dev-haiku-r0)
+    S2: partly -> supported (-) | Otherwise it returns the parameter, which is the token (fastapi/security/oauth2.py:544).
+    S8: supported -> partly (the auto_error=False setting is not shown in the cited test lines) | With `auto_error=False`, the same kind of request reaches the endpoint, which returns a message aski
+  A03 (tune, multi_hop-016, agent-v2-dev)
+    K0: missing -> covered
+    label: partly_correct -> correct
+    S0: unsupported -> supported (-) | The context shows no `app.enable_jwt(secret_key=...)` method, so FastAPI does not appear to have a b
+    S9: supported -> partly (class name OAuth2PasswordBearer not shown in cited lines) | The token is extracted from the `Authorization: Bearer` header by `OAuth2PasswordBearer.__call__`, w
+  A06 (tune, explanation-006, agent-v2-dev)
+    K2: covered -> missing
+    S3: supported -> partly (function name read_user is not in the cited lines) | The tutorial example does this, with `read_user_me` on `/users/me` first and `read_user` on `/users/
+    S4: partly -> supported (-) | Its test shows `/users/me` returns the current-user response while `/users/alice` returns `alice` (t
+  A10 (tune, structural-005, agent-v2-dev)
+    S1: supported -> partly (closing of the return statement not shown for most methods) | Each one ends with `return self.api_route(...)`, passing a fixed `methods` list for its verb.
+    S10: partly -> supported (-) | These are pure forwards.
+    S12: partly -> supported (-) | `api_route` itself returns a decorator that calls `self.add_api_route` (fastapi/routing.py:3284-3313
+  A11 (tune, multi_hop-016, agent-v2-dev-haiku-r0)
+    K1: missing -> covered
+  A13 (tune, structural-014, agent-v2-dev)
+    S6: unsupported -> partly (plain Depends usage in these path operations not shown) | The path operations `read_users_me` and `read_system_status` use plain `Depends`.
+  A14 (tune, lookup-016, agent-v2-dev)
+    S0: supported -> partly (cited docs line does not show the literal ': ping' text) | Yes. FastAPI sends a keep-alive comment, `: ping`, every 15 seconds when no message has been sent (d
+    S6: partly -> supported (-) | This works for sync generators running in a thread pool as well as async ones (fastapi/routing.py:62
+  A23 (tune, lookup-011, agent-v2-dev)
+    not graded (left out): K4
+    S6: supported -> partly (cited lines do not show the rest of get_openapi, so schema content is not shown) | So only the version label changes, not the schema content.
+  A24 (tune, structural-014, agent-v2-dev-haiku-r0)
+    K3: missing -> covered

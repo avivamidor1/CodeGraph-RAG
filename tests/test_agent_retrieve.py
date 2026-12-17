@@ -123,6 +123,7 @@ class _Hit:
 class FakeRetriever:
     ids: list[str]
     searches: list[tuple[str, Any]] = field(default_factory=list)
+    seen_configs: list[Any] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         self.embedder = SimpleNamespace(
@@ -132,6 +133,7 @@ class FakeRetriever:
 
     def search(self, query: str, config: Any, search_filter: Any) -> Any:
         self.searches.append((query, search_filter))
+        self.seen_configs.append(config)
         self.embedder.usage.tokens += 10
         self.embedder.usage.cost_usd += 0.0000012
         self.reranker.usage.tokens += 1000
@@ -215,6 +217,14 @@ def test_structural_route_extracts_entities() -> None:
     assert outcome.decision["entities"][0]["status"] == "resolved"
 
 
+def test_graph_route_without_entity_extraction() -> None:
+    writer = FakeWriter()
+    call = node_call(extract_entities=False)
+    outcome = make_route(FakeDecider(plan("structural")), writer)(initial_state("Q"), call)
+    assert outcome.update["route"] == "structural" and outcome.update["entities"] is None
+    assert writer.asked == [] and len(call.usage.calls) == 1  # the plan alone
+
+
 def test_failed_plan_searches_both_and_says_so() -> None:
     outcome = make_route(FakeDecider(None), FakeWriter())(initial_state("Q"), node_call())
     assert (outcome.update["route"], outcome.update["route_reason"]) == ("both", "plan_failed")
@@ -272,6 +282,15 @@ def test_hybrid_search_adds_top_k_with_voyage_cost() -> None:
     assert added[0].metadata["retrieval"] == "hybrid" and added[0].metadata["query"] == "rewritten"
     assert {c.model for c in call.usage.calls} == {"voyage-code-4", "rerank-3"}
     assert call.usage.cost_usd == pytest.approx(0.0000512)
+
+
+def test_hybrid_search_weights_test_chunks_when_the_option_says() -> None:
+    retriever = FakeRetriever(["c1"])
+    search = make_hybrid_search(retriever, top_k=10)
+    search(initial_state("Q"), node_call())
+    search(initial_state("Q"), node_call(test_weight=0.85))
+    assert [c.test_weight for c in retriever.seen_configs] == [1.0, 0.85]
+    assert retriever.seen_configs[1].top_k == 10
 
 
 @pytest.mark.parametrize(
@@ -516,3 +535,26 @@ def test_call_key_ignores_the_order_of_list_arguments() -> None:
     b = call_key("get_callers", {"contexts": ["signature", "body"], "name": "f"})
     assert a == b
     assert a != call_key("get_callers", {"name": "f", "contexts": ["body"], "depth": 2})
+
+
+# --- 8.11: the planner's cached prefix, the rerank depth --------------------------------------
+
+
+def test_planner_prefix_is_marked_for_the_prompt_cache_only_when_asked() -> None:
+    plain, cached = (ScriptedPlanner([reply(text="Enough.")]) for _ in range(2))
+    toolkit = FakeToolkit({})
+    make_graph_search(toolkit, plain, max_calls=4, max_rounds=2)(graph_state(), node_call())
+    make_graph_search(toolkit, cached, max_calls=4, max_rounds=2, cache_prefix=True)(
+        graph_state(), node_call()
+    )
+    assert isinstance(plain.seen[0][0].content, str)
+    (block,) = cached.seen[0][0].content
+    assert block["cache_control"] == {"type": "ephemeral"}
+    assert block["text"] == plain.seen[0][0].content  # the same prompt, only marked
+
+
+def test_hybrid_search_reranks_to_the_depth_the_option_sets() -> None:
+    retriever = FakeRetriever(["c1"])
+    make_hybrid_search(retriever, top_k=10)(initial_state("Q"), node_call(rerank_depth=25))
+    (config,) = retriever.seen_configs
+    assert config.rerank_depth == 25 and config.test_weight == 1.0

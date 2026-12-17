@@ -17,6 +17,7 @@ The trace contract's fields are listed in ``CONTRACT_FIELDS``; 7.8 checks every 
 against it.
 """
 
+import dataclasses
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -69,11 +70,13 @@ InputsFn = Callable[[AgentState], Mapping[str, Any]]
 
 
 def jsonable(value: Any) -> Any:
-    """Pydantic models, dataclasses with ``as_dict``, tuples and sets, made JSON-friendly."""
+    """Pydantic models, dataclasses, tuples and sets, made JSON-friendly."""
     if isinstance(value, BaseModel):
         return value.model_dump(mode="json")
     if hasattr(value, "as_dict"):
         return value.as_dict()
+    if dataclasses.is_dataclass(value) and not isinstance(value, type):  # ContextTrim (8.12)
+        return jsonable(dataclasses.asdict(value))
     if isinstance(value, Mapping):
         return {str(k): jsonable(v) for k, v in value.items()}
     if isinstance(value, list | tuple | set | frozenset):

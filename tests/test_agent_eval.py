@@ -200,3 +200,11 @@ def test_summary_and_report() -> None:
     report = format_run(run)
     assert "| lookup-001 | lookup (lookup) | answered | yes |" in report
     assert "traces meeting the contract: 100.0" in report
+
+
+def test_recorded_graph_calls_need_no_tool_observation_where_no_graph_search_ran() -> None:
+    # A replay (8.5) carries the run's graph calls in its answer without running them.
+    ans = recorded_answer()
+    ans["nodes"] = [n for n in ans["nodes"] if n != "graph_search"]
+    obs = [o for o in trace_for(ans) if o.get("type") != "TOOL"]
+    assert check_trace(obs, ans) == []

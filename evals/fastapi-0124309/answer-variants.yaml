@@ -1,0 +1,30 @@
+# Answer-step variants for 'codegraph eval replay --from RUN --variant NAME' (Stage 8.5).
+# answer: ANSWER_LLM_* fields to change (model, effort, thinking, max_tokens, fallbacks);
+#   unset fields keep the configured ones.
+# context: the context policy (Stage 8.6; codegraph.evaluation.replay.ContextPolicy); unset,
+#   the recorded context as it was. chunks: all | relevant (the last grade's relevant chunks,
+#   plus partial ones up to budget_tokens); test_max_lines / test_window: long test chunks cut
+#   to windows around the question's terms; outline_max_entries: graph outlines capped.
+# Budget (Stage 8): dev experiments answer with Haiku; Sonnet only for the final comparison.
+- name: sonnet
+  description: The configured answer step (Sonnet 5.5, effort medium); replays the run as it was
+  answer: {model: claude-sonnet-5-5}
+- name: haiku
+  description: Haiku 5.5 (effort medium, adaptive thinking) on the same contexts
+  answer: {model: claude-haiku-5-5, fallbacks: none}
+- name: haiku-relevant
+  description: Haiku on the chunks the last grade labelled relevant
+  answer: {model: claude-haiku-5-5, fallbacks: none}
+  context: {chunks: relevant}
+- name: haiku-budget8k
+  description: Haiku on the relevant chunks plus partial ones up to 8,000 tokens of chunks
+  answer: {model: claude-haiku-5-5, fallbacks: none}
+  context: {chunks: relevant, budget_tokens: 8000}
+- name: haiku-trim
+  description: Haiku on every chunk, test chunks over 30 lines cut to windows, outlines at 12 entries
+  answer: {model: claude-haiku-5-5, fallbacks: none}
+  context: {test_max_lines: 30, outline_max_entries: 12}
+- name: haiku-trim-low
+  description: haiku-trim at effort low (8.7)
+  answer: {model: claude-haiku-5-5, fallbacks: none, effort: low}
+  context: {test_max_lines: 30, outline_max_entries: 12}

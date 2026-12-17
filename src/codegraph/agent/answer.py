@@ -28,6 +28,7 @@ from langchain_core.documents import Document
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
 from codegraph.agent.citations import check_citations, parse_citations
+from codegraph.agent.context import ContextTrim, show_windows, trim_context
 from codegraph.agent.models import Draft, GradeRecord, Status, ToolCallRecord
 from codegraph.agent.node import NodeCall, NodeOutcome
 from codegraph.agent.prompts import ANSWER_SYSTEM, REFUSAL, answer_message, revision_message
@@ -45,6 +46,8 @@ def answer_status(state: AgentState) -> Status:
     grades: list[GradeRecord] = state.get("grades") or []
     if not pool:
         return "refused"
+    if state.get("fixed_status"):
+        return state["fixed_status"]
     last = grades[-1] if grades else None
     if last is None or last.failed:
         return "partial"
@@ -79,7 +82,11 @@ class SourceLines:
         return self._files[path]
 
     def numbered(self, document: Document) -> list[tuple[int | None, str]]:
-        """(line number or None, text) for each line of the chunk's source."""
+        """(line number or None, text) for each line of the chunk's source; a trimmed chunk
+        (``line_windows`` in its metadata, 8.6) shows only those lines."""
+        return show_windows(self._numbered(document), document.metadata.get("line_windows"))
+
+    def _numbered(self, document: Document) -> list[tuple[int | None, str]]:
         meta = document.metadata
         chunk = self.chunks.get(chunk_id(document)) if self.chunks is not None else None
         source = chunk.source if chunk is not None else document.page_content
@@ -148,8 +155,11 @@ def make_generate(
     commit: str,
     callbacks: Sequence[Any] | None = None,
     configured_model: str | None = None,
+    trim: ContextTrim | None = None,
 ) -> Callable[[AgentState, NodeCall], NodeOutcome]:
-    """``model`` is a LangChain chat model (``ANSWER_LLM_MODEL``)."""
+    """``model`` is a LangChain chat model (``ANSWER_LLM_MODEL``); ``trim`` cuts long test
+    chunks and graph outlines before the context is rendered (8.6, from 8.12)."""
+    trim = trim or ContextTrim()
 
     def generate(state: AgentState, call: NodeCall) -> NodeOutcome:
         drafts = state.get("drafts") or []
@@ -171,7 +181,10 @@ def make_generate(
                 decision={"status": "refused", "model_call": False},
                 chunk_ids=ids,
             )
-        context = render_context(documents, lines, state.get("tool_calls") or ())
+        shown, calls = trim_context(
+            state["question"], documents, state.get("tool_calls") or (), lines.chunks, trim
+        )
+        context = render_context(shown, lines, calls)
         messages: list[Any] = [
             SystemMessage(ANSWER_SYSTEM),
             HumanMessage(answer_message(state["question"], context, status)),
@@ -191,6 +204,7 @@ def make_generate(
         if not text:
             raise AnswerError("the answer model returned no text")
         citations = tuple(check_citations(parse_citations(text), documents))
+        context_tokens = len(context) // 4
         draft = Draft(
             text=text,
             status=status,
@@ -198,6 +212,7 @@ def make_generate(
             revision=revising,
             stop_reason=stop,
             chunk_ids=ids,
+            context_tokens=context_tokens,
         )
         outside = [c.text for c in draft.outside_context]
         return NodeOutcome(
@@ -210,7 +225,7 @@ def make_generate(
                 "model": cost.model,
                 "fallback": configured_model is not None and cost.model != configured_model,
                 "stop_reason": stop,
-                "context_tokens": len(context) // 4,
+                "context_tokens": context_tokens,
             },
             confidence=(1 - len(outside) / len(citations)) if citations else None,
             chunk_ids=ids,

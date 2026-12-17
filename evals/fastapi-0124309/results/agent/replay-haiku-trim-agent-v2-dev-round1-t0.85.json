@@ -1,0 +1,958 @@
+{
+ "format": 1,
+ "system": "replay haiku-trim",
+ "split": "dev",
+ "agent_prompt_version": "v2",
+ "decider_prompt_version": "v3",
+ "config": {
+  "agent_prompt_version": "v2",
+  "decider_prompt_version": "v3",
+  "config": {
+   "top_k": 10,
+   "max_context_chunks": 20,
+   "graph_max_tool_calls": 4,
+   "graph_max_rounds": 2,
+   "sufficient_thresholds": [
+    [
+     "jev",
+     0.9
+    ],
+    [
+     "llm",
+     0.8
+    ]
+   ],
+   "supported_threshold": 0.5,
+   "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+   "answer_model": "claude-haiku-5-5",
+   "planner_model": "claude-haiku-5-5"
+  },
+  "options": {
+   "max_rewrites": 2,
+   "apply_test_policy": false,
+   "route_fallback_confidence": null,
+   "force_route": null,
+   "grade": true,
+   "revise": true
+  },
+  "replay": {
+   "from": "agent-v2-dev",
+   "round": 1,
+   "variant": {
+    "name": "haiku-trim",
+    "description": "Haiku on every chunk, test chunks over 30 lines cut to windows, outlines at 12 entries",
+    "answer": {
+     "model": "claude-haiku-5-5",
+     "effort": null,
+     "thinking": null,
+     "max_tokens": null,
+     "fallbacks": "none"
+    },
+    "context": {
+     "chunks": "all",
+     "budget_tokens": null,
+     "test_max_lines": 30,
+     "test_window": 3,
+     "outline_max_entries": 12
+    }
+   }
+  }
+ },
+ "dataset": {
+  "name": "fastapi-0124309-v1",
+  "version": "v1",
+  "sha256": "322786f973e97543778ea2e122f3d552875df619d709b889ca3003783303a93a"
+ },
+ "created_at": "2026-12-15T11:49:59+00:00",
+ "wall_seconds": 14.7,
+ "langfuse": {
+  "run_name": "replay haiku-trim v2 all 2026-12-15T11:49:59Z",
+  "experiment_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/experiments/results?baseline=8a726495da3acb5c"
+ },
+ "questions": [
+  {
+   "id": "structural-005",
+   "category": "structural",
+   "split": "dev",
+   "answerable": true,
+   "gold_route": "structural",
+   "plan_recall": null,
+   "metrics": {
+    "route_correct": 1.0,
+    "grounded": 1.0,
+    "refused_correct": null,
+    "not_refused": 1.0,
+    "pool_recall": 1.0,
+    "essential_cited": 1.0,
+    "citations_in_gold": 1.0,
+    "graph_recall": null,
+    "cost_usd": 0.004556804,
+    "elapsed_s": 7.74,
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 0.8333333333333334,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 1.0,
+    "citation_gold_overlap": 1.0
+   },
+   "answer": {
+    "question": "Which of APIRouter's HTTP-method decorators simply delegate to its api_route method?",
+    "answer": "Eight APIRouter decorators simply return `self.api_route(...)`: `get` (fastapi/routing.py:4005-4032), `post` (fastapi/routing.py:4821-4848), `put` (fastapi/routing.py:4413-4440), `delete` (fastapi/routing.py:5224-5251), `patch` (fastapi/routing.py:6443-6470), `options` (fastapi/routing.py:5627-5654), `head` (fastapi/routing.py:6035-6062), and `trace` (fastapi/routing.py:6851-6878).\n\nEach one differs only in the HTTP method it passes, such as `methods=[\"GET\"]` in `get` (fastapi/routing.py:4016) and `methods=[\"DELETE\"]` in `delete` (fastapi/routing.py:5235). The others pass `[\"POST\"]` (fastapi/routing.py:4832), `[\"PUT\"]` (fastapi/routing.py:4424), `[\"PATCH\"]` (fastapi/routing.py:6454), `[\"OPTIONS\"]` (fastapi/routing.py:5638), `[\"HEAD\"]` (fastapi/routing.py:6046), and `[\"TRACE\"]` (fastapi/routing.py:6862).",
+    "status": "answered",
+    "citations": [
+     {
+      "text": "fastapi/routing.py:4005-4032",
+      "file_path": "fastapi/routing.py",
+      "start_line": 4005,
+      "end_line": 4032,
+      "chunk_id": "fastapi.routing.APIRouter.get#part3"
+     },
+     {
+      "text": "fastapi/routing.py:4821-4848",
+      "file_path": "fastapi/routing.py",
+      "start_line": 4821,
+      "end_line": 4848,
+      "chunk_id": "fastapi.routing.APIRouter.post#part3"
+     },
+     {
+      "text": "fastapi/routing.py:4413-4440",
+      "file_path": "fastapi/routing.py",
+      "start_line": 4413,
+      "end_line": 4440,
+      "chunk_id": "fastapi.routing.APIRouter.put#part3"
+     },
+     {
+      "text": "fastapi/routing.py:5224-5251",
+      "file_path": "fastapi/routing.py",
+      "start_line": 5224,
+      "end_line": 5251,
+      "chunk_id": "fastapi.routing.APIRouter.delete#part3"
+     },
+     {
+      "text": "fastapi/routing.py:6443-6470",
+      "file_path": "fastapi/routing.py",
+      "start_line": 6443,
+      "end_line": 6470,
+      "chunk_id": "fastapi.routing.APIRouter.patch#part3"
+     },
+     {
+      "text": "fastapi/routing.py:5627-5654",
+      "file_path": "fastapi/routing.py",
+      "start_line": 5627,
+      "end_line": 5654,
+      "chunk_id": "fastapi.routing.APIRouter.options#part3"
+     },
+     {
+      "text": "fastapi/routing.py:6035-6062",
+      "file_path": "fastapi/routing.py",
+      "start_line": 6035,
+      "end_line": 6062,
+      "chunk_id": "fastapi.routing.APIRouter.head#part3"
+     },
+     {
+      "text": "fastapi/routing.py:6851-6878",
+      "file_path": "fastapi/routing.py",
+      "start_line": 6851,
+      "end_line": 6878,
+      "chunk_id": "fastapi.routing.APIRouter.trace#part3"
+     },
+     {
+      "text": "fastapi/routing.py:4016",
+      "file_path": "fastapi/routing.py",
+      "start_line": 4016,
+      "end_line": 4016,
+      "chunk_id": "fastapi.routing.APIRouter.get#part3"
+     },
+     {
+      "text": "fastapi/routing.py:5235",
+      "file_path": "fastapi/routing.py",
+      "start_line": 5235,
+      "end_line": 5235,
+      "chunk_id": "fastapi.routing.APIRouter.delete#part3"
+     },
+     {
+      "text": "fastapi/routing.py:4832",
+      "file_path": "fastapi/routing.py",
+      "start_line": 4832,
+      "end_line": 4832,
+      "chunk_id": "fastapi.routing.APIRouter.post#part3"
+     },
+     {
+      "text": "fastapi/routing.py:4424",
+      "file_path": "fastapi/routing.py",
+      "start_line": 4424,
+      "end_line": 4424,
+      "chunk_id": "fastapi.routing.APIRouter.put#part3"
+     },
+     {
+      "text": "fastapi/routing.py:6454",
+      "file_path": "fastapi/routing.py",
+      "start_line": 6454,
+      "end_line": 6454,
+      "chunk_id": "fastapi.routing.APIRouter.patch#part3"
+     },
+     {
+      "text": "fastapi/routing.py:5638",
+      "file_path": "fastapi/routing.py",
+      "start_line": 5638,
+      "end_line": 5638,
+      "chunk_id": "fastapi.routing.APIRouter.options#part3"
+     },
+     {
+      "text": "fastapi/routing.py:6046",
+      "file_path": "fastapi/routing.py",
+      "start_line": 6046,
+      "end_line": 6046,
+      "chunk_id": "fastapi.routing.APIRouter.head#part3"
+     },
+     {
+      "text": "fastapi/routing.py:6862",
+      "file_path": "fastapi/routing.py",
+      "start_line": 6862,
+      "end_line": 6862,
+      "chunk_id": "fastapi.routing.APIRouter.trace#part3"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "structural",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "Which of APIRouter's HTTP-method decorators simply delegate to its api_route method?"
+    ],
+    "tool_calls": [
+     {
+      "round": 0,
+      "tool": "get_callers",
+      "arguments": {
+       "name": "fastapi.routing.APIRouter.api_route",
+       "kind": "method",
+       "contexts": [
+        "body",
+        "decorator"
+       ],
+       "within": "fastapi.routing.APIRouter"
+      },
+      "chunk_ids": [
+       "fastapi.routing.APIRouter.api_route",
+       "fastapi.routing.APIRouter.delete#part3",
+       "fastapi.routing.APIRouter.get#part3",
+       "fastapi.routing.APIRouter.head#part3",
+       "fastapi.routing.APIRouter.options#part3",
+       "fastapi.routing.APIRouter.patch#part3",
+       "fastapi.routing.APIRouter.post#part3",
+       "fastapi.routing.APIRouter.put#part3",
+       "fastapi.routing.APIRouter.trace#part3"
+      ],
+      "outline": "get_callers('fastapi.routing.APIRouter.api_route')\n  start → fastapi.routing.APIRouter.api_route (method, fastapi/routing.py:3230-3316), by exact name\n  depth 1; min_confidence=medium, contexts=['body', 'decorator'], within=fastapi.routing.APIRouter. 8 callers.\n  fastapi.routing.APIRouter.delete  fastapi/routing.py:5224  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.get  fastapi/routing.py:4005  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.head  fastapi/routing.py:6035  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.options  fastapi/routing.py:5627  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.patch  fastapi/routing.py:6443  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.post  fastapi/routing.py:4821  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.put  fastapi/routing.py:4413  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.trace  fastapi/routing.py:6851  calls it [high, self_mro]: return self.api_route(",
+      "error": null
+     },
+     {
+      "round": 1,
+      "tool": "get_callers",
+      "arguments": {
+       "name": "fastapi.routing.APIRouter.api_route",
+       "contexts": [
+        "body"
+       ],
+       "kind": "method"
+      },
+      "chunk_ids": [
+       "fastapi.routing.APIRouter.api_route",
+       "fastapi.routing.APIRouter.delete#part3",
+       "fastapi.routing.APIRouter.get#part3",
+       "fastapi.routing.APIRouter.head#part3",
+       "fastapi.routing.APIRouter.options#part3",
+       "fastapi.routing.APIRouter.patch#part3",
+       "fastapi.routing.APIRouter.post#part3",
+       "fastapi.routing.APIRouter.put#part3",
+       "fastapi.routing.APIRouter.trace#part3"
+      ],
+      "outline": "get_callers('fastapi.routing.APIRouter.api_route')\n  start → fastapi.routing.APIRouter.api_route (method, fastapi/routing.py:3230-3316), by exact name\n  depth 1; min_confidence=medium, contexts=['body']. 8 callers.\n  fastapi.routing.APIRouter.delete  fastapi/routing.py:5224  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.get  fastapi/routing.py:4005  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.head  fastapi/routing.py:6035  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.options  fastapi/routing.py:5627  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.patch  fastapi/routing.py:6443  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.post  fastapi/routing.py:4821  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.put  fastapi/routing.py:4413  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.trace  fastapi/routing.py:6851  calls it [high, self_mro]: return self.api_route(",
+      "error": null
+     },
+     {
+      "round": 1,
+      "tool": "get_callees",
+      "arguments": {
+       "name": "fastapi.routing.APIRouter.get",
+       "kind": "method"
+      },
+      "chunk_ids": [
+       "fastapi.routing.APIRouter.get#part3",
+       "fastapi.routing.APIRouter.api_route"
+      ],
+      "outline": "get_callees('fastapi.routing.APIRouter.get')\n  start → fastapi.routing.APIRouter.get (method, fastapi/routing.py:3631-4032), by exact name\n  depth 1; min_confidence=medium. 1 callees.\n  fastapi.routing.APIRouter.api_route  fastapi/routing.py:4005  called [high, self_mro]: return self.api_route(",
+      "error": null
+     }
+    ],
+    "chunk_ids": [
+     "fastapi.routing.APIRouter.delete#part3",
+     "fastapi.routing.APIRouter.get#part3",
+     "fastapi.routing.APIRouter.head#part3",
+     "fastapi.routing.APIRouter.options#part3",
+     "fastapi.routing.APIRouter.patch#part3",
+     "fastapi.routing.APIRouter.post#part3",
+     "fastapi.routing.APIRouter.put#part3",
+     "fastapi.routing.APIRouter.trace#part3",
+     "fastapi.routing.APIRouter.api_route.<locals>.decorator",
+     "fastapi.routing.APIRouter.add_api_route",
+     "fastapi.applications.FastAPI.api_route.<locals>.decorator",
+     "tests.test_request_body_limits.test_operation_methods_forward_limits",
+     "tests.test_extra_routes",
+     "fastapi.applications.FastAPI.api_route",
+     "fastapi.routing.APIRouter#part1",
+     "docs/en/docs/tutorial/first-steps.md#step-3-create-a-path-operation",
+     "fastapi.routing.APIRouter#part2",
+     "fastapi.routing.APIRouter.api_route"
+    ],
+    "context_tokens": 21016,
+    "usage": {
+     "input": 50728,
+     "output": 1127
+    },
+    "cost_usd": 0.004556804,
+    "elapsed_ms": 7735.3,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 7083.6,
+      "usage": {
+       "input": 32616,
+       "output": 1069
+      },
+      "cost_usd": 0.0037961,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 32616,
+         "output": 1069
+        },
+        "cost_usd": 0.0037961,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 643.0,
+      "usage": {
+       "input": 18112,
+       "output": 58
+      },
+      "cost_usd": 0.0007607040000000001,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 18112,
+         "output": 58
+        },
+        "cost_usd": 0.0007607040000000001,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "16ed1474901c265913e16b2dc41813ad",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/16ed1474901c265913e16b2dc41813ad"
+   },
+   "trace_id": "16ed1474901c265913e16b2dc41813ad",
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 1.0,
+     "label": "correct",
+     "completeness": 1.0,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "Eight APIRouter decorators simply return `self.api_route(...)`"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "Each one differs only in the HTTP method it passes, such as `methods=[\"GET\"]` in `get`"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "`get` (fastapi/routing.py:4005-4032), `post` (fastapi/routing.py:4821-4848), `put` (fastapi/routing.py:4413-4440), `delete` (fastapi/routing.py:5224-5251), `patch` (fastapi/routing.py:6443-6470), `options` (fastapi/routing.py:5627-5654), `head` (fastapi/routing.py:6035-6062), and `trace` (fastapi/routing.py:6851-6878)"
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.8333333333333334,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 1.0,
+     "claims": 3,
+     "unsupported": [
+      "Each one differs only in the HTTP method it passes, such as `methods=[\"GET\"]` in `get` (fastapi/routing.py:4016) and `methods=[\"DELETE\"]` in `delete` (fastapi/routing.py:5235)."
+     ],
+     "sentences": [
+      {
+       "text": "Eight APIRouter decorators simply return `self.api_route(...)`: `get` (fastapi/routing.py:4005-4032), `post` (fastapi/routing.py:4821-4848), `put` (fastapi/routing.py:4413-4440), `delete` (fastapi/routing.py:5224-5251), `patch` (fastapi/routing.py:6443-6470), `options` (fastapi/routing.py:5627-5654), `head` (fastapi/routing.py:6035-6062), and `trace` (fastapi/routing.py:6851-6878).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:4005-4032",
+        "fastapi/routing.py:4821-4848",
+        "fastapi/routing.py:4413-4440",
+        "fastapi/routing.py:5224-5251",
+        "fastapi/routing.py:6443-6470",
+        "fastapi/routing.py:5627-5654",
+        "fastapi/routing.py:6035-6062",
+        "fastapi/routing.py:6851-6878"
+       ],
+       "shows": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "Each one differs only in the HTTP method it passes, such as `methods=[\"GET\"]` in `get` (fastapi/routing.py:4016) and `methods=[\"DELETE\"]` in `delete` (fastapi/routing.py:5235).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "fastapi/routing.py:4016",
+        "fastapi/routing.py:5235"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": "cited lines show only the methods value; 'differs only' is not shown by these lines"
+      },
+      {
+       "text": "The others pass `[\"POST\"]` (fastapi/routing.py:4832), `[\"PUT\"]` (fastapi/routing.py:4424), `[\"PATCH\"]` (fastapi/routing.py:6454), `[\"OPTIONS\"]` (fastapi/routing.py:5638), `[\"HEAD\"]` (fastapi/routing.py:6046), and `[\"TRACE\"]` (fastapi/routing.py:6862).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:4832",
+        "fastapi/routing.py:4424",
+        "fastapi/routing.py:6454",
+        "fastapi/routing.py:5638",
+        "fastapi/routing.py:6046",
+        "fastapi/routing.py:6862"
+       ],
+       "shows": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+       ],
+       "reason": ""
+      }
+     ],
+     "absences": []
+    },
+    "citations": {
+     "gold_overlap": 1.0,
+     "width_p50": 14.5,
+     "count": 16
+    },
+    "errors": []
+   }
+  },
+  {
+   "id": "multi_hop-008",
+   "category": "multi_hop",
+   "split": "dev",
+   "answerable": true,
+   "gold_route": "both",
+   "plan_recall": null,
+   "metrics": {
+    "route_correct": 0.0,
+    "grounded": 1.0,
+    "refused_correct": null,
+    "not_refused": 1.0,
+    "pool_recall": 0.75,
+    "essential_cited": 0.75,
+    "citations_in_gold": 0.5,
+    "graph_recall": null,
+    "cost_usd": 0.0032836860000000005,
+    "elapsed_s": 6.75,
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 0.7222222222222222,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.7777777777777778,
+    "citation_gold_overlap": 0.4
+   },
+   "answer": {
+    "question": "If I declare an endpoint parameter like `q: str | None = None` without Query(), how does FastAPI decide that it is a query parameter, and where does it read its value from the request?",
+    "answer": "FastAPI classifies the parameter in `analyze_param`. When there is no `Annotated` metadata and no `Depends`, the parameter is not a path parameter, and its type is a scalar, FastAPI creates a `params.Query` with the default value (fastapi/dependencies/utils.py:525-539). A non-scalar type would instead become a `params.Body` (fastapi/dependencies/utils.py:536-537). `add_param_to_fields` then places fields whose `in_` is `query` into `dependant.query_params` (fastapi/dependencies/utils.py:614-618). The docs state the same rule: a singular type such as `str` is interpreted as a query parameter (docs/en/docs/tutorial/body.md:151).\n\nAt request time, `solve_dependencies` passes `request.query_params` to `request_params_to_args` for those query fields (fastapi/dependencies/utils.py:776-779) and merges the result into the endpoint arguments (fastapi/dependencies/utils.py:788-789). Inside `request_params_to_args`, the value is looked up by alias in the received query parameters (fastapi/dependencies/utils.py:988-992), and its location is recorded as `query` (fastapi/dependencies/utils.py:997).\n\nThe `= None` default only affects whether the parameter is required. The docs say FastAPI knows `q` is not required because of the default `= None` (docs/en/docs/tutorial/query-params-str-validations.md:9; docs/en/docs/tutorial/body.md:156-158).",
+    "status": "answered",
+    "citations": [
+     {
+      "text": "fastapi/dependencies/utils.py:525-539",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 525,
+      "end_line": 539,
+      "chunk_id": "fastapi.dependencies.utils.analyze_param#part1"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:536-537",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 536,
+      "end_line": 537,
+      "chunk_id": "fastapi.dependencies.utils.analyze_param#part1"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:614-618",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 614,
+      "end_line": 618,
+      "chunk_id": "fastapi.dependencies.utils.add_param_to_fields"
+     },
+     {
+      "text": "docs/en/docs/tutorial/body.md:151",
+      "file_path": "docs/en/docs/tutorial/body.md",
+      "start_line": 151,
+      "end_line": 151,
+      "chunk_id": "docs/en/docs/tutorial/body.md#request-body-path-query-parameters"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:776-779",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 776,
+      "end_line": 779,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:788-789",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 788,
+      "end_line": 789,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:988-992",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 988,
+      "end_line": 992,
+      "chunk_id": "fastapi.dependencies.utils.request_params_to_args"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:997",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 997,
+      "end_line": 997,
+      "chunk_id": "fastapi.dependencies.utils.request_params_to_args"
+     },
+     {
+      "text": "docs/en/docs/tutorial/query-params-str-validations.md:9",
+      "file_path": "docs/en/docs/tutorial/query-params-str-validations.md",
+      "start_line": 9,
+      "end_line": 9,
+      "chunk_id": "docs/en/docs/tutorial/query-params-str-validations.md#query-parameters-and-string-validations"
+     },
+     {
+      "text": "docs/en/docs/tutorial/body.md:156-158",
+      "file_path": "docs/en/docs/tutorial/body.md",
+      "start_line": 156,
+      "end_line": 158,
+      "chunk_id": "docs/en/docs/tutorial/body.md#request-body-path-query-parameters"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "If I declare an endpoint parameter like `q: str | None = None` without Query(), how does FastAPI decide that it is a query parameter, and where does it read its value from the request?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "docs/en/docs/tutorial/body.md#request-body-path-query-parameters",
+     "fastapi.dependencies.utils.analyze_param#part2",
+     "fastapi.dependencies.utils.analyze_param#part1",
+     "fastapi.dependencies.utils.request_params_to_args",
+     "fastapi.dependencies.utils.solve_dependencies#part1",
+     "fastapi.dependencies.utils#part1",
+     "fastapi.dependencies.utils._request_param_model_to_args",
+     "tests.test_parameter_extraction.test_model_before_validator_receives_ignored_extras",
+     "fastapi.dependencies.utils.add_param_to_fields",
+     "tests.test_parameter_extraction.test_parameter_model_extras_reflect_mutation",
+     "tests.test_parameter_extraction.test_parameter_model_extraction_has_linear_scan_cost",
+     "tests.test_parameter_extraction",
+     "docs/en/docs/tutorial/query-params-str-validations.md#required-parameters-and-none",
+     "docs/en/docs/tutorial/query-params-str-validations.md#alternative-old-query-as-the-default-value",
+     "docs/en/docs/tutorial/query-params-str-validations.md#query-parameters-and-string-validations",
+     "docs/en/docs/tutorial/query-params-str-validations.md#required-parameters",
+     "tests.test_request_params.test_nullable_and_defaults.test_empty_non_form_string_is_supplied",
+     "docs/en/docs/tutorial/path-params-numeric-validations.md#order-the-parameters-as-you-need",
+     "tests.test_request_params.test_nullable_and_defaults.test_empty_required_non_form_string_is_supplied"
+    ],
+    "context_tokens": 12770,
+    "usage": {
+     "input": 34363,
+     "output": 1477
+    },
+    "cost_usd": 0.0032836860000000005,
+    "elapsed_ms": 6751.5,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 6466.4,
+      "usage": {
+       "input": 20430,
+       "output": 1311
+      },
+      "cost_usd": 0.0026985000000000004,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 20430,
+         "output": 1311
+        },
+        "cost_usd": 0.0026985000000000004,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 278.5,
+      "usage": {
+       "input": 13933,
+       "output": 166
+      },
+      "cost_usd": 0.000585186,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 13933,
+         "output": 166
+        },
+        "cost_usd": 0.000585186,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "855eb798ef3032aed2cf3dac42bc6ba6",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/855eb798ef3032aed2cf3dac42bc6ba6"
+   },
+   "trace_id": "855eb798ef3032aed2cf3dac42bc6ba6",
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 1.0,
+     "label": "correct",
+     "completeness": 1.0,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "When there is no `Annotated` metadata and no `Depends`, the parameter is not a path parameter, and its type is a scalar, FastAPI creates a `params.Query`"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "places fields whose `in_` is `query` into `dependant.query_params`"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "`add_param_to_fields` then places fields whose `in_` is `query` into `dependant.query_params`"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "`solve_dependencies` passes `request.query_params` to `request_params_to_args` for those query fields"
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.7222222222222222,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.7777777777777778,
+     "claims": 9,
+     "unsupported": [
+      "FastAPI classifies the parameter in `analyze_param`.",
+      "`add_param_to_fields` then places fields whose `in_` is `query` into `dependant.query_params` (fastapi/dependencies/utils.py:614-618).",
+      "At request time, `solve_dependencies` passes `request.query_params` to `request_params_to_args` for those query fields (fastapi/dependencies/utils.py:776-779) and merges the result into the endpoint arguments (fastapi/dependencies/utils.py:788-789).",
+      "Inside `request_params_to_args`, the value is looked up by alias in the received query parameters (fastapi/dependencies/utils.py:988-992), and its location is recorded as `query` (fastapi/dependencies/utils.py:997).",
+      "The `= None` default only affects whether the parameter is required."
+     ],
+     "sentences": [
+      {
+       "text": "FastAPI classifies the parameter in `analyze_param`.",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [],
+       "shows": [],
+       "reason": "function name analyze_param not shown in cited lines"
+      },
+      {
+       "text": "When there is no `Annotated` metadata and no `Depends`, the parameter is not a path parameter, and its type is a scalar, FastAPI creates a `params.Query` with the default value (fastapi/dependencies/utils.py:525-539).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:525-539"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "A non-scalar type would instead become a `params.Body` (fastapi/dependencies/utils.py:536-537).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:536-537"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "`add_param_to_fields` then places fields whose `in_` is `query` into `dependant.query_params` (fastapi/dependencies/utils.py:614-618).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "fastapi/dependencies/utils.py:614-618"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": "function name add_param_to_fields not shown"
+      },
+      {
+       "text": "The docs state the same rule: a singular type such as `str` is interpreted as a query parameter (docs/en/docs/tutorial/body.md:151).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs/en/docs/tutorial/body.md:151"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "At request time, `solve_dependencies` passes `request.query_params` to `request_params_to_args` for those query fields (fastapi/dependencies/utils.py:776-779) and merges the result into the endpoint arguments (fastapi/dependencies/utils.py:788-789).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "fastapi/dependencies/utils.py:776-779",
+        "fastapi/dependencies/utils.py:788-789"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": "function name solve_dependencies not shown"
+      },
+      {
+       "text": "Inside `request_params_to_args`, the value is looked up by alias in the received query parameters (fastapi/dependencies/utils.py:988-992), and its location is recorded as `query` (fastapi/dependencies/utils.py:997).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "fastapi/dependencies/utils.py:988-992",
+        "fastapi/dependencies/utils.py:997"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": "containing function name and query origin of received_params not shown"
+      },
+      {
+       "text": "The `= None` default only affects whether the parameter is required.",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [],
+       "shows": [],
+       "reason": "'only' limit on the default's effect not shown"
+      },
+      {
+       "text": "The docs say FastAPI knows `q` is not required because of the default `= None` (docs/en/docs/tutorial/query-params-str-validations.md:9; docs/en/docs/tutorial/body.md:156-158).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs/en/docs/tutorial/query-params-str-validations.md:9",
+        "docs/en/docs/tutorial/body.md:156-158"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": ""
+      }
+     ],
+     "absences": []
+    },
+    "citations": {
+     "gold_overlap": 0.4,
+     "width_p50": 2.5,
+     "count": 10
+    },
+    "errors": []
+   }
+  }
+ ],
+ "cache": true,
+ "summary": {
+  "n": 2,
+  "statuses": {
+   "answered": 2,
+   "partial": 0,
+   "refused": 0
+  },
+  "route_correct": 0.5,
+  "pool_recall": 0.875,
+  "essential_cited": 0.875,
+  "citations_in_gold": 0.75,
+  "grounded": 1.0,
+  "refused_correct": null,
+  "not_refused": 1.0,
+  "graph_recall": null,
+  "cost_usd": 0.003920245,
+  "elapsed_s": 7.245,
+  "trace_ok": 1.0,
+  "correctness": 1.0,
+  "correct": 1.0,
+  "faithfulness": 0.7777777777777778,
+  "faithful": 1.0,
+  "citation_support": 1.0,
+  "claims_cited": 0.8888888888888888,
+  "citation_gold_overlap": 0.7,
+  "rewrites_mean": 0.0,
+  "rewrites_hist": {
+   "0": 2,
+   "1": 0,
+   "2": 0
+  },
+  "revised": 0,
+  "tool_calls_mean": 1.5,
+  "tool_calls_repeated": 0,
+  "outside_context": 0,
+  "citations": 26,
+  "handled_errors": 0,
+  "elapsed_s_p50": 6.7515,
+  "elapsed_s_p95": 7.7353000000000005,
+  "cost_usd_total": 0.00784049,
+  "cost_usd_p50": 0.003920245,
+  "graph_vs_plans": {
+   "n": 0,
+   "agent": null,
+   "plans": null,
+   "route_used_graph": 0
+  },
+  "by_category": {
+   "multi_hop": {
+    "n": 1,
+    "route_correct": 0.0,
+    "pool_recall": 0.75,
+    "essential_cited": 0.75,
+    "citations_in_gold": 0.5,
+    "grounded": 1.0,
+    "refused_correct": null,
+    "not_refused": 1.0,
+    "graph_recall": null,
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 0.7222222222222222,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.7777777777777778,
+    "citation_gold_overlap": 0.4,
+    "cost_usd": 0.0032836860000000005,
+    "rewrites": 0.0
+   },
+   "structural": {
+    "n": 1,
+    "route_correct": 1.0,
+    "pool_recall": 1.0,
+    "essential_cited": 1.0,
+    "citations_in_gold": 1.0,
+    "grounded": 1.0,
+    "refused_correct": null,
+    "not_refused": 1.0,
+    "graph_recall": null,
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 0.8333333333333334,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 1.0,
+    "citation_gold_overlap": 1.0,
+    "cost_usd": 0.004556804,
+    "rewrites": 0.0
+   }
+  }
+ },
+ "judge": {
+  "prompt_version": "judge-v1",
+  "model": "claude-haiku-5-5",
+  "settings": "claude-haiku-5-5|effort=medium|thinking=adaptive|max=8192",
+  "points_sha256": "4be362f2da25c5e8fa56b0379d1344bbb4ee7d85eeb30be0b81e13e8e3504623",
+  "judged_at": "2026-12-15T13:50:47+02:00",
+  "failed": [],
+  "scores_sent": 16,
+  "cost_usd": 0.003407,
+  "calls": 4,
+  "cached": 0,
+  "unpriced": 0,
+  "elapsed_s": 25.7,
+  "models": [
+   "claude-haiku-5-5"
+  ]
+ }
+}

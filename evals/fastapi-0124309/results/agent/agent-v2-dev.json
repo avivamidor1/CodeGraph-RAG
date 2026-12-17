@@ -62,7 +62,14 @@
     "graph_recall": null,
     "cost_usd": 0.018503564,
     "elapsed_s": 9.22,
-    "trace_ok": 1.0
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 0.875,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.625,
+    "citation_gold_overlap": 0.3333333333333333
    },
    "answer": {
     "question": "When a request is missing its API key and I'm using one of FastAPI's API key security classes, what status code, detail message and WWW-Authenticate header does the client get?",
@@ -412,7 +419,145 @@
     "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/92fda29e793398d974142283db9e3020"
    },
    "trace_id": "92fda29e793398d974142283db9e3020",
-   "trace_problems": []
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 1.0,
+     "label": "correct",
+     "completeness": 1.0,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "The client gets a 401 status"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "the detail `\"Not authenticated\"`"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "a `WWW-Authenticate: APIKey` header"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "The header uses a custom `APIKey` challenge because the WWW-Authenticate header is not standardized for API key authentication"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "while HTTP requires a 401 to include one"
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.875,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.625,
+     "claims": 8,
+     "unsupported": [
+      "`APIKeyBase.make_not_authenticated_error` builds this `HTTPException` with `HTTP_401_UNAUTHORIZED`, that detail, and the header `{\"WWW-Authenticate\": \"APIKey\"}` (fastapi/security/api_key.py:41-45).",
+      "This error only happens when `auto_error` is `True`, which is the default."
+     ],
+     "sentences": [
+      {
+       "text": "The client gets a 401 status, the detail `\"Not authenticated\"`, and a `WWW-Authenticate: APIKey` header.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "`APIKeyBase.make_not_authenticated_error` builds this `HTTPException` with `HTTP_401_UNAUTHORIZED`, that detail, and the header `{\"WWW-Authenticate\": \"APIKey\"}` (fastapi/security/api_key.py:41-45).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "fastapi/security/api_key.py:41-45"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": "method name APIKeyBase.make_not_authenticated_error not in cited lines"
+      },
+      {
+       "text": "The header uses a custom `APIKey` challenge because the WWW-Authenticate header is not standardized for API key authentication, while HTTP requires a 401 to include one (fastapi/security/api_key.py:33-40).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/security/api_key.py:33-40"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The tests confirm this for the header-based, query-based and cookie-based classes.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "The header test checks a 401 response, the JSON body `{\"detail\": \"Not authenticated\"}`, and `WWW-Authenticate == \"APIKey\"` (tests/test_security_api_key_header.py:35-39).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "tests/test_security_api_key_header.py:35-39"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The query and cookie tests check the same values (tests/test_security_api_key_query.py:35-39; tests/test_security_api_key_cookie.py:33-38).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "tests/test_security_api_key_query.py:35-39",
+        "tests/test_security_api_key_cookie.py:33-38"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "This error only happens when `auto_error` is `True`, which is the default.",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [],
+       "shows": [],
+       "reason": "cited lines show default True but not that this is the only case that errors"
+      },
+      {
+       "text": "With `auto_error=False`, the dependency result is `None` instead of an error (fastapi/security/api_key.py:203-220).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/security/api_key.py:203-220"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      }
+     ],
+     "absences": []
+    },
+    "citations": {
+     "gold_overlap": 0.3333333333333333,
+     "width_p50": 5.5,
+     "count": 6
+    },
+    "errors": []
+   }
   },
   {
    "id": "lookup-011",
@@ -432,7 +577,14 @@
     "graph_recall": null,
     "cost_usd": 0.05928421600000001,
     "elapsed_s": 13.86,
-    "trace_ok": 1.0
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 0.9285714285714286,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.7142857142857143,
+    "citation_gold_overlap": 0.6666666666666666
    },
    "answer": {
     "question": "Can I make FastAPI generate an OpenAPI 3.0 schema instead of 3.1?",
@@ -891,7 +1043,138 @@
     "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/31c64d02046d120d51940233731b91ff"
    },
    "trace_id": "31c64d02046d120d51940233731b91ff",
-   "trace_problems": []
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 1.0,
+     "label": "correct",
+     "completeness": 1.0,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "FastAPI only generates OpenAPI 3.1.0"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "change the version string it reports"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "The example sets `app.openapi_version = \"3.0.2\"`"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "it might work if you avoid features added in 3.1.0"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "It is deliberately not an `__init__` parameter"
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.9285714285714286,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.7142857142857143,
+     "claims": 7,
+     "unsupported": [
+      "So only the version label changes, not the schema content."
+     ],
+     "sentences": [
+      {
+       "text": "Not really: FastAPI only generates OpenAPI 3.1.0, but you can change the version string it reports.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "The `openapi_version` attribute defaults to \"3.1.0\" and its docs say FastAPI will generate 3.1.0 and output that as the version (fastapi/applications.py:917-947).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/applications.py:917-947"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The docs describe overriding it as a hack that tricks tools into accepting the schema, and say it might work if you avoid features added in 3.1.0 (fastapi/applications.py:927-930).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/applications.py:927-930"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "It is deliberately not an `__init__` parameter, to avoid suggesting FastAPI would generate a different schema, and is only an attribute (fastapi/applications.py:932-934).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/applications.py:932-934"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The example sets `app.openapi_version = \"3.0.2\"` (fastapi/applications.py:943).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/applications.py:943"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "`FastAPI.openapi()` passes `self.openapi_version` to `get_openapi`, which writes it into the output's `openapi` field (fastapi/applications.py:1131-1134; fastapi/openapi/utils.py:605).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/applications.py:1131-1134",
+        "fastapi/openapi/utils.py:605"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "So only the version label changes, not the schema content.",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [],
+       "shows": [],
+       "reason": "cited lines do not show the rest of get_openapi, so schema content is not shown"
+      }
+     ],
+     "absences": [
+      "Not found in the context: whether the generated schema content stays valid for 3.0 consumers, since nothing shows any conversion of 3.1-specific constructs to 3.0."
+     ]
+    },
+    "citations": {
+     "gold_overlap": 0.6666666666666666,
+     "width_p50": 3.5,
+     "count": 6
+    },
+    "errors": []
+   }
   },
   {
    "id": "lookup-016",
@@ -911,7 +1194,14 @@
     "graph_recall": null,
     "cost_usd": 0.04684234200000001,
     "elapsed_s": 7.53,
-    "trace_ok": 1.0
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 0.95,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.9,
+    "citation_gold_overlap": 0.2727272727272727
    },
    "answer": {
     "question": "If my Server-Sent Events generator has nothing to send for a while, does FastAPI send anything to keep the connection alive, and how often?",
@@ -1235,7 +1525,174 @@
     "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/258dcca4fd014cbe41178d31e9d76fd7"
    },
    "trace_id": "258dcca4fd014cbe41178d31e9d76fd7",
-   "trace_problems": []
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 1.0,
+     "label": "correct",
+     "completeness": 1.0,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "Yes. FastAPI sends a keep-alive comment, `: ping`"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "The comment is the bytes `: ping\\n\\n`"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "every 15 seconds when no message has been sent"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "a task that waits on the generator's output with a timeout of `_PING_INTERVAL`. If nothing arrives in that time, it sends the keep-alive comment"
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.95,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.9,
+     "claims": 10,
+     "unsupported": [
+      "Yes. FastAPI sends a keep-alive comment, `: ping`, every 15 seconds when no message has been sent (docs/en/docs/tutorial/server-sent-events.md:116)."
+     ],
+     "sentences": [
+      {
+       "text": "Yes. FastAPI sends a keep-alive comment, `: ping`, every 15 seconds when no message has been sent (docs/en/docs/tutorial/server-sent-events.md:116).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "docs/en/docs/tutorial/server-sent-events.md:116"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": "cited docs line does not show the literal ': ping' text"
+      },
+      {
+       "text": "The comment is the bytes `: ping\\n\\n` (fastapi/sse.py:237).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/sse.py:237"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The default interval is 15.0 seconds (fastapi/sse.py:241).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/sse.py:241"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The mechanism is a task that waits on the generator's output with a timeout of `_PING_INTERVAL`.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "If nothing arrives in that time, it sends the keep-alive comment to the response stream (fastapi/routing.py:646-657).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:646-657"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The generator is read by a separate producer task, so the timer never wraps the generator's own `__anext__` (fastapi/routing.py:619-625; fastapi/routing.py:637-640).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:619-625",
+        "fastapi/routing.py:637-640"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "This works for sync generators running in a thread pool as well as async ones (fastapi/routing.py:623-625).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:623-625"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "Tests confirm a ping appears between slow events in both the async and sync cases (tests/test_sse.py:345-354; tests/test_sse.py:357-365).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "tests/test_sse.py:345-354",
+        "tests/test_sse.py:357-365"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "If items arrive quickly, no ping is sent (tests/test_sse.py:368-373).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "tests/test_sse.py:368-373"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "FastAPI also sets `Cache-Control: no-cache` and `X-Accel-Buffering: no` on the response, so proxies like Nginx don't buffer or cache the stream (fastapi/routing.py:700-702).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:700-702"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      }
+     ],
+     "absences": []
+    },
+    "citations": {
+     "gold_overlap": 0.2727272727272727,
+     "width_p50": 4,
+     "count": 11
+    },
+    "errors": []
+   }
   },
   {
    "id": "lookup-018",
@@ -1255,7 +1712,14 @@
     "graph_recall": null,
     "cost_usd": 0.037727699999999996,
     "elapsed_s": 8.5,
-    "trace_ok": 1.0
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 0.95,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.7,
+    "citation_gold_overlap": 0.2857142857142857
    },
    "answer": {
     "question": "How does an UploadFile parameter appear in the generated OpenAPI schema?",
@@ -1612,7 +2076,158 @@
     "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/1b5b54a17cfa50305a228585e3c5cff1"
    },
    "trace_id": "1b5b54a17cfa50305a228585e3c5cff1",
-   "trace_problems": []
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 1.0,
+     "label": "correct",
+     "completeness": 1.0,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "rendered as a string schema with binary format"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "contentMediaType: \"application/octet-stream\""
+      },
+      {
+       "verdict": "covered",
+       "evidence": "Swagger UI needs the `format` hint for file pickers in arrays of `UploadFile`"
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.95,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.7,
+     "claims": 10,
+     "unsupported": [
+      "A plain `bytes` file parameter with `File()` produces the same schema (tests/test_tutorial/test_request_files/test_tutorial001.py:158-170)."
+     ],
+     "sentences": [
+      {
+       "text": "An `UploadFile` parameter is rendered as a string schema with binary format.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "`UploadFile.__get_pydantic_json_schema__` returns `type: \"string\"`, `format: \"binary\"` and `contentMediaType: \"application/octet-stream\"` (fastapi/datastructures.py:138-147).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/datastructures.py:138-147"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The code comments that Swagger UI needs the `format` hint for file pickers in arrays of `UploadFile` (fastapi/datastructures.py:144-145).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/datastructures.py:144-145"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The endpoint's request body uses the `multipart/form-data` content type.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "It points by `$ref` to a generated `Body_<operation id>` schema (tests/test_tutorial/test_request_files/test_tutorial001.py:111-118).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "tests/test_tutorial/test_request_files/test_tutorial001.py:111-118"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The parameter appears as a property of that body schema, for example `file` with title \"File\" and the string/binary/octet-stream fields.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "It is listed in `required` when the parameter is required (tests/test_tutorial/test_request_files/test_tutorial001_03.py:131-144).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "tests/test_tutorial/test_request_files/test_tutorial001_03.py:131-144"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "When the parameter is optional, the property becomes an `anyOf` of that binary string schema and `{\"type\": \"null\"}`, and it is not in `required` (tests/test_tutorial/test_request_files/test_tutorial001_02.py:147-163).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "tests/test_tutorial/test_request_files/test_tutorial001_02.py:147-163"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "For a list of files, the binary string schema becomes the `items` of an array (tests/test_request_params/test_file/test_nullable_and_defaults.py:784-797).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "tests/test_request_params/test_file/test_nullable_and_defaults.py:784-797"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "A plain `bytes` file parameter with `File()` produces the same schema (tests/test_tutorial/test_request_files/test_tutorial001.py:158-170).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "tests/test_tutorial/test_request_files/test_tutorial001.py:158-170"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": "cited lines show the schema only, not a bytes parameter with File(); schema also lacks the description field"
+      }
+     ],
+     "absences": []
+    },
+    "citations": {
+     "gold_overlap": 0.2857142857142857,
+     "width_p50": 13,
+     "count": 7
+    },
+    "errors": []
+   }
   },
   {
    "id": "lookup-019",
@@ -1632,7 +2247,14 @@
     "graph_recall": null,
     "cost_usd": 0.0046113900000000025,
     "elapsed_s": 6.62,
-    "trace_ok": 1.0
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": null,
+    "faithful": null,
+    "citation_support": null,
+    "claims_cited": null,
+    "citation_gold_overlap": null
    },
    "answer": {
     "question": "How do I turn on FastAPI's built-in rate limiting for a route?",
@@ -1995,7 +2617,38 @@
     "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/1462895e3db88efbf4c02be1347e7d79"
    },
    "trace_id": "1462895e3db88efbf4c02be1347e7d79",
-   "trace_problems": []
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 1.0,
+     "label": "correct",
+     "completeness": 1.0,
+     "contradicted": [],
+     "errors": [],
+     "by": "rule",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": ""
+      },
+      {
+       "verdict": "covered",
+       "evidence": ""
+      },
+      {
+       "verdict": "covered",
+       "evidence": ""
+      }
+     ]
+    },
+    "faithfulness": null,
+    "citations": {
+     "gold_overlap": null,
+     "width_p50": null,
+     "count": 0
+    },
+    "errors": []
+   }
   },
   {
    "id": "lookup-020",
@@ -2015,7 +2668,14 @@
     "graph_recall": null,
     "cost_usd": 0.005064562000000001,
     "elapsed_s": 6.83,
-    "trace_ok": 1.0
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": null,
+    "faithful": null,
+    "citation_support": null,
+    "claims_cited": null,
+    "citation_gold_overlap": null
    },
    "answer": {
     "question": "What is the parameter for caching a GET route's response, like @app.get(\"/items\", cache_ttl=60)?",
@@ -2385,7 +3045,42 @@
     "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/d64ee299b7899bfce241533654b786d2"
    },
    "trace_id": "d64ee299b7899bfce241533654b786d2",
-   "trace_problems": []
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 1.0,
+     "label": "correct",
+     "completeness": 1.0,
+     "contradicted": [],
+     "errors": [],
+     "by": "rule",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": ""
+      },
+      {
+       "verdict": "covered",
+       "evidence": ""
+      },
+      {
+       "verdict": "covered",
+       "evidence": ""
+      },
+      {
+       "verdict": "covered",
+       "evidence": ""
+      }
+     ]
+    },
+    "faithfulness": null,
+    "citations": {
+     "gold_overlap": null,
+     "width_p50": null,
+     "count": 0
+    },
+    "errors": []
+   }
   },
   {
    "id": "explanation-002",
@@ -2405,7 +3100,14 @@
     "graph_recall": null,
     "cost_usd": 0.04164225,
     "elapsed_s": 14.18,
-    "trace_ok": 1.0
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 0.9615384615384616,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.8461538461538461,
+    "citation_gold_overlap": 0.6153846153846154
    },
    "answer": {
     "question": "How does OAuth2PasswordBearer get the token out of a request, and what happens when there is none?",
@@ -2858,7 +3560,206 @@
     "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/0ef4033632060e3dab970629cb10ed5f"
    },
    "trace_id": "0ef4033632060e3dab970629cb10ed5f",
-   "trace_problems": []
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 1.0,
+     "label": "correct",
+     "completeness": 1.0,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "The parameter is the token, and it is returned when the scheme is `bearer`, compared case-insensitively."
+      },
+      {
+       "verdict": "covered",
+       "evidence": "With `auto_error` true, it raises the error from `make_not_authenticated_error`... status 401, detail \"Not authenticated\""
+      },
+      {
+       "verdict": "covered",
+       "evidence": "a `WWW-Authenticate: Bearer` header"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "the dependency returns `None` instead of raising"
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.9615384615384616,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.8461538461538461,
+     "claims": 13,
+     "unsupported": [
+      "The `auto_error` parameter defaults to `True` (fastapi/security/oauth2.py:507)."
+     ],
+     "sentences": [
+      {
+       "text": "`OAuth2PasswordBearer.__call__` reads the `Authorization` header from the request (fastapi/security/oauth2.py:537).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/security/oauth2.py:537"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "It passes the header to `get_authorization_scheme_param` (fastapi/security/oauth2.py:538).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/security/oauth2.py:538"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "That helper returns empty strings if the header is missing or empty.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "Otherwise it splits on the first space into a scheme and a parameter, and strips the parameter (fastapi/security/utils.py:4-7).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/security/utils.py:4-7"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The parameter is the token, and it is returned when the scheme is `bearer`, compared case-insensitively (fastapi/security/oauth2.py:539; fastapi/security/oauth2.py:544).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/security/oauth2.py:539",
+        "fastapi/security/oauth2.py:544"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "If the header is missing or its scheme is not `bearer`, the code branches on `self.auto_error` (fastapi/security/oauth2.py:539-543).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/security/oauth2.py:539-543"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The `auto_error` parameter defaults to `True` (fastapi/security/oauth2.py:507).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "fastapi/security/oauth2.py:507"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": "cited line does not name auto_error"
+      },
+      {
+       "text": "With `auto_error` true, it raises the error from `make_not_authenticated_error` (fastapi/security/oauth2.py:540-541).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/security/oauth2.py:540-541"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "That error is an `HTTPException` with status 401, detail \"Not authenticated\" and a `WWW-Authenticate: Bearer` header (fastapi/security/oauth2.py:417-421).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/security/oauth2.py:417-421"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "A test confirms this for a request with no header (tests/test_security_oauth2.py:57-61).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "tests/test_security_oauth2.py:57-61"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "With `auto_error=False`, the dependency returns `None` instead of raising (fastapi/security/oauth2.py:542-543).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/security/oauth2.py:542-543"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The endpoint then handles the missing token itself.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "In the optional test app, the endpoint returns a \"Create an account first\" message with status 200 (tests/test_security_oauth2_password_bearer_optional.py:11-15; tests/test_security_oauth2_password_bearer_optional.py:21-24).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "tests/test_security_oauth2_password_bearer_optional.py:11-15",
+        "tests/test_security_oauth2_password_bearer_optional.py:21-24"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": ""
+      }
+     ],
+     "absences": []
+    },
+    "citations": {
+     "gold_overlap": 0.6153846153846154,
+     "width_p50": 2,
+     "count": 13
+    },
+    "errors": []
+   }
   },
   {
    "id": "explanation-004",
@@ -2878,7 +3779,14 @@
     "graph_recall": null,
     "cost_usd": 0.027966818,
     "elapsed_s": 4.92,
-    "trace_ok": 1.0
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 0.85,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.7,
+    "citation_gold_overlap": 0.5714285714285714
    },
    "answer": {
     "question": "If two of my dependencies both depend on get_db, is get_db called once or twice per request, and how do I force a fresh call?",
@@ -3125,7 +4033,164 @@
     "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/d6de7ea6b3dd624bbdf4e80e7bb7a37d"
    },
    "trace_id": "d6de7ea6b3dd624bbdf4e80e7bb7a37d",
-   "trace_problems": []
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 1.0,
+     "label": "correct",
+     "completeness": 0.75,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "By default `get_db` is called once per request. FastAPI calls a shared sub-dependency only once per request"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "declare the dependency with `use_cache=False`, as in `Depends(get_db, use_cache=False)`"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "When a sub-dependant has `use_cache` set and its cache key is already in the cache, the stored value is reused"
+      },
+      {
+       "verdict": "missing",
+       "evidence": ""
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.85,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.7,
+     "claims": 10,
+     "unsupported": [
+      "By default `get_db` is called once per request.",
+      "The code behind this is a per-request `dependency_cache`.",
+      "Be careful if `get_db` is a `yield` dependency that you also limit with `max_concurrency=1`."
+     ],
+     "sentences": [
+      {
+       "text": "By default `get_db` is called once per request.",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [],
+       "shows": [],
+       "reason": "only shown for dependencies shared by several dependants, not a general once-per-request rule"
+      },
+      {
+       "text": "FastAPI calls a shared sub-dependency only once per request and passes the saved value to every dependant that needs it (docs/en/docs/tutorial/dependencies/sub-dependencies.md:59-61).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs/en/docs/tutorial/dependencies/sub-dependencies.md:59-61"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The code behind this is a per-request `dependency_cache`.",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [],
+       "shows": [],
+       "reason": "per-request scope of dependency_cache not shown"
+      },
+      {
+       "text": "When a sub-dependant has `use_cache` set and its cache key is already in the cache, the stored value is reused instead of calling it again (fastapi/dependencies/utils.py:743-744).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:743-744"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "Otherwise the dependency is called, and the result is stored in the cache (fastapi/dependencies/utils.py:771-772).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:771-772"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "To force a fresh call, declare the dependency with `use_cache=False`, as in `Depends(get_db, use_cache=False)` (docs/en/docs/tutorial/dependencies/sub-dependencies.md:63-71).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs/en/docs/tutorial/dependencies/sub-dependencies.md:63-71"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The `Depends` docs say this makes sure the dependency is called again, if it is declared more than once, in the same request (fastapi/param_functions.py:2416-2417).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/param_functions.py:2416-2417"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "`Security` accepts the same `use_cache` parameter (fastapi/param_functions.py:2552-2562).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/param_functions.py:2552-2562"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "Be careful if `get_db` is a `yield` dependency that you also limit with `max_concurrency=1`.",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [],
+       "shows": [],
+       "reason": "yield dependency aspect not shown; only max_concurrency combination appears"
+      },
+      {
+       "text": "Combining that with `use_cache=False` and using it twice in one request can leave the request stuck (docs/en/docs/advanced/advanced-dependencies.md:146-148).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs/en/docs/advanced/advanced-dependencies.md:146-148"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      }
+     ],
+     "absences": []
+    },
+    "citations": {
+     "gold_overlap": 0.5714285714285714,
+     "width_p50": 3,
+     "count": 7
+    },
+    "errors": []
+   }
   },
   {
    "id": "explanation-006",
@@ -3145,7 +4210,14 @@
     "graph_recall": null,
     "cost_usd": 0.033350272,
     "elapsed_s": 12.77,
-    "trace_ok": 1.0
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 0.9444444444444444,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.6666666666666666,
+    "citation_gold_overlap": 0.3333333333333333
    },
    "answer": {
     "question": "I have routes /users/me and /users/{user_id}, and requests to /users/me end up in the /users/{user_id} endpoint. Why, and how do I fix it?",
@@ -3606,7 +4678,150 @@
     "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/b36152584862920d1031c541241b6a71"
    },
    "trace_id": "b36152584862920d1031c541241b6a71",
-   "trace_problems": []
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 1.0,
+     "label": "correct",
+     "completeness": 0.6666666666666666,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "Path operations are evaluated in order, and `/users/{user_id}` also matches `/users/me`"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "The fix is to declare `/users/me` before `/users/{user_id}`"
+      },
+      {
+       "verdict": "missing",
+       "evidence": ""
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.9444444444444444,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.6666666666666666,
+     "claims": 9,
+     "unsupported": [
+      "The tutorial example does this, with `read_user_me` on `/users/me` first and `read_user` on `/users/{user_id}` after it (docs_src/path_params/tutorial003.py:6-11)."
+     ],
+     "sentences": [
+      {
+       "text": "Path operations are evaluated in order, and `/users/{user_id}` also matches `/users/me`, treating `\"me\"` as the value of `user_id` (docs/en/docs/tutorial/path-params.md:119; docs/en/docs/tutorial/path-params.md:123).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs/en/docs/tutorial/path-params.md:119",
+        "docs/en/docs/tutorial/path-params.md:123"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "So if the parameterized route is declared first, it handles the request.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "The fix is to declare `/users/me` before `/users/{user_id}` (docs/en/docs/tutorial/path-params.md:119).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs/en/docs/tutorial/path-params.md:119"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The tutorial example does this, with `read_user_me` on `/users/me` first and `read_user` on `/users/{user_id}` after it (docs_src/path_params/tutorial003.py:6-11).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "docs_src/path_params/tutorial003.py:6-11"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": "function name read_user is not in the cited lines"
+      },
+      {
+       "text": "Its test shows `/users/me` returns the current-user response while `/users/alice` returns `alice` (tests/test_tutorial/test_path_params/test_tutorial003.py:13-14).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "tests/test_tutorial/test_path_params/test_tutorial003.py:13-14"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The same rule applies with routers.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "In the bigger-applications example, `/users/me` is declared before `/users/{username}` in the same router (docs_src/bigger_applications/app/routers/users.py:11-16).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs_src/bigger_applications/app/routers/users.py:11-16"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The router loop picks the first route with a full match, and keeps a partial match only as a fallback (fastapi/routing.py:2921-2933).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:2921-2933"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "That is why declaration order decides which handler runs.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      }
+     ],
+     "absences": [
+      "Not found in the context: how Starlette's own path matching decides that `/users/{user_id}` fully matches `/users/me`, since only FastAPI's router loop and the documentation are shown."
+     ]
+    },
+    "citations": {
+     "gold_overlap": 0.3333333333333333,
+     "width_p50": 4.0,
+     "count": 6
+    },
+    "errors": []
+   }
   },
   {
    "id": "explanation-008",
@@ -3626,7 +4841,14 @@
     "graph_recall": null,
     "cost_usd": 0.01497665,
     "elapsed_s": 4.59,
-    "trace_ok": 1.0
+    "trace_ok": 1.0,
+    "correctness": 0.75,
+    "correct": 0.0,
+    "faithfulness": 0.95,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.8,
+    "citation_gold_overlap": 0.2222222222222222
    },
    "answer": {
     "question": "My endpoint is annotated to return a BaseUser but actually returns a UserIn subclass that has a password field. Will the password end up in the response?",
@@ -3888,7 +5110,172 @@
     "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/603cf95cfe4812cd4c5fd5cfd8ff39a8"
    },
    "trace_id": "603cf95cfe4812cd4c5fd5cfd8ff39a8",
-   "trace_problems": []
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 0.75,
+     "label": "partly_correct",
+     "completeness": 0.6,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "No, the password should not end up in the response."
+      },
+      {
+       "verdict": "covered",
+       "evidence": "makes sure the response includes only the fields declared in that type"
+      },
+      {
+       "verdict": "missing",
+       "evidence": ""
+      },
+      {
+       "verdict": "missing",
+       "evidence": ""
+      },
+      {
+       "verdict": "covered",
+       "evidence": "extra fields from a subclass are not returned"
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.95,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.8,
+     "claims": 10,
+     "unsupported": [
+      "The `password` field appears only in the `UserIn` request schema (tests/test_tutorial/test_response_model/test_tutorial003_01.py:118-135)."
+     ],
+     "sentences": [
+      {
+       "text": "No, the password should not end up in the response.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "In the tutorial example, `create_user` takes a `UserIn` and is annotated to return `BaseUser`, but it actually returns the `UserIn` instance (docs_src/response_model/tutorial003_01.py:17-19).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs_src/response_model/tutorial003_01.py:17-19"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "`UserIn` inherits from `BaseUser` and adds a `password` field (docs_src/response_model/tutorial003_01.py:13-14).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs_src/response_model/tutorial003_01.py:13-14"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "Editors and mypy accept this because a `UserIn` is a valid `BaseUser` in typing terms (docs/en/docs/tutorial/response-model.md:157-159).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs/en/docs/tutorial/response-model.md:157-159"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "FastAPI reads the return type and makes sure the response includes only the fields declared in that type (docs/en/docs/tutorial/response-model.md:163).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs/en/docs/tutorial/response-model.md:163"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "It does not apply class inheritance rules to the returned data, so extra fields from a subclass are not returned (docs/en/docs/tutorial/response-model.md:165).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs/en/docs/tutorial/response-model.md:165"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The generated OpenAPI schema agrees.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "The 200 response references `BaseUser`, which has only `username`, `email` and `full_name` (tests/test_tutorial/test_response_model/test_tutorial003_01.py:62-70; tests/test_tutorial/test_response_model/test_tutorial003_01.py:88-104).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "tests/test_tutorial/test_response_model/test_tutorial003_01.py:62-70",
+        "tests/test_tutorial/test_response_model/test_tutorial003_01.py:88-104"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The `password` field appears only in the `UserIn` request schema (tests/test_tutorial/test_response_model/test_tutorial003_01.py:118-135).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "tests/test_tutorial/test_response_model/test_tutorial003_01.py:118-135"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": "lines show password in UserIn but not that it is the request schema or the only place it appears"
+      },
+      {
+       "text": "The contrast is the case where the same model is used for input and output, where the password is returned (docs/en/docs/tutorial/response-model.md:93-97).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs/en/docs/tutorial/response-model.md:93-97"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      }
+     ],
+     "absences": []
+    },
+    "citations": {
+     "gold_overlap": 0.2222222222222222,
+     "width_p50": 3,
+     "count": 9
+    },
+    "errors": []
+   }
   },
   {
    "id": "explanation-009",
@@ -3908,7 +5295,14 @@
     "graph_recall": null,
     "cost_usd": 0.07462727999999999,
     "elapsed_s": 15.79,
-    "trace_ok": 1.0
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 1.0,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.8333333333333334,
+    "citation_gold_overlap": 0.3333333333333333
    },
    "answer": {
     "question": "Can I use a lifespan function and @app.on_event(\"startup\") handlers in the same app?",
@@ -4415,7 +5809,128 @@
     "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/5ccc024200a899fb4afb8356519d43ac"
    },
    "trace_id": "5ccc024200a899fb4afb8356519d43ac",
-   "trace_problems": []
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 1.0,
+     "label": "correct",
+     "completeness": 0.8,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "No, not in a way that works"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "the `startup` and `shutdown` event handlers are no longer called"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "\"all `lifespan` or all events, not both\""
+      },
+      {
+       "verdict": "covered",
+       "evidence": "`on_event` is also deprecated in favor of lifespan handlers"
+      },
+      {
+       "verdict": "missing",
+       "evidence": ""
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 1.0,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.8333333333333334,
+     "claims": 6,
+     "unsupported": [],
+     "sentences": [
+      {
+       "text": "No, not in a way that works: the docs say that if you provide a `lifespan` parameter, the `startup` and `shutdown` event handlers are no longer called, and that it's \"all `lifespan` or all events, not both\" (docs/en/docs/advanced/events.md:91).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs/en/docs/advanced/events.md:91"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The code is consistent with this.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "When `lifespan` is `None`, the router uses `_DefaultLifespan`, which is the piece that runs the `on_startup`/`on_shutdown` handlers (fastapi/routing.py:2704-2706; fastapi/routing.py:268-274).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:2704-2706",
+        "fastapi/routing.py:268-274"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "When you pass your own `lifespan`, it is used as the lifespan context instead (fastapi/routing.py:2707-2713).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:2707-2713"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The `on_event` decorator itself only calls `add_event_handler` to register the function (fastapi/routing.py:6960-6962).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:6960-6962"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "`on_event` is also deprecated in favor of lifespan handlers (fastapi/applications.py:5012-5019).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/applications.py:5012-5019"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      }
+     ],
+     "absences": [
+      "Not found in the context: the body of `add_event_handler` and of `_DefaultLifespan.__aenter__`/`__aexit__`, so I could not confirm directly that a custom lifespan skips the registered startup handlers."
+     ]
+    },
+    "citations": {
+     "gold_overlap": 0.3333333333333333,
+     "width_p50": 5.0,
+     "count": 6
+    },
+    "errors": []
+   }
   },
   {
    "id": "structural-005",
@@ -4435,7 +5950,14 @@
     "graph_recall": 1.0,
     "cost_usd": 0.08546735800000001,
     "elapsed_s": 23.84,
-    "trace_ok": 1.0
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 0.9285714285714286,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.7857142857142857,
+    "citation_gold_overlap": 0.8333333333333334
    },
    "answer": {
     "question": "Which of APIRouter's HTTP-method decorators simply delegate to its api_route method?",
@@ -5132,7 +6654,209 @@
     "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/00903103c7eb578a1103d20269755d0d"
    },
    "trace_id": "00903103c7eb578a1103d20269755d0d",
-   "trace_problems": []
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 1.0,
+     "label": "correct",
+     "completeness": 1.0,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "All eight HTTP-method decorators shown in the context delegate to `api_route`"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "Each one ends with `return self.api_route(...)`, passing a fixed `methods` list"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "`get`, `put`, `post`, `delete`, `options`, `head`, `patch` and `trace`."
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.9285714285714286,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.7857142857142857,
+     "claims": 14,
+     "unsupported": [
+      "Each one ends with `return self.api_route(...)`, passing a fixed `methods` list for its verb.",
+      "Each one hands over the same set of parameters, including `max_body_size` and `form_limits`, and adds no logic of its own (fastapi/routing.py:5224-5251)."
+     ],
+     "sentences": [
+      {
+       "text": "All eight HTTP-method decorators shown in the context delegate to `api_route`: `get`, `put`, `post`, `delete`, `options`, `head`, `patch` and `trace`.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "Each one ends with `return self.api_route(...)`, passing a fixed `methods` list for its verb.",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [],
+       "shows": [],
+       "reason": "closing of the return statement not shown for most methods"
+      },
+      {
+       "text": "The line ranges below are the delegating call sites: - `get` passes `methods=[\"GET\"]` (fastapi/routing.py:4005-4016).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:4005-4016"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "- `put` passes `methods=[\"PUT\"]` (fastapi/routing.py:4413-4424).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:4413-4424"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "- `post` passes `methods=[\"POST\"]` (fastapi/routing.py:4821-4832).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:4821-4832"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "- `delete` passes `methods=[\"DELETE\"]` (fastapi/routing.py:5224-5235).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:5224-5235"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "- `options` passes `methods=[\"OPTIONS\"]` (fastapi/routing.py:5627-5638).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:5627-5638"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "- `head` passes `methods=[\"HEAD\"]` (fastapi/routing.py:6035-6046).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:6035-6046"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "- `patch` passes `methods=[\"PATCH\"]` (fastapi/routing.py:6443-6454).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:6443-6454"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "- `trace` passes `methods=[\"TRACE\"]` (fastapi/routing.py:6851-6862).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:6851-6862"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "These are pure forwards.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "Each one hands over the same set of parameters, including `max_body_size` and `form_limits`, and adds no logic of its own (fastapi/routing.py:5224-5251).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "fastapi/routing.py:5224-5251"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": "only the DELETE call is shown in full, not each method"
+      },
+      {
+       "text": "`api_route` itself returns a decorator that calls `self.add_api_route` (fastapi/routing.py:3284-3313).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:3284-3313"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The test suite parametrizes over these eight methods plus `api_route` and `add_api_route`, which fits the shared forwarding (tests/test_request_body_limits.py:103-141).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "tests/test_request_body_limits.py:103-141"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      }
+     ],
+     "absences": [
+      "Not found in the context: whether `APIRouter` defines any other HTTP-method decorator beyond these eight, since the class skeleton shown only lists `get`, `put` and `post` explicitly (fastapi/routing.py:2413-4849)."
+     ]
+    },
+    "citations": {
+     "gold_overlap": 0.8333333333333334,
+     "width_p50": 12.0,
+     "count": 12
+    },
+    "errors": []
+   }
   },
   {
    "id": "structural-008",
@@ -5152,7 +6876,14 @@
     "graph_recall": 1.0,
     "cost_usd": 0.028155074000000002,
     "elapsed_s": 19.05,
-    "trace_ok": 1.0
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 0.7727272727272727,
+    "faithful": 0.0,
+    "citation_support": 0.8888888888888888,
+    "claims_cited": 0.8181818181818182,
+    "citation_gold_overlap": 0.7777777777777778
    },
    "answer": {
     "question": "Which classes in fastapi.security inherit directly from SecurityBase?",
@@ -5779,7 +7510,175 @@
     "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/a28aea08b503e545ec8c34ccb534aa37"
    },
    "trace_id": "a28aea08b503e545ec8c34ccb534aa37",
-   "trace_problems": []
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 1.0,
+     "label": "correct",
+     "completeness": 1.0,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "Four classes in `fastapi.security` inherit directly from `SecurityBase`: `APIKeyBase`, `HTTPBase`, `OAuth2` and `OpenIdConnect`."
+      },
+      {
+       "verdict": "covered",
+       "evidence": "`APIKeyQuery`, `APIKeyHeader` and `APIKeyCookie` inherit from `APIKeyBase`"
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.7727272727272727,
+     "faithful": 0.0,
+     "citation_support": 0.8888888888888888,
+     "claims_cited": 0.8181818181818182,
+     "claims": 11,
+     "unsupported": [
+      "Four classes in `fastapi.security` inherit directly from `SecurityBase`: `APIKeyBase`, `HTTPBase`, `OAuth2` and `OpenIdConnect`.",
+      "The other public classes inherit indirectly.",
+      "`OAuth2PasswordBearer` and `OAuth2AuthorizationCodeBearer` inherit from `OAuth2` (fastapi/security/oauth2.py:1-693).",
+      "`fastapi/openapi/models.py` has a separate `SecurityBase` class, which the OpenAPI model classes extend (fastapi/openapi/models.py:382-391)."
+     ],
+     "sentences": [
+      {
+       "text": "Four classes in `fastapi.security` inherit directly from `SecurityBase`: `APIKeyBase`, `HTTPBase`, `OAuth2` and `OpenIdConnect`.",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [],
+       "shows": [],
+       "reason": "does not show these are the only direct subclasses"
+      },
+      {
+       "text": "`APIKeyBase` is declared as `class APIKeyBase(SecurityBase)` (fastapi/security/api_key.py:11).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/security/api_key.py:11"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "`HTTPBase` is declared as `class HTTPBase(SecurityBase)` (fastapi/security/http.py:69).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/security/http.py:69"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "`OAuth2` is declared as `class OAuth2(SecurityBase)` (fastapi/security/oauth2.py:330).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/security/oauth2.py:330"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "`OpenIdConnect` is declared as `class OpenIdConnect(SecurityBase)` (fastapi/security/open_id_connect_url.py:11).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/security/open_id_connect_url.py:11"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The other public classes inherit indirectly.",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [],
+       "shows": [],
+       "reason": "ignores classes like OAuth2PasswordRequestForm that have no security base"
+      },
+      {
+       "text": "`APIKeyQuery`, `APIKeyHeader` and `APIKeyCookie` inherit from `APIKeyBase` (fastapi/security/api_key.py:5-320).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/security/api_key.py:5-320"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "`HTTPBasic`, `HTTPBearer` and `HTTPDigest` inherit from `HTTPBase` (fastapi/security/http.py:1-423).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/security/http.py:1-423"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "`OAuth2PasswordBearer` and `OAuth2AuthorizationCodeBearer` inherit from `OAuth2` (fastapi/security/oauth2.py:1-693).",
+       "claim": true,
+       "verdict": "unsupported",
+       "citations": [
+        "fastapi/security/oauth2.py:1-693"
+       ],
+       "shows": [
+        false
+       ],
+       "reason": "OAuth2PasswordBearer and OAuth2AuthorizationCodeBearer not in shown lines"
+      },
+      {
+       "text": "`SecurityBase` itself is defined in `fastapi/security/base.py` with `model` and `scheme_name` attributes (fastapi/security/base.py:4-6).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/security/base.py:4-6"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "`fastapi/openapi/models.py` has a separate `SecurityBase` class, which the OpenAPI model classes extend (fastapi/openapi/models.py:382-391).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "fastapi/openapi/models.py:382-391"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": "does not show a SecurityBase class defined in models.py"
+      }
+     ],
+     "absences": [
+      "Not found in the context: the full body of `fastapi/security/base.py`, including its imports, so which `SecurityBase` it refers to for its `model` type is not shown."
+     ]
+    },
+    "citations": {
+     "gold_overlap": 0.7777777777777778,
+     "width_p50": 3,
+     "count": 9
+    },
+    "errors": []
+   }
   },
   {
    "id": "structural-010",
@@ -5799,7 +7698,14 @@
     "graph_recall": 1.0,
     "cost_usd": 0.019379900000000002,
     "elapsed_s": 11.68,
-    "trace_ok": 1.0
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 1.0,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.8,
+    "citation_gold_overlap": 0.75
    },
    "answer": {
     "question": "Which exception classes does FastAPI derive from ValidationException?",
@@ -6226,7 +8132,100 @@
     "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/6ceac7344f377d06a571ab937cb352e8"
    },
    "trace_id": "6ceac7344f377d06a571ab937cb352e8",
-   "trace_problems": []
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 1.0,
+     "label": "correct",
+     "completeness": 1.0,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "FastAPI derives three exception classes from `ValidationException`"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "`RequestValidationError`, `WebSocketRequestValidationError` and `ResponseValidationError`"
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 1.0,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.8,
+     "claims": 5,
+     "unsupported": [],
+     "sentences": [
+      {
+       "text": "FastAPI derives three exception classes from `ValidationException`: `RequestValidationError`, `WebSocketRequestValidationError` and `ResponseValidationError`.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "`RequestValidationError` is declared as a subclass at fastapi/exceptions.py:212.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/exceptions.py:212"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "`WebSocketRequestValidationError` is declared as a subclass at fastapi/exceptions.py:224.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/exceptions.py:224"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "`ResponseValidationError` is declared as a subclass at fastapi/exceptions.py:234.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/exceptions.py:234"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "`ValidationException` itself derives from `Exception` (fastapi/exceptions.py:174).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/exceptions.py:174"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      }
+     ],
+     "absences": []
+    },
+    "citations": {
+     "gold_overlap": 0.75,
+     "width_p50": 1.0,
+     "count": 4
+    },
+    "errors": []
+   }
   },
   {
    "id": "structural-014",
@@ -6246,7 +8245,14 @@
     "graph_recall": null,
     "cost_usd": 0.041847197999999995,
     "elapsed_s": 8.17,
-    "trace_ok": 1.0
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 0.9375,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.625,
+    "citation_gold_overlap": 0.14285714285714285
    },
    "answer": {
     "question": "In the OAuth2 scopes tutorial example, which functions declare the scopes they require with Security, and which scopes do they ask for?",
@@ -6542,7 +8548,142 @@
     "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/fa342f4e47710b8a0495db851a2b37b7"
    },
    "trace_id": "fa342f4e47710b8a0495db851a2b37b7",
-   "trace_problems": []
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 1.0,
+     "label": "correct",
+     "completeness": 0.75,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "two functions declare required scopes with `Security`"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "`get_current_active_user` declares a sub-dependency on `get_current_user` and requires the scope `me`"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "`read_own_items` declares `Security(get_current_active_user, scopes=[\"items\"])`, so it asks for the scope `items`"
+      },
+      {
+       "verdict": "missing",
+       "evidence": ""
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.9375,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.625,
+     "claims": 8,
+     "unsupported": [
+      "The path operations `read_users_me` and `read_system_status` use plain `Depends`."
+     ],
+     "sentences": [
+      {
+       "text": "In the tutorial example, two functions declare required scopes with `Security`.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "The dependency function `get_current_active_user` declares a sub-dependency on `get_current_user` and requires the scope `me` (docs/en/docs/advanced/security/oauth2-scopes.md:115-117).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs/en/docs/advanced/security/oauth2-scopes.md:115-117"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The path operation `read_own_items` declares `Security(get_current_active_user, scopes=[\"items\"])`, so it asks for the scope `items` (docs_src/security/tutorial005.py:173-174; docs/en/docs/advanced/security/oauth2-scopes.md:105-113).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs_src/security/tutorial005.py:173-174",
+        "docs/en/docs/advanced/security/oauth2-scopes.md:105-113"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "`get_current_user` itself requires no scopes.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "It only receives `security_scopes` and depends on `oauth2_scheme` (docs/en/docs/advanced/security/oauth2-scopes.md:209-212).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs/en/docs/advanced/security/oauth2-scopes.md:209-212"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The scopes `me` and `items` are the ones declared on `oauth2_scheme` (docs_src/security/tutorial005.py:65-68).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs_src/security/tutorial005.py:65-68"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The path operations `read_users_me` and `read_system_status` use plain `Depends`.",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [],
+       "shows": [],
+       "reason": "plain Depends usage in these path operations not shown"
+      },
+      {
+       "text": "As a result, `read_users_me` ends up with only `me`, and `read_system_status` with none (docs_src/security/tutorial005.py:166-167, 180-181; docs/en/docs/advanced/security/oauth2-scopes.md:215-216).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs_src/security/tutorial005.py:166-167",
+        "docs/en/docs/advanced/security/oauth2-scopes.md:215-216"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": ""
+      }
+     ],
+     "absences": []
+    },
+    "citations": {
+     "gold_overlap": 0.14285714285714285,
+     "width_p50": 3,
+     "count": 7
+    },
+    "errors": []
+   }
   },
   {
    "id": "structural-016",
@@ -6562,7 +8703,14 @@
     "graph_recall": 0.0,
     "cost_usd": 0.020219114,
     "elapsed_s": 19.31,
-    "trace_ok": 1.0
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 0.0,
+    "faithfulness": 0.7857142857142857,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 1.0,
+    "citation_gold_overlap": 0.8571428571428571
    },
    "answer": {
     "question": "Which of FastAPI's tests use a dependency that itself takes BackgroundTasks and adds a task, alongside the endpoint adding its own?",
@@ -7103,7 +9251,152 @@
     "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/9ef3f5f1c3aaa1393135838cea0c3806"
    },
    "trace_id": "9ef3f5f1c3aaa1393135838cea0c3806",
-   "trace_problems": []
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 1.0,
+     "label": "partly_correct",
+     "completeness": 1.0,
+     "contradicted": [],
+     "errors": [
+      "A third test, test_frontend_dependency_response_headers_and_background_tasks, has a dependency that adds a background task, but the route is a frontend mount rather than an endpoint adding its own task (tests/test_frontend.py:506-516)."
+     ],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "Two tests in the context fit."
+      },
+      {
+       "verdict": "covered",
+       "evidence": "its dependency `add_background_task` takes `BackgroundTasks` and adds a task"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "its `dependency` takes `BackgroundTasks` and adds a task"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "The test asserts that both \"from dependency\" and \"from endpoint\" ran"
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.7857142857142857,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 1.0,
+     "claims": 7,
+     "unsupported": [
+      "The first is `test_background_tasks_with_depends_annotated`: its dependency `add_background_task` takes `BackgroundTasks` and adds a task (tests/test_response_dependency.py:157-159).",
+      "The second is `test_background_task_spans`: its `dependency` takes `BackgroundTasks` and adds a task (tests/test_telemetry/test_background.py:45-46).",
+      "A third test, `test_frontend_dependency_response_headers_and_background_tasks`, has a dependency that adds a background task, but the route is a frontend mount rather than an endpoint adding its own task (tests/test_frontend.py:506-516)."
+     ],
+     "sentences": [
+      {
+       "text": "Two tests in the context fit.",
+       "claim": false,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "The first is `test_background_tasks_with_depends_annotated`: its dependency `add_background_task` takes `BackgroundTasks` and adds a task (tests/test_response_dependency.py:157-159).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "tests/test_response_dependency.py:157-159"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": "test name not shown in cited lines"
+      },
+      {
+       "text": "The endpoint receives that object through `Annotated[BackgroundTasks, Depends(add_background_task)]` and adds its own task (tests/test_response_dependency.py:161-166).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "tests/test_response_dependency.py:161-166"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The test asserts that both \"from dependency\" and \"from endpoint\" ran (tests/test_response_dependency.py:172-173).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "tests/test_response_dependency.py:172-173"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The second is `test_background_task_spans`: its `dependency` takes `BackgroundTasks` and adds a task (tests/test_telemetry/test_background.py:45-46).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "tests/test_telemetry/test_background.py:45-46"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": "test name not shown in cited lines"
+      },
+      {
+       "text": "It is attached through `dependencies=[Depends(dependency)]`, and the endpoint adds its own task (tests/test_telemetry/test_background.py:48-52).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "tests/test_telemetry/test_background.py:48-52"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The test checks that both tasks executed, in dependency-then-endpoint order (tests/test_telemetry/test_background.py:55-58).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "tests/test_telemetry/test_background.py:55-58"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "A third test, `test_frontend_dependency_response_headers_and_background_tasks`, has a dependency that adds a background task, but the route is a frontend mount rather than an endpoint adding its own task (tests/test_frontend.py:506-516).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "tests/test_frontend.py:506-516"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": "test name not shown; no endpoint task shown to confirm route adds none"
+      }
+     ],
+     "absences": [
+      "Not found in the context: a complete search of FastAPI's test suite, so other tests with this pattern may exist that were not retrieved."
+     ]
+    },
+    "citations": {
+     "gold_overlap": 0.8571428571428571,
+     "width_p50": 4,
+     "count": 7
+    },
+    "errors": []
+   }
   },
   {
    "id": "multi_hop-003",
@@ -7123,7 +9416,14 @@
     "graph_recall": null,
     "cost_usd": 0.04223623199999999,
     "elapsed_s": 15.89,
-    "trace_ok": 1.0
+    "trace_ok": 1.0,
+    "correctness": 0.6,
+    "correct": 0.0,
+    "faithfulness": 1.0,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.6923076923076923,
+    "citation_gold_overlap": 0.4444444444444444
    },
    "answer": {
     "question": "If I add a route to an included router after /openapi.json has already been served once, will the schema show the new route? How does FastAPI know it has to rebuild the schema?",
@@ -7605,7 +9905,196 @@
     "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/16cbd136b9eb921c20caba7274553efc"
    },
    "trace_id": "16cbd136b9eb921c20caba7274553efc",
-   "trace_problems": []
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 0.6,
+     "label": "partly_correct",
+     "completeness": 0.6,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "Yes, the schema will show the new route."
+      },
+      {
+       "verdict": "covered",
+       "evidence": "regenerates the schema if there is no cached schema or if the stored `_openapi_routes_version` differs"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "sums the router's own version with the versions of the original routers behind every `_IncludedRouter`"
+      },
+      {
+       "verdict": "missing",
+       "evidence": ""
+      },
+      {
+       "verdict": "missing",
+       "evidence": ""
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 1.0,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.6923076923076923,
+     "claims": 13,
+     "unsupported": [],
+     "sentences": [
+      {
+       "text": "Yes, the schema will show the new route.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "A test includes a router, fetches `/openapi.json`, then adds `/later` to that router and fetches again, and the second schema contains `/api/later` (tests/test_router_include_context.py:318-332).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "tests/test_router_include_context.py:318-332"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "FastAPI knows it must rebuild because the cache is tied to a routes version.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "`FastAPI.openapi()` reads the router's current routes version and regenerates the schema if there is no cached schema or if the stored `_openapi_routes_version` differs (fastapi/applications.py:1129-1130).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/applications.py:1129-1130"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "After regenerating, it stores the new version (fastapi/applications.py:1147).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/applications.py:1147"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The version is a counter on each router, and `_mark_routes_changed` increments it (fastapi/routing.py:2760-2761).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:2760-2761"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "Adding a route through `add_route` calls it (fastapi/routing.py:2794-2809).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:2794-2809"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "`_get_routes_version` sums the router's own version with the versions of the original routers behind every `_IncludedRouter` in its routes, so a change in an included router changes the app's total (fastapi/routing.py:2763-2774).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:2763-2774"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "It tracks visited routers to avoid revisiting them (fastapi/routing.py:2764-2769).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:2764-2769"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The context shows `add_route` calling `_mark_routes_changed` explicitly.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "It does not show the path operation decorators doing so, though the test above shows the decorator case working.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "The docs also say routes added later to a router are visible through earlier inclusions (docs/en/docs/tutorial/bigger-applications.md:536).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs/en/docs/tutorial/bigger-applications.md:536"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "They advise against mutating `router.routes` directly (docs/en/docs/tutorial/bigger-applications.md:540-542).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs/en/docs/tutorial/bigger-applications.md:540-542"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      }
+     ],
+     "absences": []
+    },
+    "citations": {
+     "gold_overlap": 0.4444444444444444,
+     "width_p50": 3,
+     "count": 9
+    },
+    "errors": []
+   }
   },
   {
    "id": "multi_hop-008",
@@ -7625,7 +10114,14 @@
     "graph_recall": null,
     "cost_usd": 0.059079608000000006,
     "elapsed_s": 16.21,
-    "trace_ok": 1.0
+    "trace_ok": 1.0,
+    "correctness": 0.6666666666666666,
+    "correct": 0.0,
+    "faithfulness": 0.9285714285714286,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.9285714285714286,
+    "citation_gold_overlap": 0.4666666666666667
    },
    "answer": {
     "question": "If I declare an endpoint parameter like `q: str | None = None` without Query(), how does FastAPI decide that it is a query parameter, and where does it read its value from the request?",
@@ -8149,7 +10645,225 @@
     "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/646a2397b1761e95c35edf59b6343db3"
    },
    "trace_id": "646a2397b1761e95c35edf59b6343db3",
-   "trace_problems": []
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 0.6666666666666666,
+     "label": "partly_correct",
+     "completeness": 0.75,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "If `field_annotation_is_scalar` is true for the annotation, `params.Query` is created"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "The `Query` field is then given `in_ = query` if it has none"
+      },
+      {
+       "verdict": "missing",
+       "evidence": ""
+      },
+      {
+       "verdict": "covered",
+       "evidence": "`solve_dependencies` calls `request_params_to_args` on `dependant.query_params` with `request.query_params`"
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.9285714285714286,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.9285714285714286,
+     "claims": 14,
+     "unsupported": [
+      "FastAPI decides this in `analyze_param`.",
+      "A model field is built with the alias set to the parameter name (fastapi/dependencies/utils.py:586-597)."
+     ],
+     "sentences": [
+      {
+       "text": "FastAPI decides this in `analyze_param`.",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [],
+       "shows": [],
+       "reason": "the function name analyze_param is not shown in the cited lines"
+      },
+      {
+       "text": "With no `Annotated` metadata and no `Depends` or `FieldInfo` default, `field_info` and `depends` are both `None` (fastapi/dependencies/utils.py:525).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:525"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The default value `None` becomes `default_value` (fastapi/dependencies/utils.py:526).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:526"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The parameter is not a path parameter unless its name appears in the path (fastapi/dependencies/utils.py:421; fastapi/dependencies/utils.py:527-531).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:421",
+        "fastapi/dependencies/utils.py:527-531"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "It is not an upload type (fastapi/dependencies/utils.py:532-535).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:532-535"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "If `field_annotation_is_scalar` is true for the annotation, `params.Query` is created with that default (fastapi/dependencies/utils.py:536-539).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:536-539"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "A non-scalar type would become `params.Body` instead (fastapi/dependencies/utils.py:536-537).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:536-537"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The docs state the same rule: singular types like `int` or `str` are interpreted as query parameters, and a default of `= None` makes the parameter not required (docs/en/docs/tutorial/body.md:150-158).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs/en/docs/tutorial/body.md:150-158"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The `Query` field is then given `in_ = query` if it has none (fastapi/dependencies/utils.py:561-565).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:561-565"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "A model field is built with the alias set to the parameter name (fastapi/dependencies/utils.py:586-597).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "fastapi/dependencies/utils.py:586-597"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": "alias may instead be an explicit alias or have underscores converted to hyphens"
+      },
+      {
+       "text": "At request time, `solve_dependencies` calls `request_params_to_args` on `dependant.query_params` with `request.query_params` (fastapi/dependencies/utils.py:776-779).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:776-779"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "For each field, that function finds the alias in the received params and reads the value with `_get_multidict_value` (fastapi/dependencies/utils.py:988-992).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:988-992"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "It validates the value with the error location `(field_info.in_.value, alias)` (fastapi/dependencies/utils.py:997-1000).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:997-1000"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "Valid values are stored under the field name and merged into the endpoint's arguments (fastapi/dependencies/utils.py:1004; fastapi/dependencies/utils.py:789).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:1004",
+        "fastapi/dependencies/utils.py:789"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": ""
+      }
+     ],
+     "absences": [
+      "Not found in the context: how a parameter ends up in `dependant.query_params` (the body of `add_param_to_fields`) and the internals of `_get_multidict_value` and `field_annotation_is_scalar`."
+     ]
+    },
+    "citations": {
+     "gold_overlap": 0.4666666666666667,
+     "width_p50": 4,
+     "count": 15
+    },
+    "errors": []
+   }
   },
   {
    "id": "multi_hop-009",
@@ -8169,7 +10883,14 @@
     "graph_recall": null,
     "cost_usd": 0.07239440200000001,
     "elapsed_s": 22.18,
-    "trace_ok": 1.0
+    "trace_ok": 1.0,
+    "correctness": 0.6666666666666666,
+    "correct": 0.0,
+    "faithfulness": 0.9615384615384616,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.9230769230769231,
+    "citation_gold_overlap": 0.5833333333333334
    },
    "answer": {
     "question": "When a route depends on an OAuth2PasswordBearer scheme, how does that scheme end up in the OpenAPI document, both under components.securitySchemes and in the operation's security list?",
@@ -8820,7 +11541,216 @@
     "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/170730f9ed5ae40201341d433c752f69"
    },
    "trace_id": "170730f9ed5ae40201341d433c752f69",
-   "trace_problems": []
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 0.6666666666666666,
+     "label": "partly_correct",
+     "completeness": 0.75,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "Its `__init__` builds an `OAuthFlowsModel` with a `password` flow holding `tokenUrl`, `refreshUrl` and `scopes`"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "`get_openapi_path` passes those security dependencies to `_get_openapi_security_definitions`"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "That function turns each scheme's `model` into a definition with `jsonable_encoder`"
+      },
+      {
+       "verdict": "missing",
+       "evidence": ""
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.9615384615384616,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.9230769230769231,
+     "claims": 13,
+     "unsupported": [
+      "The definitions are merged into the `security_schemes` dict that the function returns (fastapi/openapi/utils.py:347-348, 312)."
+     ],
+     "sentences": [
+      {
+       "text": "When `get_openapi_path` handles a route, it first collects dependency data from the route's dependant (fastapi/openapi/utils.py:324).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/openapi/utils.py:324"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "That collection walks the dependency tree and records each non-root dependant that is a security scheme, together with the OAuth scopes accumulated along the way (fastapi/openapi/utils.py:121-124).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/openapi/utils.py:121-124"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "For each method, `get_openapi_path` passes those security dependencies to `_get_openapi_security_definitions` (fastapi/openapi/utils.py:340-344).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/openapi/utils.py:340-344"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "That function turns each scheme's `model` into a definition with `jsonable_encoder`, using `by_alias=True` and `exclude_none=True` (fastapi/openapi/utils.py:139-144).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/openapi/utils.py:139-144"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "It stores the definition under the scheme's `scheme_name` (fastapi/openapi/utils.py:145-146).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/openapi/utils.py:145-146"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "It also builds the operation's security list: scopes are merged per scheme name without duplicates, and each name becomes a `{name: scopes}` entry (fastapi/openapi/utils.py:147-155).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/openapi/utils.py:147-155"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "Back in `get_openapi_path`, the security entries are added to the operation's `security` key (fastapi/openapi/utils.py:345-346).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/openapi/utils.py:345-346"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The definitions are merged into the `security_schemes` dict that the function returns (fastapi/openapi/utils.py:347-348, 312).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "fastapi/openapi/utils.py:347-348"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": "return of the dict not shown; line 312 not cited"
+      },
+      {
+       "text": "`OAuth2PasswordBearer` supplies the model.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "Its `__init__` builds an `OAuthFlowsModel` with a `password` flow holding `tokenUrl`, `refreshUrl` and `scopes`, and passes it as `flows` to the parent constructor along with `scheme_name` and `description` (fastapi/security/oauth2.py:517-534).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/security/oauth2.py:517-534"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The docs say FastAPI recognises it as a security scheme because it inherits from `OAuth2`, which inherits from `SecurityBase` (docs/en/docs/tutorial/security/first-steps.md:181-183).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs/en/docs/tutorial/security/first-steps.md:181-183"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The tests show the result.",
+       "claim": false,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "The operation gets `\"security\": [{\"OAuth2PasswordBearer\": []}]`, and `components.securitySchemes` gets an `OAuth2PasswordBearer` entry of type `oauth2` with a password flow (tests/test_tutorial/test_security/test_tutorial001.py:60-69).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "tests/test_tutorial/test_security/test_tutorial001.py:60-69"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "With scopes, the operation lists them, for example `[\"items\", \"me\"]` (tests/test_tutorial/test_security/test_tutorial005.py:302).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "tests/test_tutorial/test_security/test_tutorial005.py:302"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      }
+     ],
+     "absences": [
+      "Not found in the context: the code that places the returned `security_schemes` into `components.securitySchemes` in `get_openapi`, as well as the definitions of `_get_security_scheme` and `_is_security_scheme`, which decide the scheme name and which dependants count as security schemes."
+     ]
+    },
+    "citations": {
+     "gold_overlap": 0.5833333333333334,
+     "width_p50": 3.5,
+     "count": 12
+    },
+    "errors": []
+   }
   },
   {
    "id": "multi_hop-016",
@@ -8840,7 +11770,14 @@
     "graph_recall": null,
     "cost_usd": 0.0346709,
     "elapsed_s": 20.83,
-    "trace_ok": 1.0
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 0.95,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.8,
+    "citation_gold_overlap": null
    },
    "answer": {
     "question": "After I enable FastAPI's built-in JWT authentication with app.enable_jwt(secret_key=...), which function verifies the token on each request, and where does it load the user?",
@@ -9395,7 +12332,172 @@
     "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/d1feeaf04292d5d87a1b10169ded2cb6"
    },
    "trace_id": "d1feeaf04292d5d87a1b10169ded2cb6",
-   "trace_problems": []
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 1.0,
+     "label": "correct",
+     "completeness": 1.0,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "The context shows no `app.enable_jwt(secret_key=...)` method, so FastAPI does not appear to have a built-in JWT switch like that."
+      },
+      {
+       "verdict": "covered",
+       "evidence": "JWT handling is written by hand in the app's own `get_current_user` dependency."
+      },
+      {
+       "verdict": "covered",
+       "evidence": "The token is extracted from the `Authorization: Bearer` header by `OAuth2PasswordBearer.__call__`, which returns the token string"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "It verifies the token with `jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])`"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "It verifies the token with `jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])` (docs_src/security/tutorial004.py:100)."
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.95,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.8,
+     "claims": 10,
+     "unsupported": [
+      "The token is extracted from the `Authorization: Bearer` header by `OAuth2PasswordBearer.__call__`, which returns the token string (fastapi/security/oauth2.py:536-544)."
+     ],
+     "sentences": [
+      {
+       "text": "The context shows no `app.enable_jwt(secret_key=...)` method, so FastAPI does not appear to have a built-in JWT switch like that.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "In the tutorial code, JWT handling is written by hand in the app's own `get_current_user` dependency.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "In the tutorial, `get_current_user` receives the token from the `oauth2_scheme` dependency (docs_src/security/tutorial004.py:93).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs_src/security/tutorial004.py:93"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "It verifies the token with `jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])` (docs_src/security/tutorial004.py:100).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs_src/security/tutorial004.py:100"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "It raises `credentials_exception` if the `sub` claim is missing or the token is invalid (docs_src/security/tutorial004.py:101-106).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs_src/security/tutorial004.py:101-106"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "It loads the user by calling `get_user(fake_users_db, username=token_data.username)` and raises if no user is found (docs_src/security/tutorial004.py:107-109).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs_src/security/tutorial004.py:107-109"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "`get_user` looks the name up in the `db` argument and builds a `UserInDB` (docs_src/security/tutorial005.py:81-84).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs_src/security/tutorial005.py:81-84"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "In the example, that database is the in-memory `fake_users_db` dict (docs_src/security/tutorial004.py:18-26).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs_src/security/tutorial004.py:18-26"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The scopes variant does the same decode and user lookup, and also checks the token's scopes against `security_scopes` (docs_src/security/tutorial005.py:120-140).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs_src/security/tutorial005.py:120-140"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The token is extracted from the `Authorization: Bearer` header by `OAuth2PasswordBearer.__call__`, which returns the token string (fastapi/security/oauth2.py:536-544).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "fastapi/security/oauth2.py:536-544"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": "class name OAuth2PasswordBearer not shown in cited lines"
+      }
+     ],
+     "absences": [
+      "Not found in the context: any `enable_jwt` method on `FastAPI` or any built-in JWT verification that takes a `secret_key`."
+     ]
+    },
+    "citations": {
+     "gold_overlap": null,
+     "width_p50": 5.0,
+     "count": 8
+    },
+    "errors": []
+   }
   }
  ],
  "cache": false,
@@ -9417,6 +12519,13 @@
   "cost_usd": 0.038402341500000006,
   "elapsed_s": 13.098499999999998,
   "trace_ok": 1.0,
+  "correctness": 0.9341666666666667,
+  "correct": 0.75,
+  "faithfulness": 0.9263431784265117,
+  "faithful": 0.9444444444444444,
+  "citation_support": 0.9938271604938271,
+  "claims_cited": 0.7865717615717616,
+  "citation_gold_overlap": 0.4993940699823053,
   "rewrites_mean": 1.4,
   "rewrites_hist": {
    "0": 4,
@@ -9451,6 +12560,13 @@
     "not_refused": 1.0,
     "graph_recall": null,
     "trace_ok": 1.0,
+    "correctness": 0.95,
+    "correct": 0.8,
+    "faithfulness": 0.9411965811965812,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.7692307692307693,
+    "citation_gold_overlap": 0.4151404151404151,
     "cost_usd": 0.03851265399999999,
     "rewrites": 1.0
    },
@@ -9465,6 +12581,13 @@
     "not_refused": 1.0,
     "graph_recall": null,
     "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 0.9258928571428571,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.7348214285714285,
+    "citation_gold_overlap": 0.3896103896103896,
     "cost_usd": 0.02867229566666667,
     "rewrites": 1.3333333333333333
    },
@@ -9479,6 +12602,13 @@
     "not_refused": 1.0,
     "graph_recall": null,
     "trace_ok": 1.0,
+    "correctness": 0.7333333333333333,
+    "correct": 0.25,
+    "faithfulness": 0.9600274725274726,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.835989010989011,
+    "citation_gold_overlap": 0.4981481481481482,
     "cost_usd": 0.052095285500000005,
     "rewrites": 2.0
    },
@@ -9493,9 +12623,33 @@
     "not_refused": 1.0,
     "graph_recall": 0.75,
     "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 0.8,
+    "faithfulness": 0.8849025974025974,
+    "faithful": 0.8,
+    "citation_support": 0.9777777777777779,
+    "claims_cited": 0.8057792207792207,
+    "citation_gold_overlap": 0.6722222222222223,
     "cost_usd": 0.0390137288,
     "rewrites": 1.4
    }
   }
+ },
+ "judge": {
+  "prompt_version": "judge-v1",
+  "model": "claude-haiku-5-5",
+  "settings": "claude-haiku-5-5|effort=medium|thinking=adaptive|max=8192",
+  "points_sha256": "4be362f2da25c5e8fa56b0379d1344bbb4ee7d85eeb30be0b81e13e8e3504623",
+  "judged_at": "2026-12-12T23:07:46+02:00",
+  "failed": [],
+  "scores_sent": 149,
+  "cost_usd": 0.026594,
+  "calls": 36,
+  "cached": 36,
+  "unpriced": 0,
+  "elapsed_s": 0.0,
+  "models": [
+   "claude-haiku-5-5"
+  ]
  }
 }

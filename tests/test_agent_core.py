@@ -78,13 +78,17 @@ def meta(cost: float | None = 0.001, cached: bool = False, model: str = "jev-1.1
 
 def test_agent_settings_defaults(clean_env: pytest.MonkeyPatch) -> None:
     s = Settings(_env_file=None)
-    assert (s.agent_hybrid_top_k, s.agent_max_context_chunks, s.agent_max_rewrites) == (10, 20, 2)
+    assert (s.agent_hybrid_top_k, s.agent_max_context_chunks, s.agent_max_rewrites) == (10, 20, 1)
+    # Stage 8.12's final configuration (from 8.6, 8.7 and 8.11)
+    assert s.agent_planner_cache is True
+    assert (s.agent_context_test_max_lines, s.agent_context_outline_max_entries) == (30, 12)
+    assert (s.writer_rewrite_effort, s.writer_rewrite_thinking) == ("low", "disabled")
     assert s.agent_sufficient_thresholds == {"jev": 0.90, "llm": 0.80}
     assert s.agent_supported_threshold == 0.50
     assert s.agent_apply_test_policy is False
     assert s.agent_route_fallback_confidence is None
     assert (s.answer_llm_effort, s.answer_llm_thinking) == ("medium", "adaptive")
-    assert s.answer_llm_fallbacks == "default"
+    assert (s.answer_llm_model, s.answer_llm_fallbacks) == ("claude-haiku-5-5", "none")
     assert s.llm_prices_per_mtok["claude-sonnet-5-5"]["output"] == 10.00
     assert AgentOptions.from_settings(s) == AgentOptions()
 

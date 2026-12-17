@@ -1,6 +1,6 @@
 # Stage 7: The LangGraph agent
 
-**Status:** Done (7.1–7.9), pull request open.
+**Status:** Done (7.1–7.9), merged.
 
 ## Goal
 The agent connects everything:

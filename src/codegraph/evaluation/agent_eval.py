@@ -44,6 +44,7 @@ from codegraph.agent.prompts import AGENT_PROMPT_VERSION
 from codegraph.decider.prompts import PROMPT_VERSION as DECIDER_PROMPT_VERSION
 from codegraph.evaluation.build import DatasetPaths
 from codegraph.evaluation.dataset import EvalItem
+from codegraph.evaluation.judge import JUDGE_METRICS
 from codegraph.evaluation.retrieval_metrics import group_ranks
 
 RUN_FORMAT = 1
@@ -66,9 +67,10 @@ def results_dir(paths: DatasetPaths) -> Path:
     return paths.root / "results" / "agent"
 
 
-def run_path(paths: DatasetPaths, split: str, tag: str = "") -> Path:
+def run_path(paths: DatasetPaths, split: str, tag: str = "", prefix: str = "agent") -> Path:
+    """``agent-v2-dev[-tag].json``; a baseline's prefix is ``pipeline-<config>`` (8.4)."""
     suffix = f"-{tag}" if tag else ""
-    return results_dir(paths) / f"agent-{AGENT_PROMPT_VERSION}-{split}{suffix}.json"
+    return results_dir(paths) / f"{prefix}-{AGENT_PROMPT_VERSION}-{split}{suffix}.json"
 
 
 # --- scoring ----------------------------------------------------------------------------------
@@ -226,7 +228,10 @@ def check_trace(observations: Sequence[Any], answer: Mapping[str, Any]) -> list[
         problems.append(f"error in {node} but no span")
     types = [str(_get(o, "type")).upper().removeprefix("OBSERVATIONTYPE.") for o in observations]
     tools = sum(t == "TOOL" for t in types)
+    # Graph calls are traced where they run: a replay (8.5) carries recorded ones, not run.
     ran = sum(1 for c in answer["tool_calls"] if not c["error"])
+    if "graph_search" not in answer["nodes"]:
+        ran = 0
     if tools != ran:
         problems.append(f"{tools} tool observations for {ran} graph calls")
     generations = [
@@ -312,12 +317,13 @@ def run_agent_eval(
 
     started = datetime.now(UTC)
     clock = time.perf_counter()
-    run_name = f"agent {AGENT_PROMPT_VERSION} {split} {started:%Y-%m-%dT%H:%M:%SZ}"
+    system = getattr(agent, "system", "agent")
+    run_name = f"{system} {AGENT_PROMPT_VERSION} {split} {started:%Y-%m-%dT%H:%M:%SZ}"
     records, info = backend.run(
         selected,
         task,
         run_name=run_name,
-        description=f"The LangGraph agent end to end ({split})",
+        description=f"{system} end to end ({split})",
         metadata={
             "split": split,
             "agent_prompt_version": AGENT_PROMPT_VERSION,
@@ -327,6 +333,7 @@ def run_agent_eval(
     )
     return {
         "format": RUN_FORMAT,
+        "system": system,
         "split": split,
         "agent_prompt_version": AGENT_PROMPT_VERSION,
         "decider_prompt_version": DECIDER_PROMPT_VERSION,
@@ -367,6 +374,9 @@ def summarize(records: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     def metric(name: str, subset: Sequence[Mapping[str, Any]] = records) -> float | None:
         return _mean([r["metrics"].get(name) for r in subset])
 
+    # The judges' metrics (8.2), once a run has been judged.
+    judged = [m for m in JUDGE_METRICS if any(m in r["metrics"] for r in records)]
+
     answers = [r["answer"] for r in records]
     statuses = {
         s: sum(a["status"] == s for a in answers) for s in ("answered", "partial", "refused")
@@ -379,6 +389,7 @@ def summarize(records: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         by_category[category] = {
             "n": len(subset),
             **{m: metric(m, subset) for m in METRICS if m not in ("cost_usd", "elapsed_s")},
+            **{m: metric(m, subset) for m in judged},
             "cost_usd": metric("cost_usd", subset),
             "rewrites": _mean([r["answer"]["rewrites"] for r in subset]),
         }
@@ -387,6 +398,7 @@ def summarize(records: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         "n": len(records),
         "statuses": statuses,
         **{m: metric(m) for m in METRICS},
+        **{m: metric(m) for m in judged},
         "rewrites_mean": _mean([a["rewrites"] for a in answers]),
         "rewrites_hist": {k: sum(a["rewrites"] == k for a in answers) for k in range(3)},
         "revised": sum(a["revised"] for a in answers),
@@ -418,7 +430,8 @@ def _pct(value: float | None) -> str:
 def format_run(run: Mapping[str, Any]) -> str:
     s = run["summary"]
     lines = [
-        f"agent {run['agent_prompt_version']} on {run['split']} ({s['n']} questions)",
+        f"{run.get('system', 'agent')} {run['agent_prompt_version']} on {run['split']} "
+        f"({s['n']} questions)",
         f"statuses: {s['statuses']}    revised: {s['revised']}    handled errors: "
         f"{s['handled_errors']}",
         f"route accuracy {_pct(s['route_correct'])}   pool essential recall "
@@ -436,6 +449,15 @@ def format_run(run: Mapping[str, Any]) -> str:
         f"${s['cost_usd_p50']:.4f}, total "
         + ("unknown" if s["cost_usd_total"] is None else f"${s['cost_usd_total']:.3f}"),
         f"traces meeting the contract: {_pct(s['trace_ok'])}",
+    ]
+    if "correctness" in s:
+        lines.append(
+            f"judged: correctness {_pct(s['correctness'])}, correct {_pct(s['correct'])}   "
+            f"faithfulness {_pct(s['faithfulness'])}, faithful {_pct(s['faithful'])}   "
+            f"citations supported {_pct(s['citation_support'])}, claims cited "
+            f"{_pct(s.get('claims_cited'))}, on gold lines {_pct(s['citation_gold_overlap'])}"
+        )
+    lines += [
         "",
         "| Category | n | Route | Pool recall | Cited | Grounded | Rewrites | Cost |",
         "|---|---|---|---|---|---|---|---|",
@@ -462,4 +484,18 @@ def format_run(run: Mapping[str, Any]) -> str:
             f"{_pct(m['pool_recall'])} | {_pct(m['essential_cited'])} | {a['rewrites']} | "
             f"{len(a['tool_calls'])} | {cost} | {a['elapsed_ms'] / 1000:.0f} |"
         )
+    if "correctness" in s:
+        lines += [
+            "",
+            "| Category | n | Correctness | Correct | Faithfulness | Faithful | Citations "
+            "supported | Claims cited | On gold lines |",
+            "|---|---|---|---|---|---|---|---|---|",
+        ]
+        for category, c in s["by_category"].items():
+            lines.append(
+                f"| {category} | {c['n']} | {_pct(c.get('correctness'))} | "
+                f"{_pct(c.get('correct'))} | {_pct(c.get('faithfulness'))} | "
+                f"{_pct(c.get('faithful'))} | {_pct(c.get('citation_support'))} | "
+                f"{_pct(c.get('claims_cited'))} | {_pct(c.get('citation_gold_overlap'))} |"
+            )
     return "\n".join(lines)

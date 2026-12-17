@@ -1,4 +1,4 @@
-# Lint and unit tests on every push to main and every pull request.
+# Lint, unit tests and the evaluation gate on every push to main and every pull request.
 # Needs no secrets: tests marked "integration" (real services) and "repo" (need
 # the cloned target repo) are skipped,
 # and `codegraph doctor` is run locally, not in CI.
@@ -40,3 +40,9 @@ jobs:
 
       - name: Unit tests
         run: uv run pytest -m "not integration and not repo"
+
+      - name: Evaluation regression gate
+        # Stage 8.13: the committed run files in evals/<dataset>/results/agent/ must be of this
+        # code (prompts, configuration, dataset, judge) and meet evals/<dataset>/gate.yaml.
+        # Reads files only: no secrets, no services.
+        run: uv run codegraph eval gate

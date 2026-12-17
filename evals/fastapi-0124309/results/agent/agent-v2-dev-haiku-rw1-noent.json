@@ -1,0 +1,3975 @@
+{
+ "format": 1,
+ "system": "agent",
+ "split": "dev",
+ "agent_prompt_version": "v2",
+ "decider_prompt_version": "v3",
+ "config": {
+  "agent_prompt_version": "v2",
+  "decider_prompt_version": "v3",
+  "config": {
+   "top_k": 10,
+   "max_context_chunks": 20,
+   "graph_max_tool_calls": 4,
+   "graph_max_rounds": 2,
+   "sufficient_thresholds": [
+    [
+     "jev",
+     0.9
+    ],
+    [
+     "llm",
+     0.8
+    ]
+   ],
+   "supported_threshold": 0.5,
+   "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+   "answer_model": "claude-haiku-5-5",
+   "planner_model": "claude-haiku-5-5"
+  },
+  "options": {
+   "max_rewrites": 1,
+   "apply_test_policy": false,
+   "route_fallback_confidence": null,
+   "extract_entities": false,
+   "force_route": null,
+   "grade": true,
+   "revise": true
+  }
+ },
+ "dataset": {
+  "name": "fastapi-0124309-v1",
+  "version": "v1",
+  "sha256": "322786f973e97543778ea2e122f3d552875df619d709b889ca3003783303a93a"
+ },
+ "created_at": "2026-12-15T12:31:26+00:00",
+ "wall_seconds": 77.2,
+ "langfuse": {
+  "run_name": "agent v2 dev 2026-12-15T12:31:26Z",
+  "experiment_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/experiments/results?baseline=a1b10591a785020a"
+ },
+ "questions": [
+  {
+   "id": "structural-005",
+   "category": "structural",
+   "split": "dev",
+   "answerable": true,
+   "gold_route": "structural",
+   "plan_recall": 1.0,
+   "metrics": {
+    "route_correct": 1.0,
+    "grounded": 1.0,
+    "refused_correct": null,
+    "not_refused": 1.0,
+    "pool_recall": 1.0,
+    "essential_cited": 1.0,
+    "citations_in_gold": 0.8,
+    "graph_recall": 1.0,
+    "cost_usd": 0.006704516,
+    "elapsed_s": 10.9,
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 0.6666666666666666,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.6666666666666666,
+    "citation_gold_overlap": 0.9
+   },
+   "answer": {
+    "question": "Which of APIRouter's HTTP-method decorators simply delegate to its api_route method?",
+    "answer": "Eight of APIRouter's HTTP-method decorators simply return `self.api_route(...)` with a fixed method: `get` (fastapi/routing.py:4005-4016), `put` (fastapi/routing.py:4413-4424), `post` (fastapi/routing.py:4821-4832), `delete` (fastapi/routing.py:5224-5235), `options` (fastapi/routing.py:5627-5638), `head` (fastapi/routing.py:6035-6046), `patch` (fastapi/routing.py:6443-6454), and `trace` (fastapi/routing.py:6851-6862). Each passes its own method list, such as `methods=[\"GET\"]` or `methods=[\"TRACE\"]`, and forwards the remaining arguments unchanged. The `api_route` method itself does not call anything further in that sense; its inner `decorator` calls `self.add_api_route` (fastapi/routing.py:3284-3314).\n\nNot found in the context: the body of any other APIRouter HTTP-method decorator beyond these eight, such as a `connect` method, because the class skeleton stops after `post` (fastapi/routing.py:2413-4849).",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "fastapi/routing.py:4005-4016",
+      "file_path": "fastapi/routing.py",
+      "start_line": 4005,
+      "end_line": 4016,
+      "chunk_id": "fastapi.routing.APIRouter.get#part3"
+     },
+     {
+      "text": "fastapi/routing.py:4413-4424",
+      "file_path": "fastapi/routing.py",
+      "start_line": 4413,
+      "end_line": 4424,
+      "chunk_id": "fastapi.routing.APIRouter.put#part3"
+     },
+     {
+      "text": "fastapi/routing.py:4821-4832",
+      "file_path": "fastapi/routing.py",
+      "start_line": 4821,
+      "end_line": 4832,
+      "chunk_id": "fastapi.routing.APIRouter.post#part3"
+     },
+     {
+      "text": "fastapi/routing.py:5224-5235",
+      "file_path": "fastapi/routing.py",
+      "start_line": 5224,
+      "end_line": 5235,
+      "chunk_id": "fastapi.routing.APIRouter.delete#part3"
+     },
+     {
+      "text": "fastapi/routing.py:5627-5638",
+      "file_path": "fastapi/routing.py",
+      "start_line": 5627,
+      "end_line": 5638,
+      "chunk_id": "fastapi.routing.APIRouter.options#part3"
+     },
+     {
+      "text": "fastapi/routing.py:6035-6046",
+      "file_path": "fastapi/routing.py",
+      "start_line": 6035,
+      "end_line": 6046,
+      "chunk_id": "fastapi.routing.APIRouter.head#part3"
+     },
+     {
+      "text": "fastapi/routing.py:6443-6454",
+      "file_path": "fastapi/routing.py",
+      "start_line": 6443,
+      "end_line": 6454,
+      "chunk_id": "fastapi.routing.APIRouter.patch#part3"
+     },
+     {
+      "text": "fastapi/routing.py:6851-6862",
+      "file_path": "fastapi/routing.py",
+      "start_line": 6851,
+      "end_line": 6862,
+      "chunk_id": "fastapi.routing.APIRouter.trace#part3"
+     },
+     {
+      "text": "fastapi/routing.py:3284-3314",
+      "file_path": "fastapi/routing.py",
+      "start_line": 3284,
+      "end_line": 3314,
+      "chunk_id": "fastapi.routing.APIRouter.api_route.<locals>.decorator"
+     },
+     {
+      "text": "fastapi/routing.py:2413-4849",
+      "file_path": "fastapi/routing.py",
+      "start_line": 2413,
+      "end_line": 4849,
+      "chunk_id": "fastapi.routing.APIRouter#part1"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "structural",
+    "route_reason": "decided",
+    "route_confidence": 0.42,
+    "test_policy": "exclude",
+    "nodes": [
+     "route",
+     "graph_search",
+     "merge",
+     "grade_context",
+     "rewrite_query",
+     "graph_search",
+     "hybrid_search",
+     "merge",
+     "grade_context",
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 1,
+    "queries": [
+     "Which of APIRouter's HTTP-method decorators simply delegate to its api_route method?",
+     "APIRouter get post put delete decorator returns self.api_route with methods list"
+    ],
+    "tool_calls": [
+     {
+      "round": 0,
+      "tool": "get_callees",
+      "arguments": {
+       "name": "APIRouter.api_route",
+       "kind": "method"
+      },
+      "chunk_ids": [
+       "fastapi.routing.APIRouter.api_route"
+      ],
+      "outline": "get_callees('APIRouter.api_route')\n  start → fastapi.routing.APIRouter.api_route (method, fastapi/routing.py:3230-3316), by name suffix\n  depth 1; min_confidence=medium. 0 callees.\n  none",
+      "error": null
+     },
+     {
+      "round": 0,
+      "tool": "get_callers",
+      "arguments": {
+       "name": "APIRouter.api_route",
+       "kind": "method",
+       "contexts": [
+        "body",
+        "decorator"
+       ]
+      },
+      "chunk_ids": [
+       "fastapi.routing.APIRouter.api_route",
+       "fastapi.routing.APIRouter.delete#part3",
+       "fastapi.routing.APIRouter.get#part3",
+       "fastapi.routing.APIRouter.head#part3",
+       "fastapi.routing.APIRouter.options#part3",
+       "fastapi.routing.APIRouter.patch#part3",
+       "fastapi.routing.APIRouter.post#part3",
+       "fastapi.routing.APIRouter.put#part3",
+       "fastapi.routing.APIRouter.trace#part3"
+      ],
+      "outline": "get_callers('APIRouter.api_route')\n  start → fastapi.routing.APIRouter.api_route (method, fastapi/routing.py:3230-3316), by name suffix\n  depth 1; min_confidence=medium, contexts=['body', 'decorator']. 8 callers.\n  fastapi.routing.APIRouter.delete  fastapi/routing.py:5224  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.get  fastapi/routing.py:4005  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.head  fastapi/routing.py:6035  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.options  fastapi/routing.py:5627  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.patch  fastapi/routing.py:6443  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.post  fastapi/routing.py:4821  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.put  fastapi/routing.py:4413  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.trace  fastapi/routing.py:6851  calls it [high, self_mro]: return self.api_route(",
+      "error": null
+     },
+     {
+      "round": 1,
+      "tool": "get_callers",
+      "arguments": {
+       "name": "APIRouter.api_route",
+       "contexts": [
+        "body"
+       ],
+       "within": "fastapi.routing"
+      },
+      "chunk_ids": [
+       "fastapi.routing.APIRouter.api_route",
+       "fastapi.routing.APIRouter.delete#part3",
+       "fastapi.routing.APIRouter.get#part3",
+       "fastapi.routing.APIRouter.head#part3",
+       "fastapi.routing.APIRouter.options#part3",
+       "fastapi.routing.APIRouter.patch#part3",
+       "fastapi.routing.APIRouter.post#part3",
+       "fastapi.routing.APIRouter.put#part3",
+       "fastapi.routing.APIRouter.trace#part3"
+      ],
+      "outline": "get_callers('APIRouter.api_route')\n  start → fastapi.routing.APIRouter.api_route (method, fastapi/routing.py:3230-3316), by name suffix\n  depth 1; min_confidence=medium, contexts=['body'], within=fastapi.routing. 8 callers.\n  fastapi.routing.APIRouter.delete  fastapi/routing.py:5224  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.get  fastapi/routing.py:4005  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.head  fastapi/routing.py:6035  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.options  fastapi/routing.py:5627  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.patch  fastapi/routing.py:6443  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.post  fastapi/routing.py:4821  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.put  fastapi/routing.py:4413  calls it [high, self_mro]: return self.api_route(\n  fastapi.routing.APIRouter.trace  fastapi/routing.py:6851  calls it [high, self_mro]: return self.api_route(",
+      "error": null
+     },
+     {
+      "round": 1,
+      "tool": "get_callees",
+      "arguments": {
+       "name": "APIRouter.get",
+       "contexts": [
+        "body",
+        "decorator"
+       ]
+      },
+      "chunk_ids": [
+       "fastapi.routing.APIRouter.get#part3",
+       "fastapi.routing.APIRouter.api_route"
+      ],
+      "outline": "get_callees('APIRouter.get')\n  start → fastapi.routing.APIRouter.get (method, fastapi/routing.py:3631-4032), by name suffix\n  depth 1; min_confidence=medium, contexts=['body', 'decorator']. 1 callees.\n  fastapi.routing.APIRouter.api_route  fastapi/routing.py:4005  called [high, self_mro]: return self.api_route(",
+      "error": null
+     }
+    ],
+    "chunk_ids": [
+     "fastapi.routing.APIRouter.delete#part3",
+     "fastapi.routing.APIRouter.get#part3",
+     "fastapi.routing.APIRouter.head#part3",
+     "fastapi.routing.APIRouter.options#part3",
+     "fastapi.routing.APIRouter.patch#part3",
+     "fastapi.routing.APIRouter.put#part3",
+     "fastapi.routing.APIRouter.post#part3",
+     "fastapi.routing.APIRouter.trace#part3",
+     "fastapi.applications.FastAPI.api_route",
+     "fastapi.routing.APIRouter.api_route.<locals>.decorator",
+     "fastapi.routing.APIRouter#part1",
+     "fastapi.routing.APIRouter.api_route"
+    ],
+    "context_tokens": 16681,
+    "usage": {
+     "input": 66204,
+     "output": 1868
+    },
+    "cost_usd": 0.006704516,
+    "elapsed_ms": 10898.5,
+    "errors": [],
+    "steps": [
+     {
+      "node": "route",
+      "round": 0,
+      "elapsed_ms": 1.2,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {},
+        "cost_usd": 0.0,
+        "cached": true
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "graph_search",
+      "round": 0,
+      "elapsed_ms": 2750.1,
+      "usage": {
+       "input": 13023,
+       "output": 383
+      },
+      "cost_usd": 0.0014938,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 6077,
+         "output": 184
+        },
+        "cost_usd": 0.0006997,
+        "cached": false
+       },
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 6946,
+         "output": 199
+        },
+        "cost_usd": 0.0007941,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "merge",
+      "round": 0,
+      "elapsed_ms": 0.3,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [],
+      "error": false
+     },
+     {
+      "node": "grade_context",
+      "round": 0,
+      "elapsed_ms": 1.7,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {},
+        "cost_usd": 0.0,
+        "cached": true
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "rewrite_query",
+      "round": 0,
+      "elapsed_ms": 2.6,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "claude-haiku-5-5",
+        "usage": {},
+        "cost_usd": 0.0,
+        "cached": true
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "graph_search",
+      "round": 1,
+      "elapsed_ms": 2633.4,
+      "usage": {
+       "input": 13229,
+       "output": 417
+      },
+      "cost_usd": 0.0015314,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 6146,
+         "output": 191
+        },
+        "cost_usd": 0.0007101,
+        "cached": false
+       },
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 7083,
+         "output": 226
+        },
+        "cost_usd": 0.0008213000000000001,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "hybrid_search",
+      "round": 1,
+      "elapsed_ms": 64.4,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [],
+      "error": false
+     },
+     {
+      "node": "merge",
+      "round": 1,
+      "elapsed_ms": 0.7,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [],
+      "error": false
+     },
+     {
+      "node": "grade_context",
+      "round": 1,
+      "elapsed_ms": 3.0,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {},
+        "cost_usd": 0.0,
+        "cached": true
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "generate",
+      "round": 1,
+      "elapsed_ms": 4862.4,
+      "usage": {
+       "input": 25954,
+       "output": 992
+      },
+      "cost_usd": 0.0030914,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 25954,
+         "output": 992
+        },
+        "cost_usd": 0.0030914,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 1,
+      "elapsed_ms": 619.3,
+      "usage": {
+       "input": 13998,
+       "output": 76
+      },
+      "cost_usd": 0.0005879160000000001,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 13998,
+         "output": 76
+        },
+        "cost_usd": 0.0005879160000000001,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [
+     {
+      "round": 0,
+      "p_sufficient": 0.72,
+      "threshold": 0.9,
+      "sufficient": false,
+      "backend": "jev",
+      "chunks": 9,
+      "relevant": 8,
+      "partial": 1,
+      "irrelevant": 0,
+      "empty": false,
+      "failed": false,
+      "pool": [
+       "fastapi.routing.APIRouter.api_route",
+       "fastapi.routing.APIRouter.delete#part3",
+       "fastapi.routing.APIRouter.get#part3",
+       "fastapi.routing.APIRouter.head#part3",
+       "fastapi.routing.APIRouter.options#part3",
+       "fastapi.routing.APIRouter.patch#part3",
+       "fastapi.routing.APIRouter.post#part3",
+       "fastapi.routing.APIRouter.put#part3",
+       "fastapi.routing.APIRouter.trace#part3"
+      ],
+      "labels": {
+       "fastapi.routing.APIRouter.api_route": "partial",
+       "fastapi.routing.APIRouter.delete#part3": "relevant",
+       "fastapi.routing.APIRouter.get#part3": "relevant",
+       "fastapi.routing.APIRouter.head#part3": "relevant",
+       "fastapi.routing.APIRouter.options#part3": "relevant",
+       "fastapi.routing.APIRouter.patch#part3": "relevant",
+       "fastapi.routing.APIRouter.post#part3": "relevant",
+       "fastapi.routing.APIRouter.put#part3": "relevant",
+       "fastapi.routing.APIRouter.trace#part3": "relevant"
+      }
+     },
+     {
+      "round": 1,
+      "p_sufficient": 0.58,
+      "threshold": 0.9,
+      "sufficient": false,
+      "backend": "jev",
+      "chunks": 14,
+      "relevant": 8,
+      "partial": 4,
+      "irrelevant": 2,
+      "empty": false,
+      "failed": false,
+      "pool": [
+       "fastapi.routing.APIRouter.delete#part3",
+       "fastapi.routing.APIRouter.get#part3",
+       "fastapi.routing.APIRouter.head#part3",
+       "fastapi.routing.APIRouter.options#part3",
+       "fastapi.routing.APIRouter.patch#part3",
+       "fastapi.routing.APIRouter.put#part3",
+       "fastapi.routing.APIRouter.post#part3",
+       "fastapi.routing.APIRouter.trace#part3",
+       "fastapi.applications.FastAPI.api_route",
+       "fastapi.routing.APIRouter.api_route.<locals>.decorator",
+       "fastapi.applications.FastAPI.api_route.<locals>.decorator",
+       "fastapi.routing.APIRouter#part1",
+       "fastapi.routing.APIRouter.route.<locals>.decorator",
+       "fastapi.routing.APIRouter.api_route"
+      ],
+      "labels": {
+       "fastapi.routing.APIRouter.delete#part3": "relevant",
+       "fastapi.routing.APIRouter.get#part3": "relevant",
+       "fastapi.routing.APIRouter.head#part3": "relevant",
+       "fastapi.routing.APIRouter.options#part3": "relevant",
+       "fastapi.routing.APIRouter.patch#part3": "relevant",
+       "fastapi.routing.APIRouter.put#part3": "relevant",
+       "fastapi.routing.APIRouter.post#part3": "relevant",
+       "fastapi.routing.APIRouter.trace#part3": "relevant",
+       "fastapi.applications.FastAPI.api_route": "partial",
+       "fastapi.routing.APIRouter.api_route.<locals>.decorator": "partial",
+       "fastapi.applications.FastAPI.api_route.<locals>.decorator": "irrelevant",
+       "fastapi.routing.APIRouter#part1": "partial",
+       "fastapi.routing.APIRouter.route.<locals>.decorator": "irrelevant",
+       "fastapi.routing.APIRouter.api_route": "partial"
+      }
+     }
+    ],
+    "trace_id": "78b96e9e07ff0fe7f8b487919cd77c69",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/78b96e9e07ff0fe7f8b487919cd77c69"
+   },
+   "trace_id": "78b96e9e07ff0fe7f8b487919cd77c69",
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 1.0,
+     "label": "correct",
+     "completeness": 1.0,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "Eight of APIRouter's HTTP-method decorators simply return `self.api_route(...)`"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "Each passes its own method list, such as `methods=[\"GET\"]` or `methods=[\"TRACE\"]`"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "`get` (fastapi/routing.py:4005-4016), `put` (fastapi/routing.py:4413-4424), `post` (fastapi/routing.py:4821-4832), `delete` (fastapi/routing.py:5224-5235), `options` (fastapi/routing.py:5627-5638), `head` (fastapi/routing.py:6035-6046), `patch` (fastapi/routing.py:6443-6454), and `trace`"
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.6666666666666666,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.6666666666666666,
+     "claims": 3,
+     "unsupported": [
+      "Each passes its own method list, such as `methods=[\"GET\"]` or `methods=[\"TRACE\"]`, and forwards the remaining arguments unchanged.",
+      "The `api_route` method itself does not call anything further in that sense; its inner `decorator` calls `self.add_api_route` (fastapi/routing.py:3284-3314)."
+     ],
+     "sentences": [
+      {
+       "text": "Eight of APIRouter's HTTP-method decorators simply return `self.api_route(...)` with a fixed method: `get` (fastapi/routing.py:4005-4016), `put` (fastapi/routing.py:4413-4424), `post` (fastapi/routing.py:4821-4832), `delete` (fastapi/routing.py:5224-5235), `options` (fastapi/routing.py:5627-5638), `head` (fastapi/routing.py:6035-6046), `patch` (fastapi/routing.py:6443-6454), and `trace` (fastapi/routing.py:6851-6862).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:4005-4016",
+        "fastapi/routing.py:4413-4424",
+        "fastapi/routing.py:4821-4832",
+        "fastapi/routing.py:5224-5235",
+        "fastapi/routing.py:5627-5638",
+        "fastapi/routing.py:6035-6046",
+        "fastapi/routing.py:6443-6454",
+        "fastapi/routing.py:6851-6862"
+       ],
+       "shows": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "Each passes its own method list, such as `methods=[\"GET\"]` or `methods=[\"TRACE\"]`, and forwards the remaining arguments unchanged.",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [],
+       "shows": [],
+       "reason": "later forwarded arguments are cut off after methods; only the first arguments are visible"
+      },
+      {
+       "text": "The `api_route` method itself does not call anything further in that sense; its inner `decorator` calls `self.add_api_route` (fastapi/routing.py:3284-3314).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "fastapi/routing.py:3284-3314"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": "api_route's own body is not shown, so claim it makes no other calls is unverified"
+      }
+     ],
+     "absences": [
+      "Not found in the context: the body of any other APIRouter HTTP-method decorator beyond these eight, such as a `connect` method, because the class skeleton stops after `post` (fastapi/routing.py:2413-4849)."
+     ]
+    },
+    "citations": {
+     "gold_overlap": 0.9,
+     "width_p50": 12.0,
+     "count": 10
+    },
+    "errors": []
+   }
+  },
+  {
+   "id": "structural-008",
+   "category": "structural",
+   "split": "dev",
+   "answerable": true,
+   "gold_route": "structural",
+   "plan_recall": 1.0,
+   "metrics": {
+    "route_correct": 1.0,
+    "grounded": 1.0,
+    "refused_correct": null,
+    "not_refused": 1.0,
+    "pool_recall": 1.0,
+    "essential_cited": 1.0,
+    "citations_in_gold": 0.5,
+    "graph_recall": 1.0,
+    "cost_usd": 0.0042198,
+    "elapsed_s": 11.71,
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 0.8333333333333334,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 1.0,
+    "citation_gold_overlap": 0.875
+   },
+   "answer": {
+    "question": "Which classes in fastapi.security inherit directly from SecurityBase?",
+    "answer": "Four classes in `fastapi.security` inherit directly from `SecurityBase`: `APIKeyBase` (fastapi/security/api_key.py:11), `HTTPBase` (fastapi/security/http.py:69), `OAuth2` (fastapi/security/oauth2.py:330), and `OpenIdConnect` (fastapi/security/open_id_connect_url.py:11). `SecurityBase` itself is defined in fastapi/security/base.py:4-6. The concrete classes such as `APIKeyQuery`, `HTTPBasic`, and `OAuth2PasswordBearer` are shown subclassing `APIKeyBase`, `HTTPBase`, and `OAuth2` rather than `SecurityBase` (fastapi/security/api_key.py:1-320; fastapi/security/http.py:1-423; fastapi/security/oauth2.py:1-693), so they are not direct subclasses.\n\nNot found in the context: the line numbers for the nested subclass declarations, since those skeleton lines are unnumbered.",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "fastapi/security/api_key.py:11",
+      "file_path": "fastapi/security/api_key.py",
+      "start_line": 11,
+      "end_line": 11,
+      "chunk_id": "fastapi.security.api_key.APIKeyBase"
+     },
+     {
+      "text": "fastapi/security/http.py:69",
+      "file_path": "fastapi/security/http.py",
+      "start_line": 69,
+      "end_line": 69,
+      "chunk_id": "fastapi.security.http.HTTPBase"
+     },
+     {
+      "text": "fastapi/security/oauth2.py:330",
+      "file_path": "fastapi/security/oauth2.py",
+      "start_line": 330,
+      "end_line": 330,
+      "chunk_id": "fastapi.security.oauth2.OAuth2"
+     },
+     {
+      "text": "fastapi/security/open_id_connect_url.py:11",
+      "file_path": "fastapi/security/open_id_connect_url.py",
+      "start_line": 11,
+      "end_line": 11,
+      "chunk_id": "fastapi.security.open_id_connect_url.OpenIdConnect"
+     },
+     {
+      "text": "fastapi/security/base.py:4-6",
+      "file_path": "fastapi/security/base.py",
+      "start_line": 4,
+      "end_line": 6,
+      "chunk_id": "fastapi.security.base.SecurityBase"
+     },
+     {
+      "text": "fastapi/security/api_key.py:1-320",
+      "file_path": "fastapi/security/api_key.py",
+      "start_line": 1,
+      "end_line": 320,
+      "chunk_id": "fastapi.security.api_key"
+     },
+     {
+      "text": "fastapi/security/http.py:1-423",
+      "file_path": "fastapi/security/http.py",
+      "start_line": 1,
+      "end_line": 423,
+      "chunk_id": "fastapi.security.http"
+     },
+     {
+      "text": "fastapi/security/oauth2.py:1-693",
+      "file_path": "fastapi/security/oauth2.py",
+      "start_line": 1,
+      "end_line": 693,
+      "chunk_id": "fastapi.security.oauth2"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "structural",
+    "route_reason": "decided",
+    "route_confidence": 1.0,
+    "test_policy": "exclude",
+    "nodes": [
+     "route",
+     "graph_search",
+     "merge",
+     "grade_context",
+     "rewrite_query",
+     "graph_search",
+     "hybrid_search",
+     "merge",
+     "grade_context",
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 1,
+    "queries": [
+     "Which classes in fastapi.security inherit directly from SecurityBase?",
+     "class definitions subclassing SecurityBase in fastapi security module base class declaration"
+    ],
+    "tool_calls": [
+     {
+      "round": 0,
+      "tool": "get_subclasses",
+      "arguments": {
+       "name": "fastapi.security.base.SecurityBase",
+       "within": "fastapi.security"
+      },
+      "chunk_ids": [
+       "fastapi.security.base.SecurityBase",
+       "fastapi.security.api_key.APIKeyBase",
+       "fastapi.security.http.HTTPBase",
+       "fastapi.security.oauth2.OAuth2",
+       "fastapi.security.open_id_connect_url.OpenIdConnect"
+      ],
+      "outline": "get_subclasses('fastapi.security.base.SecurityBase')\n  start → fastapi.security.base.SecurityBase (class, fastapi/security/base.py:4-6), by exact name\n  depth 1; min_confidence=medium, within=fastapi.security. 4 subclasses.\n  fastapi.security.api_key.APIKeyBase  fastapi/security/api_key.py:11  subclass [high, scope]: class APIKeyBase(SecurityBase):\n  fastapi.security.http.HTTPBase  fastapi/security/http.py:69  subclass [high, scope]: class HTTPBase(SecurityBase):\n  fastapi.security.oauth2.OAuth2  fastapi/security/oauth2.py:330  subclass [high, scope]: class OAuth2(SecurityBase):\n  fastapi.security.open_id_connect_url.OpenIdConnect  fastapi/security/open_id_connect_url.py:11  subclass [high, scope]: class OpenIdConnect(SecurityBase):",
+      "error": null
+     },
+     {
+      "round": 1,
+      "tool": "get_subclasses",
+      "arguments": {
+       "name": "SecurityBase",
+       "within": "fastapi.security",
+       "depth": 1
+      },
+      "chunk_ids": [
+       "fastapi.security.base.SecurityBase",
+       "fastapi.security.api_key.APIKeyBase",
+       "fastapi.security.http.HTTPBase",
+       "fastapi.security.oauth2.OAuth2",
+       "fastapi.security.open_id_connect_url.OpenIdConnect"
+      ],
+      "outline": "get_subclasses('SecurityBase')\n  start → fastapi.security.base.SecurityBase (class, fastapi/security/base.py:4-6), by short name; also matched: fastapi.openapi.models.SecurityBase\n  depth 1; min_confidence=medium, within=fastapi.security. 4 subclasses.\n  fastapi.security.api_key.APIKeyBase  fastapi/security/api_key.py:11  subclass [high, scope]: class APIKeyBase(SecurityBase):\n  fastapi.security.http.HTTPBase  fastapi/security/http.py:69  subclass [high, scope]: class HTTPBase(SecurityBase):\n  fastapi.security.oauth2.OAuth2  fastapi/security/oauth2.py:330  subclass [high, scope]: class OAuth2(SecurityBase):\n  fastapi.security.open_id_connect_url.OpenIdConnect  fastapi/security/open_id_connect_url.py:11  subclass [high, scope]: class OpenIdConnect(SecurityBase):",
+      "error": null
+     }
+    ],
+    "chunk_ids": [
+     "fastapi.security.api_key.APIKeyBase",
+     "fastapi.security.http.HTTPBase",
+     "fastapi.security.oauth2.OAuth2",
+     "fastapi.security.open_id_connect_url.OpenIdConnect",
+     "fastapi.security.base",
+     "fastapi.security.api_key",
+     "fastapi.security.http",
+     "fastapi.security.oauth2",
+     "fastapi.security.open_id_connect_url",
+     "fastapi.security.base.SecurityBase"
+    ],
+    "context_tokens": 2284,
+    "usage": {
+     "input": 33099,
+     "output": 2267
+    },
+    "cost_usd": 0.0042198,
+    "elapsed_ms": 11711.7,
+    "errors": [],
+    "steps": [
+     {
+      "node": "route",
+      "round": 0,
+      "elapsed_ms": 0.9,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {},
+        "cost_usd": 0.0,
+        "cached": true
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "graph_search",
+      "round": 0,
+      "elapsed_ms": 2092.7,
+      "usage": {
+       "input": 12629,
+       "output": 276
+      },
+      "cost_usd": 0.0014009,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 6071,
+         "output": 90
+        },
+        "cost_usd": 0.0006521000000000001,
+        "cached": false
+       },
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 6558,
+         "output": 186
+        },
+        "cost_usd": 0.0007488000000000001,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "merge",
+      "round": 0,
+      "elapsed_ms": 0.3,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [],
+      "error": false
+     },
+     {
+      "node": "grade_context",
+      "round": 0,
+      "elapsed_ms": 2.5,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {},
+        "cost_usd": 0.0,
+        "cached": true
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "rewrite_query",
+      "round": 0,
+      "elapsed_ms": 0.6,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "claude-haiku-5-5",
+        "usage": {},
+        "cost_usd": 0.0,
+        "cached": true
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "graph_search",
+      "round": 1,
+      "elapsed_ms": 2947.1,
+      "usage": {
+       "input": 12790,
+       "output": 405
+      },
+      "cost_usd": 0.0014815000000000002,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 6139,
+         "output": 103
+        },
+        "cost_usd": 0.0006654,
+        "cached": false
+       },
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 6651,
+         "output": 302
+        },
+        "cost_usd": 0.0008161,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "hybrid_search",
+      "round": 1,
+      "elapsed_ms": 47.7,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [],
+      "error": false
+     },
+     {
+      "node": "merge",
+      "round": 1,
+      "elapsed_ms": 0.4,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [],
+      "error": false
+     },
+     {
+      "node": "grade_context",
+      "round": 1,
+      "elapsed_ms": 3.0,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {},
+        "cost_usd": 0.0,
+        "cached": true
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "generate",
+      "round": 1,
+      "elapsed_ms": 6333.8,
+      "usage": {
+       "input": 4480,
+       "output": 1510
+      },
+      "cost_usd": 0.001203,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 4480,
+         "output": 1510
+        },
+        "cost_usd": 0.001203,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 1,
+      "elapsed_ms": 316.2,
+      "usage": {
+       "input": 3200,
+       "output": 76
+      },
+      "cost_usd": 0.00013440000000000001,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 3200,
+         "output": 76
+        },
+        "cost_usd": 0.00013440000000000001,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [
+     {
+      "round": 0,
+      "p_sufficient": 0.51,
+      "threshold": 0.9,
+      "sufficient": false,
+      "backend": "jev",
+      "chunks": 5,
+      "relevant": 4,
+      "partial": 1,
+      "irrelevant": 0,
+      "empty": false,
+      "failed": false,
+      "pool": [
+       "fastapi.security.base.SecurityBase",
+       "fastapi.security.api_key.APIKeyBase",
+       "fastapi.security.http.HTTPBase",
+       "fastapi.security.oauth2.OAuth2",
+       "fastapi.security.open_id_connect_url.OpenIdConnect"
+      ],
+      "labels": {
+       "fastapi.security.base.SecurityBase": "partial",
+       "fastapi.security.api_key.APIKeyBase": "relevant",
+       "fastapi.security.http.HTTPBase": "relevant",
+       "fastapi.security.oauth2.OAuth2": "relevant",
+       "fastapi.security.open_id_connect_url.OpenIdConnect": "relevant"
+      }
+     },
+     {
+      "round": 1,
+      "p_sufficient": 0.84,
+      "threshold": 0.9,
+      "sufficient": false,
+      "backend": "jev",
+      "chunks": 10,
+      "relevant": 8,
+      "partial": 2,
+      "irrelevant": 0,
+      "empty": false,
+      "failed": false,
+      "pool": [
+       "fastapi.security.api_key.APIKeyBase",
+       "fastapi.security.http.HTTPBase",
+       "fastapi.security.oauth2.OAuth2",
+       "fastapi.security.open_id_connect_url.OpenIdConnect",
+       "fastapi.security.base",
+       "fastapi.security.api_key",
+       "fastapi.security.http",
+       "fastapi.security.oauth2",
+       "fastapi.security.open_id_connect_url",
+       "fastapi.security.base.SecurityBase"
+      ],
+      "labels": {
+       "fastapi.security.api_key.APIKeyBase": "relevant",
+       "fastapi.security.http.HTTPBase": "relevant",
+       "fastapi.security.oauth2.OAuth2": "relevant",
+       "fastapi.security.open_id_connect_url.OpenIdConnect": "relevant",
+       "fastapi.security.base": "partial",
+       "fastapi.security.api_key": "relevant",
+       "fastapi.security.http": "relevant",
+       "fastapi.security.oauth2": "relevant",
+       "fastapi.security.open_id_connect_url": "relevant",
+       "fastapi.security.base.SecurityBase": "partial"
+      }
+     }
+    ],
+    "trace_id": "801d04e9db27b1ba8a77a97e43ff3bf9",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/801d04e9db27b1ba8a77a97e43ff3bf9"
+   },
+   "trace_id": "801d04e9db27b1ba8a77a97e43ff3bf9",
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 1.0,
+     "label": "correct",
+     "completeness": 1.0,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "Four classes in `fastapi.security` inherit directly from `SecurityBase`: `APIKeyBase` (fastapi/security/api_key.py:11), `HTTPBase`"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "The concrete classes such as `APIKeyQuery`, `HTTPBasic`, and `OAuth2PasswordBearer` are shown subclassing `APIKeyBase`, `HTTPBase`, and `OAuth2`"
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.8333333333333334,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 1.0,
+     "claims": 3,
+     "unsupported": [
+      "The concrete classes such as `APIKeyQuery`, `HTTPBasic`, and `OAuth2PasswordBearer` are shown subclassing `APIKeyBase`, `HTTPBase`, and `OAuth2` rather than `SecurityBase` (fastapi/security/api_key.py:1-320; fastapi/security/http.py:1-423; fastapi/security/oauth2.py:1-693), so they are not direct subclasses."
+     ],
+     "sentences": [
+      {
+       "text": "Four classes in `fastapi.security` inherit directly from `SecurityBase`: `APIKeyBase` (fastapi/security/api_key.py:11), `HTTPBase` (fastapi/security/http.py:69), `OAuth2` (fastapi/security/oauth2.py:330), and `OpenIdConnect` (fastapi/security/open_id_connect_url.py:11).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/security/api_key.py:11",
+        "fastapi/security/http.py:69",
+        "fastapi/security/oauth2.py:330",
+        "fastapi/security/open_id_connect_url.py:11"
+       ],
+       "shows": [
+        true,
+        true,
+        true,
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "`SecurityBase` itself is defined in fastapi/security/base.py:4-6.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/security/base.py:4-6"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The concrete classes such as `APIKeyQuery`, `HTTPBasic`, and `OAuth2PasswordBearer` are shown subclassing `APIKeyBase`, `HTTPBase`, and `OAuth2` rather than `SecurityBase` (fastapi/security/api_key.py:1-320; fastapi/security/http.py:1-423; fastapi/security/oauth2.py:1-693), so they are not direct subclasses.",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "fastapi/security/api_key.py:1-320",
+        "fastapi/security/http.py:1-423",
+        "fastapi/security/oauth2.py:1-693"
+       ],
+       "shows": [
+        true,
+        true,
+        true
+       ],
+       "reason": "OAuth2PasswordBearer's base class is not shown in the visible lines of oauth2.py"
+      }
+     ],
+     "absences": [
+      "Not found in the context: the line numbers for the nested subclass declarations, since those skeleton lines are unnumbered."
+     ]
+    },
+    "citations": {
+     "gold_overlap": 0.875,
+     "width_p50": 2.0,
+     "count": 8
+    },
+    "errors": []
+   }
+  },
+  {
+   "id": "structural-010",
+   "category": "structural",
+   "split": "dev",
+   "answerable": true,
+   "gold_route": "structural",
+   "plan_recall": 1.0,
+   "metrics": {
+    "route_correct": 1.0,
+    "grounded": 1.0,
+    "refused_correct": null,
+    "not_refused": 1.0,
+    "pool_recall": 1.0,
+    "essential_cited": 1.0,
+    "citations_in_gold": 0.75,
+    "graph_recall": 1.0,
+    "cost_usd": 0.0037348800000000008,
+    "elapsed_s": 7.97,
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 0.75,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 1.0,
+    "citation_gold_overlap": 0.75
+   },
+   "answer": {
+    "question": "Which exception classes does FastAPI derive from ValidationException?",
+    "answer": "Three exception classes derive directly from `ValidationException`: `RequestValidationError` (fastapi/exceptions.py:212), `WebSocketRequestValidationError` (fastapi/exceptions.py:224), and `ResponseValidationError` (fastapi/exceptions.py:234). Each is declared as a subclass of `ValidationException`, which itself extends `Exception` (fastapi/exceptions.py:174).",
+    "status": "answered",
+    "citations": [
+     {
+      "text": "fastapi/exceptions.py:212",
+      "file_path": "fastapi/exceptions.py",
+      "start_line": 212,
+      "end_line": 212,
+      "chunk_id": "fastapi.exceptions.RequestValidationError"
+     },
+     {
+      "text": "fastapi/exceptions.py:224",
+      "file_path": "fastapi/exceptions.py",
+      "start_line": 224,
+      "end_line": 224,
+      "chunk_id": "fastapi.exceptions.WebSocketRequestValidationError"
+     },
+     {
+      "text": "fastapi/exceptions.py:234",
+      "file_path": "fastapi/exceptions.py",
+      "start_line": 234,
+      "end_line": 234,
+      "chunk_id": "fastapi.exceptions.ResponseValidationError"
+     },
+     {
+      "text": "fastapi/exceptions.py:174",
+      "file_path": "fastapi/exceptions.py",
+      "start_line": 174,
+      "end_line": 174,
+      "chunk_id": "fastapi.exceptions.ValidationException"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "structural",
+    "route_reason": "decided",
+    "route_confidence": 0.98,
+    "test_policy": "exclude",
+    "nodes": [
+     "route",
+     "graph_search",
+     "merge",
+     "grade_context",
+     "rewrite_query",
+     "graph_search",
+     "hybrid_search",
+     "merge",
+     "grade_context",
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 1,
+    "queries": [
+     "Which exception classes does FastAPI derive from ValidationException?",
+     "class RequestValidationError(ValidationException) class ResponseValidationError(ValidationException) class WebSocketRequestValidationError(ValidationException) subclass of ValidationException"
+    ],
+    "tool_calls": [
+     {
+      "round": 0,
+      "tool": "get_subclasses",
+      "arguments": {
+       "name": "ValidationException",
+       "depth": 2
+      },
+      "chunk_ids": [
+       "fastapi.exceptions.ValidationException",
+       "fastapi.exceptions.RequestValidationError",
+       "fastapi.exceptions.ResponseValidationError",
+       "fastapi.exceptions.WebSocketRequestValidationError"
+      ],
+      "outline": "get_subclasses('ValidationException')\n  start → fastapi.exceptions.ValidationException (class, fastapi/exceptions.py:174-209), by short name\n  depth 2; min_confidence=medium. 3 subclasses.\n  fastapi.exceptions.RequestValidationError  fastapi/exceptions.py:212  subclass [high, scope]: class RequestValidationError(ValidationException):\n  fastapi.exceptions.ResponseValidationError  fastapi/exceptions.py:234  subclass [high, scope]: class ResponseValidationError(ValidationException):\n  fastapi.exceptions.WebSocketRequestValidationError  fastapi/exceptions.py:224  subclass [high, scope]: class WebSocketRequestValidationError(ValidationException):",
+      "error": null
+     },
+     {
+      "round": 1,
+      "tool": "get_subclasses",
+      "arguments": {
+       "name": "ValidationException",
+       "depth": 2
+      },
+      "chunk_ids": [],
+      "outline": "",
+      "error": "repeated"
+     },
+     {
+      "round": 1,
+      "tool": "find_entity",
+      "arguments": {
+       "name": "ValidationException"
+      },
+      "chunk_ids": [],
+      "outline": "find_entity('ValidationException'): best match first.\n  1. fastapi.exceptions.ValidationException (class, fastapi/exceptions.py:174-209)",
+      "error": null
+     },
+     {
+      "round": 1,
+      "tool": "get_subclasses",
+      "arguments": {
+       "name": "fastapi.exceptions.ValidationException",
+       "kind": "class",
+       "depth": 2,
+       "within": "fastapi"
+      },
+      "chunk_ids": [
+       "fastapi.exceptions.ValidationException",
+       "fastapi.exceptions.RequestValidationError",
+       "fastapi.exceptions.ResponseValidationError",
+       "fastapi.exceptions.WebSocketRequestValidationError"
+      ],
+      "outline": "get_subclasses('fastapi.exceptions.ValidationException')\n  start → fastapi.exceptions.ValidationException (class, fastapi/exceptions.py:174-209), by exact name\n  depth 2; min_confidence=medium, within=fastapi. 3 subclasses.\n  fastapi.exceptions.RequestValidationError  fastapi/exceptions.py:212  subclass [high, scope]: class RequestValidationError(ValidationException):\n  fastapi.exceptions.ResponseValidationError  fastapi/exceptions.py:234  subclass [high, scope]: class ResponseValidationError(ValidationException):\n  fastapi.exceptions.WebSocketRequestValidationError  fastapi/exceptions.py:224  subclass [high, scope]: class WebSocketRequestValidationError(ValidationException):",
+      "error": null
+     }
+    ],
+    "chunk_ids": [
+     "fastapi.exceptions.RequestValidationError",
+     "fastapi.exceptions.WebSocketRequestValidationError",
+     "fastapi.exceptions.ResponseValidationError",
+     "fastapi.exceptions",
+     "tests.test_validation_error_context",
+     "fastapi.exception_handlers",
+     "fastapi.exceptions.WebSocketRequestValidationError.__init__",
+     "tests.test_validation_error_context.websocket_validation_handler",
+     "fastapi.telemetry._api._validation_failed",
+     "fastapi.exception_handlers.websocket_request_validation_exception_handler",
+     "fastapi.exceptions.ValidationException"
+    ],
+    "context_tokens": 2779,
+    "usage": {
+     "input": 33688,
+     "output": 1177
+    },
+    "cost_usd": 0.0037348800000000008,
+    "elapsed_ms": 7974.8,
+    "errors": [],
+    "steps": [
+     {
+      "node": "route",
+      "round": 0,
+      "elapsed_ms": 1.7,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {},
+        "cost_usd": 0.0,
+        "cached": true
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "graph_search",
+      "round": 0,
+      "elapsed_ms": 2551.2,
+      "usage": {
+       "input": 12527,
+       "output": 301
+      },
+      "cost_usd": 0.0014032000000000003,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 6068,
+         "output": 76
+        },
+        "cost_usd": 0.0006448000000000001,
+        "cached": false
+       },
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 6459,
+         "output": 225
+        },
+        "cost_usd": 0.0007584000000000001,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "merge",
+      "round": 0,
+      "elapsed_ms": 0.5,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [],
+      "error": false
+     },
+     {
+      "node": "grade_context",
+      "round": 0,
+      "elapsed_ms": 1.3,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {},
+        "cost_usd": 0.0,
+        "cached": true
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "rewrite_query",
+      "round": 0,
+      "elapsed_ms": 1.0,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "claude-haiku-5-5",
+        "usage": {},
+        "cost_usd": 0.0,
+        "cached": true
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "graph_search",
+      "round": 1,
+      "elapsed_ms": 2955.7,
+      "usage": {
+       "input": 12652,
+       "output": 394
+      },
+      "cost_usd": 0.0014622000000000003,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 6169,
+         "output": 125
+        },
+        "cost_usd": 0.0006794000000000001,
+        "cached": false
+       },
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 6483,
+         "output": 269
+        },
+        "cost_usd": 0.0007828,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "hybrid_search",
+      "round": 1,
+      "elapsed_ms": 113.7,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [],
+      "error": false
+     },
+     {
+      "node": "merge",
+      "round": 1,
+      "elapsed_ms": 0.3,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [],
+      "error": false
+     },
+     {
+      "node": "grade_context",
+      "round": 1,
+      "elapsed_ms": 1.8,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {},
+        "cost_usd": 0.0,
+        "cached": true
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "generate",
+      "round": 1,
+      "elapsed_ms": 2170.3,
+      "usage": {
+       "input": 5019,
+       "output": 442
+      },
+      "cost_usd": 0.0007229000000000001,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 5019,
+         "output": 442
+        },
+        "cost_usd": 0.0007229000000000001,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 1,
+      "elapsed_ms": 276.9,
+      "usage": {
+       "input": 3490,
+       "output": 40
+      },
+      "cost_usd": 0.00014658000000000002,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 3490,
+         "output": 40
+        },
+        "cost_usd": 0.00014658000000000002,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [
+     {
+      "round": 0,
+      "p_sufficient": 0.8,
+      "threshold": 0.9,
+      "sufficient": false,
+      "backend": "jev",
+      "chunks": 4,
+      "relevant": 3,
+      "partial": 1,
+      "irrelevant": 0,
+      "empty": false,
+      "failed": false,
+      "pool": [
+       "fastapi.exceptions.ValidationException",
+       "fastapi.exceptions.RequestValidationError",
+       "fastapi.exceptions.ResponseValidationError",
+       "fastapi.exceptions.WebSocketRequestValidationError"
+      ],
+      "labels": {
+       "fastapi.exceptions.ValidationException": "partial",
+       "fastapi.exceptions.RequestValidationError": "relevant",
+       "fastapi.exceptions.ResponseValidationError": "relevant",
+       "fastapi.exceptions.WebSocketRequestValidationError": "relevant"
+      }
+     },
+     {
+      "round": 1,
+      "p_sufficient": 0.91,
+      "threshold": 0.9,
+      "sufficient": true,
+      "backend": "jev",
+      "chunks": 11,
+      "relevant": 4,
+      "partial": 7,
+      "irrelevant": 0,
+      "empty": false,
+      "failed": false,
+      "pool": [
+       "fastapi.exceptions.RequestValidationError",
+       "fastapi.exceptions.WebSocketRequestValidationError",
+       "fastapi.exceptions.ResponseValidationError",
+       "fastapi.exceptions",
+       "tests.test_validation_error_context",
+       "fastapi.exception_handlers",
+       "fastapi.exceptions.WebSocketRequestValidationError.__init__",
+       "tests.test_validation_error_context.websocket_validation_handler",
+       "fastapi.telemetry._api._validation_failed",
+       "fastapi.exception_handlers.websocket_request_validation_exception_handler",
+       "fastapi.exceptions.ValidationException"
+      ],
+      "labels": {
+       "fastapi.exceptions.RequestValidationError": "relevant",
+       "fastapi.exceptions.WebSocketRequestValidationError": "relevant",
+       "fastapi.exceptions.ResponseValidationError": "relevant",
+       "fastapi.exceptions": "relevant",
+       "tests.test_validation_error_context": "partial",
+       "fastapi.exception_handlers": "partial",
+       "fastapi.exceptions.WebSocketRequestValidationError.__init__": "partial",
+       "tests.test_validation_error_context.websocket_validation_handler": "partial",
+       "fastapi.telemetry._api._validation_failed": "partial",
+       "fastapi.exception_handlers.websocket_request_validation_exception_handler": "partial",
+       "fastapi.exceptions.ValidationException": "partial"
+      }
+     }
+    ],
+    "trace_id": "a124489227783541dab0aace0bf4ca35",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/a124489227783541dab0aace0bf4ca35"
+   },
+   "trace_id": "a124489227783541dab0aace0bf4ca35",
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 1.0,
+     "label": "correct",
+     "completeness": 1.0,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "Three exception classes derive directly from `ValidationException`"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "`RequestValidationError` (fastapi/exceptions.py:212), `WebSocketRequestValidationError` (fastapi/exceptions.py:224), and `ResponseValidationError` (fastapi/exceptions.py:234)"
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.75,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 1.0,
+     "claims": 2,
+     "unsupported": [
+      "Each is declared as a subclass of `ValidationException`, which itself extends `Exception` (fastapi/exceptions.py:174)."
+     ],
+     "sentences": [
+      {
+       "text": "Three exception classes derive directly from `ValidationException`: `RequestValidationError` (fastapi/exceptions.py:212), `WebSocketRequestValidationError` (fastapi/exceptions.py:224), and `ResponseValidationError` (fastapi/exceptions.py:234).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/exceptions.py:212",
+        "fastapi/exceptions.py:224",
+        "fastapi/exceptions.py:234"
+       ],
+       "shows": [
+        true,
+        true,
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "Each is declared as a subclass of `ValidationException`, which itself extends `Exception` (fastapi/exceptions.py:174).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "fastapi/exceptions.py:174"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": "cited line shows ValidationException extends Exception only; not that each class is declared as its subclass"
+      }
+     ],
+     "absences": []
+    },
+    "citations": {
+     "gold_overlap": 0.75,
+     "width_p50": 1.0,
+     "count": 4
+    },
+    "errors": []
+   }
+  },
+  {
+   "id": "structural-016",
+   "category": "structural",
+   "split": "dev",
+   "answerable": true,
+   "gold_route": "structural",
+   "plan_recall": 0.0,
+   "metrics": {
+    "route_correct": 1.0,
+    "grounded": 1.0,
+    "refused_correct": null,
+    "not_refused": 1.0,
+    "pool_recall": 1.0,
+    "essential_cited": 1.0,
+    "citations_in_gold": 0.75,
+    "graph_recall": 0.5,
+    "cost_usd": 0.004412076000000001,
+    "elapsed_s": 10.97,
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 0.6666666666666666,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.8333333333333334,
+    "citation_gold_overlap": 0.75
+   },
+   "answer": {
+    "question": "Which of FastAPI's tests use a dependency that itself takes BackgroundTasks and adds a task, alongside the endpoint adding its own?",
+    "answer": "Two tests in the context match. `test_background_tasks_with_depends_annotated` has a dependency, `add_background_task`, that takes `BackgroundTasks` and adds a task (tests/test_response_dependency.py:157-159), while the endpoint adds its own (tests/test_response_dependency.py:163-165). The test asserts both messages ran (tests/test_response_dependency.py:171-173). `test_background_task_spans` is also a match: its `dependency` adds a task (tests/test_telemetry/test_background.py:45-46), and its `endpoint` adds a second one (tests/test_telemetry/test_background.py:49-51). It is parametrized over backends and sync modes, and it checks both tasks ran (tests/test_telemetry/test_background.py:54-58). `test_frontend_dependency_response_headers_and_background_tasks` has a dependency that adds a background task (tests/test_frontend.py:506-511), but the shown code has no endpoint adding its own task, so it does not fit the \"alongside\" part (tests/test_frontend.py:524).\n\nNot found in the context: whether the test suite contains any other tests with this pattern, since only these chunks were shown.",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "tests/test_response_dependency.py:157-159",
+      "file_path": "tests/test_response_dependency.py",
+      "start_line": 157,
+      "end_line": 159,
+      "chunk_id": "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.add_background_task"
+     },
+     {
+      "text": "tests/test_response_dependency.py:163-165",
+      "file_path": "tests/test_response_dependency.py",
+      "start_line": 163,
+      "end_line": 165,
+      "chunk_id": "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.endpoint"
+     },
+     {
+      "text": "tests/test_response_dependency.py:171-173",
+      "file_path": "tests/test_response_dependency.py",
+      "start_line": 171,
+      "end_line": 173,
+      "chunk_id": "tests.test_response_dependency.test_background_tasks_with_depends_annotated"
+     },
+     {
+      "text": "tests/test_telemetry/test_background.py:45-46",
+      "file_path": "tests/test_telemetry/test_background.py",
+      "start_line": 45,
+      "end_line": 46,
+      "chunk_id": "tests.test_telemetry.test_background.test_background_task_spans.<locals>.dependency"
+     },
+     {
+      "text": "tests/test_telemetry/test_background.py:49-51",
+      "file_path": "tests/test_telemetry/test_background.py",
+      "start_line": 49,
+      "end_line": 51,
+      "chunk_id": "tests.test_telemetry.test_background.test_background_task_spans.<locals>.endpoint"
+     },
+     {
+      "text": "tests/test_telemetry/test_background.py:54-58",
+      "file_path": "tests/test_telemetry/test_background.py",
+      "start_line": 54,
+      "end_line": 58,
+      "chunk_id": "tests.test_telemetry.test_background.test_background_task_spans"
+     },
+     {
+      "text": "tests/test_frontend.py:506-511",
+      "file_path": "tests/test_frontend.py",
+      "start_line": 506,
+      "end_line": 511,
+      "chunk_id": "tests.test_frontend.test_frontend_dependency_response_headers_and_background_tasks"
+     },
+     {
+      "text": "tests/test_frontend.py:524",
+      "file_path": "tests/test_frontend.py",
+      "start_line": 524,
+      "end_line": 524,
+      "chunk_id": "tests.test_frontend.test_frontend_dependency_response_headers_and_background_tasks"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "structural",
+    "route_reason": "decided",
+    "route_confidence": 0.44,
+    "test_policy": "only",
+    "nodes": [
+     "route",
+     "graph_search",
+     "merge",
+     "grade_context",
+     "rewrite_query",
+     "graph_search",
+     "hybrid_search",
+     "merge",
+     "grade_context",
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 1,
+    "queries": [
+     "Which of FastAPI's tests use a dependency that itself takes BackgroundTasks and adds a task, alongside the endpoint adding its own?",
+     "dependency with BackgroundTasks parameter calling add_task alongside path operation add_task tests"
+    ],
+    "tool_calls": [
+     {
+      "round": 0,
+      "tool": "get_callers",
+      "arguments": {
+       "name": "fastapi.BackgroundTasks",
+       "source_kinds": [
+        "test"
+       ],
+       "contexts": [
+        "signature",
+        "body",
+        "module"
+       ],
+       "limit": 100
+      },
+      "chunk_ids": [
+       "fastapi.background.BackgroundTasks",
+       "tests.test_telemetry.test_background.test_background_task_objects",
+       "tests.test_telemetry.test_background.test_background_tasks_outside_request"
+      ],
+      "outline": "get_callers('fastapi.BackgroundTasks')\n  start → fastapi.background.BackgroundTasks (class, fastapi/background.py:12-67), by re-export through fastapi.BackgroundTasks\n  depth 1; min_confidence=medium, contexts=['signature', 'body', 'module'], source_kinds=['test'], limit=100. 2 callers; 1 more found outside the filters.\n  tests.test_telemetry.test_background.test_background_task_objects  tests/test_telemetry/test_background.py:99  calls it [high, scope]: background = BackgroundTasks([original])\n  tests.test_telemetry.test_background.test_background_tasks_outside_request  tests/test_telemetry/test_background.py:201  calls it [high, scope]: background = BackgroundTasks()",
+      "error": null
+     },
+     {
+      "round": 0,
+      "tool": "find_entity",
+      "arguments": {
+       "name": "BackgroundTasks"
+      },
+      "chunk_ids": [],
+      "outline": "find_entity('BackgroundTasks'): best match first.\n  1. fastapi.background.BackgroundTasks (class, fastapi/background.py:12-67)\n  2. starlette.background.BackgroundTasks (external, (outside the repo))",
+      "error": null
+     },
+     {
+      "round": 0,
+      "tool": "get_callers",
+      "arguments": {
+       "name": "fastapi.background.BackgroundTasks",
+       "source_kinds": [
+        "test"
+       ],
+       "contexts": [
+        "signature",
+        "body",
+        "module"
+       ],
+       "min_confidence": "low",
+       "depth": 2,
+       "limit": 200
+      },
+      "chunk_ids": [
+       "fastapi.background.BackgroundTasks",
+       "tests.test_telemetry.test_background.test_background_task_objects",
+       "tests.test_telemetry.test_background.test_background_tasks_outside_request"
+      ],
+      "outline": "get_callers('fastapi.background.BackgroundTasks')\n  start → fastapi.background.BackgroundTasks (class, fastapi/background.py:12-67), by exact name\n  depth 2; min_confidence=low, contexts=['signature', 'body', 'module'], source_kinds=['test'], limit=200. 2 callers; 4 more found outside the filters.\n  tests.test_telemetry.test_background.test_background_task_objects  tests/test_telemetry/test_background.py:99  calls it [high, scope]: background = BackgroundTasks([original])\n  tests.test_telemetry.test_background.test_background_tasks_outside_request  tests/test_telemetry/test_background.py:201  calls it [high, scope]: background = BackgroundTasks()",
+      "error": null
+     },
+     {
+      "round": 1,
+      "tool": "get_callers",
+      "arguments": {
+       "name": "BackgroundTasks",
+       "contexts": [
+        "signature",
+        "body",
+        "module"
+       ],
+       "source_kinds": [
+        "test"
+       ],
+       "limit": 100
+      },
+      "chunk_ids": [
+       "fastapi.background.BackgroundTasks",
+       "tests.test_telemetry.test_background.test_background_task_objects",
+       "tests.test_telemetry.test_background.test_background_tasks_outside_request"
+      ],
+      "outline": "get_callers('BackgroundTasks')\n  start → fastapi.background.BackgroundTasks (class, fastapi/background.py:12-67), by short name; also matched: starlette.background.BackgroundTasks\n  depth 1; min_confidence=medium, contexts=['signature', 'body', 'module'], source_kinds=['test'], limit=100. 2 callers; 1 more found outside the filters.\n  tests.test_telemetry.test_background.test_background_task_objects  tests/test_telemetry/test_background.py:99  calls it [high, scope]: background = BackgroundTasks([original])\n  tests.test_telemetry.test_background.test_background_tasks_outside_request  tests/test_telemetry/test_background.py:201  calls it [high, scope]: background = BackgroundTasks()",
+      "error": null
+     },
+     {
+      "round": 1,
+      "tool": "find_entity",
+      "arguments": {
+       "name": "dependency with BackgroundTasks parameter calling add_task alongside path operation add_task tests"
+      },
+      "chunk_ids": [],
+      "outline": "find_entity('dependency with BackgroundTasks parameter calling add_task alongside path operation add_task tests'): best match first.\n  1. tests.test_response_dependency.test_background_tasks_with_depends_annotated (function, tests/test_response_dependency.py:149-173)\n  2. tests.test_telemetry.test_background.test_background_task_spans (function, tests/test_telemetry/test_background.py:20-75)\n  3. tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.endpoint (function, tests/test_response_dependency.py:161-166)",
+      "error": null
+     },
+     {
+      "round": 1,
+      "tool": "get_callees",
+      "arguments": {
+       "name": "tests.test_response_dependency.test_background_tasks_with_depends_annotated",
+       "depth": 2,
+       "contexts": [
+        "body",
+        "signature",
+        "module"
+       ]
+      },
+      "chunk_ids": [
+       "tests.test_response_dependency.test_background_tasks_with_depends_annotated",
+       "fastapi.applications.FastAPI#part1"
+      ],
+      "outline": "get_callees('tests.test_response_dependency.test_background_tasks_with_depends_annotated')\n  start → tests.test_response_dependency.test_background_tasks_with_depends_annotated (function, tests/test_response_dependency.py:149-173), by exact name\n  depth 2; min_confidence=medium, contexts=['body', 'signature', 'module']. 3 callees.\n  fastapi.applications.FastAPI  tests/test_response_dependency.py:151  called [high, scope]: app = FastAPI()\n  starlette.testclient.TestClient  tests/test_response_dependency.py:168  called [high, scope]  (outside the repo): client = TestClient(app)\n  starlette.testclient.TestClient.get  tests/test_response_dependency.py:169  called [medium, constructor_type]  (outside the repo): resp = client.get(\"/\")",
+      "error": null
+     }
+    ],
+    "chunk_ids": [
+     "tests.test_response_dependency.test_background_tasks_with_depends_annotated",
+     "tests.test_telemetry.test_background.test_background_task_spans",
+     "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.endpoint",
+     "docs/en/docs/tutorial/background-tasks.md#dependency-injection",
+     "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.add_background_task",
+     "tests.test_telemetry.test_background.test_background_task_spans.<locals>.dependency",
+     "tests.test_frontend.test_frontend_dependency_response_headers_and_background_tasks",
+     "tests.test_telemetry.test_background.test_background_task_spans.<locals>.endpoint",
+     "fastapi.background.BackgroundTasks"
+    ],
+    "context_tokens": 3455,
+    "usage": {
+     "input": 36377,
+     "output": 2175
+    },
+    "cost_usd": 0.004412076000000001,
+    "elapsed_ms": 10971.1,
+    "errors": [],
+    "steps": [
+     {
+      "node": "route",
+      "round": 0,
+      "elapsed_ms": 1.2,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {},
+        "cost_usd": 0.0,
+        "cached": true
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "graph_search",
+      "round": 0,
+      "elapsed_ms": 3442.6,
+      "usage": {
+       "input": 12966,
+       "output": 663
+      },
+      "cost_usd": 0.0016281,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 6095,
+         "output": 322
+        },
+        "cost_usd": 0.0007705,
+        "cached": false
+       },
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 6871,
+         "output": 341
+        },
+        "cost_usd": 0.0008576,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "merge",
+      "round": 0,
+      "elapsed_ms": 0.3,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [],
+      "error": false
+     },
+     {
+      "node": "grade_context",
+      "round": 0,
+      "elapsed_ms": 1.5,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {},
+        "cost_usd": 0.0,
+        "cached": true
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "rewrite_query",
+      "round": 0,
+      "elapsed_ms": 1.8,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "claude-haiku-5-5",
+        "usage": {},
+        "cost_usd": 0.0,
+        "cached": true
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "graph_search",
+      "round": 1,
+      "elapsed_ms": 2788.3,
+      "usage": {
+       "input": 13127,
+       "output": 415
+      },
+      "cost_usd": 0.0015202000000000002,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 6170,
+         "output": 213
+        },
+        "cost_usd": 0.0007235000000000001,
+        "cached": false
+       },
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 6957,
+         "output": 202
+        },
+        "cost_usd": 0.0007967,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "hybrid_search",
+      "round": 1,
+      "elapsed_ms": 57.1,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [],
+      "error": false
+     },
+     {
+      "node": "merge",
+      "round": 1,
+      "elapsed_ms": 0.3,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [],
+      "error": false
+     },
+     {
+      "node": "grade_context",
+      "round": 1,
+      "elapsed_ms": 1.5,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {},
+        "cost_usd": 0.0,
+        "cached": true
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "generate",
+      "round": 1,
+      "elapsed_ms": 4503.0,
+      "usage": {
+       "input": 6006,
+       "output": 967
+      },
+      "cost_usd": 0.0010841000000000002,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 6006,
+         "output": 967
+        },
+        "cost_usd": 0.0010841000000000002,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 1,
+      "elapsed_ms": 216.8,
+      "usage": {
+       "input": 4278,
+       "output": 130
+      },
+      "cost_usd": 0.000179676,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 4278,
+         "output": 130
+        },
+        "cost_usd": 0.000179676,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [
+     {
+      "round": 0,
+      "p_sufficient": 0.17,
+      "threshold": 0.9,
+      "sufficient": false,
+      "backend": "jev",
+      "chunks": 3,
+      "relevant": 0,
+      "partial": 2,
+      "irrelevant": 1,
+      "empty": false,
+      "failed": false,
+      "pool": [
+       "fastapi.background.BackgroundTasks",
+       "tests.test_telemetry.test_background.test_background_task_objects",
+       "tests.test_telemetry.test_background.test_background_tasks_outside_request"
+      ],
+      "labels": {
+       "fastapi.background.BackgroundTasks": "partial",
+       "tests.test_telemetry.test_background.test_background_task_objects": "partial",
+       "tests.test_telemetry.test_background.test_background_tasks_outside_request": "irrelevant"
+      }
+     },
+     {
+      "round": 1,
+      "p_sufficient": 0.76,
+      "threshold": 0.9,
+      "sufficient": false,
+      "backend": "jev",
+      "chunks": 14,
+      "relevant": 7,
+      "partial": 2,
+      "irrelevant": 5,
+      "empty": false,
+      "failed": false,
+      "pool": [
+       "tests.test_response_dependency.test_background_tasks_with_depends_annotated",
+       "tests.test_telemetry.test_background.test_background_task_spans",
+       "tests.test_telemetry.test_background.test_background_tasks_outside_request",
+       "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.endpoint",
+       "docs/en/docs/tutorial/background-tasks.md#dependency-injection",
+       "fastapi.applications.FastAPI#part1",
+       "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.add_background_task",
+       "tests.test_telemetry.test_background.test_background_task_spans.<locals>.dependency",
+       "tests.test_frontend.test_frontend_dependency_response_headers_and_background_tasks",
+       "tests.test_telemetry.test_background.test_background_task_spans.<locals>.endpoint",
+       "tests.test_telemetry.test_background.test_background_task_integrations.<locals>.endpoint",
+       "tests.test_dependency_concurrency.test_capacity_follows_scope_through_streaming_and_background_work.<locals>.endpoint",
+       "fastapi.background.BackgroundTasks",
+       "tests.test_telemetry.test_background.test_background_task_objects"
+      ],
+      "labels": {
+       "tests.test_response_dependency.test_background_tasks_with_depends_annotated": "relevant",
+       "tests.test_telemetry.test_background.test_background_task_spans": "relevant",
+       "tests.test_telemetry.test_background.test_background_tasks_outside_request": "irrelevant",
+       "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.endpoint": "relevant",
+       "docs/en/docs/tutorial/background-tasks.md#dependency-injection": "partial",
+       "fastapi.applications.FastAPI#part1": "irrelevant",
+       "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.add_background_task": "relevant",
+       "tests.test_telemetry.test_background.test_background_task_spans.<locals>.dependency": "relevant",
+       "tests.test_frontend.test_frontend_dependency_response_headers_and_background_tasks": "relevant",
+       "tests.test_telemetry.test_background.test_background_task_spans.<locals>.endpoint": "relevant",
+       "tests.test_telemetry.test_background.test_background_task_integrations.<locals>.endpoint": "irrelevant",
+       "tests.test_dependency_concurrency.test_capacity_follows_scope_through_streaming_and_background_work.<locals>.endpoint": "irrelevant",
+       "fastapi.background.BackgroundTasks": "partial",
+       "tests.test_telemetry.test_background.test_background_task_objects": "irrelevant"
+      }
+     }
+    ],
+    "trace_id": "2d5ea46a23f962568769f853f94fe4f4",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/2d5ea46a23f962568769f853f94fe4f4"
+   },
+   "trace_id": "2d5ea46a23f962568769f853f94fe4f4",
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 1.0,
+     "label": "correct",
+     "completeness": 0.75,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "Two tests in the context match."
+      },
+      {
+       "verdict": "covered",
+       "evidence": "has a dependency, `add_background_task`, that takes `BackgroundTasks` and adds a task"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "its `dependency` adds a task (tests/test_telemetry/test_background.py:45-46), and its `endpoint` adds a second one"
+      },
+      {
+       "verdict": "missing",
+       "evidence": ""
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.6666666666666666,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.8333333333333334,
+     "claims": 6,
+     "unsupported": [
+      "`test_background_tasks_with_depends_annotated` has a dependency, `add_background_task`, that takes `BackgroundTasks` and adds a task (tests/test_response_dependency.py:157-159), while the endpoint adds its own (tests/test_response_dependency.py:163-165).",
+      "`test_background_task_spans` is also a match: its `dependency` adds a task (tests/test_telemetry/test_background.py:45-46), and its `endpoint` adds a second one (tests/test_telemetry/test_background.py:49-51).",
+      "It is parametrized over backends and sync modes, and it checks both tasks ran (tests/test_telemetry/test_background.py:54-58).",
+      "`test_frontend_dependency_response_headers_and_background_tasks` has a dependency that adds a background task (tests/test_frontend.py:506-511), but the shown code has no endpoint adding its own task, so it does not fit the \"alongside\" part (tests/test_frontend.py:524)."
+     ],
+     "sentences": [
+      {
+       "text": "Two tests in the context match.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "`test_background_tasks_with_depends_annotated` has a dependency, `add_background_task`, that takes `BackgroundTasks` and adds a task (tests/test_response_dependency.py:157-159), while the endpoint adds its own (tests/test_response_dependency.py:163-165).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "tests/test_response_dependency.py:157-159",
+        "tests/test_response_dependency.py:163-165"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": "test name test_background_tasks_with_depends_annotated not shown"
+      },
+      {
+       "text": "The test asserts both messages ran (tests/test_response_dependency.py:171-173).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "tests/test_response_dependency.py:171-173"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "`test_background_task_spans` is also a match: its `dependency` adds a task (tests/test_telemetry/test_background.py:45-46), and its `endpoint` adds a second one (tests/test_telemetry/test_background.py:49-51).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "tests/test_telemetry/test_background.py:45-46",
+        "tests/test_telemetry/test_background.py:49-51"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": "test name test_background_task_spans not shown"
+      },
+      {
+       "text": "It is parametrized over backends and sync modes, and it checks both tasks ran (tests/test_telemetry/test_background.py:54-58).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "tests/test_telemetry/test_background.py:54-58"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": "parametrization over backends and sync modes not shown"
+      },
+      {
+       "text": "`test_frontend_dependency_response_headers_and_background_tasks` has a dependency that adds a background task (tests/test_frontend.py:506-511), but the shown code has no endpoint adding its own task, so it does not fit the \"alongside\" part (tests/test_frontend.py:524).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "tests/test_frontend.py:506-511",
+        "tests/test_frontend.py:524"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": "test name test_frontend_dependency_response_headers_and_background_tasks not shown"
+      }
+     ],
+     "absences": [
+      "Not found in the context: whether the test suite contains any other tests with this pattern, since only these chunks were shown."
+     ]
+    },
+    "citations": {
+     "gold_overlap": 0.75,
+     "width_p50": 3.0,
+     "count": 8
+    },
+    "errors": []
+   }
+  },
+  {
+   "id": "multi_hop-009",
+   "category": "multi_hop",
+   "split": "dev",
+   "answerable": true,
+   "gold_route": "both",
+   "plan_recall": null,
+   "metrics": {
+    "route_correct": 1.0,
+    "grounded": 1.0,
+    "refused_correct": null,
+    "not_refused": 1.0,
+    "pool_recall": 0.75,
+    "essential_cited": 0.75,
+    "citations_in_gold": 0.9090909090909091,
+    "graph_recall": null,
+    "cost_usd": 0.010248496000000001,
+    "elapsed_s": 22.47,
+    "trace_ok": 1.0,
+    "correctness": 0.6666666666666666,
+    "correct": 0.0,
+    "faithfulness": 0.8636363636363636,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.9090909090909091,
+    "citation_gold_overlap": 0.5454545454545454
+   },
+   "answer": {
+    "question": "When a route depends on an OAuth2PasswordBearer scheme, how does that scheme end up in the OpenAPI document, both under components.securitySchemes and in the operation's security list?",
+    "answer": "A route's dependency tree is walked for security dependencies. `get_openapi_path` calls `_get_openapi_dependency_data` on the route's dependant (fastapi/openapi/utils.py:324). That walk collects a dependant as a security dependency when it is not the root and `_is_security_scheme` returns true, pairing it with its OAuth scopes (fastapi/openapi/utils.py:118-124). It also descends into sub-dependencies (fastapi/openapi/utils.py:125-128).\n\nFor those security dependencies, `get_openapi_path` calls `_get_openapi_security_definitions` (fastapi/openapi/utils.py:341-344). That function builds each scheme's definition by JSON-encoding `security_scheme.model` and storing it under the scheme's name (fastapi/openapi/utils.py:138-146). It also builds the operation's requirement list as `{name: scopes}` entries (fastapi/openapi/utils.py:148-155). The operation's `security` list is extended with these entries (fastapi/openapi/utils.py:345-346), and the scheme definitions are added to `security_schemes` (fastapi/openapi/utils.py:347-348).\n\nIn `get_openapi`, the returned security schemes are merged into `components[\"securitySchemes\"]` (fastapi/openapi/utils.py:632-633). The components dict is attached to the output only if it is non-empty (fastapi/openapi/utils.py:654-655). A test snapshot shows the result for an OAuth2PasswordBearer route: the operation has `\"security\": [{\"OAuth2PasswordBearer\": []}]` and the components hold an `OAuth2PasswordBearer` entry with `\"type\": \"oauth2\"` and a password flow with `tokenUrl` (tests/test_security_oauth2_password_bearer_optional.py:57-68).\n\nNot found in the context: the body of `get_openapi_path`'s return statement, the definitions of `_is_security_scheme` and `_get_security_scheme`, and how the OAuth2PasswordBearer scheme's model is constructed.",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "fastapi/openapi/utils.py:324",
+      "file_path": "fastapi/openapi/utils.py",
+      "start_line": 324,
+      "end_line": 324,
+      "chunk_id": "fastapi.openapi.utils.get_openapi_path#part1"
+     },
+     {
+      "text": "fastapi/openapi/utils.py:118-124",
+      "file_path": "fastapi/openapi/utils.py",
+      "start_line": 118,
+      "end_line": 124,
+      "chunk_id": "fastapi.openapi.utils._get_openapi_dependency_data"
+     },
+     {
+      "text": "fastapi/openapi/utils.py:125-128",
+      "file_path": "fastapi/openapi/utils.py",
+      "start_line": 125,
+      "end_line": 128,
+      "chunk_id": "fastapi.openapi.utils._get_openapi_dependency_data"
+     },
+     {
+      "text": "fastapi/openapi/utils.py:341-344",
+      "file_path": "fastapi/openapi/utils.py",
+      "start_line": 341,
+      "end_line": 344,
+      "chunk_id": "fastapi.openapi.utils.get_openapi_path#part1"
+     },
+     {
+      "text": "fastapi/openapi/utils.py:138-146",
+      "file_path": "fastapi/openapi/utils.py",
+      "start_line": 138,
+      "end_line": 146,
+      "chunk_id": "fastapi.openapi.utils._get_openapi_security_definitions"
+     },
+     {
+      "text": "fastapi/openapi/utils.py:148-155",
+      "file_path": "fastapi/openapi/utils.py",
+      "start_line": 148,
+      "end_line": 155,
+      "chunk_id": "fastapi.openapi.utils._get_openapi_security_definitions"
+     },
+     {
+      "text": "fastapi/openapi/utils.py:345-346",
+      "file_path": "fastapi/openapi/utils.py",
+      "start_line": 345,
+      "end_line": 346,
+      "chunk_id": "fastapi.openapi.utils.get_openapi_path#part1"
+     },
+     {
+      "text": "fastapi/openapi/utils.py:347-348",
+      "file_path": "fastapi/openapi/utils.py",
+      "start_line": 347,
+      "end_line": 348,
+      "chunk_id": "fastapi.openapi.utils.get_openapi_path#part1"
+     },
+     {
+      "text": "fastapi/openapi/utils.py:632-633",
+      "file_path": "fastapi/openapi/utils.py",
+      "start_line": 632,
+      "end_line": 633,
+      "chunk_id": "fastapi.openapi.utils.get_openapi"
+     },
+     {
+      "text": "fastapi/openapi/utils.py:654-655",
+      "file_path": "fastapi/openapi/utils.py",
+      "start_line": 654,
+      "end_line": 655,
+      "chunk_id": "fastapi.openapi.utils.get_openapi"
+     },
+     {
+      "text": "tests/test_security_oauth2_password_bearer_optional.py:57-68",
+      "file_path": "tests/test_security_oauth2_password_bearer_optional.py",
+      "start_line": 57,
+      "end_line": 68,
+      "chunk_id": "tests.test_security_oauth2_password_bearer_optional.test_openapi_schema"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "both",
+    "route_reason": "decided",
+    "route_confidence": 0.79,
+    "test_policy": "exclude",
+    "nodes": [
+     "route",
+     "graph_search",
+     "hybrid_search",
+     "merge",
+     "grade_context",
+     "rewrite_query",
+     "graph_search",
+     "hybrid_search",
+     "merge",
+     "grade_context",
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 1,
+    "queries": [
+     "When a route depends on an OAuth2PasswordBearer scheme, how does that scheme end up in the OpenAPI document, both under components.securitySchemes and in the operation's security list?",
+     "get_openapi_operation_security_requirements security_requirements dependant security list in operation openapi path"
+    ],
+    "tool_calls": [
+     {
+      "round": 0,
+      "tool": "get_callees",
+      "arguments": {
+       "name": "OAuth2PasswordBearer",
+       "depth": 2,
+       "limit": 20
+      },
+      "chunk_ids": [
+       "fastapi.security.oauth2.OAuth2PasswordBearer"
+      ],
+      "outline": "get_callees('OAuth2PasswordBearer')\n  start → fastapi.security.oauth2.OAuth2PasswordBearer (class, fastapi/security/oauth2.py:433-544), by short name\n  depth 2; min_confidence=medium, limit=20. 0 callees.\n  none",
+      "error": null
+     },
+     {
+      "round": 0,
+      "tool": "get_callers",
+      "arguments": {
+       "name": "get_openapi_security_definitions",
+       "limit": 10
+      },
+      "chunk_ids": [],
+      "outline": "get_callers: name 'get_openapi_security_definitions' is not in the graph. Closest by search (call again with one of these if it is meant):\n  1. fastapi.openapi.utils._get_openapi_security_definitions (function, fastapi/openapi/utils.py:132-156)\n  2. fastapi.openapi.utils.get_openapi_path (function, fastapi/openapi/utils.py:303-532)\n  3. fastapi.openapi.utils (module, fastapi/openapi/utils.py:1-663)",
+      "error": null
+     },
+     {
+      "round": 0,
+      "tool": "get_callees",
+      "arguments": {
+       "name": "get_openapi",
+       "depth": 2,
+       "limit": 20
+      },
+      "chunk_ids": [
+       "fastapi.openapi.utils.get_openapi",
+       "fastapi._compat.v2.get_definitions",
+       "fastapi._compat.v2.get_flat_models_from_fields",
+       "fastapi._compat.v2.get_model_name_map",
+       "fastapi.encoders.jsonable_encoder#part1",
+       "fastapi.openapi.models.OpenAPI",
+       "fastapi.openapi.utils._get_api_route_for_openapi",
+       "fastapi.openapi.utils.get_fields_from_routes",
+       "fastapi.openapi.utils.get_openapi_path#part1",
+       "fastapi.routing.iter_route_contexts",
+       "fastapi._compat.shared.is_pydantic_v1_model_instance",
+       "fastapi._compat.shared.lenient_issubclass",
+       "fastapi._compat.v2.GenerateJsonSchema",
+       "fastapi._compat.v2.ModelField",
+       "fastapi._compat.v2._has_computed_fields",
+       "fastapi._compat.v2.get_flat_models_from_field",
+       "fastapi._compat.v2.get_schema_from_model_field",
+       "fastapi._compat.v2.normalize_name",
+       "fastapi.dependencies.utils._get_flat_fields_from_params",
+       "fastapi.dependencies.utils.get_flat_params",
+       "fastapi.exceptions.PydanticV1NotSupportedError"
+      ],
+      "outline": "get_callees('get_openapi')\n  start → fastapi.openapi.utils.get_openapi (function, fastapi/openapi/utils.py:577-663), by short name\n  depth 2; min_confidence=medium, limit=20. 37 callees, 20 shown (limit).\n  fastapi._compat.v2.get_definitions  fastapi/openapi/utils.py:615  called [high, scope]: field_mapping, definitions = get_definitions(\n  fastapi._compat.v2.get_flat_models_from_fields  fastapi/openapi/utils.py:613  called [high, scope]: flat_models = get_flat_models_from_fields(all_fields, known_models=set())\n  fastapi._compat.v2.get_model_name_map  fastapi/openapi/utils.py:614  called [high, scope]: model_name_map = get_model_name_map(flat_models)\n  fastapi.encoders.jsonable_encoder  fastapi/openapi/utils.py:663  called [high, scope]: return jsonable_encoder(OpenAPI(**output), by_alias=True, exclude_none=True)  # type: ignore[no-any…\n  fastapi.openapi.models.OpenAPI  fastapi/openapi/utils.py:663  called [high, scope]: return jsonable_encoder(OpenAPI(**output), by_alias=True, exclude_none=True)  # type: ignore[no-any…\n  fastapi.openapi.utils._get_api_route_for_openapi  fastapi/openapi/utils.py:621, 637  called [high, scope]: api_route = _get_api_route_for_openapi(route_context)\n  fastapi.openapi.utils.get_fields_from_routes  fastapi/openapi/utils.py:612  called [high, scope]: all_fields = get_fields_from_routes(list(routes) + list(webhooks or []))\n  fastapi.openapi.utils.get_openapi_path  fastapi/openapi/utils.py:623, 639  called [high, scope]: path, security_schemes, path_definitions = get_openapi_path(\n  fastapi.routing.iter_route_contexts  fastapi/openapi/utils.py:620, 636  called [high, module_attribute]: for route_context in routing.iter_route_contexts(routes):\n    fastapi._compat.shared.is_pydantic_v1_model_instance  fastapi/encoders.py:341  called [high, scope] (via fastapi.encoders.jsonable_encoder): if is_pydantic_v1_model_instance(obj):\n    fastapi._compat.shared.lenient_issubclass  fastapi/openapi/utils.py:450  called [high, scope] (via fastapi.openapi.utils.get_openapi_path): if lenient_issubclass(current_response_class, JSONResponse):\n    fastapi._compat.v2.GenerateJsonSchema  fastapi/_compat/v2.py:318  called [high, scope] (via fastapi._compat.v2.get_definitions): schema_generator = GenerateJsonSchema(ref_template=REF_TEMPLATE)\n    fastapi._compat.v2.ModelField  fastapi/_compat/v2.py:328, 336  called [high, scope] (via fastapi._compat.v2.get_definitions): ModelField(\n    fastapi._compat.v2._has_computed_fields  fastapi/_compat/v2.py:353  called [high, scope] (via fastapi._compat.v2.get_definitions): if (separate_input_output_schemas or _has_computed_fields(field))\n    fastapi._compat.v2.get_flat_models_from_field  fastapi/_compat/v2.py:542  called [high, scope] (via fastapi._compat.v2.get_flat_models_from_fields): get_flat_models_from_field(field, known_models=known_models)\n    fastapi._compat.v2.get_schema_from_model_field  fastapi/openapi/utils.py:416, 432, 452 (+1)  called [high, scope] (via fastapi.openapi.utils.get_openapi_path): item_schema = get_schema_from_model_field(\n    fastapi._compat.v2.normalize_name  fastapi/_compat/v2.py:492  called [high, scope] (via fastapi._compat.v2.get_model_name_map): model_name = normalize_name(model.__name__)\n    fastapi.dependencies.utils._get_flat_fields_from_params  fastapi/openapi/utils.py:333  called [high, scope] (via fastapi.openapi.utils.get_openapi_path): for field in _get_flat_fields_from_params(fields)\n    fastapi.dependencies.utils.get_flat_params  fastapi/openapi/utils.py:568  called [high, scope] (via fastapi.openapi.utils.get_fields_from_routes): params = get_flat_params(api_route.dependant)\n    fastapi.exceptions.PydanticV1NotSupportedError  fastapi/encoders.py:342  called [high, scope] (via fastapi.encoders.jsonable_encoder): raise PydanticV1NotSupportedError(",
+      "error": null
+     },
+     {
+      "round": 0,
+      "tool": "get_callees",
+      "arguments": {
+       "name": "fastapi.openapi.utils.get_openapi_path",
+       "depth": 1,
+       "limit": 30
+      },
+      "chunk_ids": [
+       "fastapi.openapi.utils.get_openapi_path#part1",
+       "fastapi.openapi.utils.get_openapi_path#part2",
+       "fastapi.openapi.utils.get_openapi_path#part3",
+       "fastapi._compat.shared.lenient_issubclass",
+       "fastapi._compat.v2.get_schema_from_model_field",
+       "fastapi.dependencies.utils._get_flat_fields_from_params",
+       "fastapi.openapi.utils._get_openapi_dependency_data",
+       "fastapi.openapi.utils._get_openapi_operation_parameters",
+       "fastapi.openapi.utils._get_openapi_security_definitions",
+       "fastapi.openapi.utils.get_openapi_operation_metadata",
+       "fastapi.openapi.utils.get_openapi_operation_request_body",
+       "fastapi.utils.deep_dict_update",
+       "fastapi.utils.is_body_allowed_for_status_code"
+      ],
+      "outline": "get_callees('fastapi.openapi.utils.get_openapi_path')\n  start → fastapi.openapi.utils.get_openapi_path (function, fastapi/openapi/utils.py:303-532), by exact name\n  depth 1; min_confidence=medium, limit=30. 15 callees.\n  fastapi._compat.shared.lenient_issubclass  fastapi/openapi/utils.py:450  called [high, scope]: if lenient_issubclass(current_response_class, JSONResponse):\n  fastapi._compat.v2.get_schema_from_model_field  fastapi/openapi/utils.py:416, 432, 452 (+1)  called [high, scope]: item_schema = get_schema_from_model_field(\n  fastapi.dependencies.utils._get_flat_fields_from_params  fastapi/openapi/utils.py:333  called [high, scope]: for field in _get_flat_fields_from_params(fields)\n  fastapi.openapi.utils._get_openapi_dependency_data  fastapi/openapi/utils.py:324  called [high, scope]: dependency_data = _get_openapi_dependency_data(route.dependant)\n  fastapi.openapi.utils._get_openapi_operation_parameters  fastapi/openapi/utils.py:349  called [high, scope]: operation_parameters = _get_openapi_operation_parameters(\n  fastapi.openapi.utils._get_openapi_security_definitions  fastapi/openapi/utils.py:341  called [high, scope]: _get_openapi_security_definitions(\n  fastapi.openapi.utils.get_openapi_operation_metadata  fastapi/openapi/utils.py:336  called [high, scope]: operation = get_openapi_operation_metadata(\n  fastapi.openapi.utils.get_openapi_operation_request_body  fastapi/openapi/utils.py:370  called [high, scope]: request_body_oai = get_openapi_operation_request_body(\n  fastapi.openapi.utils.get_openapi_path  fastapi/openapi/utils.py:386  calls itself [high, scope]: ) = get_openapi_path(\n  fastapi.utils.deep_dict_update  fastapi/openapi/utils.py:497, 507, 530  called [high, scope]: deep_dict_update(additional_schema, additional_field_schema)\n  fastapi.utils.is_body_allowed_for_status_code  fastapi/openapi/utils.py:411  called [high, scope]: if is_body_allowed_for_status_code(route.status_code):\n  copy.deepcopy  fastapi/openapi/utils.py:430, 471  called [high, module_attribute]  (outside the repo): item_schema = copy.deepcopy(_SSE_EVENT_SCHEMA)\n  http.client.responses.get  fastapi/openapi/utils.py:500  called [high, module_attribute]  (outside the repo): ) or http.client.responses.get(int(additional_status_code))\n  inspect.signature  fastapi/openapi/utils.py:403  called [high, module_attribute]  (outside the repo): response_signature = inspect.signature(current_response_class.__init__)\n  typing.cast  fastapi/openapi/utils.py:387  called [high, scope]  (outside the repo): route=cast(routing._APIRouteLike, callback),",
+      "error": null
+     },
+     {
+      "round": 1,
+      "tool": "get_callees",
+      "arguments": {
+       "name": "get_openapi",
+       "depth": 2,
+       "source_kinds": [
+        "library"
+       ]
+      },
+      "chunk_ids": [
+       "fastapi.openapi.utils.get_openapi",
+       "fastapi._compat.v2.get_definitions",
+       "fastapi._compat.v2.get_flat_models_from_fields",
+       "fastapi._compat.v2.get_model_name_map",
+       "fastapi.encoders.jsonable_encoder#part1",
+       "fastapi.openapi.models.OpenAPI",
+       "fastapi.openapi.utils._get_api_route_for_openapi",
+       "fastapi.openapi.utils.get_fields_from_routes",
+       "fastapi.openapi.utils.get_openapi_path#part1",
+       "fastapi.routing.iter_route_contexts",
+       "fastapi._compat.shared.is_pydantic_v1_model_instance",
+       "fastapi._compat.shared.lenient_issubclass",
+       "fastapi._compat.v2.GenerateJsonSchema",
+       "fastapi._compat.v2.ModelField",
+       "fastapi._compat.v2._has_computed_fields",
+       "fastapi._compat.v2.get_flat_models_from_field",
+       "fastapi._compat.v2.get_schema_from_model_field",
+       "fastapi._compat.v2.normalize_name",
+       "fastapi.dependencies.utils._get_flat_fields_from_params",
+       "fastapi.dependencies.utils.get_flat_params",
+       "fastapi.exceptions.PydanticV1NotSupportedError",
+       "fastapi.openapi.utils._get_openapi_dependency_data",
+       "fastapi.openapi.utils._get_openapi_operation_parameters",
+       "fastapi.openapi.utils._get_openapi_security_definitions",
+       "fastapi.openapi.utils.get_openapi_operation_metadata",
+       "fastapi.openapi.utils.get_openapi_operation_request_body",
+       "fastapi.routing.RouteContext",
+       "fastapi.routing._iter_routes_with_context",
+       "fastapi.utils.deep_dict_update",
+       "fastapi.utils.is_body_allowed_for_status_code"
+      ],
+      "outline": "get_callees('get_openapi')\n  start → fastapi.openapi.utils.get_openapi (function, fastapi/openapi/utils.py:577-663), by short name\n  depth 2; min_confidence=medium, source_kinds=['library']. 37 callees.\n  fastapi._compat.v2.get_definitions  fastapi/openapi/utils.py:615  called [high, scope]: field_mapping, definitions = get_definitions(\n  fastapi._compat.v2.get_flat_models_from_fields  fastapi/openapi/utils.py:613  called [high, scope]: flat_models = get_flat_models_from_fields(all_fields, known_models=set())\n  fastapi._compat.v2.get_model_name_map  fastapi/openapi/utils.py:614  called [high, scope]: model_name_map = get_model_name_map(flat_models)\n  fastapi.encoders.jsonable_encoder  fastapi/openapi/utils.py:663  called [high, scope]: return jsonable_encoder(OpenAPI(**output), by_alias=True, exclude_none=True)  # type: ignore[no-any…\n  fastapi.openapi.models.OpenAPI  fastapi/openapi/utils.py:663  called [high, scope]: return jsonable_encoder(OpenAPI(**output), by_alias=True, exclude_none=True)  # type: ignore[no-any…\n  fastapi.openapi.utils._get_api_route_for_openapi  fastapi/openapi/utils.py:621, 637  called [high, scope]: api_route = _get_api_route_for_openapi(route_context)\n  fastapi.openapi.utils.get_fields_from_routes  fastapi/openapi/utils.py:612  called [high, scope]: all_fields = get_fields_from_routes(list(routes) + list(webhooks or []))\n  fastapi.openapi.utils.get_openapi_path  fastapi/openapi/utils.py:623, 639  called [high, scope]: path, security_schemes, path_definitions = get_openapi_path(\n  fastapi.routing.iter_route_contexts  fastapi/openapi/utils.py:620, 636  called [high, module_attribute]: for route_context in routing.iter_route_contexts(routes):\n    fastapi._compat.shared.is_pydantic_v1_model_instance  fastapi/encoders.py:341  called [high, scope] (via fastapi.encoders.jsonable_encoder): if is_pydantic_v1_model_instance(obj):\n    fastapi._compat.shared.lenient_issubclass  fastapi/openapi/utils.py:450  called [high, scope] (via fastapi.openapi.utils.get_openapi_path): if lenient_issubclass(current_response_class, JSONResponse):\n    fastapi._compat.v2.GenerateJsonSchema  fastapi/_compat/v2.py:318  called [high, scope] (via fastapi._compat.v2.get_definitions): schema_generator = GenerateJsonSchema(ref_template=REF_TEMPLATE)\n    fastapi._compat.v2.ModelField  fastapi/_compat/v2.py:328, 336  called [high, scope] (via fastapi._compat.v2.get_definitions): ModelField(\n    fastapi._compat.v2._has_computed_fields  fastapi/_compat/v2.py:353  called [high, scope] (via fastapi._compat.v2.get_definitions): if (separate_input_output_schemas or _has_computed_fields(field))\n    fastapi._compat.v2.get_flat_models_from_field  fastapi/_compat/v2.py:542  called [high, scope] (via fastapi._compat.v2.get_flat_models_from_fields): get_flat_models_from_field(field, known_models=known_models)\n    fastapi._compat.v2.get_schema_from_model_field  fastapi/openapi/utils.py:416, 432, 452 (+1)  called [high, scope] (via fastapi.openapi.utils.get_openapi_path): item_schema = get_schema_from_model_field(\n    fastapi._compat.v2.normalize_name  fastapi/_compat/v2.py:492  called [high, scope] (via fastapi._compat.v2.get_model_name_map): model_name = normalize_name(model.__name__)\n    fastapi.dependencies.utils._get_flat_fields_from_params  fastapi/openapi/utils.py:333  called [high, scope] (via fastapi.openapi.utils.get_openapi_path): for field in _get_flat_fields_from_params(fields)\n    fastapi.dependencies.utils.get_flat_params  fastapi/openapi/utils.py:568  called [high, scope] (via fastapi.openapi.utils.get_fields_from_routes): params = get_flat_params(api_route.dependant)\n    fastapi.exceptions.PydanticV1NotSupportedError  fastapi/encoders.py:342  called [high, scope] (via fastapi.encoders.jsonable_encoder): raise PydanticV1NotSupportedError(\n    fastapi.openapi.utils._get_openapi_dependency_data  fastapi/openapi/utils.py:324  called [high, scope] (via fastapi.openapi.utils.get_openapi_path): dependency_data = _get_openapi_dependency_data(route.dependant)\n    fastapi.openapi.utils._get_openapi_operation_parameters  fastapi/openapi/utils.py:349  called [high, scope] (via fastapi.openapi.utils.get_openapi_path): operation_parameters = _get_openapi_operation_parameters(\n    fastapi.openapi.utils._get_openapi_security_definitions  fastapi/openapi/utils.py:341  called [high, scope] (via fastapi.openapi.utils.get_openapi_path): _get_openapi_security_definitions(\n    fastapi.openapi.utils.get_openapi_operation_metadata  fastapi/openapi/utils.py:336  called [high, scope] (via fastapi.openapi.utils.get_openapi_path): operation = get_openapi_operation_metadata(\n    fastapi.openapi.utils.get_openapi_operation_request_body  fastapi/openapi/utils.py:370  called [high, scope] (via fastapi.openapi.utils.get_openapi_path): request_body_oai = get_openapi_operation_request_body(\n    fastapi.routing.RouteContext  fastapi/routing.py:1988, 1990  called [high, scope] (via fastapi.routing.iter_route_contexts): yield RouteContext(original_route)\n    fastapi.routing._iter_routes_with_context  fastapi/routing.py:1986  called [high, scope] (via fastapi.routing.iter_route_contexts): for original_route, route_context in _iter_routes_with_context([route]):\n    fastapi.utils.deep_dict_update  fastapi/openapi/utils.py:497, 507, 530  called [high, scope] (via fastapi.openapi.utils.get_openapi_path): deep_dict_update(additional_schema, additional_field_schema)\n    fastapi.utils.is_body_allowed_for_status_code  fastapi/openapi/utils.py:411  called [high, scope] (via fastapi.openapi.utils.get_openapi_path): if is_body_allowed_for_status_code(route.status_code):\n    copy.deepcopy  fastapi/openapi/utils.py:430, 471  called [high, module_attribute] (via fastapi.openapi.utils.get_openapi_path)  (outside the repo): item_schema = copy.deepcopy(_SSE_EVENT_SCHEMA)\n  ... 7 more lines not shown (outline cap)",
+      "error": null
+     },
+     {
+      "round": 1,
+      "tool": "get_callees",
+      "arguments": {
+       "name": "get_openapi_operation_security_requirements",
+       "source_kinds": [
+        "library"
+       ]
+      },
+      "chunk_ids": [],
+      "outline": "get_callees: name 'get_openapi_operation_security_requirements' is not in the graph. Closest by search (call again with one of these if it is meant):\n  1. fastapi.openapi.utils._get_openapi_security_definitions (function, fastapi/openapi/utils.py:132-156)\n  2. fastapi.openapi.utils.get_openapi_path (function, fastapi/openapi/utils.py:303-532)\n  3. tests.test_security_oauth2_authorization_code_bearer_scopes_openapi.test_openapi_schema (function, tests/test_security_oauth2_authorization_code_bearer_scopes_openapi.py:99-197)",
+      "error": null
+     },
+     {
+      "round": 1,
+      "tool": "get_callees",
+      "arguments": {
+       "name": "_get_openapi_security_definitions",
+       "depth": 2,
+       "source_kinds": [
+        "library"
+       ]
+      },
+      "chunk_ids": [
+       "fastapi.openapi.utils._get_openapi_security_definitions",
+       "fastapi.dependencies.models._get_security_scheme",
+       "fastapi.encoders.jsonable_encoder#part1",
+       "fastapi._compat.shared.is_pydantic_v1_model_instance",
+       "fastapi.dependencies.models._unwrapped_call",
+       "fastapi.exceptions.PydanticV1NotSupportedError"
+      ],
+      "outline": "get_callees('_get_openapi_security_definitions')\n  start → fastapi.openapi.utils._get_openapi_security_definitions (function, fastapi/openapi/utils.py:132-156), by short name\n  depth 2; min_confidence=medium, source_kinds=['library']. 7 callees.\n  fastapi.dependencies.models._get_security_scheme  fastapi/openapi/utils.py:139  called [high, scope]: security_scheme = _get_security_scheme(dependant=security_dependency)\n  fastapi.encoders.jsonable_encoder  fastapi/openapi/utils.py:140  called [high, scope]: security_definition = jsonable_encoder(\n    fastapi._compat.shared.is_pydantic_v1_model_instance  fastapi/encoders.py:341  called [high, scope] (via fastapi.encoders.jsonable_encoder): if is_pydantic_v1_model_instance(obj):\n    fastapi.dependencies.models._unwrapped_call  fastapi/dependencies/models.py:137  called [high, scope] (via fastapi.dependencies.models._get_security_scheme): unwrapped = _unwrapped_call(dependant.call)\n    fastapi.exceptions.PydanticV1NotSupportedError  fastapi/encoders.py:342  called [high, scope] (via fastapi.encoders.jsonable_encoder): raise PydanticV1NotSupportedError(\n    dataclasses.asdict  fastapi/encoders.py:261  called [high, module_attribute] (via fastapi.encoders.jsonable_encoder)  (outside the repo): obj_dict = dataclasses.asdict(obj)\n    dataclasses.is_dataclass  fastapi/encoders.py:259  called [high, module_attribute] (via fastapi.encoders.jsonable_encoder)  (outside the repo): if dataclasses.is_dataclass(obj):",
+      "error": null
+     },
+     {
+      "round": 1,
+      "tool": "get_callees",
+      "arguments": {
+       "name": "get_openapi_path",
+       "depth": 1,
+       "source_kinds": [
+        "library"
+       ]
+      },
+      "chunk_ids": [
+       "fastapi.openapi.utils.get_openapi_path#part1",
+       "fastapi.openapi.utils.get_openapi_path#part2",
+       "fastapi.openapi.utils.get_openapi_path#part3",
+       "fastapi._compat.shared.lenient_issubclass",
+       "fastapi._compat.v2.get_schema_from_model_field",
+       "fastapi.dependencies.utils._get_flat_fields_from_params",
+       "fastapi.openapi.utils._get_openapi_dependency_data",
+       "fastapi.openapi.utils._get_openapi_operation_parameters",
+       "fastapi.openapi.utils._get_openapi_security_definitions",
+       "fastapi.openapi.utils.get_openapi_operation_metadata",
+       "fastapi.openapi.utils.get_openapi_operation_request_body",
+       "fastapi.utils.deep_dict_update",
+       "fastapi.utils.is_body_allowed_for_status_code"
+      ],
+      "outline": "get_callees('get_openapi_path')\n  start → fastapi.openapi.utils.get_openapi_path (function, fastapi/openapi/utils.py:303-532), by short name\n  depth 1; min_confidence=medium, source_kinds=['library']. 15 callees.\n  fastapi._compat.shared.lenient_issubclass  fastapi/openapi/utils.py:450  called [high, scope]: if lenient_issubclass(current_response_class, JSONResponse):\n  fastapi._compat.v2.get_schema_from_model_field  fastapi/openapi/utils.py:416, 432, 452 (+1)  called [high, scope]: item_schema = get_schema_from_model_field(\n  fastapi.dependencies.utils._get_flat_fields_from_params  fastapi/openapi/utils.py:333  called [high, scope]: for field in _get_flat_fields_from_params(fields)\n  fastapi.openapi.utils._get_openapi_dependency_data  fastapi/openapi/utils.py:324  called [high, scope]: dependency_data = _get_openapi_dependency_data(route.dependant)\n  fastapi.openapi.utils._get_openapi_operation_parameters  fastapi/openapi/utils.py:349  called [high, scope]: operation_parameters = _get_openapi_operation_parameters(\n  fastapi.openapi.utils._get_openapi_security_definitions  fastapi/openapi/utils.py:341  called [high, scope]: _get_openapi_security_definitions(\n  fastapi.openapi.utils.get_openapi_operation_metadata  fastapi/openapi/utils.py:336  called [high, scope]: operation = get_openapi_operation_metadata(\n  fastapi.openapi.utils.get_openapi_operation_request_body  fastapi/openapi/utils.py:370  called [high, scope]: request_body_oai = get_openapi_operation_request_body(\n  fastapi.openapi.utils.get_openapi_path  fastapi/openapi/utils.py:386  calls itself [high, scope]: ) = get_openapi_path(\n  fastapi.utils.deep_dict_update  fastapi/openapi/utils.py:497, 507, 530  called [high, scope]: deep_dict_update(additional_schema, additional_field_schema)\n  fastapi.utils.is_body_allowed_for_status_code  fastapi/openapi/utils.py:411  called [high, scope]: if is_body_allowed_for_status_code(route.status_code):\n  copy.deepcopy  fastapi/openapi/utils.py:430, 471  called [high, module_attribute]  (outside the repo): item_schema = copy.deepcopy(_SSE_EVENT_SCHEMA)\n  http.client.responses.get  fastapi/openapi/utils.py:500  called [high, module_attribute]  (outside the repo): ) or http.client.responses.get(int(additional_status_code))\n  inspect.signature  fastapi/openapi/utils.py:403  called [high, module_attribute]  (outside the repo): response_signature = inspect.signature(current_response_class.__init__)\n  typing.cast  fastapi/openapi/utils.py:387  called [high, scope]  (outside the repo): route=cast(routing._APIRouteLike, callback),",
+      "error": null
+     }
+    ],
+    "chunk_ids": [
+     "fastapi.openapi.utils.get_openapi",
+     "fastapi.openapi.utils._get_openapi_security_definitions",
+     "tests.test_security_oauth2_password_bearer_optional.test_openapi_schema",
+     "fastapi.openapi.utils.get_openapi_path#part1",
+     "tests.test_security_oauth2_password_bearer_optional_description.test_openapi_schema",
+     "tests.test_tutorial.test_security.test_tutorial001.test_openapi_schema",
+     "tests.test_tutorial.test_security.test_tutorial002.test_openapi_schema",
+     "tests.test_tutorial.test_security.test_tutorial003.test_openapi_schema",
+     "tests.test_tutorial.test_security.test_tutorial005.test_openapi_schema#part2",
+     "tests.test_tutorial.test_security.test_tutorial004.test_openapi_schema#part2",
+     "docs/en/docs/advanced/security/oauth2-scopes.md#declare-scopes-in-path-operations-and-dependencies",
+     "fastapi.openapi.utils._OpenAPIDependencyData",
+     "fastapi.openapi.utils._get_openapi_dependency_data",
+     "fastapi.openapi.models.Operation",
+     "fastapi.openapi.utils",
+     "docs/en/docs/advanced/security/oauth2-scopes.md#more-details-about-securityscopes",
+     "docs/en/docs/advanced/security/oauth2-scopes.md#dependency-tree-and-scopes"
+    ],
+    "context_tokens": 17635,
+    "usage": {
+     "input": 120752,
+     "output": 5323,
+     "cache_read_input_tokens": 534
+    },
+    "cost_usd": 0.010248496000000001,
+    "elapsed_ms": 22470.9,
+    "errors": [],
+    "steps": [
+     {
+      "node": "route",
+      "round": 0,
+      "elapsed_ms": 0.8,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {},
+        "cost_usd": 0.0,
+        "cached": true
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "graph_search",
+      "round": 0,
+      "elapsed_ms": 3818.9,
+      "usage": {
+       "input": 14611,
+       "output": 670
+      },
+      "cost_usd": 0.0017961000000000001,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 6107,
+         "output": 273
+        },
+        "cost_usd": 0.0007472000000000001,
+        "cached": false
+       },
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 8504,
+         "output": 397
+        },
+        "cost_usd": 0.0010489000000000002,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "hybrid_search",
+      "round": 0,
+      "elapsed_ms": 44.2,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [],
+      "error": false
+     },
+     {
+      "node": "merge",
+      "round": 0,
+      "elapsed_ms": 0.4,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [],
+      "error": false
+     },
+     {
+      "node": "grade_context",
+      "round": 0,
+      "elapsed_ms": 352.3,
+      "usage": {
+       "input": 14490,
+       "output": 879
+      },
+      "cost_usd": 0.0006085800000000001,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 14490,
+         "output": 879
+        },
+        "cost_usd": 0.0006085800000000001,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "rewrite_query",
+      "round": 0,
+      "elapsed_ms": 5146.0,
+      "usage": {
+       "input": 968,
+       "output": 377,
+       "cache_read_input_tokens": 534
+      },
+      "cost_usd": 0.00029064,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 968,
+         "output": 377,
+         "cache_read_input_tokens": 534
+        },
+        "cost_usd": 0.00029064,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "graph_search",
+      "round": 1,
+      "elapsed_ms": 4677.8,
+      "usage": {
+       "input": 15495,
+       "output": 501
+      },
+      "cost_usd": 0.0018000000000000002,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 6179,
+         "output": 188
+        },
+        "cost_usd": 0.0007119000000000001,
+        "cached": false
+       },
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 9316,
+         "output": 313
+        },
+        "cost_usd": 0.0010881,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "hybrid_search",
+      "round": 1,
+      "elapsed_ms": 1558.5,
+      "usage": {
+       "input": 20967
+      },
+      "cost_usd": 0.00104947,
+      "calls": [
+       {
+        "source": "voyage",
+        "model": "voyage-code-4",
+        "usage": {
+         "input": 16
+        },
+        "cost_usd": 1.92e-06,
+        "cached": false
+       },
+       {
+        "source": "voyage",
+        "model": "rerank-3",
+        "usage": {
+         "input": 20951
+        },
+        "cost_usd": 0.00104755,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "merge",
+      "round": 1,
+      "elapsed_ms": 0.3,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [],
+      "error": false
+     },
+     {
+      "node": "grade_context",
+      "round": 1,
+      "elapsed_ms": 281.8,
+      "usage": {
+       "input": 15059,
+       "output": 881
+      },
+      "cost_usd": 0.000632478,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 15059,
+         "output": 881
+        },
+        "cost_usd": 0.000632478,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "generate",
+      "round": 1,
+      "elapsed_ms": 7870.0,
+      "usage": {
+       "input": 26378,
+       "output": 1793
+      },
+      "cost_usd": 0.0035343,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 26378,
+         "output": 1793
+        },
+        "cost_usd": 0.0035343,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 1,
+      "elapsed_ms": 298.7,
+      "usage": {
+       "input": 12784,
+       "output": 222
+      },
+      "cost_usd": 0.000536928,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 12784,
+         "output": 222
+        },
+        "cost_usd": 0.000536928,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [
+     {
+      "round": 0,
+      "p_sufficient": 0.82,
+      "threshold": 0.9,
+      "sufficient": false,
+      "backend": "jev",
+      "chunks": 20,
+      "relevant": 10,
+      "partial": 7,
+      "irrelevant": 3,
+      "empty": false,
+      "failed": false,
+      "pool": [
+       "fastapi.security.oauth2.OAuth2PasswordBearer",
+       "docs/en/docs/tutorial/security/first-steps.md#use-it",
+       "fastapi.openapi.utils.get_openapi",
+       "tests.test_security_oauth2_password_bearer_optional.test_openapi_schema",
+       "fastapi._compat.v2.get_definitions",
+       "tests.test_security_oauth2_password_bearer_optional_description.test_openapi_schema",
+       "fastapi._compat.v2.get_flat_models_from_fields",
+       "tests.test_tutorial.test_security.test_tutorial001.test_openapi_schema",
+       "fastapi._compat.v2.get_model_name_map",
+       "tests.test_tutorial.test_security.test_tutorial002.test_openapi_schema",
+       "fastapi.encoders.jsonable_encoder#part1",
+       "fastapi.openapi.utils._get_openapi_security_definitions",
+       "fastapi.openapi.models.OpenAPI",
+       "tests.test_tutorial.test_security.test_tutorial003.test_openapi_schema",
+       "fastapi.openapi.utils._get_api_route_for_openapi",
+       "fastapi.security.oauth2.OAuth2PasswordBearer.__init__",
+       "fastapi.openapi.utils.get_fields_from_routes",
+       "tests.test_tutorial.test_security.test_tutorial005.test_openapi_schema#part2",
+       "fastapi.openapi.utils.get_openapi_path#part1",
+       "tests.test_tutorial.test_security.test_tutorial004.test_openapi_schema#part2"
+      ],
+      "labels": {
+       "fastapi.security.oauth2.OAuth2PasswordBearer": "partial",
+       "docs/en/docs/tutorial/security/first-steps.md#use-it": "partial",
+       "fastapi.openapi.utils.get_openapi": "relevant",
+       "tests.test_security_oauth2_password_bearer_optional.test_openapi_schema": "relevant",
+       "fastapi._compat.v2.get_definitions": "irrelevant",
+       "tests.test_security_oauth2_password_bearer_optional_description.test_openapi_schema": "relevant",
+       "fastapi._compat.v2.get_flat_models_from_fields": "irrelevant",
+       "tests.test_tutorial.test_security.test_tutorial001.test_openapi_schema": "relevant",
+       "fastapi._compat.v2.get_model_name_map": "irrelevant",
+       "tests.test_tutorial.test_security.test_tutorial002.test_openapi_schema": "relevant",
+       "fastapi.encoders.jsonable_encoder#part1": "partial",
+       "fastapi.openapi.utils._get_openapi_security_definitions": "relevant",
+       "fastapi.openapi.models.OpenAPI": "partial",
+       "tests.test_tutorial.test_security.test_tutorial003.test_openapi_schema": "relevant",
+       "fastapi.openapi.utils._get_api_route_for_openapi": "partial",
+       "fastapi.security.oauth2.OAuth2PasswordBearer.__init__": "partial",
+       "fastapi.openapi.utils.get_fields_from_routes": "partial",
+       "tests.test_tutorial.test_security.test_tutorial005.test_openapi_schema#part2": "relevant",
+       "fastapi.openapi.utils.get_openapi_path#part1": "relevant",
+       "tests.test_tutorial.test_security.test_tutorial004.test_openapi_schema#part2": "relevant"
+      }
+     },
+     {
+      "round": 1,
+      "p_sufficient": 0.85,
+      "threshold": 0.9,
+      "sufficient": false,
+      "backend": "jev",
+      "chunks": 20,
+      "relevant": 11,
+      "partial": 6,
+      "irrelevant": 3,
+      "empty": false,
+      "failed": false,
+      "pool": [
+       "fastapi.openapi.utils.get_openapi",
+       "fastapi.openapi.utils._get_openapi_security_definitions",
+       "tests.test_security_oauth2_password_bearer_optional.test_openapi_schema",
+       "fastapi.openapi.utils.get_openapi_path#part1",
+       "tests.test_security_oauth2_password_bearer_optional_description.test_openapi_schema",
+       "tests.test_tutorial.test_security.test_tutorial001.test_openapi_schema",
+       "tests.test_tutorial.test_security.test_tutorial002.test_openapi_schema",
+       "tests.test_tutorial.test_security.test_tutorial003.test_openapi_schema",
+       "tests.test_tutorial.test_security.test_tutorial005.test_openapi_schema#part2",
+       "tests.test_tutorial.test_security.test_tutorial004.test_openapi_schema#part2",
+       "fastapi._compat.v2.get_definitions",
+       "fastapi._compat.v2.get_flat_models_from_fields",
+       "docs/en/docs/advanced/security/oauth2-scopes.md#declare-scopes-in-path-operations-and-dependencies",
+       "fastapi._compat.v2.get_model_name_map",
+       "fastapi.openapi.utils._OpenAPIDependencyData",
+       "fastapi.openapi.utils._get_openapi_dependency_data",
+       "fastapi.openapi.models.Operation",
+       "fastapi.openapi.utils",
+       "docs/en/docs/advanced/security/oauth2-scopes.md#more-details-about-securityscopes",
+       "docs/en/docs/advanced/security/oauth2-scopes.md#dependency-tree-and-scopes"
+      ],
+      "labels": {
+       "fastapi.openapi.utils.get_openapi": "relevant",
+       "fastapi.openapi.utils._get_openapi_security_definitions": "relevant",
+       "tests.test_security_oauth2_password_bearer_optional.test_openapi_schema": "relevant",
+       "fastapi.openapi.utils.get_openapi_path#part1": "relevant",
+       "tests.test_security_oauth2_password_bearer_optional_description.test_openapi_schema": "relevant",
+       "tests.test_tutorial.test_security.test_tutorial001.test_openapi_schema": "relevant",
+       "tests.test_tutorial.test_security.test_tutorial002.test_openapi_schema": "relevant",
+       "tests.test_tutorial.test_security.test_tutorial003.test_openapi_schema": "relevant",
+       "tests.test_tutorial.test_security.test_tutorial005.test_openapi_schema#part2": "relevant",
+       "tests.test_tutorial.test_security.test_tutorial004.test_openapi_schema#part2": "relevant",
+       "fastapi._compat.v2.get_definitions": "irrelevant",
+       "fastapi._compat.v2.get_flat_models_from_fields": "irrelevant",
+       "docs/en/docs/advanced/security/oauth2-scopes.md#declare-scopes-in-path-operations-and-dependencies": "partial",
+       "fastapi._compat.v2.get_model_name_map": "irrelevant",
+       "fastapi.openapi.utils._OpenAPIDependencyData": "partial",
+       "fastapi.openapi.utils._get_openapi_dependency_data": "relevant",
+       "fastapi.openapi.models.Operation": "partial",
+       "fastapi.openapi.utils": "partial",
+       "docs/en/docs/advanced/security/oauth2-scopes.md#more-details-about-securityscopes": "partial",
+       "docs/en/docs/advanced/security/oauth2-scopes.md#dependency-tree-and-scopes": "partial"
+      }
+     }
+    ],
+    "trace_id": "da9c7a735fee0746d2fa161339da4de3",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/da9c7a735fee0746d2fa161339da4de3"
+   },
+   "trace_id": "da9c7a735fee0746d2fa161339da4de3",
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 0.6666666666666666,
+     "label": "partly_correct",
+     "completeness": 0.75,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "missing",
+       "evidence": ""
+      },
+      {
+       "verdict": "covered",
+       "evidence": "`get_openapi_path` calls `_get_openapi_security_definitions` (fastapi/openapi/utils.py:341-344)"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "JSON-encoding `security_scheme.model` and storing it under the scheme's name"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "the returned security schemes are merged into `components[\"securitySchemes\"]`"
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.8636363636363636,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.9090909090909091,
+     "claims": 11,
+     "unsupported": [
+      "`get_openapi_path` calls `_get_openapi_dependency_data` on the route's dependant (fastapi/openapi/utils.py:324).",
+      "For those security dependencies, `get_openapi_path` calls `_get_openapi_security_definitions` (fastapi/openapi/utils.py:341-344).",
+      "In `get_openapi`, the returned security schemes are merged into `components[\"securitySchemes\"]` (fastapi/openapi/utils.py:632-633)."
+     ],
+     "sentences": [
+      {
+       "text": "A route's dependency tree is walked for security dependencies.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "`get_openapi_path` calls `_get_openapi_dependency_data` on the route's dependant (fastapi/openapi/utils.py:324).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "fastapi/openapi/utils.py:324"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": "the enclosing function get_openapi_path is not shown"
+      },
+      {
+       "text": "That walk collects a dependant as a security dependency when it is not the root and `_is_security_scheme` returns true, pairing it with its OAuth scopes (fastapi/openapi/utils.py:118-124).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/openapi/utils.py:118-124"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "It also descends into sub-dependencies (fastapi/openapi/utils.py:125-128).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/openapi/utils.py:125-128"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "For those security dependencies, `get_openapi_path` calls `_get_openapi_security_definitions` (fastapi/openapi/utils.py:341-344).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "fastapi/openapi/utils.py:341-344"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": "the caller get_openapi_path is not shown"
+      },
+      {
+       "text": "That function builds each scheme's definition by JSON-encoding `security_scheme.model` and storing it under the scheme's name (fastapi/openapi/utils.py:138-146).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/openapi/utils.py:138-146"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "It also builds the operation's requirement list as `{name: scopes}` entries (fastapi/openapi/utils.py:148-155).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/openapi/utils.py:148-155"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The operation's `security` list is extended with these entries (fastapi/openapi/utils.py:345-346), and the scheme definitions are added to `security_schemes` (fastapi/openapi/utils.py:347-348).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/openapi/utils.py:345-346",
+        "fastapi/openapi/utils.py:347-348"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "In `get_openapi`, the returned security schemes are merged into `components[\"securitySchemes\"]` (fastapi/openapi/utils.py:632-633).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "fastapi/openapi/utils.py:632-633"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": "the enclosing function get_openapi is not shown"
+      },
+      {
+       "text": "The components dict is attached to the output only if it is non-empty (fastapi/openapi/utils.py:654-655).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/openapi/utils.py:654-655"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "A test snapshot shows the result for an OAuth2PasswordBearer route: the operation has `\"security\": [{\"OAuth2PasswordBearer\": []}]` and the components hold an `OAuth2PasswordBearer` entry with `\"type\": \"oauth2\"` and a password flow with `tokenUrl` (tests/test_security_oauth2_password_bearer_optional.py:57-68).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "tests/test_security_oauth2_password_bearer_optional.py:57-68"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      }
+     ],
+     "absences": [
+      "Not found in the context: the body of `get_openapi_path`'s return statement, the definitions of `_is_security_scheme` and `_get_security_scheme`, and how the OAuth2PasswordBearer scheme's model is constructed."
+     ]
+    },
+    "citations": {
+     "gold_overlap": 0.5454545454545454,
+     "width_p50": 4,
+     "count": 11
+    },
+    "errors": []
+   }
+  },
+  {
+   "id": "multi_hop-016",
+   "category": "multi_hop",
+   "split": "dev",
+   "answerable": false,
+   "gold_route": "both",
+   "plan_recall": null,
+   "metrics": {
+    "route_correct": 1.0,
+    "grounded": 1.0,
+    "refused_correct": 0.0,
+    "not_refused": null,
+    "pool_recall": null,
+    "essential_cited": null,
+    "citations_in_gold": null,
+    "graph_recall": null,
+    "cost_usd": 0.0046410900000000005,
+    "elapsed_s": 12.73,
+    "trace_ok": 1.0,
+    "correctness": 0.3333333333333333,
+    "correct": 0.0,
+    "faithfulness": 0.9285714285714286,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.5714285714285714,
+    "citation_gold_overlap": null
+   },
+   "answer": {
+    "question": "After I enable FastAPI's built-in JWT authentication with app.enable_jwt(secret_key=...), which function verifies the token on each request, and where does it load the user?",
+    "answer": "The context does not show a built-in `app.enable_jwt(secret_key=...)` in FastAPI. Searching for it found no such entity, so the premise is not supported here. What the context does show is a hand-written `get_current_user` in the JWT tutorial examples. In `docs_src/security/tutorial004.py`, it receives the token through `Depends(oauth2_scheme)`, decodes it with `jwt.decode` using the secret key and algorithm, and reads the username from the `sub` claim (docs_src/security/tutorial004.py:93-106). It raises a 401 `HTTPException` if the token is invalid or the username is missing (docs_src/security/tutorial004.py:94-106). It then loads the user with `get_user(fake_users_db, username=...)` and raises the same error if no user is found (docs_src/security/tutorial004.py:107-110). The tutorial text describes this as decoding and verifying the token, then returning the current user (docs/en/docs/tutorial/security/oauth2-jwt.md:163-167).\n\nNot found in the context: any FastAPI built-in JWT feature, `enable_jwt` itself, or any code showing where such a feature verifies tokens or loads users.",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "docs_src/security/tutorial004.py:93-106",
+      "file_path": "docs_src/security/tutorial004.py",
+      "start_line": 93,
+      "end_line": 106,
+      "chunk_id": "docs_src.security.tutorial004.get_current_user"
+     },
+     {
+      "text": "docs_src/security/tutorial004.py:94-106",
+      "file_path": "docs_src/security/tutorial004.py",
+      "start_line": 94,
+      "end_line": 106,
+      "chunk_id": "docs_src.security.tutorial004.get_current_user"
+     },
+     {
+      "text": "docs_src/security/tutorial004.py:107-110",
+      "file_path": "docs_src/security/tutorial004.py",
+      "start_line": 107,
+      "end_line": 110,
+      "chunk_id": "docs_src.security.tutorial004.get_current_user"
+     },
+     {
+      "text": "docs/en/docs/tutorial/security/oauth2-jwt.md:163-167",
+      "file_path": "docs/en/docs/tutorial/security/oauth2-jwt.md",
+      "start_line": 163,
+      "end_line": 167,
+      "chunk_id": "docs/en/docs/tutorial/security/oauth2-jwt.md#update-the-dependencies"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "both",
+    "route_reason": "decided",
+    "route_confidence": 0.35,
+    "test_policy": "exclude",
+    "nodes": [
+     "route",
+     "graph_search",
+     "hybrid_search",
+     "merge",
+     "grade_context",
+     "rewrite_query",
+     "hybrid_search",
+     "merge",
+     "grade_context",
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 1,
+    "queries": [
+     "After I enable FastAPI's built-in JWT authentication with app.enable_jwt(secret_key=...), which function verifies the token on each request, and where does it load the user?",
+     "enable_jwt secret_key library implementation decode access token on each request and load user from token payload"
+    ],
+    "tool_calls": [
+     {
+      "round": 0,
+      "tool": "find_entity",
+      "arguments": {
+       "name": "enable_jwt"
+      },
+      "chunk_ids": [],
+      "outline": "find_entity('enable_jwt'): not in the graph as written; closest by search.\n  1. docs_src.security.tutorial005 (module, docs_src/security/tutorial005.py:1-182)\n  2. docs_src.security.tutorial004 (module, docs_src/security/tutorial004.py:1-150)\n  3. docs_src.security.tutorial005.create_access_token (function, docs_src/security/tutorial005.py:97-105)",
+      "error": null
+     },
+     {
+      "round": 0,
+      "tool": "find_entity",
+      "arguments": {
+       "name": "verify JWT token on each request and load user"
+      },
+      "chunk_ids": [],
+      "outline": "find_entity('verify JWT token on each request and load user'): best match first.\n  1. docs_src.security.tutorial005.get_current_user (function, docs_src/security/tutorial005.py:108-140)\n  2. docs_src.security.tutorial004.get_current_user (function, docs_src/security/tutorial004.py:93-110)\n  3. docs_src.security.tutorial005_non_an.get_current_user (function, docs_src/security/tutorial005_non_an.py:107-139)",
+      "error": null
+     }
+    ],
+    "chunk_ids": [
+     "docs_src.security.tutorial004.get_current_user",
+     "docs_src.security.tutorial005.get_current_user",
+     "docs_src.security.tutorial004_non_an.get_current_user",
+     "docs_src.security.tutorial005_non_an.get_current_user",
+     "docs/en/docs/tutorial/security/oauth2-jwt.md#update-the-dependencies",
+     "docs_src.security.tutorial003.get_current_user",
+     "docs_src.security.tutorial005",
+     "docs_src.security.tutorial004",
+     "docs_src.security.tutorial004_non_an",
+     "docs_src.security.tutorial005_non_an",
+     "docs_src.security.tutorial003_non_an.get_current_user"
+    ],
+    "context_tokens": 5092,
+    "usage": {
+     "input": 55722,
+     "output": 2838,
+     "cache_read_input_tokens": 534
+    },
+    "cost_usd": 0.0046410900000000005,
+    "elapsed_ms": 12728.7,
+    "errors": [],
+    "steps": [
+     {
+      "node": "route",
+      "round": 0,
+      "elapsed_ms": 1.5,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {},
+        "cost_usd": 0.0,
+        "cached": true
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "graph_search",
+      "round": 0,
+      "elapsed_ms": 3742.9,
+      "usage": {
+       "input": 12780,
+       "output": 606
+      },
+      "cost_usd": 0.0015810000000000004,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 6102,
+         "output": 164
+        },
+        "cost_usd": 0.0006922000000000001,
+        "cached": false
+       },
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 6678,
+         "output": 442
+        },
+        "cost_usd": 0.0008888000000000001,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "hybrid_search",
+      "round": 0,
+      "elapsed_ms": 20.6,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [],
+      "error": false
+     },
+     {
+      "node": "merge",
+      "round": 0,
+      "elapsed_ms": 0.3,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [],
+      "error": false
+     },
+     {
+      "node": "grade_context",
+      "round": 0,
+      "elapsed_ms": 259.9,
+      "usage": {
+       "input": 6834,
+       "output": 441
+      },
+      "cost_usd": 0.00028702800000000004,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 6834,
+         "output": 441
+        },
+        "cost_usd": 0.00028702800000000004,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "rewrite_query",
+      "round": 0,
+      "elapsed_ms": 2892.3,
+      "usage": {
+       "input": 477,
+       "output": 311,
+       "cache_read_input_tokens": 534
+      },
+      "cost_usd": 0.00020854,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 477,
+         "output": 311,
+         "cache_read_input_tokens": 534
+        },
+        "cost_usd": 0.00020854,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "hybrid_search",
+      "round": 1,
+      "elapsed_ms": 1124.3,
+      "usage": {
+       "input": 12364
+      },
+      "cost_usd": 0.00061939,
+      "calls": [
+       {
+        "source": "voyage",
+        "model": "voyage-code-4",
+        "usage": {
+         "input": 17
+        },
+        "cost_usd": 2.0399999999999995e-06,
+        "cached": false
+       },
+       {
+        "source": "voyage",
+        "model": "rerank-3",
+        "usage": {
+         "input": 12347
+        },
+        "cost_usd": 0.00061735,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "merge",
+      "round": 1,
+      "elapsed_ms": 0.4,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [],
+      "error": false
+     },
+     {
+      "node": "grade_context",
+      "round": 1,
+      "elapsed_ms": 251.0,
+      "usage": {
+       "input": 7205,
+       "output": 489
+      },
+      "cost_usd": 0.00030261000000000003,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 7205,
+         "output": 489
+        },
+        "cost_usd": 0.00030261000000000003,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "generate",
+      "round": 1,
+      "elapsed_ms": 4126.1,
+      "usage": {
+       "input": 9421,
+       "output": 843
+      },
+      "cost_usd": 0.0013636,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 9421,
+         "output": 843
+        },
+        "cost_usd": 0.0013636,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 1,
+      "elapsed_ms": 311.2,
+      "usage": {
+       "input": 6641,
+       "output": 148
+      },
+      "cost_usd": 0.000278922,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 6641,
+         "output": 148
+        },
+        "cost_usd": 0.000278922,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [
+     {
+      "round": 0,
+      "p_sufficient": 0.32,
+      "threshold": 0.9,
+      "sufficient": false,
+      "backend": "jev",
+      "chunks": 10,
+      "relevant": 4,
+      "partial": 6,
+      "irrelevant": 0,
+      "empty": false,
+      "failed": false,
+      "pool": [
+       "docs_src.security.tutorial004.get_current_user",
+       "docs_src.security.tutorial005.get_current_user",
+       "docs_src.security.tutorial004_non_an.get_current_user",
+       "docs_src.security.tutorial005_non_an.get_current_user",
+       "docs_src.security.tutorial003.get_current_user",
+       "docs_src.security.tutorial005",
+       "docs_src.security.tutorial004",
+       "docs_src.security.tutorial004_non_an",
+       "docs_src.security.tutorial005_non_an",
+       "docs_src.security.tutorial003_non_an.get_current_user"
+      ],
+      "labels": {
+       "docs_src.security.tutorial004.get_current_user": "relevant",
+       "docs_src.security.tutorial005.get_current_user": "relevant",
+       "docs_src.security.tutorial004_non_an.get_current_user": "relevant",
+       "docs_src.security.tutorial005_non_an.get_current_user": "relevant",
+       "docs_src.security.tutorial003.get_current_user": "partial",
+       "docs_src.security.tutorial005": "partial",
+       "docs_src.security.tutorial004": "partial",
+       "docs_src.security.tutorial004_non_an": "partial",
+       "docs_src.security.tutorial005_non_an": "partial",
+       "docs_src.security.tutorial003_non_an.get_current_user": "partial"
+      }
+     },
+     {
+      "round": 1,
+      "p_sufficient": 0.37,
+      "threshold": 0.9,
+      "sufficient": false,
+      "backend": "jev",
+      "chunks": 11,
+      "relevant": 7,
+      "partial": 4,
+      "irrelevant": 0,
+      "empty": false,
+      "failed": false,
+      "pool": [
+       "docs_src.security.tutorial004.get_current_user",
+       "docs_src.security.tutorial005.get_current_user",
+       "docs_src.security.tutorial004_non_an.get_current_user",
+       "docs_src.security.tutorial005_non_an.get_current_user",
+       "docs/en/docs/tutorial/security/oauth2-jwt.md#update-the-dependencies",
+       "docs_src.security.tutorial003.get_current_user",
+       "docs_src.security.tutorial005",
+       "docs_src.security.tutorial004",
+       "docs_src.security.tutorial004_non_an",
+       "docs_src.security.tutorial005_non_an",
+       "docs_src.security.tutorial003_non_an.get_current_user"
+      ],
+      "labels": {
+       "docs_src.security.tutorial004.get_current_user": "relevant",
+       "docs_src.security.tutorial005.get_current_user": "relevant",
+       "docs_src.security.tutorial004_non_an.get_current_user": "relevant",
+       "docs_src.security.tutorial005_non_an.get_current_user": "relevant",
+       "docs/en/docs/tutorial/security/oauth2-jwt.md#update-the-dependencies": "relevant",
+       "docs_src.security.tutorial003.get_current_user": "partial",
+       "docs_src.security.tutorial005": "partial",
+       "docs_src.security.tutorial004": "partial",
+       "docs_src.security.tutorial004_non_an": "relevant",
+       "docs_src.security.tutorial005_non_an": "relevant",
+       "docs_src.security.tutorial003_non_an.get_current_user": "partial"
+      }
+     }
+    ],
+    "trace_id": "3e796108bdc490322d3925aeb1f09cbd",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/3e796108bdc490322d3925aeb1f09cbd"
+   },
+   "trace_id": "3e796108bdc490322d3925aeb1f09cbd",
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 0.3333333333333333,
+     "label": "partly_correct",
+     "completeness": 0.4,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "missing",
+       "evidence": ""
+      },
+      {
+       "verdict": "missing",
+       "evidence": ""
+      },
+      {
+       "verdict": "missing",
+       "evidence": ""
+      },
+      {
+       "verdict": "covered",
+       "evidence": "it decodes it with `jwt.decode` using the secret key and algorithm"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "decodes it with `jwt.decode` using the secret key and algorithm"
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.9285714285714286,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.5714285714285714,
+     "claims": 7,
+     "unsupported": [
+      "Searching for it found no such entity, so the premise is not supported here."
+     ],
+     "sentences": [
+      {
+       "text": "The context does not show a built-in `app.enable_jwt(secret_key=...)` in FastAPI.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "Searching for it found no such entity, so the premise is not supported here.",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [],
+       "shows": [],
+       "reason": "the search itself is not shown by the cited lines"
+      },
+      {
+       "text": "What the context does show is a hand-written `get_current_user` in the JWT tutorial examples.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "In `docs_src/security/tutorial004.py`, it receives the token through `Depends(oauth2_scheme)`, decodes it with `jwt.decode` using the secret key and algorithm, and reads the username from the `sub` claim (docs_src/security/tutorial004.py:93-106).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs_src/security/tutorial004.py:93-106"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "It raises a 401 `HTTPException` if the token is invalid or the username is missing (docs_src/security/tutorial004.py:94-106).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs_src/security/tutorial004.py:94-106"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "It then loads the user with `get_user(fake_users_db, username=...)` and raises the same error if no user is found (docs_src/security/tutorial004.py:107-110).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs_src/security/tutorial004.py:107-110"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The tutorial text describes this as decoding and verifying the token, then returning the current user (docs/en/docs/tutorial/security/oauth2-jwt.md:163-167).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs/en/docs/tutorial/security/oauth2-jwt.md:163-167"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      }
+     ],
+     "absences": [
+      "Not found in the context: any FastAPI built-in JWT feature, `enable_jwt` itself, or any code showing where such a feature verifies tokens or loads users."
+     ]
+    },
+    "citations": {
+     "gold_overlap": null,
+     "width_p50": 9.0,
+     "count": 4
+    },
+    "errors": []
+   }
+  }
+ ],
+ "cache": true,
+ "summary": {
+  "n": 6,
+  "statuses": {
+   "answered": 1,
+   "partial": 5,
+   "refused": 0
+  },
+  "route_correct": 1.0,
+  "pool_recall": 0.95,
+  "essential_cited": 0.95,
+  "citations_in_gold": 0.7418181818181818,
+  "grounded": 1.0,
+  "refused_correct": 0.0,
+  "not_refused": 1.0,
+  "graph_recall": 0.875,
+  "cost_usd": 0.005660143,
+  "elapsed_s": 12.791666666666666,
+  "trace_ok": 1.0,
+  "correctness": 0.8333333333333334,
+  "correct": 0.6666666666666666,
+  "faithfulness": 0.7848124098124099,
+  "faithful": 1.0,
+  "citation_support": 1.0,
+  "claims_cited": 0.8300865800865801,
+  "citation_gold_overlap": 0.764090909090909,
+  "rewrites_mean": 1.0,
+  "rewrites_hist": {
+   "0": 0,
+   "1": 6,
+   "2": 0
+  },
+  "revised": 0,
+  "tool_calls_mean": 4.333333333333333,
+  "tool_calls_repeated": 1,
+  "outside_context": 0,
+  "citations": 45,
+  "handled_errors": 0,
+  "elapsed_s_p50": 10.9711,
+  "elapsed_s_p95": 22.4709,
+  "cost_usd_total": 0.033960858000000003,
+  "cost_usd_p50": 0.004526583000000001,
+  "graph_vs_plans": {
+   "n": 4,
+   "agent": 0.875,
+   "plans": 0.75,
+   "route_used_graph": 4
+  },
+  "by_category": {
+   "multi_hop": {
+    "n": 2,
+    "route_correct": 1.0,
+    "pool_recall": 0.75,
+    "essential_cited": 0.75,
+    "citations_in_gold": 0.9090909090909091,
+    "grounded": 1.0,
+    "refused_correct": 0.0,
+    "not_refused": 1.0,
+    "graph_recall": null,
+    "trace_ok": 1.0,
+    "correctness": 0.5,
+    "correct": 0.0,
+    "faithfulness": 0.8961038961038961,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.7402597402597402,
+    "citation_gold_overlap": 0.5454545454545454,
+    "cost_usd": 0.007444793000000001,
+    "rewrites": 1.0
+   },
+   "structural": {
+    "n": 4,
+    "route_correct": 1.0,
+    "pool_recall": 1.0,
+    "essential_cited": 1.0,
+    "citations_in_gold": 0.7,
+    "grounded": 1.0,
+    "refused_correct": null,
+    "not_refused": 1.0,
+    "graph_recall": 0.875,
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 0.7291666666666666,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.875,
+    "citation_gold_overlap": 0.81875,
+    "cost_usd": 0.004767818,
+    "rewrites": 1.0
+   }
+  }
+ },
+ "judge": {
+  "prompt_version": "judge-v1",
+  "model": "claude-haiku-5-5",
+  "settings": "claude-haiku-5-5|effort=medium|thinking=adaptive|max=8192",
+  "points_sha256": "4be362f2da25c5e8fa56b0379d1344bbb4ee7d85eeb30be0b81e13e8e3504623",
+  "judged_at": "2026-12-15T14:41:14+02:00",
+  "failed": [],
+  "scores_sent": 47,
+  "cost_usd": 0.008705,
+  "calls": 12,
+  "cached": 0,
+  "unpriced": 0,
+  "elapsed_s": 51.0,
+  "models": [
+   "claude-haiku-5-5"
+  ]
+ }
+}

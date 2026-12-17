@@ -9,6 +9,7 @@ index then costs nothing.
 
 import hashlib
 import sqlite3
+import threading
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 
@@ -33,6 +34,7 @@ class BytesCache:
         # Used from one thread at a time, but not always the one that opened it
         # (Langfuse's experiment runner may run tasks on a worker thread).
         self._db = sqlite3.connect(path, check_same_thread=False)
+        self._lock = threading.Lock()  # concurrent questions (8.11) share one connection
         self._db.execute("PRAGMA journal_mode=WAL")
         self._db.execute("CREATE TABLE IF NOT EXISTS cache (key TEXT PRIMARY KEY, value BLOB)")
         self._db.commit()
@@ -43,17 +45,19 @@ class BytesCache:
         for start in range(0, len(wanted), _BATCH):
             batch = wanted[start : start + _BATCH]
             marks = ",".join("?" * len(batch))
-            rows = self._db.execute(
-                f"SELECT key, value FROM cache WHERE key IN ({marks})", batch
-            ).fetchall()
+            with self._lock:
+                rows = self._db.execute(
+                    f"SELECT key, value FROM cache WHERE key IN ({marks})", batch
+                ).fetchall()
             found.update(rows)
         return found
 
     def put_many(self, items: Mapping[str, bytes]) -> None:
-        self._db.executemany(
-            "INSERT OR REPLACE INTO cache (key, value) VALUES (?, ?)", items.items()
-        )
-        self._db.commit()
+        with self._lock:
+            self._db.executemany(
+                "INSERT OR REPLACE INTO cache (key, value) VALUES (?, ?)", items.items()
+            )
+            self._db.commit()
 
     def __len__(self) -> int:
         return self._db.execute("SELECT COUNT(*) FROM cache").fetchone()[0]

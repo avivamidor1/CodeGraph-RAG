@@ -235,6 +235,7 @@ def test_generate_answers_with_checked_citations() -> None:
     )
     (draft,) = outcome.update["drafts"]
     assert draft.status == "answered" and draft.chunk_ids == ("h", "x")
+    assert draft.context_tokens == outcome.decision["context_tokens"] > 0
     assert [c.chunk_id for c in draft.citations] == ["h", None]
     assert outcome.decision["outside_context"] == ["fastapi/logging.py:4"]
     assert outcome.decision["fallback"] is False and outcome.confidence == 0.5
@@ -289,7 +290,12 @@ def test_fallback_model_is_reported_and_priced() -> None:
 
 
 def test_answer_model_request_carries_effort_thinking_and_fallbacks() -> None:
-    settings = Settings(_env_file=None, anthropic_api_key="test-key")
+    settings = Settings(  # the high-faithfulness option (the default is Haiku since 8.12)
+        _env_file=None,
+        anthropic_api_key="test-key",
+        answer_llm_model="claude-sonnet-5-5",
+        answer_llm_fallbacks="default",
+    )
     payload = make_answer_model(settings)._get_request_payload([HumanMessage("Q")])
     assert payload["model"] == "claude-sonnet-5-5" and payload["max_tokens"] == 16_000
     assert payload["thinking"] == {"type": "adaptive"}
@@ -305,3 +311,45 @@ def test_planner_model_request() -> None:
     payload = make_planner_model(settings)._get_request_payload([HumanMessage("Q")])
     assert payload["model"] == "claude-haiku-5-5" and payload["max_tokens"] == 4096
     assert payload["output_config"]["effort"] == "low"
+
+
+# --- 8.12: the context trim in the agent ------------------------------------------------------
+
+
+def test_generate_trims_long_test_chunks_and_outlines_when_configured() -> None:
+    from codegraph.agent.context import ContextTrim
+
+    body = [
+        "def test_status():",
+        *[f"    filler {i}" for i in range(30)],
+        "    assert status == 422",
+    ]
+    store = Store(
+        {"h": SimpleNamespace(source="\n".join(body), kind="function", source_kind="test")}
+    )
+    lines = SourceLines(store)
+    state = answer_state({"h": "relevant"}, True)
+    state["pool"]["h"].metadata.update(source_kind="test", end_line=20 + len(body) - 1)
+    outline = "\n".join(
+        [
+            "get_callers('f')",
+            "  depth 1; 3 callers.",
+            "  m.a  m.py:1",
+            "  m.b  m.py:2",
+            "  m.c  m.py:3",
+        ]
+    )
+    state["tool_calls"] = [ToolCallRecord(round=0, tool="get_callers", outline=outline)]
+    plain, trimmed = ScriptedModel("It is 422 (fastapi/exception_handlers.py:20-21)."), None
+    trimmed = ScriptedModel("It is 422 (fastapi/exception_handlers.py:20-21).")
+    make_generate(plain, lines, commit=COMMIT)(state, node_call())
+    trim = ContextTrim(test_max_lines=10, test_window=1, outline_max_entries=2)
+    outcome = make_generate(trimmed, lines, commit=COMMIT, trim=trim)(state, node_call())
+    full, cut = plain.seen[0][1].content, trimmed.seen[0][1].content
+    assert "filler 15" in full and "filler 15" not in cut  # the middle of the test is cut
+    assert "assert status == 422" in cut and "def test_status" in cut  # its hit and its name
+    assert "   51 | " in cut  # the kept lines keep their file numbers
+    assert "m.c  m.py:3" in full and "... 1 more: m.c" in cut
+    assert len(cut) < len(full)
+    assert outcome.update["drafts"][0].chunk_ids == ("h", "x")  # the same chunks, trimmed
+    assert "line_windows" not in state["pool"]["h"].metadata  # the pool itself is unchanged

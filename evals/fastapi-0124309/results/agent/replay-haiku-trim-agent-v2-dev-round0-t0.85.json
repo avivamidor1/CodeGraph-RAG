@@ -1,0 +1,2496 @@
+{
+ "format": 1,
+ "system": "replay haiku-trim",
+ "split": "dev",
+ "agent_prompt_version": "v2",
+ "decider_prompt_version": "v3",
+ "config": {
+  "agent_prompt_version": "v2",
+  "decider_prompt_version": "v3",
+  "config": {
+   "top_k": 10,
+   "max_context_chunks": 20,
+   "graph_max_tool_calls": 4,
+   "graph_max_rounds": 2,
+   "sufficient_thresholds": [
+    [
+     "jev",
+     0.9
+    ],
+    [
+     "llm",
+     0.8
+    ]
+   ],
+   "supported_threshold": 0.5,
+   "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+   "answer_model": "claude-haiku-5-5",
+   "planner_model": "claude-haiku-5-5"
+  },
+  "options": {
+   "max_rewrites": 2,
+   "apply_test_policy": false,
+   "route_fallback_confidence": null,
+   "force_route": null,
+   "grade": true,
+   "revise": true
+  },
+  "replay": {
+   "from": "agent-v2-dev",
+   "round": 0,
+   "variant": {
+    "name": "haiku-trim",
+    "description": "Haiku on every chunk, test chunks over 30 lines cut to windows, outlines at 12 entries",
+    "answer": {
+     "model": "claude-haiku-5-5",
+     "effort": null,
+     "thinking": null,
+     "max_tokens": null,
+     "fallbacks": "none"
+    },
+    "context": {
+     "chunks": "all",
+     "budget_tokens": null,
+     "test_max_lines": 30,
+     "test_window": 3,
+     "outline_max_entries": 12
+    }
+   }
+  }
+ },
+ "dataset": {
+  "name": "fastapi-0124309-v1",
+  "version": "v1",
+  "sha256": "322786f973e97543778ea2e122f3d552875df619d709b889ca3003783303a93a"
+ },
+ "created_at": "2026-12-15T11:46:54+00:00",
+ "wall_seconds": 30.7,
+ "langfuse": {
+  "run_name": "replay haiku-trim v2 all 2026-12-15T11:46:54Z",
+  "experiment_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/experiments/results?baseline=c81fcae2170bd2ec"
+ },
+ "questions": [
+  {
+   "id": "lookup-004",
+   "category": "lookup",
+   "split": "dev",
+   "answerable": true,
+   "gold_route": "lookup",
+   "plan_recall": null,
+   "metrics": {
+    "route_correct": 1.0,
+    "grounded": 1.0,
+    "refused_correct": null,
+    "not_refused": 1.0,
+    "pool_recall": 1.0,
+    "essential_cited": 1.0,
+    "citations_in_gold": 0.4,
+    "graph_recall": null,
+    "cost_usd": 0.000561194,
+    "elapsed_s": 2.53,
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 1.0,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.75,
+    "citation_gold_overlap": 0.4
+   },
+   "answer": {
+    "question": "When a request is missing its API key and I'm using one of FastAPI's API key security classes, what status code, detail message and WWW-Authenticate header does the client get?",
+    "answer": "A request missing its API key gets a 401 status with the detail \"Not authenticated\". The `WWW-Authenticate` header is set to `APIKey` (fastapi/security/api_key.py:41-45). The header is a custom challenge, since the HTTP spec requires one with a 401 but does not standardize it for API keys (fastapi/security/api_key.py:31-40). The tests for the header, query, and cookie API key classes check the same three values (tests/test_security_api_key_header.py:36-39; tests/test_security_api_key_query.py:36-39; tests/test_security_api_key_cookie.py:35-38).",
+    "status": "answered",
+    "citations": [
+     {
+      "text": "fastapi/security/api_key.py:41-45",
+      "file_path": "fastapi/security/api_key.py",
+      "start_line": 41,
+      "end_line": 45,
+      "chunk_id": "fastapi.security.api_key.APIKeyBase.make_not_authenticated_error"
+     },
+     {
+      "text": "fastapi/security/api_key.py:31-40",
+      "file_path": "fastapi/security/api_key.py",
+      "start_line": 31,
+      "end_line": 40,
+      "chunk_id": "fastapi.security.api_key.APIKeyBase.make_not_authenticated_error"
+     },
+     {
+      "text": "tests/test_security_api_key_header.py:36-39",
+      "file_path": "tests/test_security_api_key_header.py",
+      "start_line": 36,
+      "end_line": 39,
+      "chunk_id": "tests.test_security_api_key_header.test_security_api_key_no_key"
+     },
+     {
+      "text": "tests/test_security_api_key_query.py:36-39",
+      "file_path": "tests/test_security_api_key_query.py",
+      "start_line": 36,
+      "end_line": 39,
+      "chunk_id": "tests.test_security_api_key_query.test_security_api_key_no_key"
+     },
+     {
+      "text": "tests/test_security_api_key_cookie.py:35-38",
+      "file_path": "tests/test_security_api_key_cookie.py",
+      "start_line": 35,
+      "end_line": 38,
+      "chunk_id": "tests.test_security_api_key_cookie.test_security_api_key_no_key"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "When a request is missing its API key and I'm using one of FastAPI's API key security classes, what status code, detail message and WWW-Authenticate header does the client get?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "fastapi.security.api_key.APIKeyBase.make_not_authenticated_error",
+     "tests.test_security_api_key_header_description.test_security_api_key_no_key",
+     "tests.test_security_api_key_header.test_security_api_key_no_key",
+     "tests.test_security_api_key_query_description.test_security_api_key_no_key",
+     "tests.test_security_api_key_query.test_security_api_key_no_key",
+     "tests.test_security_api_key_cookie_description.test_security_api_key_no_key",
+     "tests.test_security_api_key_cookie.test_security_api_key_no_key",
+     "tests.test_tutorial.test_security.test_tutorial004.test_no_token",
+     "tests.test_tutorial.test_security.test_tutorial005.test_no_token",
+     "tests.test_tutorial.test_security.test_tutorial001.test_no_token"
+    ],
+    "context_tokens": 1252,
+    "usage": {
+     "input": 5433,
+     "output": 449
+    },
+    "cost_usd": 0.000561194,
+    "elapsed_ms": 2528.2,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 2126.8,
+      "usage": {
+       "input": 2526,
+       "output": 373
+      },
+      "cost_usd": 0.0004391,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 2526,
+         "output": 373
+        },
+        "cost_usd": 0.0004391,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 395.0,
+      "usage": {
+       "input": 2907,
+       "output": 76
+      },
+      "cost_usd": 0.000122094,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 2907,
+         "output": 76
+        },
+        "cost_usd": 0.000122094,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "5731c64b66d7db56551d17a34211ab4d",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/5731c64b66d7db56551d17a34211ab4d"
+   },
+   "trace_id": "5731c64b66d7db56551d17a34211ab4d",
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 1.0,
+     "label": "correct",
+     "completeness": 1.0,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "A request missing its API key gets a 401 status"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "the detail \"Not authenticated\""
+      },
+      {
+       "verdict": "covered",
+       "evidence": "The `WWW-Authenticate` header is set to `APIKey`"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "The header is a custom challenge, since the HTTP spec requires one with a 401 but does not standardize it for API keys"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "the HTTP spec requires one with a 401"
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 1.0,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.75,
+     "claims": 4,
+     "unsupported": [],
+     "sentences": [
+      {
+       "text": "A request missing its API key gets a 401 status with the detail \"Not authenticated\".",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "The `WWW-Authenticate` header is set to `APIKey` (fastapi/security/api_key.py:41-45).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/security/api_key.py:41-45"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The header is a custom challenge, since the HTTP spec requires one with a 401 but does not standardize it for API keys (fastapi/security/api_key.py:31-40).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/security/api_key.py:31-40"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The tests for the header, query, and cookie API key classes check the same three values (tests/test_security_api_key_header.py:36-39; tests/test_security_api_key_query.py:36-39; tests/test_security_api_key_cookie.py:35-38).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "tests/test_security_api_key_header.py:36-39",
+        "tests/test_security_api_key_query.py:36-39",
+        "tests/test_security_api_key_cookie.py:35-38"
+       ],
+       "shows": [
+        true,
+        true,
+        true
+       ],
+       "reason": ""
+      }
+     ],
+     "absences": []
+    },
+    "citations": {
+     "gold_overlap": 0.4,
+     "width_p50": 4,
+     "count": 5
+    },
+    "errors": []
+   }
+  },
+  {
+   "id": "lookup-011",
+   "category": "lookup",
+   "split": "dev",
+   "answerable": true,
+   "gold_route": "lookup",
+   "plan_recall": null,
+   "metrics": {
+    "route_correct": 1.0,
+    "grounded": 1.0,
+    "refused_correct": null,
+    "not_refused": 1.0,
+    "pool_recall": 1.0,
+    "essential_cited": 1.0,
+    "citations_in_gold": 0.6,
+    "graph_recall": null,
+    "cost_usd": 0.0019867820000000003,
+    "elapsed_s": 3.84,
+    "trace_ok": 1.0,
+    "correctness": 0.5,
+    "correct": 0.0,
+    "faithfulness": 0.9166666666666666,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.6666666666666666,
+    "citation_gold_overlap": 0.6
+   },
+   "answer": {
+    "question": "Can I make FastAPI generate an OpenAPI 3.0 schema instead of 3.1?",
+    "answer": "Yes, but only as a workaround. FastAPI generates OpenAPI 3.1.0 by default, and the `openapi_version` attribute is what sets the version string. The docs describe overriding it to get tools that reject 3.1.0 to accept the output, with an example that sets `app.openapi_version = \"3.0.2\"` after creating the app (fastapi/applications.py:917-947). The docs also say this is a hack, and that it is not a constructor parameter, so it is only available as an attribute (fastapi/applications.py:927-934). The `openapi()` method passes `self.openapi_version` into `get_openapi` (fastapi/applications.py:1134), which writes it into the output's `openapi` field (fastapi/openapi/utils.py:605). The docs also warn that this only works if you avoid features added in OpenAPI 3.1.0 (fastapi/applications.py:928-930). The context does not show FastAPI generating a 3.0-specific schema.",
+    "status": "answered",
+    "citations": [
+     {
+      "text": "fastapi/applications.py:917-947",
+      "file_path": "fastapi/applications.py",
+      "start_line": 917,
+      "end_line": 947,
+      "chunk_id": "fastapi.applications.FastAPI.__init__#part6"
+     },
+     {
+      "text": "fastapi/applications.py:927-934",
+      "file_path": "fastapi/applications.py",
+      "start_line": 927,
+      "end_line": 934,
+      "chunk_id": "fastapi.applications.FastAPI.__init__#part6"
+     },
+     {
+      "text": "fastapi/applications.py:1134",
+      "file_path": "fastapi/applications.py",
+      "start_line": 1134,
+      "end_line": 1134,
+      "chunk_id": "fastapi.applications.FastAPI.openapi"
+     },
+     {
+      "text": "fastapi/openapi/utils.py:605",
+      "file_path": "fastapi/openapi/utils.py",
+      "start_line": 605,
+      "end_line": 605,
+      "chunk_id": "fastapi.openapi.utils.get_openapi"
+     },
+     {
+      "text": "fastapi/applications.py:928-930",
+      "file_path": "fastapi/applications.py",
+      "start_line": 928,
+      "end_line": 930,
+      "chunk_id": "fastapi.applications.FastAPI.__init__#part6"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "Can I make FastAPI generate an OpenAPI 3.0 schema instead of 3.1?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "fastapi.applications.FastAPI.__init__#part6",
+     "fastapi.openapi.utils.get_openapi",
+     "fastapi.applications.FastAPI.openapi",
+     "docs/en/docs/tutorial/first-steps.md#openapi",
+     "fastapi.applications.FastAPI.__init__#part5",
+     "tests.test_tutorial.test_generate_clients.test_tutorial003.test_openapi_schema#part1",
+     "tests.test_tutorial.test_response_model.test_tutorial003.test_openapi_schema",
+     "tests.test_tutorial.test_settings.test_app01.test_openapi_schema",
+     "tests.test_tutorial.test_encoder.test_tutorial001.test_openapi_schema",
+     "tests.test_tutorial.test_security.test_tutorial003.test_openapi_schema"
+    ],
+    "context_tokens": 8534,
+    "usage": {
+     "input": 22283,
+     "output": 821
+    },
+    "cost_usd": 0.0019867820000000003,
+    "elapsed_ms": 3837.3,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 3516.0,
+      "usage": {
+       "input": 12162,
+       "output": 691
+      },
+      "cost_usd": 0.0015617,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 12162,
+         "output": 691
+        },
+        "cost_usd": 0.0015617,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 317.4,
+      "usage": {
+       "input": 10121,
+       "output": 130
+      },
+      "cost_usd": 0.0004250820000000001,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 10121,
+         "output": 130
+        },
+        "cost_usd": 0.0004250820000000001,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "860d3b05cc7b5f02ab3c0445b6acd20b",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/860d3b05cc7b5f02ab3c0445b6acd20b"
+   },
+   "trace_id": "860d3b05cc7b5f02ab3c0445b6acd20b",
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 0.5,
+     "label": "incorrect",
+     "completeness": 0.8,
+     "contradicted": [
+      0
+     ],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "contradicted",
+       "evidence": "Yes, but only as a workaround."
+      },
+      {
+       "verdict": "covered",
+       "evidence": "the `openapi_version` attribute is what sets the version string"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "sets `app.openapi_version = \"3.0.2\"` after creating the app"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "it is a hack, and that it is not a constructor parameter"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "it is not a constructor parameter, so it is only available as an attribute"
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.9166666666666666,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.6666666666666666,
+     "claims": 6,
+     "unsupported": [
+      "The `openapi()` method passes `self.openapi_version` into `get_openapi` (fastapi/applications.py:1134), which writes it into the output's `openapi` field (fastapi/openapi/utils.py:605)."
+     ],
+     "sentences": [
+      {
+       "text": "Yes, but only as a workaround.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "FastAPI generates OpenAPI 3.1.0 by default, and the `openapi_version` attribute is what sets the version string.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "The docs describe overriding it to get tools that reject 3.1.0 to accept the output, with an example that sets `app.openapi_version = \"3.0.2\"` after creating the app (fastapi/applications.py:917-947).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/applications.py:917-947"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The docs also say this is a hack, and that it is not a constructor parameter, so it is only available as an attribute (fastapi/applications.py:927-934).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/applications.py:927-934"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The `openapi()` method passes `self.openapi_version` into `get_openapi` (fastapi/applications.py:1134), which writes it into the output's `openapi` field (fastapi/openapi/utils.py:605).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "fastapi/applications.py:1134",
+        "fastapi/openapi/utils.py:605"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": "cited lines do not show the openapi() method or get_openapi function name"
+      },
+      {
+       "text": "The docs also warn that this only works if you avoid features added in OpenAPI 3.1.0 (fastapi/applications.py:928-930).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/applications.py:928-930"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The context does not show FastAPI generating a 3.0-specific schema.",
+       "claim": false,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      }
+     ],
+     "absences": []
+    },
+    "citations": {
+     "gold_overlap": 0.6,
+     "width_p50": 3,
+     "count": 5
+    },
+    "errors": []
+   }
+  },
+  {
+   "id": "lookup-018",
+   "category": "lookup",
+   "split": "dev",
+   "answerable": true,
+   "gold_route": "lookup",
+   "plan_recall": null,
+   "metrics": {
+    "route_correct": 1.0,
+    "grounded": 1.0,
+    "refused_correct": null,
+    "not_refused": 1.0,
+    "pool_recall": 1.0,
+    "essential_cited": 1.0,
+    "citations_in_gold": 0.2,
+    "graph_recall": null,
+    "cost_usd": 0.0015172879999999999,
+    "elapsed_s": 4.53,
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 0.75,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.8333333333333334,
+    "citation_gold_overlap": 0.2
+   },
+   "answer": {
+    "question": "How does an UploadFile parameter appear in the generated OpenAPI schema?",
+    "answer": "An `UploadFile` parameter appears as a binary string in the component schema. The custom hook returns `\"type\": \"string\"`, `\"format\": \"binary\"`, and `\"contentMediaType\": \"application/octet-stream\"` (fastapi/datastructures.py:142-147). The snapshot for the `/uploadfile/` body shows that same shape for the `file` property, plus a description, \"A file read as UploadFile\" (tests/test_tutorial/test_request_files/test_tutorial001_03.py:131-142). The operation's request body is `multipart/form-data` and refers to that component by `$ref` (tests/test_tutorial/test_request_files/test_tutorial001.py:143-149). The body component is an object whose `file` property is required in the tutorial snapshot (tests/test_tutorial/test_request_files/test_tutorial001.py:158-160). When the parameter is optional, the `file` property becomes an `anyOf` of the binary string schema and `{\"type\": \"null\"}` (tests/test_request_params/test_file/test_optional.py:37-46).",
+    "status": "answered",
+    "citations": [
+     {
+      "text": "fastapi/datastructures.py:142-147",
+      "file_path": "fastapi/datastructures.py",
+      "start_line": 142,
+      "end_line": 147,
+      "chunk_id": "fastapi.datastructures.UploadFile.__get_pydantic_json_schema__"
+     },
+     {
+      "text": "tests/test_tutorial/test_request_files/test_tutorial001_03.py:131-142",
+      "file_path": "tests/test_tutorial/test_request_files/test_tutorial001_03.py",
+      "start_line": 131,
+      "end_line": 142,
+      "chunk_id": "tests.test_tutorial.test_request_files.test_tutorial001_03.test_openapi_schema#part2"
+     },
+     {
+      "text": "tests/test_tutorial/test_request_files/test_tutorial001.py:143-149",
+      "file_path": "tests/test_tutorial/test_request_files/test_tutorial001.py",
+      "start_line": 143,
+      "end_line": 149,
+      "chunk_id": "tests.test_tutorial.test_request_files.test_tutorial001.test_openapi_schema#part2"
+     },
+     {
+      "text": "tests/test_tutorial/test_request_files/test_tutorial001.py:158-160",
+      "file_path": "tests/test_tutorial/test_request_files/test_tutorial001.py",
+      "start_line": 158,
+      "end_line": 160,
+      "chunk_id": "tests.test_tutorial.test_request_files.test_tutorial001.test_openapi_schema#part2"
+     },
+     {
+      "text": "tests/test_request_params/test_file/test_optional.py:37-46",
+      "file_path": "tests/test_request_params/test_file/test_optional.py",
+      "start_line": 37,
+      "end_line": 46,
+      "chunk_id": "tests.test_request_params.test_file.test_optional.test_optional_schema"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "How does an UploadFile parameter appear in the generated OpenAPI schema?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "tests.test_tutorial.test_request_files.test_tutorial001_03.test_openapi_schema#part2",
+     "tests.test_tutorial.test_request_files.test_tutorial001_03.test_openapi_schema#part1",
+     "tests.test_tutorial.test_request_files.test_tutorial001.test_openapi_schema#part2",
+     "tests.test_tutorial.test_request_files.test_tutorial001_02.test_openapi_schema#part1",
+     "fastapi.datastructures.UploadFile.__get_pydantic_json_schema__",
+     "tests.test_tutorial.test_request_files.test_tutorial001_02.test_openapi_schema#part2",
+     "tests.test_request_params.test_file.test_nullable_and_defaults.test_openapi_schema#part4",
+     "fastapi.datastructures.UploadFile",
+     "tests.test_request_params.test_file.test_nullable_and_defaults.test_openapi_schema#part1",
+     "tests.test_request_params.test_file.test_optional.test_optional_schema"
+    ],
+    "context_tokens": 5724,
+    "usage": {
+     "input": 15076,
+     "output": 1003
+    },
+    "cost_usd": 0.0015172879999999999,
+    "elapsed_ms": 4526.5,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 4282.9,
+      "usage": {
+       "input": 7562,
+       "output": 891
+      },
+      "cost_usd": 0.0012017,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 7562,
+         "output": 891
+        },
+        "cost_usd": 0.0012017,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 239.2,
+      "usage": {
+       "input": 7514,
+       "output": 112
+      },
+      "cost_usd": 0.000315588,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 7514,
+         "output": 112
+        },
+        "cost_usd": 0.000315588,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "d6d891a649ae62102f346988350b706b",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/d6d891a649ae62102f346988350b706b"
+   },
+   "trace_id": "d6d891a649ae62102f346988350b706b",
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 1.0,
+     "label": "correct",
+     "completeness": 0.6666666666666666,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "appears as a binary string in the component schema"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "\"contentMediaType\": \"application/octet-stream\""
+      },
+      {
+       "verdict": "missing",
+       "evidence": ""
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.75,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.8333333333333334,
+     "claims": 6,
+     "unsupported": [
+      "The snapshot for the `/uploadfile/` body shows that same shape for the `file` property, plus a description, \"A file read as UploadFile\" (tests/test_tutorial/test_request_files/test_tutorial001_03.py:131-142).",
+      "The body component is an object whose `file` property is required in the tutorial snapshot (tests/test_tutorial/test_request_files/test_tutorial001.py:158-160).",
+      "When the parameter is optional, the `file` property becomes an `anyOf` of the binary string schema and `{\"type\": \"null\"}` (tests/test_request_params/test_file/test_optional.py:37-46)."
+     ],
+     "sentences": [
+      {
+       "text": "An `UploadFile` parameter appears as a binary string in the component schema.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "The custom hook returns `\"type\": \"string\"`, `\"format\": \"binary\"`, and `\"contentMediaType\": \"application/octet-stream\"` (fastapi/datastructures.py:142-147).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/datastructures.py:142-147"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The snapshot for the `/uploadfile/` body shows that same shape for the `file` property, plus a description, \"A file read as UploadFile\" (tests/test_tutorial/test_request_files/test_tutorial001_03.py:131-142).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "tests/test_tutorial/test_request_files/test_tutorial001_03.py:131-142"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": "the /uploadfile/ path is not in the cited lines"
+      },
+      {
+       "text": "The operation's request body is `multipart/form-data` and refers to that component by `$ref` (tests/test_tutorial/test_request_files/test_tutorial001.py:143-149).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "tests/test_tutorial/test_request_files/test_tutorial001.py:143-149"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The body component is an object whose `file` property is required in the tutorial snapshot (tests/test_tutorial/test_request_files/test_tutorial001.py:158-160).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "tests/test_tutorial/test_request_files/test_tutorial001.py:158-160"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": "object type not shown in cited lines"
+      },
+      {
+       "text": "When the parameter is optional, the `file` property becomes an `anyOf` of the binary string schema and `{\"type\": \"null\"}` (tests/test_request_params/test_file/test_optional.py:37-46).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "tests/test_request_params/test_file/test_optional.py:37-46"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": "cited property is p, not file"
+      }
+     ],
+     "absences": []
+    },
+    "citations": {
+     "gold_overlap": 0.2,
+     "width_p50": 7,
+     "count": 5
+    },
+    "errors": []
+   }
+  },
+  {
+   "id": "explanation-002",
+   "category": "explanation",
+   "split": "dev",
+   "answerable": true,
+   "gold_route": "lookup",
+   "plan_recall": null,
+   "metrics": {
+    "route_correct": 1.0,
+    "grounded": 1.0,
+    "refused_correct": null,
+    "not_refused": 1.0,
+    "pool_recall": 0.5,
+    "essential_cited": 0.5,
+    "citations_in_gold": 0.3333333333333333,
+    "graph_recall": null,
+    "cost_usd": 0.0016357239999999999,
+    "elapsed_s": 5.29,
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 1.0,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.8,
+    "citation_gold_overlap": 0.3333333333333333
+   },
+   "answer": {
+    "question": "How does OAuth2PasswordBearer get the token out of a request, and what happens when there is none?",
+    "answer": "OAuth2PasswordBearer reads the `Authorization` header from the request, splits it into a scheme and a parameter, and returns the parameter as the token when the scheme is `bearer` (fastapi/security/oauth2.py:536-544). If the header is missing or the scheme is not bearer, the outcome depends on `auto_error`. A test with no header confirms the error path: the response is 401 with `{\"detail\": \"Not authenticated\"}` and a `WWW-Authenticate: Bearer` header (tests/test_security_oauth2.py:58-61). With `auto_error` set to `False`, the method returns `None` instead (fastapi/security/oauth2.py:540-543). The optional-auth test app uses that setting (tests/test_security_oauth2_password_bearer_optional.py:8), and its endpoint answers 200 with `{\"msg\": \"Create an account first\"}` when no token is present (tests/test_security_oauth2_password_bearer_optional.py:13-14; tests/test_security_oauth2_password_bearer_optional.py:21-24).",
+    "status": "answered",
+    "citations": [
+     {
+      "text": "fastapi/security/oauth2.py:536-544",
+      "file_path": "fastapi/security/oauth2.py",
+      "start_line": 536,
+      "end_line": 544,
+      "chunk_id": "fastapi.security.oauth2.OAuth2PasswordBearer.__call__"
+     },
+     {
+      "text": "tests/test_security_oauth2.py:58-61",
+      "file_path": "tests/test_security_oauth2.py",
+      "start_line": 58,
+      "end_line": 61,
+      "chunk_id": "tests.test_security_oauth2.test_security_oauth2_password_bearer_no_header"
+     },
+     {
+      "text": "fastapi/security/oauth2.py:540-543",
+      "file_path": "fastapi/security/oauth2.py",
+      "start_line": 540,
+      "end_line": 543,
+      "chunk_id": "fastapi.security.oauth2.OAuth2PasswordBearer.__call__"
+     },
+     {
+      "text": "tests/test_security_oauth2_password_bearer_optional.py:8",
+      "file_path": "tests/test_security_oauth2_password_bearer_optional.py",
+      "start_line": 8,
+      "end_line": 8,
+      "chunk_id": "tests.test_security_oauth2_password_bearer_optional"
+     },
+     {
+      "text": "tests/test_security_oauth2_password_bearer_optional.py:13-14",
+      "file_path": "tests/test_security_oauth2_password_bearer_optional.py",
+      "start_line": 13,
+      "end_line": 14,
+      "chunk_id": "tests.test_security_oauth2_password_bearer_optional.read_items"
+     },
+     {
+      "text": "tests/test_security_oauth2_password_bearer_optional.py:21-24",
+      "file_path": "tests/test_security_oauth2_password_bearer_optional.py",
+      "start_line": 21,
+      "end_line": 24,
+      "chunk_id": "tests.test_security_oauth2_password_bearer_optional.test_no_token"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": true,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check",
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "How does OAuth2PasswordBearer get the token out of a request, and what happens when there is none?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "fastapi.security.oauth2.OAuth2PasswordBearer.__call__",
+     "tests.test_security_oauth2_password_bearer_optional.read_items",
+     "tests.test_security_oauth2_password_bearer_optional_description.read_items",
+     "tests.test_security_oauth2_password_bearer_optional.test_no_token",
+     "tests.test_security_oauth2_password_bearer_optional_description.test_no_token",
+     "fastapi.security.oauth2.OAuth2PasswordBearer.__init__",
+     "tests.test_security_oauth2.test_security_oauth2_password_bearer_no_header",
+     "tests.test_security_openid_connect.test_security_oauth2_password_bearer_no_header",
+     "tests.test_security_openid_connect_description.test_security_oauth2_password_bearer_no_header",
+     "tests.test_security_oauth2_password_bearer_optional"
+    ],
+    "context_tokens": 2092,
+    "usage": {
+     "input": 15366,
+     "output": 1271
+    },
+    "cost_usd": 0.0016357239999999999,
+    "elapsed_ms": 5289.9,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 3220.5,
+      "usage": {
+       "input": 3658,
+       "output": 712
+      },
+      "cost_usd": 0.0007218,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 3658,
+         "output": 712
+        },
+        "cost_usd": 0.0007218,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 207.9,
+      "usage": {
+       "input": 3814,
+       "output": 112
+      },
+      "cost_usd": 0.00016018800000000002,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 3814,
+         "output": 112
+        },
+        "cost_usd": 0.00016018800000000002,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 1642.1,
+      "usage": {
+       "input": 4236,
+       "output": 353
+      },
+      "cost_usd": 0.0006001,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 4236,
+         "output": 353
+        },
+        "cost_usd": 0.0006001,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 211.1,
+      "usage": {
+       "input": 3658,
+       "output": 94
+      },
+      "cost_usd": 0.000153636,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 3658,
+         "output": 94
+        },
+        "cost_usd": 0.000153636,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "d2014a7ba09aa6e3e34eb79bdad995c7",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/d2014a7ba09aa6e3e34eb79bdad995c7"
+   },
+   "trace_id": "d2014a7ba09aa6e3e34eb79bdad995c7",
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 1.0,
+     "label": "correct",
+     "completeness": 1.0,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "reads the `Authorization` header from the request, splits it into a scheme and a parameter, and returns the parameter as the token when the scheme is `bearer`"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "the response is 401 with `{\"detail\": \"Not authenticated\"}`"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "a `WWW-Authenticate: Bearer` header"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "With `auto_error` set to `False`, the method returns `None` instead"
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 1.0,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.8,
+     "claims": 5,
+     "unsupported": [],
+     "sentences": [
+      {
+       "text": "OAuth2PasswordBearer reads the `Authorization` header from the request, splits it into a scheme and a parameter, and returns the parameter as the token when the scheme is `bearer` (fastapi/security/oauth2.py:536-544).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/security/oauth2.py:536-544"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "If the header is missing or the scheme is not bearer, the outcome depends on `auto_error`.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "A test with no header confirms the error path: the response is 401 with `{\"detail\": \"Not authenticated\"}` and a `WWW-Authenticate: Bearer` header (tests/test_security_oauth2.py:58-61).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "tests/test_security_oauth2.py:58-61"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "With `auto_error` set to `False`, the method returns `None` instead (fastapi/security/oauth2.py:540-543).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/security/oauth2.py:540-543"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The optional-auth test app uses that setting (tests/test_security_oauth2_password_bearer_optional.py:8), and its endpoint answers 200 with `{\"msg\": \"Create an account first\"}` when no token is present (tests/test_security_oauth2_password_bearer_optional.py:13-14; tests/test_security_oauth2_password_bearer_optional.py:21-24).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "tests/test_security_oauth2_password_bearer_optional.py:8",
+        "tests/test_security_oauth2_password_bearer_optional.py:13-14",
+        "tests/test_security_oauth2_password_bearer_optional.py:21-24"
+       ],
+       "shows": [
+        true,
+        true,
+        true
+       ],
+       "reason": ""
+      }
+     ],
+     "absences": []
+    },
+    "citations": {
+     "gold_overlap": 0.3333333333333333,
+     "width_p50": 4.0,
+     "count": 6
+    },
+    "errors": []
+   }
+  },
+  {
+   "id": "explanation-006",
+   "category": "explanation",
+   "split": "dev",
+   "answerable": true,
+   "gold_route": "lookup",
+   "plan_recall": null,
+   "metrics": {
+    "route_correct": 1.0,
+    "grounded": 1.0,
+    "refused_correct": null,
+    "not_refused": 1.0,
+    "pool_recall": 1.0,
+    "essential_cited": 1.0,
+    "citations_in_gold": 0.5,
+    "graph_recall": null,
+    "cost_usd": 0.0010539100000000001,
+    "elapsed_s": 3.51,
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 0.875,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.75,
+    "citation_gold_overlap": 0.5
+   },
+   "answer": {
+    "question": "I have routes /users/me and /users/{user_id}, and requests to /users/me end up in the /users/{user_id} endpoint. Why, and how do I fix it?",
+    "answer": "Requests to `/users/me` land in the `/users/{user_id}` endpoint because path operations are evaluated in declaration order, and `/users/{user_id}` matches the string `me` as a `user_id`. The docs say that without the right order, the `/users/{user_id}` path \"would match also for `/users/me`\" (docs/en/docs/tutorial/path-params.md:119-123). The router confirms this: it loops over `self.routes` in order and dispatches to the first full match (fastapi/routing.py:2921-2931). The context does not show your code, so this assumes your `/users/{user_id}` is declared before `/users/me`.\n\nTo fix it, declare `/users/me` before `/users/{user_id}`, as in the tutorial example (docs_src/path_params/tutorial003.py:6, 11; docs/en/docs/tutorial/path-params.md:119-121). Keep the fixed route first in the file, or in the router, that registers it.",
+    "status": "answered",
+    "citations": [
+     {
+      "text": "docs/en/docs/tutorial/path-params.md:119-123",
+      "file_path": "docs/en/docs/tutorial/path-params.md",
+      "start_line": 119,
+      "end_line": 123,
+      "chunk_id": "docs/en/docs/tutorial/path-params.md#order-matters"
+     },
+     {
+      "text": "fastapi/routing.py:2921-2931",
+      "file_path": "fastapi/routing.py",
+      "start_line": 2921,
+      "end_line": 2931,
+      "chunk_id": "fastapi.routing.APIRouter.app"
+     },
+     {
+      "text": "docs_src/path_params/tutorial003.py:6",
+      "file_path": "docs_src/path_params/tutorial003.py",
+      "start_line": 6,
+      "end_line": 6,
+      "chunk_id": "docs_src.path_params.tutorial003.read_user_me"
+     },
+     {
+      "text": "docs/en/docs/tutorial/path-params.md:119-121",
+      "file_path": "docs/en/docs/tutorial/path-params.md",
+      "start_line": 119,
+      "end_line": 121,
+      "chunk_id": "docs/en/docs/tutorial/path-params.md#order-matters"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "I have routes /users/me and /users/{user_id}, and requests to /users/me end up in the /users/{user_id} endpoint. Why, and how do I fix it?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "docs/en/docs/tutorial/path-params.md#order-matters",
+     "docs_src.path_params.tutorial003",
+     "fastapi.routing._FrontendRouteGroup._match",
+     "docs_src.path_params.tutorial003.read_user_me",
+     "tests.test_route_scope.get_user",
+     "tests.test_tutorial.test_path_params.test_tutorial003.test_get_users",
+     "fastapi.routing._FrontendRoute._get_frontend_path",
+     "fastapi.routing.APIRouter._frontend_match_is_more_specific",
+     "fastapi.routing.APIRouter._match_low_priority",
+     "fastapi.routing.APIRouter.app"
+    ],
+    "context_tokens": 3336,
+    "usage": {
+     "input": 10201,
+     "output": 708
+    },
+    "cost_usd": 0.0010539100000000001,
+    "elapsed_ms": 3507.7,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 3279.2,
+      "usage": {
+       "input": 5646,
+       "output": 596
+      },
+      "cost_usd": 0.0008626,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 5646,
+         "output": 596
+        },
+        "cost_usd": 0.0008626,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 222.5,
+      "usage": {
+       "input": 4555,
+       "output": 112
+      },
+      "cost_usd": 0.00019131,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 4555,
+         "output": 112
+        },
+        "cost_usd": 0.00019131,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "45b4cecbe42db8ca0937c73da13a9971",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/45b4cecbe42db8ca0937c73da13a9971"
+   },
+   "trace_id": "45b4cecbe42db8ca0937c73da13a9971",
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 1.0,
+     "label": "correct",
+     "completeness": 0.6666666666666666,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "path operations are evaluated in declaration order, and `/users/{user_id}` matches the string `me`"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "declare `/users/me` before `/users/{user_id}`"
+      },
+      {
+       "verdict": "missing",
+       "evidence": ""
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.875,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.75,
+     "claims": 4,
+     "unsupported": [
+      "To fix it, declare `/users/me` before `/users/{user_id}`, as in the tutorial example (docs_src/path_params/tutorial003.py:6, 11; docs/en/docs/tutorial/path-params.md:119-121)."
+     ],
+     "sentences": [
+      {
+       "text": "Requests to `/users/me` land in the `/users/{user_id}` endpoint because path operations are evaluated in declaration order, and `/users/{user_id}` matches the string `me` as a `user_id`.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "The docs say that without the right order, the `/users/{user_id}` path \"would match also for `/users/me`\" (docs/en/docs/tutorial/path-params.md:119-123).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs/en/docs/tutorial/path-params.md:119-123"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The router confirms this: it loops over `self.routes` in order and dispatches to the first full match (fastapi/routing.py:2921-2931).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:2921-2931"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The context does not show your code, so this assumes your `/users/{user_id}` is declared before `/users/me`.",
+       "claim": false,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "To fix it, declare `/users/me` before `/users/{user_id}`, as in the tutorial example (docs_src/path_params/tutorial003.py:6, 11; docs/en/docs/tutorial/path-params.md:119-121).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "docs_src/path_params/tutorial003.py:6",
+        "docs/en/docs/tutorial/path-params.md:119-121"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": "line 11 with the /users/{user_id} declaration is not shown"
+      },
+      {
+       "text": "Keep the fixed route first in the file, or in the router, that registers it.",
+       "claim": false,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      }
+     ],
+     "absences": []
+    },
+    "citations": {
+     "gold_overlap": 0.5,
+     "width_p50": 4.0,
+     "count": 4
+    },
+    "errors": []
+   }
+  },
+  {
+   "id": "explanation-009",
+   "category": "explanation",
+   "split": "dev",
+   "answerable": true,
+   "gold_route": "lookup",
+   "plan_recall": null,
+   "metrics": {
+    "route_correct": 1.0,
+    "grounded": 1.0,
+    "refused_correct": null,
+    "not_refused": 1.0,
+    "pool_recall": 1.0,
+    "essential_cited": 1.0,
+    "citations_in_gold": 0.4,
+    "graph_recall": null,
+    "cost_usd": 0.001488068,
+    "elapsed_s": 2.95,
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 1.0,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.75,
+    "citation_gold_overlap": 0.4
+   },
+   "answer": {
+    "question": "Can I use a lifespan function and @app.on_event(\"startup\") handlers in the same app?",
+    "answer": "No, the docs say not to mix them. If you pass a `lifespan` parameter, `startup` and `shutdown` event handlers are no longer called, so it's all `lifespan` or all events, not both (docs/en/docs/advanced/events.md:91). The code matches this: the default lifespan that runs the `on_startup`/`on_shutdown` handlers is used only when `lifespan` is `None` (fastapi/routing.py:2704-2706), and a user-supplied lifespan replaces it (fastapi/routing.py:2712). Also, `on_event` is deprecated in favor of `lifespan` (fastapi/applications.py:5012-5019; fastapi/routing.py:6932-6939), so the recommended approach is to use only `lifespan`.",
+    "status": "answered",
+    "citations": [
+     {
+      "text": "docs/en/docs/advanced/events.md:91",
+      "file_path": "docs/en/docs/advanced/events.md",
+      "start_line": 91,
+      "end_line": 91,
+      "chunk_id": "docs/en/docs/advanced/events.md#alternative-events-deprecated"
+     },
+     {
+      "text": "fastapi/routing.py:2704-2706",
+      "file_path": "fastapi/routing.py",
+      "start_line": 2704,
+      "end_line": 2706,
+      "chunk_id": "fastapi.routing.APIRouter.__init__#part3"
+     },
+     {
+      "text": "fastapi/routing.py:2712",
+      "file_path": "fastapi/routing.py",
+      "start_line": 2712,
+      "end_line": 2712,
+      "chunk_id": "fastapi.routing.APIRouter.__init__#part3"
+     },
+     {
+      "text": "fastapi/applications.py:5012-5019",
+      "file_path": "fastapi/applications.py",
+      "start_line": 5012,
+      "end_line": 5019,
+      "chunk_id": "fastapi.applications.FastAPI.on_event"
+     },
+     {
+      "text": "fastapi/routing.py:6932-6939",
+      "file_path": "fastapi/routing.py",
+      "start_line": 6932,
+      "end_line": 6939,
+      "chunk_id": "fastapi.routing.APIRouter.on_event"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "Can I use a lifespan function and @app.on_event(\"startup\") handlers in the same app?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "docs/en/docs/advanced/events.md#alternative-events-deprecated",
+     "docs/en/docs/release-notes.md#features-48",
+     "tests.test_router_events.test_router_events",
+     "docs/en/docs/advanced/events.md#startup-event",
+     "fastapi.applications.FastAPI.on_event",
+     "fastapi.routing.APIRouter.on_event",
+     "docs/en/docs/advanced/events.md#startup-and-shutdown-together",
+     "fastapi.applications.FastAPI#part2",
+     "fastapi.applications.FastAPI.__init__#part3",
+     "fastapi.routing.APIRouter.__init__#part3"
+    ],
+    "context_tokens": 5537,
+    "usage": {
+     "input": 15606,
+     "output": 668
+    },
+    "cost_usd": 0.001488068,
+    "elapsed_ms": 2949.0,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 2721.1,
+      "usage": {
+       "input": 9252,
+       "output": 592
+      },
+      "cost_usd": 0.0012212,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 9252,
+         "output": 592
+        },
+        "cost_usd": 0.0012212,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 224.0,
+      "usage": {
+       "input": 6354,
+       "output": 76
+      },
+      "cost_usd": 0.000266868,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 6354,
+         "output": 76
+        },
+        "cost_usd": 0.000266868,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "1e767ea0d8edf4920ea7a10551aa201b",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/1e767ea0d8edf4920ea7a10551aa201b"
+   },
+   "trace_id": "1e767ea0d8edf4920ea7a10551aa201b",
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 1.0,
+     "label": "correct",
+     "completeness": 0.8,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "No, the docs say not to mix them."
+      },
+      {
+       "verdict": "covered",
+       "evidence": "If you pass a `lifespan` parameter, `startup` and `shutdown` event handlers are no longer called"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "so it's all `lifespan` or all events, not both"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "`on_event` is deprecated in favor of `lifespan`"
+      },
+      {
+       "verdict": "missing",
+       "evidence": ""
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 1.0,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.75,
+     "claims": 4,
+     "unsupported": [],
+     "sentences": [
+      {
+       "text": "No, the docs say not to mix them.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "If you pass a `lifespan` parameter, `startup` and `shutdown` event handlers are no longer called, so it's all `lifespan` or all events, not both (docs/en/docs/advanced/events.md:91).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs/en/docs/advanced/events.md:91"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The code matches this: the default lifespan that runs the `on_startup`/`on_shutdown` handlers is used only when `lifespan` is `None` (fastapi/routing.py:2704-2706), and a user-supplied lifespan replaces it (fastapi/routing.py:2712).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:2704-2706",
+        "fastapi/routing.py:2712"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "Also, `on_event` is deprecated in favor of `lifespan` (fastapi/applications.py:5012-5019; fastapi/routing.py:6932-6939), so the recommended approach is to use only `lifespan`.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/applications.py:5012-5019",
+        "fastapi/routing.py:6932-6939"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": ""
+      }
+     ],
+     "absences": []
+    },
+    "citations": {
+     "gold_overlap": 0.4,
+     "width_p50": 3,
+     "count": 5
+    },
+    "errors": []
+   }
+  },
+  {
+   "id": "structural-016",
+   "category": "structural",
+   "split": "dev",
+   "answerable": true,
+   "gold_route": "structural",
+   "plan_recall": null,
+   "metrics": {
+    "route_correct": 1.0,
+    "grounded": 1.0,
+    "refused_correct": null,
+    "not_refused": 1.0,
+    "pool_recall": 0.0,
+    "essential_cited": 1.0,
+    "citations_in_gold": 1.0,
+    "graph_recall": null,
+    "cost_usd": 0.000693708,
+    "elapsed_s": 3.1,
+    "trace_ok": 1.0,
+    "correctness": 0.3333333333333333,
+    "correct": 0.0,
+    "faithfulness": 0.75,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.75,
+    "citation_gold_overlap": 1.0
+   },
+   "answer": {
+    "question": "Which of FastAPI's tests use a dependency that itself takes BackgroundTasks and adds a task, alongside the endpoint adding its own?",
+    "answer": "Only one test in the context matches both conditions fully: `test_background_tasks_with_depends_annotated` in `tests/test_response_dependency.py`. Its `add_background_task` dependency takes a `BackgroundTasks` and adds a task (tests/test_response_dependency.py:157-159). The endpoint then receives that same object through `Depends(add_background_task)` (tests/test_response_dependency.py:163) and adds its own task (tests/test_response_dependency.py:165).\n\nThe telemetry test `test_background_task_spans` in `tests/test_telemetry/test_background.py` has a dependency that also takes `BackgroundTasks` and adds a task (tests/test_telemetry/test_background.py:45-46). The context does not show that test's endpoint, so I cannot confirm it also adds its own task.",
+    "status": "answered",
+    "citations": [
+     {
+      "text": "tests/test_response_dependency.py:157-159",
+      "file_path": "tests/test_response_dependency.py",
+      "start_line": 157,
+      "end_line": 159,
+      "chunk_id": "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.add_background_task"
+     },
+     {
+      "text": "tests/test_response_dependency.py:163",
+      "file_path": "tests/test_response_dependency.py",
+      "start_line": 163,
+      "end_line": 163,
+      "chunk_id": "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.endpoint"
+     },
+     {
+      "text": "tests/test_response_dependency.py:165",
+      "file_path": "tests/test_response_dependency.py",
+      "start_line": 165,
+      "end_line": 165,
+      "chunk_id": "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.endpoint"
+     },
+     {
+      "text": "tests/test_telemetry/test_background.py:45-46",
+      "file_path": "tests/test_telemetry/test_background.py",
+      "start_line": 45,
+      "end_line": 46,
+      "chunk_id": "tests.test_telemetry.test_background.test_background_task_spans.<locals>.dependency"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "structural",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "Which of FastAPI's tests use a dependency that itself takes BackgroundTasks and adds a task, alongside the endpoint adding its own?"
+    ],
+    "tool_calls": [
+     {
+      "round": 0,
+      "tool": "get_callers",
+      "arguments": {
+       "name": "fastapi.background.BackgroundTasks",
+       "contexts": [
+        "signature",
+        "body"
+       ],
+       "source_kinds": [
+        "test"
+       ],
+       "depth": 2,
+       "limit": 100
+      },
+      "chunk_ids": [
+       "fastapi.background.BackgroundTasks",
+       "tests.test_telemetry.test_background.test_background_task_objects",
+       "tests.test_telemetry.test_background.test_background_tasks_outside_request"
+      ],
+      "outline": "get_callers('fastapi.background.BackgroundTasks')\n  start → fastapi.background.BackgroundTasks (class, fastapi/background.py:12-67), by exact name\n  depth 2; min_confidence=medium, contexts=['signature', 'body'], source_kinds=['test'], limit=100. 2 callers; 4 more found outside the filters.\n  tests.test_telemetry.test_background.test_background_task_objects  tests/test_telemetry/test_background.py:99  calls it [high, scope]: background = BackgroundTasks([original])\n  tests.test_telemetry.test_background.test_background_tasks_outside_request  tests/test_telemetry/test_background.py:201  calls it [high, scope]: background = BackgroundTasks()",
+      "error": null
+     },
+     {
+      "round": 0,
+      "tool": "find_entity",
+      "arguments": {
+       "name": "dependency that takes background tasks and adds a task"
+      },
+      "chunk_ids": [],
+      "outline": "find_entity('dependency that takes background tasks and adds a task'): best match first.\n  1. tests.test_telemetry.test_background.test_background_task_spans.<locals>.dependency (function, tests/test_telemetry/test_background.py:45-46)\n  2. tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.add_background_task (function, tests/test_response_dependency.py:157-159)\n  3. tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.endpoint (function, tests/test_response_dependency.py:161-166)",
+      "error": null
+     },
+     {
+      "round": 0,
+      "tool": "get_callees",
+      "arguments": {
+       "name": "tests.test_telemetry.test_background.test_background_task_spans.<locals>.dependency",
+       "contexts": [
+        "body",
+        "signature"
+       ]
+      },
+      "chunk_ids": [
+       "tests.test_telemetry.test_background.test_background_task_spans.<locals>.dependency",
+       "fastapi.background.BackgroundTasks.add_task"
+      ],
+      "outline": "get_callees('tests.test_telemetry.test_background.test_background_task_spans.<locals>.dependency')\n  start → tests.test_telemetry.test_background.test_background_task_spans.<locals>.dependency (function, tests/test_telemetry/test_background.py:45-46), by exact name\n  depth 1; min_confidence=medium, contexts=['body', 'signature']. 1 callees.\n  fastapi.background.BackgroundTasks.add_task  tests/test_telemetry/test_background.py:46  called [medium, annotation_type]: background.add_task(task, 1, value=\"private dependency value\")",
+      "error": null
+     },
+     {
+      "round": 0,
+      "tool": "get_callers",
+      "arguments": {
+       "name": "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.add_background_task",
+       "contexts": [
+        "signature",
+        "body"
+       ]
+      },
+      "chunk_ids": [
+       "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.add_background_task",
+       "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.endpoint"
+      ],
+      "outline": "get_callers('tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.add_background_task')\n  start → tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.add_background_task (function, tests/test_response_dependency.py:157-159), by exact name\n  depth 1; min_confidence=medium, contexts=['signature', 'body']. 1 callers.\n  tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.endpoint  tests/test_response_dependency.py:163  depends on it (Depends) [high, scope]: background_tasks: Annotated[BackgroundTasks, Depends(add_background_task)],",
+      "error": null
+     }
+    ],
+    "chunk_ids": [
+     "fastapi.background.BackgroundTasks",
+     "tests.test_telemetry.test_background.test_background_task_spans.<locals>.dependency",
+     "fastapi.background.BackgroundTasks.add_task",
+     "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.add_background_task",
+     "tests.test_response_dependency.test_background_tasks_with_depends_annotated.<locals>.endpoint"
+    ],
+    "context_tokens": 1606,
+    "usage": {
+     "input": 5217,
+     "output": 696
+    },
+    "cost_usd": 0.000693708,
+    "elapsed_ms": 3096.4,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 2901.8,
+      "usage": {
+       "input": 2993,
+       "output": 602
+      },
+      "cost_usd": 0.0006003,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 2993,
+         "output": 602
+        },
+        "cost_usd": 0.0006003,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 190.9,
+      "usage": {
+       "input": 2224,
+       "output": 94
+      },
+      "cost_usd": 9.3408e-05,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 2224,
+         "output": 94
+        },
+        "cost_usd": 9.3408e-05,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "f53a5ecd130887e94c3a1fe30eda7c83",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/f53a5ecd130887e94c3a1fe30eda7c83"
+   },
+   "trace_id": "f53a5ecd130887e94c3a1fe30eda7c83",
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 0.3333333333333333,
+     "label": "incorrect",
+     "completeness": 0.25,
+     "contradicted": [
+      0
+     ],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "contradicted",
+       "evidence": "Only one test in the context matches both conditions fully"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "adds its own task (tests/test_response_dependency.py:165)"
+      },
+      {
+       "verdict": "missing",
+       "evidence": ""
+      },
+      {
+       "verdict": "missing",
+       "evidence": ""
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.75,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.75,
+     "claims": 4,
+     "unsupported": [
+      "Only one test in the context matches both conditions fully: `test_background_tasks_with_depends_annotated` in `tests/test_response_dependency.py`.",
+      "The telemetry test `test_background_task_spans` in `tests/test_telemetry/test_background.py` has a dependency that also takes `BackgroundTasks` and adds a task (tests/test_telemetry/test_background.py:45-46)."
+     ],
+     "sentences": [
+      {
+       "text": "Only one test in the context matches both conditions fully: `test_background_tasks_with_depends_annotated` in `tests/test_response_dependency.py`.",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [],
+       "shows": [],
+       "reason": "test name and 'only one' uniqueness not shown"
+      },
+      {
+       "text": "Its `add_background_task` dependency takes a `BackgroundTasks` and adds a task (tests/test_response_dependency.py:157-159).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "tests/test_response_dependency.py:157-159"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The endpoint then receives that same object through `Depends(add_background_task)` (tests/test_response_dependency.py:163) and adds its own task (tests/test_response_dependency.py:165).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "tests/test_response_dependency.py:163",
+        "tests/test_response_dependency.py:165"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The telemetry test `test_background_task_spans` in `tests/test_telemetry/test_background.py` has a dependency that also takes `BackgroundTasks` and adds a task (tests/test_telemetry/test_background.py:45-46).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "tests/test_telemetry/test_background.py:45-46"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": "test name test_background_task_spans not shown"
+      },
+      {
+       "text": "The context does not show that test's endpoint, so I cannot confirm it also adds its own task.",
+       "claim": false,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      }
+     ],
+     "absences": []
+    },
+    "citations": {
+     "gold_overlap": 1.0,
+     "width_p50": 1.5,
+     "count": 4
+    },
+    "errors": []
+   }
+  },
+  {
+   "id": "multi_hop-003",
+   "category": "multi_hop",
+   "split": "dev",
+   "answerable": true,
+   "gold_route": "both",
+   "plan_recall": null,
+   "metrics": {
+    "route_correct": 0.0,
+    "grounded": 1.0,
+    "refused_correct": null,
+    "not_refused": 1.0,
+    "pool_recall": 0.5,
+    "essential_cited": 0.5,
+    "citations_in_gold": 0.3333333333333333,
+    "graph_recall": null,
+    "cost_usd": 0.001315746,
+    "elapsed_s": 4.77,
+    "trace_ok": 1.0,
+    "correctness": 0.8,
+    "correct": 0.0,
+    "faithfulness": 0.9375,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.75,
+    "citation_gold_overlap": 0.3333333333333333
+   },
+   "answer": {
+    "question": "If I add a route to an included router after /openapi.json has already been served once, will the schema show the new route? How does FastAPI know it has to rebuild the schema?",
+    "answer": "Yes. The schema is rebuilt, and the new route appears. A test adds a route to an included router after `/openapi.json` has been fetched once, and the second fetch includes `/api/later` (tests/test_router_include_context.py:324-332). The docs say routes added to a router later are visible through an earlier inclusion, in OpenAPI as well as routing (docs/en/docs/tutorial/bigger-applications.md:534-536).\n\nFastAPI detects the change with a routes version. `FastAPI.openapi()` gets the version from `self.router._get_routes_version()` and regenerates the schema when it differs from the stored `_openapi_routes_version`, or when no schema is cached yet (fastapi/applications.py:1129-1131, 1147). `_get_routes_version` adds the router's own `_routes_version` to the versions of every included router it finds, tracking visited routers in a `seen` set so cycles stop (fastapi/routing.py:2763-2774). `APIRouter.add_route` calls `_mark_routes_changed()` after registering a route, which is what bumps the counter (fastapi/routing.py:2802-2809). The release notes say adding routes after inclusion works because included routes are referenced, not copied (docs/en/docs/release-notes.md:1043-1045).",
+    "status": "answered",
+    "citations": [
+     {
+      "text": "tests/test_router_include_context.py:324-332",
+      "file_path": "tests/test_router_include_context.py",
+      "start_line": 324,
+      "end_line": 332,
+      "chunk_id": "tests.test_router_include_context.test_openapi_cache_updates_after_live_route_addition"
+     },
+     {
+      "text": "docs/en/docs/tutorial/bigger-applications.md:534-536",
+      "file_path": "docs/en/docs/tutorial/bigger-applications.md",
+      "start_line": 534,
+      "end_line": 536,
+      "chunk_id": "docs/en/docs/tutorial/bigger-applications.md#include-an-apirouter-in-another"
+     },
+     {
+      "text": "fastapi/applications.py:1129-1131",
+      "file_path": "fastapi/applications.py",
+      "start_line": 1129,
+      "end_line": 1131,
+      "chunk_id": "fastapi.applications.FastAPI.openapi"
+     },
+     {
+      "text": "fastapi/routing.py:2763-2774",
+      "file_path": "fastapi/routing.py",
+      "start_line": 2763,
+      "end_line": 2774,
+      "chunk_id": "fastapi.routing.APIRouter._get_routes_version"
+     },
+     {
+      "text": "fastapi/routing.py:2802-2809",
+      "file_path": "fastapi/routing.py",
+      "start_line": 2802,
+      "end_line": 2809,
+      "chunk_id": "fastapi.routing.APIRouter.add_route"
+     },
+     {
+      "text": "docs/en/docs/release-notes.md:1043-1045",
+      "file_path": "docs/en/docs/release-notes.md",
+      "start_line": 1043,
+      "end_line": 1045,
+      "chunk_id": "docs/en/docs/release-notes.md#breaking-changes-13"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "If I add a route to an included router after /openapi.json has already been served once, will the schema show the new route? How does FastAPI know it has to rebuild the schema?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "tests.test_router_include_context.test_openapi_cache_updates_after_live_route_addition",
+     "fastapi.applications.FastAPI.openapi",
+     "tests.test_router_include_context.test_live_route_addition_uses_include_metadata_for_runtime_and_openapi",
+     "docs/en/docs/tutorial/bigger-applications.md#include-an-apirouter-in-another",
+     "fastapi.routing.APIRouter.add_route",
+     "docs/en/docs/release-notes.md#breaking-changes-13",
+     "docs/en/docs/how-to/extending-openapi.md#the-normal-process",
+     "fastapi.routing.APIRouter._get_routes_version",
+     "fastapi.routing._IncludedRouter.effective_candidates",
+     "tests.test_frontend.test_low_priority_cache_updates_after_route_added_to_included_router"
+    ],
+    "context_tokens": 3856,
+    "usage": {
+     "input": 11880,
+     "output": 1043
+    },
+    "cost_usd": 0.001315746,
+    "elapsed_ms": 4768.8,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 4541.7,
+      "usage": {
+       "input": 6367,
+       "output": 895
+      },
+      "cost_usd": 0.0010842,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 6367,
+         "output": 895
+        },
+        "cost_usd": 0.0010842,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 221.6,
+      "usage": {
+       "input": 5513,
+       "output": 148
+      },
+      "cost_usd": 0.000231546,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 5513,
+         "output": 148
+        },
+        "cost_usd": 0.000231546,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "0fd778366cf57056a2c9e6920cb20130",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/0fd778366cf57056a2c9e6920cb20130"
+   },
+   "trace_id": "0fd778366cf57056a2c9e6920cb20130",
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 0.8,
+     "label": "partly_correct",
+     "completeness": 0.8,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "the second fetch includes `/api/later`"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "regenerates the schema when it differs from the stored `_openapi_routes_version`"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "adds the router's own `_routes_version` to the versions of every included router it finds"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "`APIRouter.add_route` calls `_mark_routes_changed()` after registering a route, which is what bumps the counter"
+      },
+      {
+       "verdict": "missing",
+       "evidence": ""
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.9375,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.75,
+     "claims": 8,
+     "unsupported": [
+      "`APIRouter.add_route` calls `_mark_routes_changed()` after registering a route, which is what bumps the counter (fastapi/routing.py:2802-2809)."
+     ],
+     "sentences": [
+      {
+       "text": "Yes. The schema is rebuilt, and the new route appears.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "A test adds a route to an included router after `/openapi.json` has been fetched once, and the second fetch includes `/api/later` (tests/test_router_include_context.py:324-332).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "tests/test_router_include_context.py:324-332"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The docs say routes added to a router later are visible through an earlier inclusion, in OpenAPI as well as routing (docs/en/docs/tutorial/bigger-applications.md:534-536).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs/en/docs/tutorial/bigger-applications.md:534-536"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "FastAPI detects the change with a routes version.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "`FastAPI.openapi()` gets the version from `self.router._get_routes_version()` and regenerates the schema when it differs from the stored `_openapi_routes_version`, or when no schema is cached yet (fastapi/applications.py:1129-1131, 1147).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/applications.py:1129-1131"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "`_get_routes_version` adds the router's own `_routes_version` to the versions of every included router it finds, tracking visited routers in a `seen` set so cycles stop (fastapi/routing.py:2763-2774).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:2763-2774"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "`APIRouter.add_route` calls `_mark_routes_changed()` after registering a route, which is what bumps the counter (fastapi/routing.py:2802-2809).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "fastapi/routing.py:2802-2809"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": "counter bump inside _mark_routes_changed not shown"
+      },
+      {
+       "text": "The release notes say adding routes after inclusion works because included routes are referenced, not copied (docs/en/docs/release-notes.md:1043-1045).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs/en/docs/release-notes.md:1043-1045"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      }
+     ],
+     "absences": []
+    },
+    "citations": {
+     "gold_overlap": 0.3333333333333333,
+     "width_p50": 5.5,
+     "count": 6
+    },
+    "errors": []
+   }
+  }
+ ],
+ "cache": true,
+ "summary": {
+  "n": 8,
+  "statuses": {
+   "answered": 8,
+   "partial": 0,
+   "refused": 0
+  },
+  "route_correct": 0.875,
+  "pool_recall": 0.75,
+  "essential_cited": 0.875,
+  "citations_in_gold": 0.4708333333333333,
+  "grounded": 1.0,
+  "refused_correct": null,
+  "not_refused": 1.0,
+  "graph_recall": null,
+  "cost_usd": 0.0012815525,
+  "elapsed_s": 3.815,
+  "trace_ok": 1.0,
+  "correctness": 0.8291666666666667,
+  "correct": 0.625,
+  "faithfulness": 0.9036458333333334,
+  "faithful": 1.0,
+  "citation_support": 1.0,
+  "claims_cited": 0.75625,
+  "citation_gold_overlap": 0.4708333333333333,
+  "rewrites_mean": 0.0,
+  "rewrites_hist": {
+   "0": 8,
+   "1": 0,
+   "2": 0
+  },
+  "revised": 1,
+  "tool_calls_mean": 0.5,
+  "tool_calls_repeated": 0,
+  "outside_context": 0,
+  "citations": 40,
+  "handled_errors": 0,
+  "elapsed_s_p50": 3.8373000000000004,
+  "elapsed_s_p95": 5.289899999999999,
+  "cost_usd_total": 0.01025242,
+  "cost_usd_p50": 0.001401907,
+  "graph_vs_plans": {
+   "n": 0,
+   "agent": null,
+   "plans": null,
+   "route_used_graph": 0
+  },
+  "by_category": {
+   "explanation": {
+    "n": 3,
+    "route_correct": 1.0,
+    "pool_recall": 0.8333333333333334,
+    "essential_cited": 0.8333333333333334,
+    "citations_in_gold": 0.41111111111111115,
+    "grounded": 1.0,
+    "refused_correct": null,
+    "not_refused": 1.0,
+    "graph_recall": null,
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 0.9583333333333334,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.7666666666666666,
+    "citation_gold_overlap": 0.41111111111111115,
+    "cost_usd": 0.0013925673333333333,
+    "rewrites": 0.0
+   },
+   "lookup": {
+    "n": 3,
+    "route_correct": 1.0,
+    "pool_recall": 1.0,
+    "essential_cited": 1.0,
+    "citations_in_gold": 0.39999999999999997,
+    "grounded": 1.0,
+    "refused_correct": null,
+    "not_refused": 1.0,
+    "graph_recall": null,
+    "trace_ok": 1.0,
+    "correctness": 0.8333333333333334,
+    "correct": 0.6666666666666666,
+    "faithfulness": 0.8888888888888888,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.75,
+    "citation_gold_overlap": 0.39999999999999997,
+    "cost_usd": 0.001355088,
+    "rewrites": 0.0
+   },
+   "multi_hop": {
+    "n": 1,
+    "route_correct": 0.0,
+    "pool_recall": 0.5,
+    "essential_cited": 0.5,
+    "citations_in_gold": 0.3333333333333333,
+    "grounded": 1.0,
+    "refused_correct": null,
+    "not_refused": 1.0,
+    "graph_recall": null,
+    "trace_ok": 1.0,
+    "correctness": 0.8,
+    "correct": 0.0,
+    "faithfulness": 0.9375,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.75,
+    "citation_gold_overlap": 0.3333333333333333,
+    "cost_usd": 0.001315746,
+    "rewrites": 0.0
+   },
+   "structural": {
+    "n": 1,
+    "route_correct": 1.0,
+    "pool_recall": 0.0,
+    "essential_cited": 1.0,
+    "citations_in_gold": 1.0,
+    "grounded": 1.0,
+    "refused_correct": null,
+    "not_refused": 1.0,
+    "graph_recall": null,
+    "trace_ok": 1.0,
+    "correctness": 0.3333333333333333,
+    "correct": 0.0,
+    "faithfulness": 0.75,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.75,
+    "citation_gold_overlap": 1.0,
+    "cost_usd": 0.000693708,
+    "rewrites": 0.0
+   }
+  }
+ },
+ "judge": {
+  "prompt_version": "judge-v1",
+  "model": "claude-haiku-5-5",
+  "settings": "claude-haiku-5-5|effort=medium|thinking=adaptive|max=8192",
+  "points_sha256": "4be362f2da25c5e8fa56b0379d1344bbb4ee7d85eeb30be0b81e13e8e3504623",
+  "judged_at": "2026-12-15T13:48:31+02:00",
+  "failed": [],
+  "scores_sent": 64,
+  "cost_usd": 0.008313,
+  "calls": 16,
+  "cached": 0,
+  "unpriced": 0,
+  "elapsed_s": 63.1,
+  "models": [
+   "claude-haiku-5-5"
+  ]
+ }
+}

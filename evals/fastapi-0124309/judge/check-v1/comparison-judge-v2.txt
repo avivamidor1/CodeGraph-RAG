@@ -1,0 +1,43 @@
+Judge (judge-v2) against hand grades: agreement % and Cohen's kappa
+
+| Half | Answers | Key points (n, agree, kappa) | Label (agree, kappa) | Correctness MAE | Sentences (n, agree, kappa) |
+|---|---|---|---|---|---|
+| tune | 12 | 47, 91.5, 0.71 | 100.0, 1.00 | 0.028 | 58, 86.2, 0.32 |
+| held | 12 | 50, 96.0, 0.88 | 100.0, 1.00 | 0.000 | 37, 78.4, 0.27 |
+| all | 24 | 97, 93.8, 0.81 | 100.0, 1.00 | 0.014 | 95, 83.2, 0.30 |
+
+Disagreements (human -> judge):
+  A02 (held, lookup-004, agent-v2-dev-haiku-r0)
+    K3: covered -> missing
+    S1: partly -> supported (-) | The error is built in `make_not_authenticated_error` (fastapi/security/api_key.py:41-44), and the he
+  A04 (held, multi_hop-008, agent-v2-dev-haiku-r0)
+    K1: missing -> covered
+    S0: partly -> supported (-) | FastAPI decides this in `analyze_param`.
+    S1: partly -> supported (-) | When a parameter has no `Annotated` FastAPI annotation, no `Depends`, and no `Query`/`Path`/`File` d
+    S6: supported -> partly ('only' is not shown; lines show the default makes it not required, not that it has no other effect) | The `= None` default only controls whether the parameter is required.
+    S7: unsupported -> partly (lines do not state that the default is not what makes it a query parameter) | It does not make it a query parameter (docs/en/docs/tutorial/query-params-str-validations.md:9; docs
+  A22 (held, explanation-002, agent-v2-dev-haiku-r0)
+    S2: partly -> supported (-) | Otherwise it returns the parameter, which is the token (fastapi/security/oauth2.py:544).
+    S3: supported -> partly (the auto_error parameter name is not shown, only a default of True) | The `auto_error` parameter is declared with the value `True` (fastapi/security/oauth2.py:507).
+    S8: supported -> partly (the auto_error=False setting is not shown in the cited lines) | With `auto_error=False`, the same kind of request reaches the endpoint, which returns a message aski
+  A03 (tune, multi_hop-016, agent-v2-dev)
+    K1: covered -> missing
+  A06 (tune, explanation-006, agent-v2-dev)
+    K2: covered -> missing
+    S4: partly -> supported (-) | Its test shows `/users/me` returns the current-user response while `/users/alice` returns `alice` (t
+    S7: supported -> partly (the cited lines do not show the partial match being used as a fallback after the loop) | The router loop picks the first route with a full match, and keeps a partial match only as a fallbac
+  A10 (tune, structural-005, agent-v2-dev)
+    S1: supported -> partly (the closing of the call is not shown for most methods) | Each one ends with `return self.api_route(...)`, passing a fixed `methods` list for its verb.
+    S10: partly -> supported (-) | These are pure forwards.
+    S12: partly -> supported (-) | `api_route` itself returns a decorator that calls `self.add_api_route` (fastapi/routing.py:3284-3313
+  A11 (tune, multi_hop-016, agent-v2-dev-haiku-r0)
+    K4: covered -> missing
+  A13 (tune, structural-014, agent-v2-dev)
+    S6: unsupported -> partly (plain Depends use by read_users_me and read_system_status is not shown directly) | The path operations `read_users_me` and `read_system_status` use plain `Depends`.
+  A14 (tune, lookup-016, agent-v2-dev)
+    S6: partly -> supported (-) | This works for sync generators running in a thread pool as well as async ones (fastapi/routing.py:62
+    S9: supported -> partly (Cited comment gives the Nginx buffering purpose only; no caching purpose is stated) | FastAPI also sets `Cache-Control: no-cache` and `X-Accel-Buffering: no` on the response, so proxies 
+  A23 (tune, lookup-011, agent-v2-dev)
+    not graded (left out): K4
+  A24 (tune, structural-014, agent-v2-dev-haiku-r0)
+    K3: missing -> covered

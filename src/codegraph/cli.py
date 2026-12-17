@@ -154,8 +154,28 @@ def _eval(args: argparse.Namespace) -> int:
         return _eval_decider_sets(args, settings)
     if args.eval_command == "decider":
         return _eval_decider(args, settings)
-    if args.eval_command == "agent":
+    if args.eval_command in ("agent", "pipeline"):
         return _eval_agent(args, settings)
+    if args.eval_command == "agent-report":
+        return _eval_agent_report(args, settings)
+    if args.eval_command == "agent-compare":
+        return _eval_agent_compare(args, settings)
+    if args.eval_command == "replay":
+        return _eval_replay(args, settings)
+    if args.eval_command == "rewrites":
+        return _eval_rewrites(args, settings)
+    if args.eval_command == "loop-sim":
+        return _eval_loop_sim(args, settings)
+    if args.eval_command == "gate":
+        return _eval_gate(args, settings)
+    if args.eval_command == "agent-table":
+        return _eval_agent_table(args, settings)
+    if args.eval_command == "judge-points":
+        return _eval_judge_points(args, settings)
+    if args.eval_command == "judge":
+        return _eval_judge(args, settings)
+    if args.eval_command == "judge-check":
+        return _eval_judge_check(args, settings)
     if args.eval_command == "decider-report":
         return _eval_decider_report(args, settings)
     if args.eval_command == "graph-tools" or args.eval_command.startswith("retrieval"):
@@ -571,8 +591,10 @@ DECIDER_METRICS = (
 
 
 def _eval_agent(args, settings) -> int:  # type: ignore[no-untyped-def]
-    """Stage 7.8: the agent end to end on a split, traces read back and checked."""
-    from codegraph.agent.graph import build_agent
+    """Stage 7.8: the agent end to end on a split, traces read back and checked. Stage 8.4:
+    ``eval pipeline --config NAME`` runs a baseline (one search, the same answer step) the same
+    way, and ``--option KEY=VALUE`` sets the agent's per-run options (the ablations)."""
+    from codegraph.agent.graph import build_agent, build_pipeline
     from codegraph.evaluation import agent_eval as ae
     from codegraph.evaluation import retrieval_eval as rev
     from codegraph.evaluation.build import DatasetPaths
@@ -592,8 +614,23 @@ def _eval_agent(args, settings) -> int:  # type: ignore[no-untyped-def]
         if not chunks_path.exists():
             raise DatasetError(f"{chunks_path} is missing: run 'codegraph chunk'")
         langfuse = _optional_langfuse(settings, args.no_trace)
-        agent = build_agent(settings, langfuse=langfuse, use_cache=not args.no_cache)
-    except (DatasetError, FileNotFoundError, MissingSecretError) as err:
+        if args.eval_command == "pipeline":
+            spec = rev.read_specs(rev.configs_path(paths)).get(args.config)
+            if spec is None:
+                raise DatasetError(f"no retrieval configuration {args.config!r}")
+            if spec.searcher != "hybrid" or spec.tests_filter != "none" or spec.filter.describe():
+                raise DatasetError(f"{args.config}: a pipeline takes a plain hybrid configuration")
+            agent = build_pipeline(
+                settings, spec.name, spec.config, langfuse=langfuse, use_cache=not args.no_cache
+            )
+            prefix = f"pipeline-{spec.name}"
+        else:
+            options = _agent_options(settings, args.option or [])
+            agent = build_agent(
+                settings, langfuse=langfuse, use_cache=not args.no_cache, options=options
+            )
+            prefix = "agent"
+    except (DatasetError, FileNotFoundError, MissingSecretError, ValueError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 1
     wanted = {e for i in items for g in i.resolved_gold for e in g.equivalents}
@@ -607,9 +644,11 @@ def _eval_agent(args, settings) -> int:  # type: ignore[no-untyped-def]
         items = [i for i in items if i.id in set(args.question)]
     scored = [m for m in ae.METRICS if m != "trace_ok"]
     runner = (
-        rev.LocalBackend()
+        rev.LocalBackend(args.concurrency)
         if langfuse is None
-        else rev.LangfuseBackend(langfuse, name, manifest["sha256"], metrics=scored)
+        else rev.LangfuseBackend(
+            langfuse, name, manifest["sha256"], metrics=scored, concurrency=args.concurrency
+        )
     )
     done = [0]
 
@@ -646,10 +685,625 @@ def _eval_agent(args, settings) -> int:  # type: ignore[no-untyped-def]
         if langfuse is not None:
             langfuse.flush()
     run["summary"] = ae.summarize(run["questions"])
-    path = ae.run_path(paths, args.split, args.tag)
+    path = ae.run_path(paths, args.split, args.tag, prefix)
     ae.write_run(path, run)
     print(f"\nWrote {path}\n")
     print(ae.format_run(run))
+    return 0
+
+
+def _agent_options(settings, pairs):  # type: ignore[no-untyped-def]
+    """``AgentOptions`` from the settings, with ``KEY=VALUE`` overrides (8.4's ablations)."""
+    import dataclasses
+
+    from codegraph.agent.models import AgentOptions
+
+    options = AgentOptions.from_settings(settings)
+    fields = {f.name: f for f in dataclasses.fields(AgentOptions)}
+    changes = {}
+    for pair in pairs:
+        key, sep, raw = pair.partition("=")
+        if not sep or key not in fields:
+            raise ValueError(f"--option {pair!r}: expected KEY=VALUE with KEY in {sorted(fields)}")
+        current = getattr(options, key)
+        text = raw.strip()
+        if text.lower() in ("none", "null", ""):
+            value = None
+        elif isinstance(current, bool):
+            if text.lower() not in ("true", "false"):
+                raise ValueError(f"--option {key}: true or false")
+            value = text.lower() == "true"
+        elif isinstance(current, int):
+            value = int(text)
+        elif key in ("route_fallback_confidence", "test_weight"):
+            value = float(text)
+        elif key == "rerank_depth":
+            value = int(text)
+        else:
+            value = text
+        changes[key] = value
+    if changes.get("force_route") not in (None, "lookup", "structural", "both"):
+        raise ValueError("--option force_route: lookup, structural or both")
+    return dataclasses.replace(options, **changes)
+
+
+def _agent_run_file(settings, name: str) -> Path:  # type: ignore[no-untyped-def]
+    """A run file named by its path, or by its name in the results folder (agent-v2-dev)."""
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation.build import DatasetPaths
+    from codegraph.ingestion.repo import repo_name
+
+    path = Path(name)
+    if path.exists():
+        return path
+    paths = DatasetPaths.for_repo(
+        settings.eval_dir, repo_name(settings.target_repo_url), settings.target_repo_commit
+    )
+    path = ae.results_dir(paths) / (name if name.endswith(".json") else f"{name}.json")
+    if not path.exists():
+        raise FileNotFoundError(f"no agent run file {name!r} (looked for {path})")
+    return path
+
+
+def _eval_agent_report(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Stage 8.1: where a run's cost, time and context went (old runs filled from traces)."""
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import agent_report as ar
+    from codegraph.evaluation.build import DatasetPaths
+    from codegraph.evaluation.dataset import DatasetError
+    from codegraph.ingestion.chunk import iter_chunks
+    from codegraph.ingestion.pipeline import output_paths
+    from codegraph.ingestion.repo import repo_name
+
+    repo = repo_name(settings.target_repo_url)
+    paths = DatasetPaths.for_repo(settings.eval_dir, repo, settings.target_repo_commit)
+    chunks_path, _ = output_paths(settings.chunks_dir, repo, settings.target_repo_commit)
+    try:
+        run = ae.read_run(_agent_run_file(settings, args.run))
+        items, _ = _frozen_items(paths)
+        if not chunks_path.exists():
+            raise DatasetError(f"{chunks_path} is missing: run 'codegraph chunk'")
+    except (DatasetError, FileNotFoundError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    if ar.needs_backfill(run) and not args.no_traces:
+        from codegraph.tracing import get_langfuse
+
+        try:
+            langfuse = get_langfuse(settings)
+        except MissingSecretError as err:
+            print(f"warning: per-round data not filled from traces: {err}", file=sys.stderr)
+        else:
+            filled = ar.backfill_from_traces(
+                run, lambda trace_id: ae.fetch_observations(langfuse, trace_id)
+            )
+            print(f"Filled {filled} questions' rounds from their Langfuse traces.\n")
+    wanted = {cid for q in run["questions"] for cid in q["answer"]["chunk_ids"]}
+    chunks = {
+        c.chunk_id: (c.token_estimate, c.source_kind)
+        for c in iter_chunks(chunks_path)
+        if c.chunk_id in wanted
+    }
+    report = ar.agent_report(run, {i.id: i for i in items}, chunks)
+    if args.json:
+        Path(args.json).write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
+        print(f"Wrote {args.json}\n")
+    print(ar.format_report(report))
+    return 0
+
+
+def _eval_agent_compare(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Stage 8.1: two agent runs on the same split, paired by question (b minus a)."""
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import agent_report as ar
+
+    try:
+        a = ae.read_run(_agent_run_file(settings, args.a))
+        b = ae.read_run(_agent_run_file(settings, args.b))
+        comparison = ar.compare_agent_runs(a, b)
+    except (FileNotFoundError, ValueError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    print(ar.format_comparison(comparison, args.a, args.b))
+    return 0
+
+
+def _eval_judge_points(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Stage 8.2: propose key points for questions that have none (or stale ones)."""
+    from codegraph.evaluation import judge as jd
+    from codegraph.evaluation.build import DatasetPaths
+    from codegraph.evaluation.dataset import DatasetError
+    from codegraph.ingestion.repo import repo_name
+
+    paths = DatasetPaths.for_repo(
+        settings.eval_dir, repo_name(settings.target_repo_url), settings.target_repo_commit
+    )
+    path = jd.points_path(paths.root)
+    try:
+        items, _ = _frozen_items(paths)
+        existing = jd.read_points(path)
+    except (DatasetError, FileNotFoundError, ValueError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    if args.check:
+        problems = jd.points_problems(items, existing)
+        for problem in problems:
+            print(f"  {problem}")
+        print(f"{len(items) - len(problems)} of {len(items)} questions ready to judge")
+        return 1 if problems else 0
+    langfuse = _optional_langfuse(settings, args.no_trace)
+    try:
+        judge = jd.Judge.from_settings(settings, langfuse=langfuse, use_cache=not args.no_cache)
+        points = jd.propose_points(items, existing, judge, redo=set(args.redo or ()))
+    except (MissingSecretError, jd.JudgeError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    finally:
+        if langfuse is not None:
+            langfuse.flush()
+    jd.write_points(path, points, [i.id for i in items])
+    new = [qid for qid, kp in points.items() if kp.reviewed_by is None]
+    print(f"Wrote {path}: {len(points)} questions, {len(new)} to review by hand")
+    print(f"judge requests: {judge.spend.as_dict()}")
+    return 0
+
+
+def _eval_judge(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Stage 8.2: judge a saved agent run's answers; scores go into the file and Langfuse."""
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import judge as jd
+    from codegraph.evaluation.build import DatasetPaths
+    from codegraph.evaluation.dataset import DatasetError
+    from codegraph.ingestion.repo import repo_name
+
+    paths = DatasetPaths.for_repo(
+        settings.eval_dir, repo_name(settings.target_repo_url), settings.target_repo_commit
+    )
+    try:
+        run_file = _agent_run_file(settings, args.run)
+        run = ae.read_run(run_file)
+        items, _ = _frozen_items(paths)
+        points = jd.read_points(jd.points_path(paths.root))
+        info = ensure_repo(settings)
+    except (DatasetError, FileNotFoundError, ValueError, RepoPinError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    by_id = {i.id: i for i in items}
+    only = set(args.question) if args.question else None
+    wanted = [by_id[q["id"]] for q in run["questions"] if only is None or q["id"] in only]
+    problems = jd.points_problems(wanted, points, need_review=not args.allow_unreviewed)
+    if problems:
+        print("error: some questions cannot be judged yet:", file=sys.stderr)
+        for problem in problems:
+            print(f"  {problem}", file=sys.stderr)
+        return 1
+    langfuse = _optional_langfuse(settings, args.no_trace)
+
+    def progress(record, judgment) -> None:  # type: ignore[no-untyped-def]
+        m = judgment["metrics"]
+        c = judgment["correctness"] or {}
+        print(
+            f"  {record['id']:<16} {record['answer']['status']:<8} "
+            f"{c.get('label', '-'):<15} correctness={_fmt(m['correctness'])} "
+            f"faithfulness={_fmt(m['faithfulness'])} cites={_fmt(m['citation_support'])}"
+            + (f"  ERRORS {judgment['errors']}" if judgment["errors"] else ""),
+            flush=True,
+        )
+
+    try:
+        judge = jd.Judge.from_settings(settings, langfuse=langfuse, use_cache=not args.no_cache)
+        summary = jd.judge_run(
+            run, by_id, points, judge, jd.RepoLines(info.path), only=only, on_question=progress
+        )
+    except MissingSecretError as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    finally:
+        if langfuse is not None:
+            langfuse.flush()
+    run["summary"] = ae.summarize(run["questions"])
+    ae.write_run(run_file, run)
+    print(f"\nWrote {run_file}")
+    print(f"judge: {summary}\n")
+    print(ae.format_run(run))
+    return 1 if summary["failed"] else 0
+
+
+def _eval_judge_check(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Stage 8.3: prepare the hand-grading packet, or compare the filled sheet with the judge."""
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import judge as jd
+    from codegraph.evaluation import judge_check as jc
+    from codegraph.evaluation.build import DatasetPaths
+    from codegraph.evaluation.dataset import DatasetError
+    from codegraph.ingestion.repo import repo_name
+
+    paths = DatasetPaths.for_repo(
+        settings.eval_dir, repo_name(settings.target_repo_url), settings.target_repo_commit
+    )
+    directory = jc.check_dir(paths.root)
+    try:
+        items, _ = _frozen_items(paths)
+        points = jd.read_points(jd.points_path(paths.root))
+        by_id = {i.id: i for i in items}
+        if args.prepare:
+            if not args.run or len(args.run) < 2:
+                raise ValueError("--prepare needs two or more --run files")
+            sheet_file = directory / "sheet.yaml"
+            if sheet_file.exists() and not args.force:
+                filled = [
+                    v
+                    for e in jc.read_sheet(directory).values()
+                    for v in (e["correctness"]["points"] or {}).values()
+                    if v is not None
+                ]
+                if filled:
+                    raise ValueError(f"{sheet_file} has grades in it; pass --force to replace it")
+            runs = {
+                _agent_run_file(settings, r).stem: ae.read_run(_agent_run_file(settings, r))
+                for r in args.run
+            }
+            check = jc.select_items(runs, by_id)
+            info = ensure_repo(settings)
+            packet, sheet = jc.build_packet(check, runs, by_id, points, jd.RepoLines(info.path))
+            jc.write_check(directory, check, packet, sheet)
+            halves = {h: sum(c.half == h for c in check) for h in ("tune", "held")}
+            print(
+                f"Wrote {directory}/packet.md, sheet.yaml and key.json: {len(check)} answers "
+                f"{halves}, faithfulness graded on {sum(c.faithfulness for c in check)}"
+            )
+            return 0
+        check = jc.read_key(directory)
+        sheet = jc.read_sheet(directory)
+        problems, warnings = jc.sheet_problems(sheet, check, points)
+        for warning in warnings:
+            print(f"warning: {warning}", file=sys.stderr)
+        if problems:
+            print("error: the sheet is not complete:", file=sys.stderr)
+            for problem in problems[:40]:
+                print(f"  {problem}", file=sys.stderr)
+            return 1
+        names = sorted({c.run for c in check})
+        runs = {n: ae.read_run(_agent_run_file(settings, n)) for n in names}
+        versions = {r.get("judge", {}).get("prompt_version") for r in runs.values()}
+        if args.repeat:
+            info = ensure_repo(settings)
+            judge = jd.Judge.from_settings(settings, use_cache=False)
+            again = jc.repeatability(check, runs, by_id, points, judge, jd.RepoLines(info.path))
+            print(f"Judge ({', '.join(sorted(map(str, versions)))}) against itself, uncached:")
+            for name, a in again.items():
+                kappa = "-" if a["kappa"] is None else f"{a['kappa']:.2f}"
+                print(f"  {name}: n={a['n']}, agree {100 * a['agree']:.1f}%, kappa {kappa}")
+            print(f"judge requests: {judge.spend.as_dict()}")
+            return 0
+        report = jc.compare_check(check, sheet, runs, points)
+    except (DatasetError, FileNotFoundError, ValueError, RepoPinError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    if args.json:
+        Path(args.json).write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
+    print(jc.format_check(report, ", ".join(sorted(str(v) for v in versions))))
+    return 0
+
+
+def _fmt(value) -> str:  # type: ignore[no-untyped-def]
+    return "-" if value is None else f"{value:.2f}"
+
+
+def _eval_replay(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Stage 8.5: the answer step again on a saved run's contexts, with a variant."""
+    from codegraph.agent.answer import make_answer_model
+    from codegraph.agent.graph import AgentComponents, AgentConfig
+    from codegraph.decider import Prices, make_decider
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import agent_report as ar
+    from codegraph.evaluation import replay as rp
+    from codegraph.evaluation import retrieval_eval as rev
+    from codegraph.evaluation.build import DatasetPaths
+    from codegraph.evaluation.dataset import DatasetError
+    from codegraph.evaluation.freeze import read_manifest
+    from codegraph.graph.context import ChunkStore
+    from codegraph.ingestion.pipeline import output_paths
+    from codegraph.ingestion.repo import repo_name
+
+    repo = repo_name(settings.target_repo_url)
+    paths = DatasetPaths.for_repo(settings.eval_dir, repo, settings.target_repo_commit)
+    chunks_path, _ = output_paths(settings.chunks_dir, repo, settings.target_repo_commit)
+    try:
+        source_file = _agent_run_file(settings, args.source)
+        source = ae.read_run(source_file)
+        variant = rp.read_variants(rp.variants_path(paths.root)).get(args.variant)
+        if variant is None:
+            raise DatasetError(f"no answer variant {args.variant!r}")
+        items, name = _frozen_items(paths)
+        manifest = read_manifest(paths.manifest)
+        info = ensure_repo(settings)
+        chunks = ChunkStore.from_path(chunks_path, info.path)
+        if ar.needs_backfill(source):  # a run from before 8.1: its labels are in the traces
+            from codegraph.tracing import get_langfuse
+
+            client = get_langfuse(settings)
+            filled = ar.backfill_from_traces(
+                source, lambda trace_id: ae.fetch_observations(client, trace_id)
+            )
+            print(f"Filled {filled} questions' grades from their Langfuse traces.")
+        records = [
+            q for q in source["questions"] if not args.question or q["id"] in set(args.question)
+        ]
+        if args.threshold is not None and args.round is None:
+            raise ValueError("--threshold needs --round")
+        recorded = {q["id"]: rp.recorded_context(q, args.round, args.threshold) for q in records}
+    except (DatasetError, FileNotFoundError, ValueError, RepoPinError, MissingSecretError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    run_settings = settings.model_copy(update=variant.answer.settings_update())
+    lines = rp.WindowedLines(chunks)
+    contexts = {
+        qid: rp.apply_policy(r, variant.context, chunks, lines)[0] for qid, r in recorded.items()
+    }
+    if variant.context != rp.ContextPolicy():
+        before = sum(rp.context_size(r, chunks, lines) for r in recorded.values())
+        kept = sum(len(c.chunk_ids) for c in contexts.values())
+        total = sum(len(r.chunk_ids) for r in recorded.values())
+        print(
+            f"context policy {variant.context.model_dump(exclude_defaults=True)}: "
+            f"{kept} of {total} chunks kept; recorded contexts {before:,} tokens"
+        )
+        by_id = {i.id: i for i in items}
+        found = [
+            (
+                ar.essential_found(by_id[q], recorded[q].chunk_ids),
+                ar.essential_found(by_id[q], c.chunk_ids),
+            )
+            for q, c in contexts.items()
+            if q in by_id and by_id[q].answerable and c.status != "refused"
+        ]
+        print(
+            f"essential gold groups in the contexts: {sum(a[0] for a, _ in found)} of "
+            f"{sum(a[1] for a, _ in found)} recorded, {sum(b[0] for _, b in found)} kept"
+        )
+    sizes = {qid: rp.context_size(r, chunks, lines) for qid, r in contexts.items()}
+    answered = {qid: n for qid, n in sizes.items() if contexts[qid].status != "refused"}
+    prices = Prices(settings.llm_prices_per_mtok)
+    estimate = rp.estimate_cost(list(answered.values()), run_settings.answer_llm_model, prices)
+    known = [(qid, n) for qid, n in answered.items() if contexts[qid].context_tokens is not None]
+    same = sum(contexts[qid].context_tokens == n for qid, n in known)
+    print(
+        f"{len(contexts)} questions from {source_file.name}, round "
+        f"{'final' if args.round is None else args.round}; {len(answered)} need an answer; "
+        f"context {sum(answered.values()):,} tokens; rebuilt contexts matching the recorded "
+        f"size: {same} of {len(known)}"
+    )
+    for qid, n in known:
+        if contexts[qid].context_tokens != n:
+            print(f"  {qid}: recorded {contexts[qid].context_tokens}, rebuilt {n}")
+    cost = "unknown (no price)" if estimate is None else f"${estimate:.3f}"
+    print(f"estimated answer cost with {run_settings.answer_llm_model}: {cost} (judging extra)")
+    if args.dry_run:
+        return 0
+    langfuse = _optional_langfuse(settings, args.no_trace)
+    try:
+        components = AgentComponents(
+            decider=make_decider(settings, langfuse=langfuse, use_cache=not args.no_cache),
+            writer=None,
+            retriever=None,
+            toolkit=None,
+            planner=None,
+            answer_model=make_answer_model(run_settings),
+            lines=lines,
+        )
+        callbacks = None
+        if langfuse is not None:
+            from langfuse.langchain import CallbackHandler
+
+            callbacks = [CallbackHandler()]
+        replay = rp.Replay(
+            components,
+            AgentConfig.from_settings(run_settings),
+            {contexts[q["id"]].question: contexts[q["id"]] for q in records},
+            variant=variant,
+            source=source_file.stem,
+            round_=args.round,
+            prices=prices,
+            langfuse=langfuse,
+            callbacks=callbacks,
+        )
+        wanted = {q["id"] for q in records}
+        selected = [i for i in items if i.id in wanted]
+        runner = (
+            rev.LocalBackend()
+            if langfuse is None
+            else rev.LangfuseBackend(
+                langfuse,
+                name,
+                manifest["sha256"],
+                metrics=[m for m in ae.METRICS if m != "trace_ok"],
+            )
+        )
+        run = ae.run_agent_eval(
+            replay,
+            selected,
+            runner,
+            split="all",
+            dataset={"name": name, "version": manifest["version"], "sha256": manifest["sha256"]},
+        )
+        run["split"] = source["split"]
+        run["cache"] = not args.no_cache
+        if langfuse is not None:
+            print("\nReading the traces back from Langfuse ...", flush=True)
+            for qid, found in ae.check_traces(langfuse, run["questions"]).items():
+                for problem in found:
+                    print(f"  trace {qid}: {problem}")
+    except (MissingSecretError, ValueError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    finally:
+        if langfuse is not None:
+            langfuse.flush()
+    run["summary"] = ae.summarize(run["questions"])
+    path = (
+        ae.results_dir(paths)
+        / f"{rp.replay_name(variant.name, source_file.stem, args.round, args.threshold)}.json"
+    )
+    ae.write_run(path, run)
+    print(f"\nWrote {path}\n")
+    print(ae.format_run(run))
+    return 0
+
+
+def _eval_rewrites(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Stage 8.7: a run's rewrites written again (uncached) with each writer setting."""
+    from codegraph.decider import make_query_writer
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import agent_report as ar
+    from codegraph.evaluation import rewrite_check as rc
+    from codegraph.evaluation.build import DatasetPaths
+    from codegraph.evaluation.dataset import DatasetError
+    from codegraph.ingestion.repo import repo_name
+    from codegraph.retrieval.filters import SearchFilter
+    from codegraph.retrieval.retriever import DEFAULT_CONFIG, HybridRetriever
+    from codegraph.tracing import get_langfuse
+
+    repo = repo_name(settings.target_repo_url)
+    paths = DatasetPaths.for_repo(settings.eval_dir, repo, settings.target_repo_commit)
+    try:
+        run = ae.read_run(_agent_run_file(settings, args.source))
+        items, _ = _frozen_items(paths)
+        if ar.needs_backfill(run):
+            client = get_langfuse(settings)
+            ar.backfill_from_traces(run, lambda t: ae.fetch_observations(client, t))
+        rewrites = rc.recorded_rewrites(run)
+        retriever = HybridRetriever.from_settings(settings)
+        config = DEFAULT_CONFIG.model_copy(update={"top_k": settings.agent_hybrid_top_k})
+        writers = {}
+        for effort in args.effort or ["medium", "low"]:
+            thinking = "adaptive" if effort == "medium" else args.thinking
+            name = effort if effort == "medium" else f"{effort}-{thinking}"
+            writers[name] = make_query_writer(
+                settings.model_copy(
+                    update={"decider_llm_effort": effort, "decider_llm_thinking": thinking}
+                ),
+                use_cache=False,
+            )
+    except (DatasetError, FileNotFoundError, ValueError, MissingSecretError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    print(f"{len(rewrites)} rewrites in {args.source}; writers {list(writers)} (uncached)\n")
+
+    def search(query: str) -> list[str]:
+        return [c.chunk.chunk_id for c in retriever.search(query, config, SearchFilter()).chunks]
+
+    report = rc.check_rewrites(rewrites, writers, search, {i.id: i for i in items})
+    spent = sum(row[name]["cost_usd"] or 0.0 for row in report["rows"] for name in writers)
+    if args.json:
+        Path(args.json).write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
+    print(rc.format_check(report))
+    print(f"\nwriter cost ${spent:.4f}")
+    return 0
+
+
+def _eval_loop_sim(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Stage 8.8: the loop's settings simulated on a run's recorded rounds."""
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import agent_report as ar
+    from codegraph.evaluation import loop_sim as ls
+    from codegraph.evaluation.build import DatasetPaths
+    from codegraph.evaluation.dataset import DatasetError
+    from codegraph.ingestion.repo import repo_name
+    from codegraph.tracing import get_langfuse
+
+    repo = repo_name(settings.target_repo_url)
+    paths = DatasetPaths.for_repo(settings.eval_dir, repo, settings.target_repo_commit)
+    try:
+        run = ae.read_run(_agent_run_file(settings, args.source))
+        items, _ = _frozen_items(paths)
+        if ar.needs_backfill(run):
+            client = get_langfuse(settings)
+            ar.backfill_from_traces(run, lambda t: ae.fetch_observations(client, t))
+        records = run["questions"]
+        replays = [
+            (ls.replay_round(name), ae.read_run(_agent_run_file(settings, name)))
+            for name in args.replays
+        ]
+    except (DatasetError, FileNotFoundError, ValueError, MissingSecretError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    grid = ls.default_grid()
+    index = ls.replay_index(replays, records)
+    needed = ls.needed_replays(records, grid, have=index)
+    if args.needed or needed:
+        for (round_, threshold), ids in needed.items():
+            qs = " ".join(f"--question {q}" for q in ids)
+            print(f"--round {round_} --threshold {threshold:.2f} {qs}")
+        if needed:
+            print(f"{len(needed)} replays still needed", file=sys.stderr)
+            return 1
+        return 0
+    answerable = {i.id: i.answerable for i in items}
+    results = [ls.combine(records, s, index, answerable) for s in grid]
+    if args.json:
+        Path(args.json).write_text(json.dumps(results, indent=1) + "\n", encoding="utf-8")
+    print(ls.format_settings(results))
+    return 0
+
+
+def _eval_gate(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Stage 8.13: the regression gate on committed run files; exit 1 when it fails."""
+    import dataclasses
+
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import gate as gt
+    from codegraph.evaluation import judge as jd
+    from codegraph.evaluation.build import DatasetPaths
+    from codegraph.evaluation.freeze import read_manifest
+    from codegraph.evaluation.judge_prompts import JUDGE_PROMPT_VERSION
+    from codegraph.ingestion.repo import repo_name
+
+    repo = repo_name(settings.target_repo_url)
+    paths = DatasetPaths.for_repo(settings.eval_dir, repo, settings.target_repo_commit)
+    try:
+        gate = gt.read_gate(gt.gate_path(paths.root))
+        manifest = read_manifest(paths.manifest)
+        if manifest is None:
+            raise FileNotFoundError(f"{paths.manifest} is missing")
+        expected = gt.Expected(
+            fingerprint=gt.expected_fingerprint(settings),
+            judge_prompt_version=JUDGE_PROMPT_VERSION,
+            points_sha256=jd.points_digest(jd.read_points(jd.points_path(paths.root))),
+            dataset_sha256=manifest["sha256"],
+            split_sizes=manifest.get("split") or {},
+        )
+        runs = {}
+        for gated in gate.runs:
+            path = ae.results_dir(paths) / f"{gated.name}.json"
+            runs[gated.name] = ae.read_run(path) if path.exists() else None
+    except (FileNotFoundError, ValueError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    results = gt.check_gate(gate, runs, expected)
+    if args.json:
+        Path(args.json).write_text(
+            json.dumps([dataclasses.asdict(r) for r in results], indent=1) + "\n",
+            encoding="utf-8",
+        )
+    print(gt.format_gate(results, gate))
+    return 0 if all(r.passed for r in results) else 1
+
+
+def _eval_agent_table(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Stage 8.4: saved agent and pipeline runs in one table; ``--noise`` for repeats."""
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import agent_report as ar
+
+    try:
+        runs = {name: ae.read_run(_agent_run_file(settings, name)) for name in args.runs}
+        print(ar.format_table([ar.run_row(name, run) for name, run in runs.items()]))
+        if args.noise:
+            print()
+            print(ar.format_noise(ar.repeat_noise({n: runs[n] for n in args.noise})))
+    except (FileNotFoundError, ValueError, KeyError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
     return 0
 
 
@@ -1569,18 +2223,154 @@ def build_parser() -> argparse.ArgumentParser:
     eval_agent = eval_commands.add_parser(
         "agent", help="run the agent end to end on a split, and check its traces"
     )
-    eval_agent.add_argument("--split", default="dev", choices=["dev", "test", "all"])
     eval_agent.add_argument(
-        "--question", action="append", help="only this question id (repeatable)"
+        "--option",
+        action="append",
+        help="a per-run option, KEY=VALUE (max_rewrites, force_route, grade, revise, ...)",
     )
-    eval_agent.add_argument("--tag", default="", help="a suffix for the run file, such as r2")
-    eval_agent.add_argument(
-        "--no-cache", action="store_true", help="call every service even when cached"
+    eval_pipeline = eval_commands.add_parser(
+        "pipeline", help="run a baseline (one search, then the agent's answer step) on a split"
     )
-    eval_agent.add_argument(
-        "--no-trace", action="store_true", help="run locally: no experiment, no trace check"
+    eval_pipeline.add_argument(
+        "--config", required=True, help="a retrieval configuration (a-dense, b-hybrid, ...)"
     )
-    eval_agent.set_defaults(handler=_eval)
+    for sub in (eval_agent, eval_pipeline):
+        sub.add_argument("--split", default="dev", choices=["dev", "test", "all"])
+        sub.add_argument("--question", action="append", help="only this question id (repeatable)")
+        sub.add_argument("--tag", default="", help="a suffix for the run file, such as r2")
+        sub.add_argument(
+            "--concurrency",
+            type=int,
+            default=1,
+            help="questions at once (wall time only; each question's numbers are unchanged)",
+        )
+        sub.add_argument(
+            "--no-cache", action="store_true", help="call every service even when cached"
+        )
+        sub.add_argument(
+            "--no-trace", action="store_true", help="run locally: no experiment, no trace check"
+        )
+        sub.set_defaults(handler=_eval)
+    eval_agent_report = eval_commands.add_parser(
+        "agent-report", help="where an agent run's cost, time and context went"
+    )
+    eval_agent_report.add_argument("run", help="a run file, or its name (agent-v2-dev)")
+    eval_agent_report.add_argument(
+        "--no-traces",
+        action="store_true",
+        help="do not fill an older run's per-round data from its Langfuse traces",
+    )
+    eval_agent_report.add_argument("--json", help="also write the report as JSON here")
+    eval_agent_report.set_defaults(handler=_eval)
+    eval_agent_compare = eval_commands.add_parser(
+        "agent-compare", help="paired differences between two agent runs (b minus a)"
+    )
+    eval_agent_compare.add_argument("a", help="the baseline run file, or its name")
+    eval_agent_compare.add_argument("b", help="the run compared with it")
+    eval_agent_compare.set_defaults(handler=_eval)
+    eval_replay = eval_commands.add_parser(
+        "replay", help="the answer step again on a saved run's contexts, with a variant"
+    )
+    eval_replay.add_argument("--from", dest="source", required=True, help="a run file or name")
+    eval_replay.add_argument("--variant", required=True, help="a variant in answer-variants.yaml")
+    eval_replay.add_argument(
+        "--round", type=int, help="replay the pool after this grading round (default: final)"
+    )
+    eval_replay.add_argument(
+        "--threshold",
+        type=float,
+        help="with --round: the round is sufficient when its p_sufficient reaches this (8.8)",
+    )
+    eval_replay.add_argument("--question", action="append", help="only this question id")
+    eval_replay.add_argument(
+        "--dry-run", action="store_true", help="rebuild and check the contexts; call no model"
+    )
+    eval_replay.add_argument("--no-cache", action="store_true", help="ask the decider again")
+    eval_replay.add_argument("--no-trace", action="store_true", help="no Langfuse experiment")
+    eval_replay.set_defaults(handler=_eval)
+    eval_rewrites = eval_commands.add_parser(
+        "rewrites", help="a run's recorded query rewrites written again with other settings"
+    )
+    eval_rewrites.add_argument("--from", dest="source", required=True, help="a run file or name")
+    eval_rewrites.add_argument(
+        "--effort",
+        action="append",
+        choices=["low", "medium", "high"],
+        help="a writer at this effort (repeatable; default: medium and low)",
+    )
+    eval_rewrites.add_argument(
+        "--thinking",
+        choices=["adaptive", "disabled"],
+        default="disabled",
+        help="thinking for the writers other than medium (default: disabled)",
+    )
+    eval_rewrites.add_argument("--json", help="also write the report here")
+    eval_rewrites.set_defaults(handler=_eval)
+    eval_loop_sim = eval_commands.add_parser(
+        "loop-sim", help="loop settings simulated on a run's rounds, answered by replays (8.8)"
+    )
+    eval_loop_sim.add_argument("--from", dest="source", required=True, help="a run file or name")
+    eval_loop_sim.add_argument(
+        "--replays", nargs="+", default=[], help="replay runs of the source (final or --round)"
+    )
+    eval_loop_sim.add_argument(
+        "--needed", action="store_true", help="list the replays the grid still needs, and stop"
+    )
+    eval_loop_sim.add_argument("--json", help="also write the results here")
+    eval_loop_sim.set_defaults(handler=_eval)
+    eval_gate = eval_commands.add_parser(
+        "gate", help="check committed runs against gate.yaml (CI; no services needed)"
+    )
+    eval_gate.add_argument("--json", help="also write the results here")
+    eval_gate.set_defaults(handler=_eval)
+    eval_agent_table = eval_commands.add_parser(
+        "agent-table", help="saved agent and pipeline runs side by side (Markdown)"
+    )
+    eval_agent_table.add_argument("runs", nargs="+", help="run files, or their names")
+    eval_agent_table.add_argument(
+        "--noise", nargs="+", help="runs that repeat one configuration: their spread"
+    )
+    eval_agent_table.set_defaults(handler=_eval)
+    eval_judge_points = eval_commands.add_parser(
+        "judge-points", help="propose the judge's key points for questions without them"
+    )
+    eval_judge_points.add_argument(
+        "--redo", action="append", help="propose this question's points again (repeatable)"
+    )
+    eval_judge_points.add_argument(
+        "--check", action="store_true", help="report missing, stale or unreviewed points"
+    )
+    eval_judge = eval_commands.add_parser(
+        "judge", help="judge a saved agent run's answers (correctness, faithfulness, citations)"
+    )
+    eval_judge.add_argument("run", help="a run file, or its name (agent-v2-dev)")
+    eval_judge.add_argument("--question", action="append", help="only this question id")
+    eval_judge.add_argument(
+        "--allow-unreviewed", action="store_true", help="judge with unreviewed key points"
+    )
+    eval_judge_check = eval_commands.add_parser(
+        "judge-check", help="check the judge against hand grades (prepare the sheet, or compare)"
+    )
+    eval_judge_check.add_argument(
+        "--prepare", action="store_true", help="pick the answers and write the packet and sheet"
+    )
+    eval_judge_check.add_argument(
+        "--run", action="append", help="with --prepare: a judged run file (two or more)"
+    )
+    eval_judge_check.add_argument(
+        "--force", action="store_true", help="with --prepare: replace a sheet with grades in it"
+    )
+    eval_judge_check.add_argument("--json", help="also write the comparison as JSON here")
+    eval_judge_check.add_argument(
+        "--repeat",
+        action="store_true",
+        help="judge the check's answers again, uncached, and compare the judge with itself",
+    )
+    eval_judge_check.set_defaults(handler=_eval)
+    for sub in (eval_judge_points, eval_judge):
+        sub.add_argument("--no-cache", action="store_true", help="ask the judge model again")
+        sub.add_argument("--no-trace", action="store_true", help="no Langfuse traces or scores")
+        sub.set_defaults(handler=_eval)
     eval_decider_report = eval_commands.add_parser(
         "decider-report", help="compare the decider backends' saved runs"
     )

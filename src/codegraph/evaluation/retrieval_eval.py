@@ -18,6 +18,7 @@ item, scored with the five metrics, and the run carries their means. Only a froz
 dataset whose items file and Langfuse copy both match the manifest's hash is run.
 """
 
+import asyncio
 import json
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -155,8 +156,16 @@ class Backend(Protocol):
 
 
 class LocalBackend:
+    def __init__(self, concurrency: int = 1) -> None:
+        self.concurrency = concurrency  # questions at once (8.11; wall time only)
+
     def run(self, items, task, *, run_name, description, metadata):  # type: ignore[no-untyped-def]
-        return [task(item) for item in items], {}
+        if self.concurrency <= 1:
+            return [task(item) for item in items], {}
+        from concurrent.futures import ThreadPoolExecutor
+
+        with ThreadPoolExecutor(self.concurrency) as pool:
+            return list(pool.map(task, items)), {}
 
 
 class LangfuseBackend:
@@ -164,7 +173,9 @@ class LangfuseBackend:
 
     The experiment runner traces each task (the retrieval is nested in it), links the
     trace to its dataset item, and stores the evaluators' scores. Questions run one at
-    a time, so the API calls and the caches are used in order.
+    a time, so the API calls and the caches are used in order; with ``concurrency`` above 1
+    (8.11) that many run at once, each in a worker thread (the SDK awaits a synchronous task
+    in its event loop, which would run them one by one), for wall time only.
     """
 
     def __init__(
@@ -173,7 +184,9 @@ class LangfuseBackend:
         dataset_name: str,
         expected_sha256: str,
         metrics: Sequence[str] = METRICS,
+        concurrency: int = 1,
     ) -> None:
+        self.concurrency = concurrency
         self.langfuse = langfuse
         self.dataset_name = dataset_name
         self.expected_sha256 = expected_sha256
@@ -199,6 +212,13 @@ class LangfuseBackend:
             record = task(ours[item.metadata["question_id"]])
             return {**record, "trace_id": self.langfuse.get_current_trace_id()}
 
+        run_task: Any = langfuse_task
+        if self.concurrency > 1:
+
+            async def run_task(*, item: Any, **_: Any) -> dict[str, Any]:
+                # the thread gets a copy of the context, so the task's spans stay in its trace
+                return await asyncio.to_thread(langfuse_task, item=item)
+
         def metric_scores(*, output: Mapping[str, Any], **_: Any) -> list[Any]:
             values = {m: output["metrics"].get(m) for m in self.metrics}
             return [Evaluation(name=m, value=v) for m, v in values.items() if v is not None]
@@ -218,10 +238,10 @@ class LangfuseBackend:
             run_name=run_name,
             description=description,
             data=[by_id[item.id] for item in items],
-            task=langfuse_task,
+            task=run_task,
             evaluators=[metric_scores],
             run_evaluators=[run_means],
-            max_concurrency=1,
+            max_concurrency=max(1, self.concurrency),
             metadata=dict(metadata),
         )
         outputs = {

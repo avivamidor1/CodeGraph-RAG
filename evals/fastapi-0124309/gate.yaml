@@ -1,0 +1,22 @@
+# The CI regression gate (Stage 8.13): 'uv run codegraph eval gate' checks each run below, a
+# committed file in results/agent/, without calling any service:
+# - it is of this code: its prompt versions, its configuration (AgentConfig, AgentOptions and,
+#   from 8.13, the settings a run depends on), its dataset, its judge and key points equal the
+#   code's; a change to the agent fails until a fresh run is committed and named here;
+# - it is good enough: each threshold below holds (min or max).
+# Thresholds are 8.12's results on the test split minus a noise margin: a repeat moved a
+# question's correctness 7.2 points on average (8.9), and multi-hop retrieval varies between
+# runs (8.12), so quality bounds sit about 5 to 7 points under the measured values.
+format: 1
+runs:
+  - name: agent-v2-test-dstar-haiku
+    split: test
+    why: D*, the default agent (Haiku 5.5 answering), on the 50 held-out questions (8.12)
+    thresholds:
+      correctness: {min: 0.86}       # measured 0.916
+      faithfulness: {min: 0.82}      # 0.874 (a mean, as 8.3 advises)
+      pool_recall: {min: 0.80}       # essential groups in context, 0.865
+      essential_cited: {min: 0.80}   # 0.865
+      route_correct: {min: 0.80}     # 0.86
+      trace_ok: {min: 1.0}           # every trace met the trace contract
+      per_1000_usd: {max: 5.00}      # $3.31 per 1,000 questions

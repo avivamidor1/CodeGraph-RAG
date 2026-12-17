@@ -4,7 +4,8 @@ Each ``make_*`` returns a node function ``fn(state, call) -> NodeOutcome`` for
 ``codegraph.agent.node.traced_node``; ``build_agent`` (7.7) wires them together with
 ``search_branches``, which says which searches a round runs.
 
-- ``route``: ``Decider.plan``, then, when the route uses the graph, ``extract_entities``.
+- ``route``: ``Decider.plan``, then, when the route uses the graph, ``extract_entities``
+  (unless the run's ``extract_entities`` option is off, 8.9).
   A failed plan searches ``both`` (a superset of either route); a failed extraction leaves the
   planner without names. Both are recorded, neither is guessed.
 - ``hybrid_search``: configuration C's top k for the round's query.
@@ -20,6 +21,7 @@ Each ``make_*`` returns a node function ``fn(state, call) -> NodeOutcome`` for
 """
 
 import json
+import threading
 from collections.abc import Sequence
 from typing import Any
 
@@ -80,9 +82,11 @@ def make_route(decider: Any, writer: Any) -> Any:
             floor = call.options.route_fallback_confidence
             if floor is not None and chosen != "both" and plan.route.confidence < floor:
                 chosen, reason = "both", "fallback"
+        if call.options.force_route is not None:  # an ablation; the plan is still recorded
+            chosen, reason = call.options.force_route, "forced"
 
         entities = None
-        if chosen in GRAPH_ROUTES:
+        if chosen in GRAPH_ROUTES and call.options.extract_entities:
             try:
                 entities = writer.extract_entities(question)
                 call.usage.add_decision(entities.meta)
@@ -136,6 +140,9 @@ def search_filter_for(state: AgentState, apply: bool) -> SearchFilter:
     return SearchFilter()
 
 
+_SEARCH_LOCK = threading.Lock()
+
+
 def _voyage_counters(retriever: Any) -> dict[str, tuple[int, float]]:
     counters = {}
     for name in ("embedder", "reranker"):
@@ -145,15 +152,25 @@ def _voyage_counters(retriever: Any) -> dict[str, tuple[int, float]]:
     return counters
 
 
-def make_hybrid_search(retriever: Any, top_k: int) -> Any:
-    config = DEFAULT_CONFIG.model_copy(update={"top_k": top_k})
+def make_hybrid_search(retriever: Any, top_k: int, retrieval: Any = None) -> Any:
+    """``retrieval``: a ``RetrievalConfig`` (configuration C when None), searched to ``top_k``."""
+    config = (retrieval or DEFAULT_CONFIG).model_copy(update={"top_k": top_k})
 
     def hybrid_search(state: AgentState, call: NodeCall) -> NodeOutcome:
         query = (state.get("queries") or [state["question"]])[-1]
         search_filter = search_filter_for(state, call.options.apply_test_policy)
-        before = _voyage_counters(retriever)
-        result = retriever.search(query, config, search_filter)
-        after = _voyage_counters(retriever)
+        changes: dict[str, Any] = {}
+        if call.options.test_weight is not None:
+            changes["test_weight"] = call.options.test_weight
+        if call.options.rerank_depth is not None:
+            changes["rerank_depth"] = call.options.rerank_depth
+        searched = config.model_copy(update=changes) if changes else config
+        # The cost is read from the retriever's running Voyage counters, so concurrent
+        # questions (8.11, ``--concurrency``) search one at a time to keep each one's cost.
+        with _SEARCH_LOCK:
+            before = _voyage_counters(retriever)
+            result = retriever.search(query, searched, search_filter)
+            after = _voyage_counters(retriever)
         models = {
             "embedder": getattr(retriever.embedder, "model", "voyage"),
             "reranker": result.rerank_model or "voyage-rerank",
@@ -205,10 +222,16 @@ def make_graph_search(
     max_calls: int,
     max_rounds: int,
     callbacks: Sequence[Any] | None = None,
+    cache_prefix: bool = False,
 ) -> Any:
-    """``planner`` is a LangChain chat model; the graph tools are bound to it here."""
+    """``planner`` is a LangChain chat model; the graph tools are bound to it here. With
+    ``cache_prefix`` the system prompt carries Anthropic's ``cache_control``, which caches the
+    tool definitions and the system prompt before it (8.11)."""
     model = planner.bind_tools(toolkit.tools())
-    system = PLANNER_SYSTEM.format(budget=max_calls, rounds=max_rounds)
+    text = PLANNER_SYSTEM.format(budget=max_calls, rounds=max_rounds)
+    system: Any = text
+    if cache_prefix:
+        system = [{"type": "text", "text": text, "cache_control": {"type": "ephemeral"}}]
 
     def graph_search(state: AgentState, call: NodeCall) -> NodeOutcome:
         later = call.round > 0

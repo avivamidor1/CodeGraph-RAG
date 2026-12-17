@@ -19,7 +19,8 @@ as LangGraph's ``Runtime`` context, and returns an ``AgentAnswer``.
 """
 
 import time
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from typing import Any
 
 from langgraph.graph import END, START, StateGraph
@@ -30,6 +31,7 @@ from codegraph.agent.answer import (
     make_generate,
     make_planner_model,
 )
+from codegraph.agent.context import ContextTrim
 from codegraph.agent.grounding import after_generate, after_grounding, make_grounding_check
 from codegraph.agent.loop import after_grade, after_rewrite, make_grade_context, make_rewrite_query
 from codegraph.agent.models import AgentAnswer, AgentOptions
@@ -60,6 +62,7 @@ class AgentComponents:
     planner: Any  # a LangChain chat model for the graph tools
     answer_model: Any  # a LangChain chat model for the answer
     lines: SourceLines  # chunks' source with file line numbers
+    rewriter: Any = None  # rewrite_query (8.12: its own effort); None: the writer
 
 
 @dataclass(frozen=True)
@@ -75,6 +78,8 @@ class AgentConfig:
     commit: str = ""
     answer_model: str | None = None
     planner_model: str | None = None
+    planner_cache: bool = False
+    context_trim: ContextTrim = field(default_factory=ContextTrim)
 
     @classmethod
     def from_settings(cls, settings: Any) -> "AgentConfig":
@@ -88,6 +93,12 @@ class AgentConfig:
             commit=settings.target_repo_commit,
             answer_model=settings.answer_llm_model,
             planner_model=settings.fast_llm_model,
+            planner_cache=settings.agent_planner_cache,
+            context_trim=ContextTrim(
+                test_max_lines=settings.agent_context_test_max_lines or None,
+                test_window=settings.agent_context_test_window,
+                outline_max_entries=settings.agent_context_outline_max_entries or None,
+            ),
         )
 
 
@@ -110,16 +121,18 @@ def compile_workflow(
             max_calls=config.graph_max_tool_calls,
             max_rounds=config.graph_max_rounds,
             callbacks=callbacks,
+            cache_prefix=config.planner_cache,
         ),
         "merge": make_merge(config.max_context_chunks),
         "grade_context": make_grade_context(c.decider, thresholds),
-        "rewrite_query": make_rewrite_query(c.writer),
+        "rewrite_query": make_rewrite_query(c.rewriter or c.writer),
         "generate": make_generate(
             c.answer_model,
             c.lines,
             commit=config.commit,
             callbacks=callbacks,
             configured_model=config.answer_model,
+            trim=config.context_trim,
         ),
         "grounding_check": make_grounding_check(c.decider, config.supported_threshold),
     }
@@ -152,6 +165,54 @@ def compile_workflow(
     return builder.compile()
 
 
+def compile_pipeline(
+    components: AgentComponents,
+    config: AgentConfig,
+    retrieval: Any,
+    *,
+    prices: Prices,
+    langfuse: Any = None,
+    callbacks: list[Any] | None = None,
+) -> Any:
+    """The baselines A, B and C (8.4): one search with ``retrieval`` (its top ``top_k``), then
+    the agent's own answer and grounding nodes, with one revision. No route, grade or loop:
+    every answer is "answered" (``fixed_status``), so the answer step is the agent's and only
+    what reaches it differs.
+
+    ::
+
+        START -> hybrid_search -> generate -> grounding_check -> generate (one revision) | END
+    """
+    c = components
+    nodes = {
+        "hybrid_search": make_hybrid_search(c.retriever, config.top_k, retrieval),
+        "generate": make_generate(
+            c.answer_model,
+            c.lines,
+            commit=config.commit,
+            callbacks=callbacks,
+            configured_model=config.answer_model,
+            trim=config.context_trim,
+        ),
+        "grounding_check": make_grounding_check(c.decider, config.supported_threshold),
+    }
+    inputs = {
+        "hybrid_search": lambda s: {"query": (s.get("queries") or [None])[-1]},
+        "generate": lambda s: {"chunk_ids": list(s.get("pool") or {})},
+        "grounding_check": lambda s: {"answer": s["drafts"][-1].text if s.get("drafts") else None},
+    }
+    builder = StateGraph(AgentState, context_schema=AgentOptions)
+    for name, fn in nodes.items():
+        builder.add_node(
+            name, traced_node(name, fn, prices=prices, langfuse=langfuse, inputs=inputs.get(name))
+        )
+    builder.add_edge(START, "hybrid_search")
+    builder.add_edge("hybrid_search", "generate")
+    builder.add_conditional_edges("generate", after_generate, ["grounding_check", END])
+    builder.add_conditional_edges("grounding_check", after_grounding, ["generate", END])
+    return builder.compile()
+
+
 class Agent:
     def __init__(
         self,
@@ -162,14 +223,22 @@ class Agent:
         options: AgentOptions | None = None,
         langfuse: Any = None,
         callbacks: list[Any] | None = None,
+        workflow: Any = None,
+        settings_record: Mapping[str, Any] | None = None,
     ) -> None:
         self.components = components
         self.config = config
+        self.settings_record = dict(settings_record) if settings_record else None
         self.options = options or AgentOptions()
         self.langfuse = langfuse
-        self.workflow = compile_workflow(
+        self.workflow = workflow or compile_workflow(
             components, config, prices=prices, langfuse=langfuse, callbacks=callbacks
         )
+
+    system = "agent"
+
+    def initial(self, question: str) -> AgentState:
+        return initial_state(question)
 
     def metadata(self, options: AgentOptions) -> dict[str, Any]:
         return {
@@ -177,6 +246,7 @@ class Agent:
             "decider_prompt_version": DECIDER_PROMPT_VERSION,
             "config": jsonable(self.config.__dict__),
             "options": jsonable(options.__dict__),
+            **({"settings": self.settings_record} if self.settings_record else {}),
         }
 
     def run(self, question: str, options: AgentOptions | None = None) -> AgentAnswer:
@@ -195,7 +265,7 @@ class Agent:
             try:
                 with _trace_attributes(self.langfuse):
                     final = self.workflow.invoke(
-                        initial_state(question),
+                        self.initial(question),
                         context=options,
                         config={"recursion_limit": RECURSION_LIMIT},
                     )
@@ -253,6 +323,109 @@ def _trace_attributes(langfuse: Any) -> Any:
     return propagate_attributes(trace_name=TRACE_NAME, tags=["agent", AGENT_PROMPT_VERSION])
 
 
+class Pipeline(Agent):
+    """A baseline (8.4): ``compile_pipeline`` behind the agent's interface, so the eval runner,
+    the trace check, the judge and the reports work on it unchanged."""
+
+    def __init__(
+        self,
+        components: AgentComponents,
+        config: AgentConfig,
+        retrieval_name: str,
+        retrieval: Any,
+        *,
+        prices: Prices,
+        options: AgentOptions | None = None,
+        langfuse: Any = None,
+        callbacks: list[Any] | None = None,
+    ) -> None:
+        self.retrieval_name = retrieval_name
+        self.retrieval = retrieval
+        self.system = f"pipeline {retrieval_name}"
+        workflow = compile_pipeline(
+            components, config, retrieval, prices=prices, langfuse=langfuse, callbacks=callbacks
+        )
+        super().__init__(
+            components,
+            config,
+            prices=prices,
+            options=options,
+            langfuse=langfuse,
+            callbacks=callbacks,
+            workflow=workflow,
+        )
+
+    def initial(self, question: str) -> AgentState:
+        state = initial_state(question)
+        state.update(
+            route="lookup", route_reason="pipeline", fixed_status="answered", queries=[question]
+        )
+        return state
+
+    def metadata(self, options: AgentOptions) -> dict[str, Any]:
+        return {
+            **super().metadata(options),
+            "pipeline": {"retrieval": self.retrieval_name, "config": self.retrieval.model_dump()},
+        }
+
+
+def build_pipeline(
+    settings: Any,
+    retrieval_name: str,
+    retrieval: Any,
+    *,
+    langfuse: Any = None,
+    components: AgentComponents | None = None,
+    use_cache: bool = True,
+) -> Pipeline:
+    """A baseline on the agent's components (only the retriever, the answer model, the
+    decider's grounding check and the source lines are used)."""
+    if components is None:
+        components = real_components(settings, langfuse=langfuse, use_cache=use_cache)
+    callbacks = None
+    if langfuse is not None:
+        from langfuse.langchain import CallbackHandler
+
+        callbacks = [CallbackHandler()]
+    return Pipeline(
+        components,
+        AgentConfig.from_settings(settings),
+        retrieval_name,
+        retrieval,
+        prices=Prices(settings.llm_prices_per_mtok),
+        options=AgentOptions(),
+        langfuse=langfuse,
+        callbacks=callbacks,
+    )
+
+
+def recorded_settings(settings: Any) -> dict[str, Any]:
+    """The settings a run depends on beyond ``AgentConfig`` and ``AgentOptions`` (8.13): the
+    decider, the models' effort, the retrieval configuration. Recorded in every run file from
+    8.13 and checked by ``codegraph eval gate``."""
+    from codegraph.retrieval.retriever import DEFAULT_CONFIG
+
+    names = (
+        "decider_backend",
+        "jev_model",
+        "fast_llm_model",
+        "decider_llm_effort",
+        "decider_llm_thinking",
+        "writer_rewrite_effort",
+        "writer_rewrite_thinking",
+        "agent_planner_effort",
+        "answer_llm_effort",
+        "answer_llm_thinking",
+        "answer_llm_max_tokens",
+        "answer_llm_fallbacks",
+        "embedding_model",
+        "reranker_model",
+    )
+    record: dict[str, Any] = {n: getattr(settings, n) for n in names}
+    record["retrieval"] = DEFAULT_CONFIG.model_dump(mode="json")
+    return record
+
+
 def build_agent(
     settings: Any,
     *,
@@ -276,6 +449,7 @@ def build_agent(
         options=options or AgentOptions.from_settings(settings),
         langfuse=langfuse,
         callbacks=callbacks,
+        settings_record=recorded_settings(settings),
     )
 
 
@@ -293,6 +467,17 @@ def real_components(
         # Names are resolved on the code graph without search (Stage 6.6).
         writer=make_query_writer(
             settings,
+            langfuse=langfuse,
+            use_cache=use_cache,
+            resolver=EntityResolver(toolkit.store, None),
+        ),
+        rewriter=make_query_writer(
+            settings.model_copy(
+                update={
+                    "decider_llm_effort": settings.writer_rewrite_effort,
+                    "decider_llm_thinking": settings.writer_rewrite_thinking,
+                }
+            ),
             langfuse=langfuse,
             use_cache=use_cache,
             resolver=EntityResolver(toolkit.store, None),
