@@ -17,12 +17,13 @@ from qdrant_client import QdrantClient
 from codegraph.cli import build_parser
 from codegraph.config import Settings
 from codegraph.graph.store import graph_paths
-from codegraph.incremental import format_run, run_index_update
+from codegraph.incremental import format_rebuild, format_run, run_index_update, run_rebuild
 from codegraph.ingestion.chunk import read_chunks
-from codegraph.ingestion.pipeline import output_paths, run_chunking
+from codegraph.ingestion.pipeline import run_chunking
 from codegraph.ingestion.repo import ensure_repo, head_commit, worktree_path
 from codegraph.retrieval.embeddings import VoyageEmbeddings
 from codegraph.retrieval.index import IndexFingerprint, build_index, file_sha256, read_index_info
+from codegraph.retrieval.update import UpdateError
 from tests.test_index_update import assert_equal_collections
 from tests.test_ingestion_update import INCLUDE, MAX_TOKENS, build_history, git
 
@@ -115,32 +116,18 @@ def base_index(settings: Settings, client: QdrantClient) -> Path:
     return pinned.path
 
 
-def full_reference(settings: Settings, client: QdrantClient, root: Path, commit: str) -> None:
-    """A full chunking and build at ``commit``, with the live collection's BM25 pivot."""
-    out = run_chunking(
-        root,
-        repo="repo",
-        commit=commit,
-        include=INCLUDE,
-        exclude=[],
-        max_tokens=MAX_TOKENS,
-        chunks_dir=settings.data_dir / "reference",
+def full_reference(settings: Settings, client: QdrantClient, ref: str) -> None:
+    """``index --rebuild --at REF --bm25-from live``: chunks, index and graph from nothing."""
+    run = run_rebuild(
+        settings,
+        at_ref=ref,
+        collection="reference",
+        bm25_from=LIVE,
+        embedder=make_embedder()[0],
+        client=client,
     )
-    assert (
-        out.chunks_path.read_bytes()
-        == output_paths(settings.chunks_dir, "repo", commit)[0].read_bytes()
-    )
-    info = read_index_info(client, LIVE)
-    assert info is not None
-    build_index(
-        client,
-        "reference",
-        read_chunks(out.chunks_path),
-        make_embedder()[0],
-        fingerprint(settings, commit, out.chunks_path),
-        recreate=True,
-        bm25_pivot=info.bm25,
-    )
+    assert run.chunks_identical is True and run.graph_identical is True
+    assert "identical to the update's" in format_rebuild(run)
 
 
 def test_an_update_by_tag_then_by_commit(upstream, tmp_path: Path) -> None:
@@ -155,7 +142,7 @@ def test_an_update_by_tag_then_by_commit(upstream, tmp_path: Path) -> None:
     assert run.target_root == worktree_path(settings, commits[3])
     assert head_commit(pinned) == commits[0]  # the pinned clone never moves
     assert run.chunks.update.full_reason is None
-    full_reference(settings, client, run.target_root, commits[3])
+    full_reference(settings, client, "v3")
     assert_equal_collections(client, LIVE, "reference")
     # No base graph existed: it was built at the pinned clone, then the diff written.
     assert graph_paths(settings.graph_dir, "repo", commits[0])[0].exists()
@@ -169,7 +156,7 @@ def test_an_update_by_tag_then_by_commit(upstream, tmp_path: Path) -> None:
         settings, to_ref=commits[7], collection=LIVE, embedder=embedder, client=client
     )
     assert again.base_commit == commits[3] and again.target_commit == commits[7]
-    full_reference(settings, client, again.target_root, commits[7])
+    full_reference(settings, client, commits[7])
     assert_equal_collections(client, LIVE, "reference")
 
     # Up to date: nothing to embed, nothing to write.
@@ -207,6 +194,15 @@ def test_the_cli_requires_a_target_and_a_named_collection(capsys) -> None:
         ["index", "--update", "--to", "v1", "--collection", "x", "--recreate"]
     )
     assert args.handler(args) == 2
+    args = build_parser().parse_args(["index", "--rebuild", "--at", "v1"])
+    assert args.handler(args) == 2
+
+
+def test_a_rebuild_refuses_the_evaluation_index(upstream, tmp_path: Path) -> None:
+    upstream_root, commits = upstream
+    settings = make_settings(upstream_root, commits, tmp_path / "data")
+    with pytest.raises(UpdateError, match="evaluation index"):
+        run_rebuild(settings, at_ref="v1", collection="evaluation", client=QdrantClient(":memory:"))
 
 
 def test_a_relative_data_folder_puts_the_worktree_beside_the_clone(

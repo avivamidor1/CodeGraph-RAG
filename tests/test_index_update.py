@@ -12,7 +12,6 @@ import itertools
 from types import SimpleNamespace
 from typing import Any
 
-import numpy as np
 import pytest
 from qdrant_client import QdrantClient
 
@@ -20,10 +19,9 @@ from codegraph.ingestion.chunk import Chunk
 from codegraph.ingestion.header import embedding_text
 from codegraph.ingestion.pipeline import run_chunking
 from codegraph.retrieval.bm25 import BM25Encoder
+from codegraph.retrieval.compare import compare_collections, format_diff
 from codegraph.retrieval.embeddings import VoyageEmbeddings
 from codegraph.retrieval.index import (
-    DENSE_VECTORS,
-    SPARSE_VECTORS,
     IndexFingerprint,
     IndexMismatchError,
     UpdateInProgressError,
@@ -115,45 +113,11 @@ def update(client: QdrantClient, commit: str, chunks: list[Chunk], embedder=None
     return plan, apply_update(client, plan, embedder)
 
 
-def snapshot(client: QdrantClient, name: str) -> dict[str, Any]:
-    points = {}
-    offset = None
-    while True:
-        records, offset = client.scroll(
-            name, limit=1000, offset=offset, with_payload=True, with_vectors=True
-        )
-        for r in records:
-            vectors = {}
-            for key, value in (r.vector or {}).items():
-                if key in SPARSE_VECTORS.values():
-                    vectors[key] = dict(zip(value.indices, value.values, strict=True))
-                else:
-                    vectors[key] = np.asarray(value, dtype=np.float32)
-            points[str(r.id)] = (r.payload, vectors)
-        if offset is None:
-            break
-    info = read_index_info(client, name)
-    assert info is not None
-    return {"points": points, "info": info}
-
-
 def assert_equal_collections(client: QdrantClient, a: str, b: str) -> None:
-    left, right = snapshot(client, a), snapshot(client, b)
-    assert left["points"].keys() == right["points"].keys()
-    for pid, (payload, vectors) in left["points"].items():
-        other_payload, other_vectors = right["points"][pid]
-        assert payload == other_payload, payload["chunk_id"]
-        assert vectors.keys() == other_vectors.keys()
-        for name in SPARSE_VECTORS.values():
-            assert vectors[name] == other_vectors[name], (payload["chunk_id"], name)
-        for name in DENSE_VECTORS.values():
-            diff = np.max(np.abs(vectors[name] - other_vectors[name]))
-            assert diff <= 1e-6, (payload["chunk_id"], name, diff)
-    li, ri = left["info"], right["info"]
-    assert li.fingerprint == ri.fingerprint
-    assert li.bm25 == ri.bm25
-    assert li.bm25_current == ri.bm25_current
-    assert li.update_in_progress is None and ri.update_in_progress is None
+    """The production comparison (9.6). Local mode may move a re-written dense vector by
+    one float32 step, so dense vectors are compared to 1e-6 here (bit-equal on the server)."""
+    diff = compare_collections(client, a, b, dense_tolerance=1e-6)
+    assert diff.equal, format_diff(diff)
 
 
 def reference(client: QdrantClient, commit: str, chunks: list[Chunk]) -> None:

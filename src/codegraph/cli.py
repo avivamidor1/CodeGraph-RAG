@@ -1738,11 +1738,80 @@ def _index_update(args: argparse.Namespace) -> int:
     return 0
 
 
+def _index_rebuild(args: argparse.Namespace) -> int:
+    from codegraph.incremental import format_rebuild, run_rebuild
+    from codegraph.retrieval.update import UpdateError
+
+    settings = get_settings()
+    if not args.at or not args.collection:
+        print("error: --rebuild needs --at REF and --collection NAME", file=sys.stderr)
+        return 2
+    langfuse = _optional_langfuse(settings, args.no_trace)
+    try:
+        run = run_rebuild(
+            settings,
+            at_ref=args.at,
+            collection=args.collection,
+            bm25_from=args.bm25_from,
+            langfuse=langfuse,
+        )
+    except (MissingSecretError, RepoPinError, UpdateError, subprocess.CalledProcessError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    print(format_rebuild(run))
+    return 0
+
+
+def _index_compare(args: argparse.Namespace) -> int:
+    from qdrant_client import QdrantClient
+
+    from codegraph.evaluation.dataset import read_items
+    from codegraph.ingestion.repo import repo_name
+    from codegraph.retrieval.compare import compare_collections, format_diff
+    from codegraph.retrieval.embeddings import VoyageEmbeddings
+
+    settings = get_settings()
+    queries: list[str] = []
+    vectors = None
+    if args.queries == "dev":
+        folder = (
+            Path("evals")
+            / f"{repo_name(settings.target_repo_url)}-{settings.target_repo_commit[:7]}"
+        )
+        queries = [i.question for i in read_items(folder / "v1.jsonl") if i.split == "dev"]
+        try:
+            embedder = VoyageEmbeddings.from_settings(settings)
+        except MissingSecretError as err:
+            print(f"error: {err}", file=sys.stderr)
+            return 1
+        vectors = [embedder.embed_query(q) for q in queries]
+    client = QdrantClient(url=settings.qdrant_url, timeout=120)
+    try:
+        diff = compare_collections(
+            client,
+            *args.compare,
+            dense_tolerance=args.dense_tolerance,
+            queries=queries,
+            query_vectors=vectors,
+        )
+    except ValueError as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    finally:
+        client.close()
+    print(format_diff(diff))
+    return 0 if diff.equal else 1
+
+
 def _index(args: argparse.Namespace) -> int:
     from qdrant_client import QdrantClient
 
     if args.update:
         return _index_update(args)
+    if args.rebuild:
+        return _index_rebuild(args)
+    if args.compare:
+        return _index_compare(args)
 
     from codegraph.ingestion.chunk import read_chunks
     from codegraph.ingestion.pipeline import output_paths
@@ -2508,6 +2577,36 @@ def build_parser() -> argparse.ArgumentParser:
         help="move an index to the commit of --to, embedding only what changed (Stage 9)",
     )
     index.add_argument("--to", metavar="REF", help="with --update: the tag, branch or commit")
+    index.add_argument(
+        "--rebuild",
+        action="store_true",
+        help="build chunks, index and graph in full at --at into --collection (the reference "
+        "an update is compared with; never QDRANT_COLLECTION)",
+    )
+    index.add_argument("--at", metavar="REF", help="with --rebuild: the tag, branch or commit")
+    index.add_argument(
+        "--bm25-from",
+        metavar="COLLECTION",
+        help="with --rebuild: encode with this collection's stored BM25 averages",
+    )
+    index.add_argument(
+        "--compare",
+        nargs=2,
+        metavar=("A", "B"),
+        help="compare two collections point by point and exit 1 if they differ",
+    )
+    index.add_argument(
+        "--queries",
+        choices=["dev", "none"],
+        default="dev",
+        help="with --compare: also compare the top 50 of the dev questions (default dev)",
+    )
+    index.add_argument(
+        "--dense-tolerance",
+        type=float,
+        default=0.0,
+        help="with --compare: allowed difference per dense component (default 0: bit-equal)",
+    )
     index.add_argument(
         "--collection",
         metavar="NAME",

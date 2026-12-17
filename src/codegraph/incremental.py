@@ -31,11 +31,17 @@ from codegraph.graph.build import run_graph_build
 from codegraph.graph.diff import GraphUpdateOutput, run_graph_update
 from codegraph.graph.store import graph_paths
 from codegraph.ingestion.chunk import read_chunks
-from codegraph.ingestion.pipeline import output_paths
+from codegraph.ingestion.pipeline import output_paths, run_chunking
 from codegraph.ingestion.repo import checkout_at, ensure_repo, fetch_commit, repo_name
 from codegraph.ingestion.update import ChunkUpdateOutput, run_chunk_update
 from codegraph.retrieval.embeddings import VoyageEmbeddings
-from codegraph.retrieval.index import IndexFingerprint, file_sha256, read_index_info
+from codegraph.retrieval.index import (
+    IndexFingerprint,
+    IndexReport,
+    build_index,
+    file_sha256,
+    read_index_info,
+)
 from codegraph.retrieval.update import (
     UpdateError,
     UpdatePlan,
@@ -227,3 +233,138 @@ def format_run(run: IndexUpdateRun) -> str:
     if run.trace_url:
         lines.append(f"  trace: {run.trace_url}")
     return "\n".join(lines)
+
+
+# --- The reference an update is compared with (9.6) ----------------------------------
+
+
+@dataclass
+class RebuildRun:
+    collection: str
+    commit: str
+    root: Path
+    chunks_path: Path
+    graph_path: Path
+    report: IndexReport
+    bm25_from: str | None
+    chunks_identical: bool | None  # to the chunks file the update wrote, if there is one
+    graph_identical: bool | None  # to the graph file the update wrote, if there is one
+
+
+def run_rebuild(
+    settings: Settings,
+    *,
+    at_ref: str,
+    collection: str,
+    bm25_from: str | None = None,
+    embedder: VoyageEmbeddings | None = None,
+    client: QdrantClient | None = None,
+    langfuse: Any = None,
+) -> RebuildRun:
+    """A full build at ``at_ref``: chunks, index and graph from nothing, as Stages 1-4 do.
+
+    The chunks and graph go to ``rebuild/`` folders beside the usual ones, so they can
+    be compared byte for byte with what an update wrote. ``bm25_from`` encodes with
+    another collection's BM25 pivot (``build_index(bm25_pivot=...)``). Refuses
+    ``QDRANT_COLLECTION``: the collection is dropped and built anew.
+    """
+    if collection == settings.qdrant_collection:
+        raise UpdateError(
+            f"--rebuild drops and rebuilds {collection!r}, the evaluation index "
+            "(QDRANT_COLLECTION): name another collection"
+        )
+    repo = repo_name(settings.target_repo_url)
+    own_client = client is None
+    client = client or QdrantClient(url=settings.qdrant_url, timeout=120)
+    embedder = embedder or VoyageEmbeddings.from_settings(settings, langfuse=langfuse)
+    try:
+        pivot = None
+        if bm25_from is not None:
+            source = read_index_info(client, bm25_from)
+            if source is None or not source.bm25:
+                raise UpdateError(f"no BM25 statistics in {bm25_from!r}")
+            pivot = source.bm25
+        tree = checkout_at(settings, at_ref)
+        chunks = run_chunking(
+            tree.path,
+            repo=repo,
+            commit=tree.commit,
+            include=settings.index_include,
+            exclude=settings.index_exclude,
+            max_tokens=settings.chunk_max_tokens,
+            chunks_dir=settings.chunks_dir / "rebuild",
+            langfuse=langfuse,
+        )
+        fingerprint = IndexFingerprint(
+            repo=repo,
+            commit=tree.commit,
+            chunks_sha256=file_sha256(chunks.chunks_path),
+            embedding_model=settings.embedding_model,
+            embedding_dimension=settings.embedding_dimension,
+            bm25_k1=settings.bm25_k1,
+            bm25_b=settings.bm25_b,
+        )
+        report = build_index(
+            client,
+            collection,
+            read_chunks(chunks.chunks_path),
+            embedder,
+            fingerprint,
+            recreate=True,
+            bm25_pivot=pivot,
+            langfuse=langfuse,
+        )
+        graph = run_graph_build(
+            tree.path,
+            repo=repo,
+            commit=tree.commit,
+            include=settings.index_include,
+            exclude=settings.index_exclude,
+            chunks_path=chunks.chunks_path,
+            graph_dir=settings.graph_dir / "rebuild",
+            langfuse=langfuse,
+        )
+        return RebuildRun(
+            collection=collection,
+            commit=tree.commit,
+            root=tree.path,
+            chunks_path=chunks.chunks_path,
+            graph_path=graph.graph_path,
+            report=report,
+            bm25_from=bm25_from,
+            chunks_identical=_same_bytes(
+                chunks.chunks_path, output_paths(settings.chunks_dir, repo, tree.commit)[0]
+            ),
+            graph_identical=_same_bytes(
+                graph.graph_path, graph_paths(settings.graph_dir, repo, tree.commit)[0]
+            ),
+        )
+    finally:
+        if own_client:
+            client.close()
+        if langfuse is not None:
+            langfuse.flush()
+
+
+def _same_bytes(a: Path, b: Path) -> bool | None:
+    if not b.exists():
+        return None
+    return a.read_bytes() == b.read_bytes()
+
+
+def format_rebuild(run: RebuildRun) -> str:
+    usage = run.report.embedding
+
+    def same(value: bool | None) -> str:
+        return {True: "identical", False: "DIFFERENT", None: "nothing to compare"}[value]
+
+    return "\n".join(
+        [
+            f"{run.collection}: rebuilt in full at {run.commit[:7]} ({run.root})"
+            + (f", BM25 pivot from {run.bm25_from}" if run.bm25_from else ""),
+            f"  {run.report.points} points; sent {usage['sent']} texts, {usage['tokens']:,} "
+            f"tokens, ${usage['cost_usd']:.4f}",
+            f"  chunks: {run.chunks_path}: {same(run.chunks_identical)} to the update's",
+            f"  graph: {run.graph_path}: {same(run.graph_identical)} to the update's",
+        ]
+    )

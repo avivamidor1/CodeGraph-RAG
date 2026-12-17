@@ -32,11 +32,12 @@ is encoded, so no point is encoded twice.
 holding the plan's base, target and BM25 decision is written first. Then new points
 are upserted, changed vectors and payloads written, ``commit`` set everywhere,
 sparse vectors refreshed if decided, and only then are removed points deleted, so
-their vectors stay available to a re-run. The fingerprint, the BM25 statistics and
-the marker's removal go last, in one metadata write. A re-run after a crash finds
-the marker, takes the base and the BM25 decision from it, and plans again against
-the points as they now are: finished work plans as nothing to do, and texts already
-written are reused rather than embedded again.
+their vectors stay available to a re-run. Then the server is made to vacuum stale
+vectors (``vacuum``: until then its BM25 IDF still counts them). The fingerprint,
+the BM25 statistics and the marker's removal go last, in one metadata write. A
+re-run after a crash finds the marker, takes the base and the BM25 decision from
+it, and plans again against the points as they now are: finished work plans as
+nothing to do, and texts already written are reused rather than embedded again.
 """
 
 import hashlib
@@ -468,6 +469,9 @@ def apply_update(
                 client.delete(collection, models.PointIdsList(points=list(plan.delete)), wait=True)
             span.update(output={"points": len(plan.delete)})
 
+        with _step(langfuse, seconds, "vacuum") as span:
+            span.update(output=vacuum(client, collection))
+
         with _step(langfuse, seconds, "metadata"):
             client.update_collection(
                 collection,
@@ -495,6 +499,60 @@ def apply_update(
         )
         root.update(output={"points": points, "embedding": embedding, "seconds": report.seconds})
     return report
+
+
+VACUUM_DELETED_THRESHOLD = 1e-4  # the smallest share of stale vectors that triggers a rebuild
+VACUUM_MIN_VECTORS = 100  # Qdrant's minimum for vacuum_min_vector_number
+VACUUM_TIMEOUT_S = 600.0
+
+
+def vacuum(client: QdrantClient, collection: str, *, poll_s: float = 0.5) -> dict[str, Any]:
+    """Make Qdrant rebuild the segments that hold stale vectors, then restore its settings.
+
+    Qdrant computes BM25's IDF over every vector a segment holds, including vectors
+    deleted or overwritten but not yet vacuumed, which by default waits until 20% of
+    a segment is stale. On 0.165.2 -> 0.166.0 that shifted BM25 scores by about 0.06%
+    and changed the top 50 of 40 of 40 dev searches against a full build (9.6); after
+    this step they agree. Local mode has no optimizer, so there it does nothing.
+    """
+    from qdrant_client.local.qdrant_local import QdrantLocal
+
+    if isinstance(getattr(client, "_client", None), QdrantLocal):
+        return {"vacuumed": False, "reason": "local mode"}
+    config = client.get_collection(collection).config.optimizer_config
+    before = (config.deleted_threshold, config.vacuum_min_vector_number)
+    start = time.perf_counter()
+    client.update_collection(
+        collection,
+        optimizers_config=models.OptimizersConfigDiff(
+            deleted_threshold=VACUUM_DELETED_THRESHOLD,
+            vacuum_min_vector_number=VACUUM_MIN_VECTORS,
+        ),
+    )
+    try:
+        green = 0
+        while green < 2:  # twice in a row: the optimizer may not have started at the first look
+            if time.perf_counter() - start > VACUUM_TIMEOUT_S:
+                raise UpdateError(
+                    f"{collection!r} was not optimized within {VACUUM_TIMEOUT_S:.0f}s"
+                )
+            time.sleep(poll_s)
+            status = client.get_collection(collection).status
+            green = green + 1 if status == models.CollectionStatus.GREEN else 0
+    finally:
+        client.update_collection(
+            collection,
+            optimizers_config=models.OptimizersConfigDiff(
+                deleted_threshold=before[0], vacuum_min_vector_number=before[1]
+            ),
+        )
+    info = client.get_collection(collection)
+    return {
+        "vacuumed": True,
+        "seconds": round(time.perf_counter() - start, 2),
+        "indexed_vectors": info.indexed_vectors_count,
+        "segments": info.segments_count,
+    }
 
 
 def _marker(plan: UpdatePlan) -> dict[str, Any]:
