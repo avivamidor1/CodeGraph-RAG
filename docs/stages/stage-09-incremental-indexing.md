@@ -1,6 +1,6 @@
 # Stage 9: Incremental indexing
 
-**Status:** In progress: 9.1 done.
+**Status:** In progress: 9.1 and 9.2 done.
 
 ## Goal
 Save the last indexed commit, then use `git diff` to find changed files. For each file, compare chunk hashes so that only changed chunks are embedded again, and delete or add chunks as needed. The code graph is rebuilt in full at the new commit and its diff against the old graph reported (option A below). Run it with `uv run codegraph index --update`, and optionally from a GitHub Action.
@@ -87,7 +87,7 @@ Effort: **medium** for standard sub-tasks, **high** for hard ones that need more
 | # | Sub-task | Details | Effort |
 |---|---|---|---|
 | 9.1 ✅ | **API checks, a survey of real updates, and the design fixed** | Check current docs (Context7, then the installed source): qdrant-client 1.20 (`update_vectors`, `set_payload` by filter, `delete` by ids, `scroll` with vectors, how `update_collection(metadata=...)` merges keys, local mode's parity with the server for named and sparse vectors, IDF and metadata); git (`diff --name-status -M` between two depth-1 fetches, rename similarity, `worktree add`). A throwaway survey of 0.165.2 → 0.166.0 and → 0.168.1: files changed by source kind, chunks added, removed, source-changed and **only shifted**, the texts to embed per vector and their tokens and dollars, and the cross-file dependencies of chunking (doc includes; anything else found). Write here: the update algorithm, the definition of equal, the CLI and settings names, and any decision above the checks change | high |
-| 9.2 | **Incremental chunking** | `codegraph.ingestion.update`: `changed_files(repo, A, B)` (added, modified, deleted, renamed, filtered by include and exclude, with source kinds); re-chunk the changed files and the doc files whose include lines point at an added or deleted file; keep every other file's chunks with `commit` set to B; write the chunks file and stats under B's name. Tests on a fixture repo whose commits cover an edit, a line shift, an added, a deleted and a renamed file, a function moved between files, a split chunk gaining a part, and a doc include whose target appears: each equals a full `codegraph chunk` at that commit | high |
+| 9.2 ✅ | **Incremental chunking** | `codegraph.ingestion.update`: `changed_files(repo, A, B)` (added, modified, deleted, renamed, filtered by include and exclude, with source kinds); re-chunk the changed files and the doc files whose include lines point at an added or deleted file; keep every other file's chunks with `commit` set to B; write the chunks file and stats under B's name. Tests on a fixture repo whose commits cover an edit, a line shift, an added, a deleted and a renamed file, a function moved between files, a split chunk gaining a part, and a doc include whose target appears: each equals a full `codegraph chunk` at that commit | high |
 | 9.3 | **The index update** | `codegraph.retrieval.update`: `plan_update(old payloads, new chunks)` gives the points to delete, add and change, per changed point which vectors need a new text, and the texts no stored vector covers (with tokens and dollars, as `plan_index` does); `apply_update` runs the steps in the order above under the `update_in_progress` marker (upsert, then delete, fingerprint last), reuses stored vectors by text hash, computes the new BM25 totals and averages before encoding, encodes sparse vectors with the stored averages and refreshes them all past 1% drift or on `--refresh-bm25` (the drift reported either way), and writes the new fingerprint last; then `verify_index`. Each step a Langfuse span under one `index-update` trace (texts reused, sent, tokens, cost, seconds). Tests on local Qdrant with a fake embedder: each change kind (including a class docstring edit and a method signature change that alters its class's skeleton), reuse of a moved function's vector, a crash after the upserts followed by a re-run that embeds nothing new, the token totals updated by deltas equal to totals recomputed from scratch, an update past the drift threshold that encodes each point once, a refused marked collection | high |
 | 9.4 | **The code graph at the new commit** | `run_graph_build` at B in the new worktree, then `codegraph.graph.diff`: nodes and edges added and removed by type, rule and file, written next to the graph as `<repo>-<B>.diff.json` and summarised in the trace. Tests: the diff of two fixture builds | medium |
 | 9.5 | **`codegraph index --update`** | `uv run codegraph index --update --to REF [--collection NAME] [--dry-run] [--no-cache]`: reads the base commit from the collection's fingerprint, fetches REF into its worktree, runs 9.2, 9.3 and 9.4, and prints the plan (with `--dry-run`, nothing more: files, chunks, texts to embed, tokens and dollars) or the report (each step's time, texts reused and sent, the graph diff, the trace URL). `--no-cache` turns off the embedding cache so the saving is real. Refuses `QDRANT_COLLECTION` unless `--collection` names it, so the evaluation index cannot be moved by accident. `.env.example` and settings for anything new | medium |
@@ -159,3 +159,33 @@ Effort: **medium** for standard sub-tasks, **high** for hard ones that need more
 The retriever refuses a collection that carries the marker.
 
 *Changes to the decisions above:* none in substance. "Exactly" is now defined against one vector per text, and the BM25 pivot is stored as integers.
+
+**9.2 (done, 2026-12-17).** `codegraph.ingestion.update`:
+- `git_changes(root, base, target)` parses `git diff --name-status -M -z`. A rename counts as its old path removed and its new path changed. The paths whose existence changed are kept apart, for the include rule below.
+- `include_dependents` finds unchanged Markdown pages that have an include candidate among those paths. To support it, `markdown_chunker.include_candidates` was split out of `resolve_references`, with no change to its output.
+- `update_chunks` re-chunks the changed files and those pages. It carries every other file's chunks with `commit` set to the target, and carries their parse issues from the base stats. It returns everything in path order.
+- `run_chunk_update` reads the base chunks file and stats, writes the target's, and traces one `chunk-update` span with a `git-diff` span inside.
+
+*Carrying needs a matching base.* The stats file now records `chunker_version` (`pipeline.CHUNKER_VERSION`, 1, to bump when the chunker's output changes), `include` and `exclude`, as well as `max_tokens`. If the base stats differ in any of these, name another repo or commit, or are missing, the whole repo is chunked again and the output says why (about 1 s for FastAPI). Stats written before 9.2 lack the new fields, so `codegraph chunk` was run once for 0.165.2. It rewrote the chunks file byte for byte (SHA-256 `6841377d…`, so the index fingerprint is unchanged) and added the fields to the stats. The 0124309 stats were never committed (`data/` is not in git); any other machine needs the same one-off run.
+
+*Tests* (`tests/test_ingestion_update.py`, 14 tests, no services). A git repo is built in the test with eight commits: a function body edited; a line added on top, shifting every chunk below it; files added, deleted and renamed; a non-indexed file changed; a function moved between files; a class docstring and a method signature edited; a split function gaining parts; an include target appearing; a non-indexed file appearing at a closer include candidate; a parse error fixed; the include targets removed. Each update from the commit before, and one jump over all of them, writes the same chunks file and stats **byte for byte** as `run_chunking` at the target. Other tests check:
+- what was re-chunked at each step;
+- the page's references following its include target;
+- parse issues carried and cleared;
+- the class skeleton picking up the new method signature, while the method's header keeps its own docstring;
+- a moved function keeping its source text;
+- a mismatched or missing base falling back to a full run;
+- the rename on both sides, a clear error for an unknown commit, and parsing of every git status.
+
+*On FastAPI* (scratch worktrees, removed afterwards):
+
+| Update | Re-chunked files | Carried files | Include dependents | Equal to full chunking | Update / full time |
+|---|---|---|---|---|---|
+| 0.165.2 → 0.166.0 | 30 | 1,143 | none | yes, byte for byte | 0.45 s / 1.04 s |
+| 0.166.0 → 0.167.0 (one rename) | 18 | 1,155 | none | yes | 0.40 s / 0.99 s |
+| 0.167.0 → 0.168.0 | 8 | 1,168 | none | yes | 0.34 s / 1.02 s |
+| 0.168.0 → 0.168.1 | 2 | 1,174 | none | yes | 0.34 s / 1.01 s |
+| 0.165.2 → 0.168.1 (one jump) | 36 | 1,141 | none | yes | 0.43 s / 1.02 s |
+
+The update's time is mostly reading and writing the 19 MB chunks file and walking the tree. Chunking itself took under 0.2 s. The re-chunked counts are lower than the "files changed" counts in the survey, because changed files outside the index globs and deleted files need no chunking.
+

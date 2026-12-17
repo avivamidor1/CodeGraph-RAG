@@ -147,15 +147,16 @@ def boundary_depths(
     return depths
 
 
-def resolve_references(text: str, page: str, repo_root: Path) -> list[str]:
-    """Repo paths of the files that the include lines in ``text`` pull in.
+def include_candidates(text: str, page: str) -> list[list[str]]:
+    """For each include line in ``text``, the repo paths it may mean, in the order tried.
 
     Include paths are relative to some folder above the page (for FastAPI, the
     ``docs/en`` folder that holds ``mkdocs.yml``), so each one is tried against
-    the page's folder and then each folder above it; the first path that exists
-    wins. Paths that leave the repo or do not exist are dropped.
+    the page's folder and then each folder above it. Paths that leave the repo
+    are left out. Which candidate wins depends on which files exist, so a page's
+    references can change when a file appears or disappears anywhere among them
+    (``codegraph.ingestion.update`` re-chunks such pages).
     """
-    found: list[str] = []
     folders = []
     folder = posixpath.dirname(page)
     while True:
@@ -163,12 +164,28 @@ def resolve_references(text: str, page: str, repo_root: Path) -> list[str]:
         if not folder:
             break
         folder = posixpath.dirname(folder)
+    out: list[list[str]] = []
     for match in _INCLUDE_RE.finditer(text):
         target = match.group(1) or match.group(2)
+        candidates = []
         for base in folders:
             path = posixpath.normpath(posixpath.join(base, target))
             if path.startswith("../") or path == ".." or posixpath.isabs(path):
                 continue
+            candidates.append(path)
+        out.append(candidates)
+    return out
+
+
+def resolve_references(text: str, page: str, repo_root: Path) -> list[str]:
+    """Repo paths of the files that the include lines in ``text`` pull in.
+
+    The first candidate of each include line that exists wins (``include_candidates``);
+    lines with no existing candidate are dropped.
+    """
+    found: list[str] = []
+    for candidates in include_candidates(text, page):
+        for path in candidates:
             if (repo_root / path).is_file():
                 if path not in found:
                     found.append(path)

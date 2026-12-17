@@ -9,8 +9,15 @@ output.
 Outputs, under ``data/chunks/``:
 
 - ``<repo>-<commit7>.jsonl``: one chunk per line (``codegraph.ingestion.chunk``);
-- ``<repo>-<commit7>.stats.json``: counts and sizes. It holds no timings, so it
-  is as deterministic as the chunks file; timings go to the trace and the console.
+- ``<repo>-<commit7>.stats.json``: counts and sizes, and what produced them (the
+  chunker's version, the include and exclude globs, the token budget). It holds no
+  timings, so it is as deterministic as the chunks file; timings go to the trace
+  and the console.
+
+An incremental update (``codegraph.ingestion.update``) carries unchanged files'
+chunks from an earlier chunks file, so it only does so when that file's stats name
+the same chunker version and settings. **Bump ``CHUNKER_VERSION`` when a change to
+the chunker changes the chunks it writes.**
 """
 
 import json
@@ -32,6 +39,9 @@ from codegraph.ingestion.python_chunker import chunk_python_file
 from codegraph.tracing import traced_span
 
 PERCENTILES = (50, 90, 99)
+# Bump when a change to the chunker changes its output (see the module docstring).
+# 1: the chunker of Stages 1-8.
+CHUNKER_VERSION = 1
 
 
 @dataclass
@@ -73,14 +83,23 @@ def chunk_files(
 
 
 def compute_stats(
-    result: ChunkingResult, *, repo: str, commit: str, max_tokens: int
+    result: ChunkingResult,
+    *,
+    repo: str,
+    commit: str,
+    max_tokens: int,
+    include: Sequence[str],
+    exclude: Sequence[str],
 ) -> dict[str, Any]:
-    """Counts and sizes of a chunking run. Deterministic: no timings."""
+    """Counts and sizes of a chunking run, and its settings. Deterministic: no timings."""
     chunks = result.chunks
     parts_by_name = Counter(c.qualified_name for c in chunks if c.part is not None)
     return {
         "repo": repo,
         "commit": commit,
+        "chunker_version": CHUNKER_VERSION,
+        "include": list(include),
+        "exclude": list(exclude),
         "max_tokens": max_tokens,
         "files": {
             "total": len(result.files),
@@ -107,6 +126,18 @@ def compute_stats(
 def output_paths(chunks_dir: Path, repo: str, commit: str) -> tuple[Path, Path]:
     stem = f"{repo}-{commit[:7]}"
     return chunks_dir / f"{stem}.jsonl", chunks_dir / f"{stem}.stats.json"
+
+
+def in_path_order(chunks: Sequence[Chunk], files: Sequence[SourceFile]) -> list[Chunk]:
+    """Chunks ordered by their file's place in ``files``, keeping the order within a file."""
+    order = {f.path: i for i, f in enumerate(files)}
+    return sorted(chunks, key=lambda c: order[c.file_path])
+
+
+def write_output(chunks_path: Path, stats_path: Path, chunks: Sequence[Chunk], stats: dict) -> None:
+    chunks_path.parent.mkdir(parents=True, exist_ok=True)
+    write_chunks(chunks_path, chunks)
+    stats_path.write_text(json.dumps(stats, indent=2) + "\n", encoding="utf-8")
 
 
 def run_chunking(
@@ -156,17 +187,22 @@ def run_chunking(
 
         # Back to path order across both languages, so the output does not depend
         # on how the work was grouped.
-        order = {f.path: i for i, f in enumerate(files)}
         result = ChunkingResult(
-            chunks=sorted(py_result.chunks + md_result.chunks, key=lambda c: order[c.file_path]),
+            chunks=in_path_order(py_result.chunks + md_result.chunks, files),
             files=files,
             parse_issues=py_result.parse_issues,
         )
-        stats = compute_stats(result, repo=repo, commit=commit, max_tokens=max_tokens)
+        stats = compute_stats(
+            result,
+            repo=repo,
+            commit=commit,
+            max_tokens=max_tokens,
+            include=include,
+            exclude=exclude,
+        )
 
         with _timed(timings, "write"), traced_span(langfuse, "write") as span:
-            write_chunks(chunks_path, result.chunks)
-            stats_path.write_text(json.dumps(stats, indent=2) + "\n", encoding="utf-8")
+            write_output(chunks_path, stats_path, result.chunks, stats)
             span.update(output={"chunks_path": str(chunks_path), "stats_path": str(stats_path)})
 
         root.update(output=stats, metadata={"stage": "1.8", "seconds": timings})
