@@ -74,3 +74,19 @@
 - name: c-testw085
   description: Strategy 4, test chunks' fused and rerank scores times 0.85
   config: {mode: hybrid, rerank: true, rerank_depth: 50, test_weight: 0.85}
+
+# --- 9.1: the context header without its line range (headers rewritten from 'path:start-end'
+# to 'path'), run against the scratch collection codegraph_chunks_nolines (QDRANT_COLLECTION,
+# DATA_DIR pointing at the rewritten chunks file). Same settings as the rows they are compared with.
+- name: bm25-nolines
+  description: 9.1, BM25 alone, header without line numbers
+  config: {mode: sparse}
+- name: a-dense-nolines
+  description: 9.1, voyage-code-4 vectors alone, header without line numbers
+  config: {mode: dense}
+- name: b-hybrid-nolines
+  description: 9.1, dense plus BM25 fused with RRF k=60, header without line numbers
+  config: {mode: hybrid}
+- name: c-rerank50-nolines
+  description: 9.1, B plus rerank-3 over the top 50 fused, header without line numbers
+  config: {mode: hybrid, rerank: true, rerank_depth: 50}

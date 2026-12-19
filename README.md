@@ -11,7 +11,7 @@ A LangGraph agent routes each question, retrieves, checks that the context is re
 
 The target codebase is [FastAPI](https://github.com/fastapi/fastapi), pinned to release `0.165.2`.
 
-> **Status:** Stages 0–7 of 13 done: foundations, parsing and chunking, the evaluation dataset, hybrid retrieval with its evaluation, the code graph with its validation, the graph retrieval tools, the decision layer, and the LangGraph agent, each measured. See [the plan](docs/HLevelP.md) and [progress](CLAUDE.md#progress).
+> **Status:** Stages 0–9 of 13 done: foundations, parsing and chunking, the evaluation dataset, hybrid retrieval with its evaluation, the code graph with its validation, the graph retrieval tools, the decision layer, the LangGraph agent, the full evaluation, and incremental indexing, each measured. See [the plan](docs/HLevelP.md) and [progress](CLAUDE.md#progress).
 
 ## Stack
 
@@ -23,7 +23,7 @@ The target codebase is [FastAPI](https://github.com/fastapi/fastapi), pinned to 
 | Code graph | NetworkX |
 | Orchestration | LangChain, LangGraph |
 | Decisions (routing, grading, grounding) | Jev (TypeSafe), Claude Haiku 5.5 as the fallback |
-| Answers | Claude Sonnet 5.5 |
+| Answers | Claude Haiku 5.5 (Sonnet 5.5 as the more faithful option) |
 | Tracing and evaluation | Langfuse (self-hosted) |
 | Tooling | uv, ruff, pytest, GitHub Actions |
 
@@ -67,6 +67,9 @@ PASS  jev            model jev-1.14.0: route=structural (confidence 0.98)
 | `uv run codegraph chunk` | Chunks the pinned repo into `data/chunks/` (traced in Langfuse; `--no-trace` to skip) |
 | `uv run codegraph chunk --check` | Chunks, then validates the chunks against the repo and Python's own `ast` |
 | `uv run codegraph index` | Embeds the chunks and builds the Qdrant collection (`--dry-run` prints the cost first; `--recreate` rebuilds; `--reference-bm25` builds only the collection for Qdrant's own BM25, a comparison row) |
+| `uv run codegraph index --update --to REF --collection NAME` | Moves an index, its chunks and its code graph to a newer commit, embedding only what changed (see [Incremental indexing](#incremental-indexing)); `--dry-run` prints the plan and its cost, `--no-cache` measures real cost and time, `--refresh-bm25` re-encodes every sparse vector |
+| `uv run codegraph index --rebuild --at REF --collection NAME` | A full chunk, index and graph build at a release, the reference an update is compared with (`--bm25-from C` uses another collection's BM25 averages); never the evaluation index |
+| `uv run codegraph index --compare A B` | Compares two collections point by point: payloads, all four vectors (dense bit for bit unless `--dense-tolerance`), metadata, and the top 50 of the dev questions (`--queries none` to skip); exits 1 if they differ |
 | `uv run codegraph graph build` | Builds the code graph into `data/graph/`: the graph, its stats and its unresolved calls (traced in Langfuse; `--no-trace` to skip). `--check` validates it file by file against Python's own `ast` and checks that a second build is byte-identical |
 | `uv run codegraph graph show NAME` | A node's edges in and out, by type, with confidence, rule and the source line of each site (`--type`, `--min-confidence`); `NAME` is a qualified name or a short one such as `get` |
 | `uv run codegraph graph query TOOL NAME` | Runs one graph tool (`find_entity`, `get_callers`, `get_callees`, `get_subclasses`, `get_bases`, `get_impact`, `get_path NAME --to TARGET`) and prints its outline and chunk ids; `--depth`, `--min-confidence`, `--context`, `--source-kind`, `--within`, `--limit`, `--no-references`, `--no-search`, `--no-trace` |
@@ -301,6 +304,34 @@ By category in v2, the essential groups in the context are: lookup 100, explanat
 
 The clearest open question is the sufficiency threshold. Six answerable questions ended `partial` with every essential group already in their context, at probabilities of 0.70 to 0.89. 12 of 20 questions used both rewrites, and at 0.85 the run's 28 rewrites would have been 13. Stage 8 chooses it end to end. Details in [the Stage 7 file](docs/stages/stage-07-langgraph-agent.md#progress-notes); the run files are in [evals/fastapi-0124309/results/agent](evals/fastapi-0124309/results/agent).
 
+## Incremental indexing
+
+When the target repo moves to a new release, `codegraph index --update --to REF --collection NAME` updates the index instead of rebuilding it (`codegraph.incremental`):
+
+1. **Base.** It reads the commit the collection was built from (its fingerprint).
+2. **Target.** It fetches the release into its own worktree, `data/repos/<repo>@<commit7>`; the pinned clone never moves.
+3. **Chunks.** `git diff` lists the changed files; only those are chunked again (plus doc pages whose include lines could now point elsewhere), and the rest are carried over.
+4. **Plan.** Each chunk is compared with the stored one by the text behind each vector, so a chunk that only moved down its file re-embeds just its header vector. Before anything is embedded, every needed text is looked up among the vectors already stored: a function moved to another file keeps its vector.
+5. **BM25.** The average lengths are kept as a stored pivot and refreshed only when they drift more than 1% (`BM25_REFRESH_DRIFT`).
+6. **Write.** The changes are written in a crash-safe order under an "update in progress" marker that searches refuse. New points go in before removed ones are deleted, and an interrupted run resumes. The update ends by making Qdrant vacuum stale vectors, which its BM25 IDF would otherwise keep counting.
+7. **Graph.** The code graph is rebuilt in full (about 3.5 s) and its diff against the old graph is written next to it.
+
+**Results** on FastAPI's four releases after 0.165.2, each run cold (no embedding cache, as on a fresh machine) and compared with a full rebuild at the same release:
+
+| Update | Sent to Voyage | Share of a full build's tokens | Cost | Time | Equal to a full rebuild |
+|---|---|---|---|---|---|
+| 0.165.2 → 0.166.0 | 1,157 texts | 13.6% | $0.056 | 26.7 s | yes, bit for bit |
+| 0.166.0 → 0.167.0 | 897 | 11.7% | $0.048 | 22.6 s | yes |
+| 0.167.0 → 0.168.0 | 719 | 8.6% | $0.036 | 19.7 s | yes |
+| 0.168.0 → 0.168.1 | 608 | 7.9% | $0.033 | 16.2 s | yes |
+| 0.165.2 → 0.168.1 in one jump | 1,302 | 14.9% | $0.061 | 22.1 s | yes |
+
+A cold full build sends 19,431 texts (3.44M tokens, $0.41) and takes about 105 s. "Equal" means the same points and payloads, every vector the same (dense ones bit for bit), the same top 50 for the dev questions, and byte-identical chunks and graph files. The CI tests check the same on a small fixture repo. With every vector already in the local cache, a full rebuild takes about 19 s, so the update's saving is for machines without the cache, and it grows with the repo.
+
+Most of what an update embeds is the headers of chunks that only moved, because the context header holds the chunk's line range. Removing it would cut that 3–5×, but it did not help retrieval and leaned worse for the default configuration, so it stays. Details in [the Stage 9 file](docs/stages/stage-09-incremental-indexing.md#results); measured with `scripts/measure_incremental.py`.
+
+**Not yet automated:** updates are run by hand. Scheduled or automated updates (a GitHub Action, or a cron job on each new release) are planned for the move to production; see [the Stage 9 file](docs/stages/stage-09-incremental-indexing.md#for-later-automated-updates-the-users-decision-2026-12-18).
+
 ## Configuration
 
 All settings are environment variables, read from `.env`; [.env.example](.env.example) lists every one. Model and provider choices (embedding model, reranker, decision backend, Claude models) are settings, so experiments can switch them without code changes.
@@ -322,11 +353,13 @@ CI runs lint, the format check and the unit tests on every pull request. Tests t
 ```
 src/codegraph/
   config/       settings and secrets
-  ingestion/    repo cloning, file discovery, tree-sitter parsing, chunking, checks
+  ingestion/    repo cloning and release worktrees, file discovery, tree-sitter parsing,
+                chunking, checks, incremental chunking
   graph/        the code graph: schema and NetworkX store, the three passes, build and checks,
                 precision sampling, the runtime check, the unresolved report; and the graph
                 tools: entity resolution, traversals, paths, outlines, the LangChain tools
-  retrieval/    BM25, embeddings, the Qdrant index, hybrid search, reranking, filters
+  retrieval/    BM25, embeddings, the Qdrant index, hybrid search, reranking, filters; the index
+                update and the collection comparison (Stage 9)
   decider/      the decision layer: models, prompts, state, the frame (cache, tracing, fallback),
                 the Jev and Haiku backends, and the query writer
   agent/        the LangGraph agent: state, the traced node frame, route and searches, the
@@ -334,7 +367,9 @@ src/codegraph/
                 workflow and AgentAnswer
   evaluation/   evaluation harness and experiments
   api/, ui/     FastAPI backend and Streamlit UI
+  incremental.py  `index --update` and `index --rebuild`, end to end
   cli.py, doctor.py, tracing.py
+scripts/        measure_incremental.py (Stage 9.7's measurements)
 docs/
   HLevelP.md    high-level plan and decisions
   stages/       one file per stage, with its sub-tasks

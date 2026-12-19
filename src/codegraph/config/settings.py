@@ -93,6 +93,9 @@ class Settings(BaseSettings):
     # --- BM25 (code-aware tokens as Qdrant sparse vectors; Stage 3) ---
     bm25_k1: float = Field(default=1.2, gt=0)  # term-frequency saturation
     bm25_b: float = Field(default=0.75, ge=0, le=1)  # document length normalization
+    # Stage 9: an index update re-encodes every sparse vector when the corpus' average length
+    # has moved more than this fraction from the stored pivot (or with --refresh-bm25).
+    bm25_refresh_drift: float = Field(default=0.01, ge=0)
 
     # --- Reranker ---
     reranker_provider: Literal["voyage", "local"] = "voyage"

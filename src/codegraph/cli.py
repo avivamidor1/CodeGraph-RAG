@@ -62,6 +62,7 @@ Commands:
 
 import argparse
 import json
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -1676,8 +1677,141 @@ def _optional_langfuse(settings, no_trace: bool):  # type: ignore[no-untyped-def
         return None
 
 
+def _index_update(args: argparse.Namespace) -> int:
+    from qdrant_client.http.exceptions import UnexpectedResponse
+
+    from codegraph.incremental import format_run, run_index_update
+    from codegraph.ingestion.repo import RepoPinError
+    from codegraph.ingestion.update import GitDiffError
+    from codegraph.retrieval.embeddings import VoyageEmbeddings
+    from codegraph.retrieval.index import IndexMismatchError
+    from codegraph.retrieval.update import UpdateError
+
+    settings = get_settings()
+    if not args.to:
+        print("error: --update needs --to REF (a tag, branch or commit)", file=sys.stderr)
+        return 2
+    if not args.collection:
+        print(
+            "error: --update needs --collection NAME. The evaluation index is "
+            f"QDRANT_COLLECTION={settings.qdrant_collection}, pinned to the dataset's commit; "
+            "name it explicitly only if you mean to move it.",
+            file=sys.stderr,
+        )
+        return 2
+    if args.recreate or args.reference_bm25:
+        print(
+            "error: --update cannot be combined with --recreate or --reference-bm25",
+            file=sys.stderr,
+        )
+        return 2
+    langfuse = None if args.dry_run else _optional_langfuse(settings, args.no_trace)
+    try:
+        embedder = VoyageEmbeddings.from_settings(
+            settings, use_cache=not args.no_cache, langfuse=langfuse
+        )
+        run = run_index_update(
+            settings,
+            to_ref=args.to,
+            collection=args.collection,
+            dry_run=args.dry_run,
+            refresh_bm25=args.refresh_bm25,
+            embedder=embedder,
+            langfuse=langfuse,
+        )
+    except (
+        MissingSecretError,
+        RepoPinError,
+        GitDiffError,
+        UpdateError,
+        IndexMismatchError,
+        UnexpectedResponse,
+        subprocess.CalledProcessError,
+    ) as err:
+        detail = getattr(err, "stderr", None)
+        print(
+            f"error: {err}" + (f"\n{detail.strip()}" if isinstance(detail, str) else ""),
+            file=sys.stderr,
+        )
+        return 1
+    print(format_run(run))
+    return 0
+
+
+def _index_rebuild(args: argparse.Namespace) -> int:
+    from codegraph.incremental import format_rebuild, run_rebuild
+    from codegraph.retrieval.update import UpdateError
+
+    settings = get_settings()
+    if not args.at or not args.collection:
+        print("error: --rebuild needs --at REF and --collection NAME", file=sys.stderr)
+        return 2
+    langfuse = _optional_langfuse(settings, args.no_trace)
+    try:
+        run = run_rebuild(
+            settings,
+            at_ref=args.at,
+            collection=args.collection,
+            bm25_from=args.bm25_from,
+            langfuse=langfuse,
+        )
+    except (MissingSecretError, RepoPinError, UpdateError, subprocess.CalledProcessError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    print(format_rebuild(run))
+    return 0
+
+
+def _index_compare(args: argparse.Namespace) -> int:
+    from qdrant_client import QdrantClient
+
+    from codegraph.evaluation.dataset import read_items
+    from codegraph.ingestion.repo import repo_name
+    from codegraph.retrieval.compare import compare_collections, format_diff
+    from codegraph.retrieval.embeddings import VoyageEmbeddings
+
+    settings = get_settings()
+    queries: list[str] = []
+    vectors = None
+    if args.queries == "dev":
+        folder = (
+            Path("evals")
+            / f"{repo_name(settings.target_repo_url)}-{settings.target_repo_commit[:7]}"
+        )
+        queries = [i.question for i in read_items(folder / "v1.jsonl") if i.split == "dev"]
+        try:
+            embedder = VoyageEmbeddings.from_settings(settings)
+        except MissingSecretError as err:
+            print(f"error: {err}", file=sys.stderr)
+            return 1
+        vectors = [embedder.embed_query(q) for q in queries]
+    client = QdrantClient(url=settings.qdrant_url, timeout=120)
+    try:
+        diff = compare_collections(
+            client,
+            *args.compare,
+            dense_tolerance=args.dense_tolerance,
+            queries=queries,
+            query_vectors=vectors,
+        )
+    except ValueError as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    finally:
+        client.close()
+    print(format_diff(diff))
+    return 0 if diff.equal else 1
+
+
 def _index(args: argparse.Namespace) -> int:
     from qdrant_client import QdrantClient
+
+    if args.update:
+        return _index_update(args)
+    if args.rebuild:
+        return _index_rebuild(args)
+    if args.compare:
+        return _index_compare(args)
 
     from codegraph.ingestion.chunk import read_chunks
     from codegraph.ingestion.pipeline import output_paths
@@ -2436,6 +2570,57 @@ def build_parser() -> argparse.ArgumentParser:
         "--reference-bm25",
         action="store_true",
         help="build only the reference collection for Qdrant's own BM25 (Stage 3.7)",
+    )
+    index.add_argument(
+        "--update",
+        action="store_true",
+        help="move an index to the commit of --to, embedding only what changed (Stage 9)",
+    )
+    index.add_argument("--to", metavar="REF", help="with --update: the tag, branch or commit")
+    index.add_argument(
+        "--rebuild",
+        action="store_true",
+        help="build chunks, index and graph in full at --at into --collection (the reference "
+        "an update is compared with; never QDRANT_COLLECTION)",
+    )
+    index.add_argument("--at", metavar="REF", help="with --rebuild: the tag, branch or commit")
+    index.add_argument(
+        "--bm25-from",
+        metavar="COLLECTION",
+        help="with --rebuild: encode with this collection's stored BM25 averages",
+    )
+    index.add_argument(
+        "--compare",
+        nargs=2,
+        metavar=("A", "B"),
+        help="compare two collections point by point and exit 1 if they differ",
+    )
+    index.add_argument(
+        "--queries",
+        choices=["dev", "none"],
+        default="dev",
+        help="with --compare: also compare the top 50 of the dev questions (default dev)",
+    )
+    index.add_argument(
+        "--dense-tolerance",
+        type=float,
+        default=0.0,
+        help="with --compare: allowed difference per dense component (default 0: bit-equal)",
+    )
+    index.add_argument(
+        "--collection",
+        metavar="NAME",
+        help="with --update: the collection to update (required, even for QDRANT_COLLECTION)",
+    )
+    index.add_argument(
+        "--refresh-bm25",
+        action="store_true",
+        help="with --update: re-encode every sparse vector with the new average lengths",
+    )
+    index.add_argument(
+        "--no-cache",
+        action="store_true",
+        help="with --update: embed without the disk cache, so the cost and time are real",
     )
     index.add_argument("--no-trace", action="store_true", help="do not send a trace to Langfuse")
     index.set_defaults(handler=_index)
