@@ -11,10 +11,12 @@ from fastapi.testclient import TestClient
 
 from codegraph.agent.models import AgentAnswer, Citation, NodeEvent, ToolCallRecord
 from codegraph.api.app import create_app
+from codegraph.api.auth import hash_key
 from codegraph.api.contract import CONTRACT_PATH, differs
 from codegraph.api.convert import Served, github_permalink
 from codegraph.api.state import ServingState
 from codegraph.api.store import AppStore
+from codegraph.config.settings import ApiKeyEntry
 from codegraph.graph.tools import GraphToolkit
 from codegraph.serving.bundle import open_served, write_bundle
 from tests.test_incremental import LIVE
@@ -91,8 +93,7 @@ class FakeLangfuse:
         pass
 
 
-@pytest.fixture(scope="module")
-def upstream(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, list[str]]:
+def build_upstream(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, list[str]]:
     from tests.test_ingestion_update import build_history, git
 
     root, commits = build_history(tmp_path_factory.mktemp("upstream") / "repo")
@@ -101,8 +102,8 @@ def upstream(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, list[str]]
     return root, commits
 
 
-@pytest.fixture(scope="module")
-def served(upstream, tmp_path_factory: pytest.TempPathFactory):
+def build_served(upstream, tmp_path_factory: pytest.TempPathFactory):
+    """The fixture repo indexed at v3 in local Qdrant, bundled, and its graph and chunks."""
     settings, client, commits = served_at_v3(upstream, tmp_path_factory.mktemp("api"))
     write_bundle(settings, LIVE, client=client, release="v3")
     index = open_served(settings, client, LIVE)
@@ -110,8 +111,36 @@ def served(upstream, tmp_path_factory: pytest.TempPathFactory):
     return settings, client, index, toolkit, commits
 
 
-def make_client(served, agent=None, *, loader=None, langfuse=None) -> tuple[TestClient, Any]:
+@pytest.fixture(scope="module")
+def upstream(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, list[str]]:
+    return build_upstream(tmp_path_factory)
+
+
+@pytest.fixture(scope="module")
+def served(upstream, tmp_path_factory: pytest.TempPathFactory):
+    return build_served(upstream, tmp_path_factory)
+
+
+KEY = "cgk_test-key"
+
+
+def api_settings(settings, **changes: Any):
+    """The fixture's settings serving ``live`` with one client key (and any changes)."""
+    return settings.model_copy(
+        update={
+            "serve_collection": LIVE,
+            "app_api_keys": [ApiKeyEntry(id="tester", sha256=hash_key(KEY), kind="client")],
+            "app_index_poll_s": 3600.0,  # the tests call refresh() themselves
+            **changes,
+        }
+    )
+
+
+def make_client(
+    served, agent=None, *, loader=None, langfuse=None, key: str | None = KEY, **changes: Any
+) -> tuple[TestClient, Any]:
     settings, qdrant, index, toolkit, _ = served
+    settings = api_settings(settings, **changes)
     agent = agent or FakeAgent()
     m = index.bundle.manifest
 
@@ -137,7 +166,8 @@ def make_client(served, agent=None, *, loader=None, langfuse=None) -> tuple[Test
         client=qdrant,
         langfuse=langfuse or FakeLangfuse(),
     )
-    return TestClient(app), agent
+    headers = {"Authorization": f"Bearer {key}"} if key else {}
+    return TestClient(app, headers=headers), agent
 
 
 def is_problem(response, status: int, kind: str) -> dict[str, Any]:
@@ -195,7 +225,7 @@ def test_ask_returns_the_public_answer(served) -> None:
     body = response.json()
     assert agent.calls[0]["question"] == QUESTION  # trimmed, control characters dropped
     attributes = agent.calls[0]["trace_attributes"]
-    assert attributes["user_id"] == "anonymous" and "source:api" in attributes["tags"]
+    assert attributes["user_id"] == "tester" and "source:api" in attributes["tags"]
     assert attributes["metadata"]["request_id"] == response.headers["x-request-id"]
     assert body["id"] == TRACE and body["status"] == "answered" and body["debug"] is None
     assert body["route"] == {

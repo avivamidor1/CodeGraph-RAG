@@ -2314,14 +2314,36 @@ def _serve_check(args: argparse.Namespace) -> int:
     return 0
 
 
+def _serve_key(args: argparse.Namespace) -> int:
+    from codegraph.api.auth import hash_key, new_key
+
+    key = new_key()
+    entry = {"id": args.id, "sha256": hash_key(key), "kind": args.kind}
+    print(f"key (shown once; give it to the caller, store it nowhere else): {key}")
+    print("add this entry to APP_API_KEYS (or the secret file app_api_keys):")
+    print(json.dumps(entry))
+    return 0
+
+
 def _serve_api(args: argparse.Namespace) -> int:
     import uvicorn
 
+    settings = get_settings()
+    if args.host is not None or args.port is not None:
+        # The app checks APP_HOST (auth off only on loopback), so a --host must reach it.
+        import os
+
+        if args.host is not None:
+            os.environ["APP_HOST"] = args.host
+        if args.port is not None:
+            os.environ["APP_PORT"] = str(args.port)
+        get_settings.cache_clear()
+        settings = get_settings()
     uvicorn.run(
         "codegraph.api.app:app_factory",
         factory=True,
-        host=args.host,
-        port=args.port,
+        host=settings.app_host,
+        port=settings.app_port,
         workers=1,  # one process: the run slots, limits and budget live in it (10.5)
         timeout_graceful_shutdown=45,
         limit_concurrency=64,  # a coarse backstop; the run slots are the API's own
@@ -2869,9 +2891,17 @@ def build_parser() -> argparse.ArgumentParser:
         "--bundle-dir", type=Path, default=None, help="default SERVE_BUNDLE_DIR"
     )
     serve_check.set_defaults(handler=_serve_check)
+    serve_key = serve_commands.add_parser(
+        "key", help="make an API key and print its APP_API_KEYS entry"
+    )
+    serve_key.add_argument("--id", required=True, help="the key's id (logged, rate-limited)")
+    serve_key.add_argument(
+        "--kind", choices=["client", "ui", "metrics"], default="client", help="default client"
+    )
+    serve_key.set_defaults(handler=_serve_key)
     serve_api = serve_commands.add_parser("api", help="run the API service (uvicorn)")
-    serve_api.add_argument("--host", default="127.0.0.1", help="default 127.0.0.1")
-    serve_api.add_argument("--port", type=int, default=8000, help="default 8000")
+    serve_api.add_argument("--host", default=None, help="default APP_HOST (127.0.0.1)")
+    serve_api.add_argument("--port", type=int, default=None, help="default APP_PORT (8000)")
     serve_api.add_argument("--log-level", default="info", help="uvicorn's log level")
     serve_api.set_defaults(handler=_serve_api)
     serve_openapi = serve_commands.add_parser(

@@ -81,7 +81,9 @@ class ProblemError(Exception):
 
 
 def problem_response(error: ProblemError) -> JSONResponse:
-    headers = {"Retry-After": str(error.retry_after)} if error.retry_after is not None else None
+    headers = {"Retry-After": str(error.retry_after)} if error.retry_after is not None else {}
+    if error.kind == "unauthorized":
+        headers["WWW-Authenticate"] = 'Bearer realm="codegraph"'
     return JSONResponse(
         error.problem().model_dump(exclude_none=True),
         status_code=error.status,

@@ -1000,6 +1000,13 @@
         "title": "Usage",
         "type": "object"
       }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "description": "An API key (`codegraph serve key`).",
+        "scheme": "bearer",
+        "type": "http"
+      }
     }
   },
   "info": {
@@ -1086,6 +1093,36 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: A valid API key is needed"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "forbidden: This key may not do that"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "body-too-large: The request body is too large"
+          },
           "422": {
             "content": {
               "application/problem+json": {
@@ -1095,6 +1132,16 @@
               }
             },
             "description": "invalid-request: The request is not valid"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "rate-limited: Too many requests; budget-exhausted: Today's spending limit is reached"
           },
           "500": {
             "content": {
@@ -1114,7 +1161,7 @@
                 }
               }
             },
-            "description": "index-unavailable: The index is not available"
+            "description": "overloaded: The service is busy; index-unavailable: The index is not available; index-updating: The index is being updated"
           },
           "504": {
             "content": {
@@ -1127,6 +1174,11 @@
             "description": "run-timeout: The answer took too long"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Ask",
         "tags": [
           "ask"
@@ -1135,7 +1187,7 @@
     },
     "/v1/ask/stream": {
       "post": {
-        "description": "Answer one question as Server-Sent Events: `progress` after each node, then\n`answer` (or `error`). FastAPI sends a `: ping` comment every 15 s while idle.",
+        "description": "Answer one question as Server-Sent Events: `progress` after each node, then\n`answer` (or `error`). FastAPI sends a `: ping` comment every 15 s while idle.\nRefusals (key, limits, index) come before the stream, as problems.",
         "operationId": "ask_stream_v1_ask_stream_post",
         "requestBody": {
           "content": {
@@ -1173,6 +1225,36 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: A valid API key is needed"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "forbidden: This key may not do that"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "body-too-large: The request body is too large"
+          },
           "422": {
             "content": {
               "application/problem+json": {
@@ -1182,6 +1264,16 @@
               }
             },
             "description": "invalid-request: The request is not valid"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "rate-limited: Too many requests; budget-exhausted: Today's spending limit is reached"
           },
           "500": {
             "content": {
@@ -1201,7 +1293,7 @@
                 }
               }
             },
-            "description": "index-unavailable: The index is not available"
+            "description": "overloaded: The service is busy; index-unavailable: The index is not available; index-updating: The index is being updated"
           },
           "504": {
             "content": {
@@ -1214,6 +1306,11 @@
             "description": "run-timeout: The answer took too long"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Ask Stream",
         "tags": [
           "ask"
@@ -1251,6 +1348,26 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: A valid API key is needed"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "forbidden: This key may not do that"
+          },
           "404": {
             "content": {
               "application/problem+json": {
@@ -1270,8 +1387,23 @@
               }
             },
             "description": "invalid-request: The request is not valid"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "index-unavailable: The index is not available; index-updating: The index is being updated"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Chunk",
         "tags": [
           "source"
@@ -1301,6 +1433,26 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: A valid API key is needed"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "forbidden: This key may not do that"
+          },
           "404": {
             "content": {
               "application/problem+json": {
@@ -1310,6 +1462,16 @@
               }
             },
             "description": "not-found: Not found"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "body-too-large: The request body is too large"
           },
           "422": {
             "content": {
@@ -1322,6 +1484,11 @@
             "description": "invalid-request: The request is not valid"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Feedback",
         "tags": [
           "ask"
@@ -1422,6 +1589,26 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: A valid API key is needed"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "forbidden: This key may not do that"
+          },
           "404": {
             "content": {
               "application/problem+json": {
@@ -1441,8 +1628,23 @@
               }
             },
             "description": "invalid-request: The request is not valid"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "index-unavailable: The index is not available; index-updating: The index is being updated"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Neighbors",
         "tags": [
           "graph"
@@ -1463,8 +1665,33 @@
               }
             },
             "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: A valid API key is needed"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "forbidden: This key may not do that"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Index",
         "tags": [
           "service"
@@ -1531,6 +1758,26 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: A valid API key is needed"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "forbidden: This key may not do that"
+          },
           "404": {
             "content": {
               "application/problem+json": {
@@ -1550,8 +1797,23 @@
               }
             },
             "description": "invalid-request: The request is not valid"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "index-unavailable: The index is not available; index-updating: The index is being updated"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Source",
         "tags": [
           "source"

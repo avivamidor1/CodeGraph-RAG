@@ -1,28 +1,37 @@
-"""The API service (Stage 10.4): FastAPI over the agent, contract v1.
+"""The API service (Stages 10.4 and 10.5): FastAPI over the agent, contract v1.
 
-``create_app(settings)`` builds the app; its lifespan loads the ``ServingState`` (the served
-collection, its bundle and the agent over them). If that fails the app still starts:
-``/healthz`` answers, ``/readyz`` and every ``/v1`` route answer 503 ``index-unavailable``
-with the reason, so an orchestrator sees a live but unready service instead of a crash
-loop. Run it with ``uv run codegraph serve api`` (uvicorn, one worker).
+``create_app(settings)`` builds the app. Its lifespan refuses an unsafe configuration
+(``check_auth_settings``, ``serve_collection``), then the index watcher loads the
+``ServingState`` (the served collection, its bundle and the agent over them) and keeps it
+current: every ``APP_INDEX_POLL_S`` it reads the collection's metadata; with an update in
+progress the API answers 503 ``index-updating``; when the fingerprint names a new commit it
+loads that commit's bundle in a thread and swaps the state in whole (runs in flight finish on
+the old one). If nothing can be loaded the app still starts: ``/healthz`` answers,
+``/readyz`` and the ``/v1`` routes answer 503 with the reason, so an orchestrator sees a live
+but unready service instead of a crash loop.
 
-Auth, rate limits, the budget, bounded run slots, deadlines and the index watcher come in
-10.5; logs and metrics in 10.6; conversations in 10.7. Until 10.5 every caller is the key
-id ``anonymous``.
+Every ``/v1`` route needs an API key (``codegraph.api.auth``). A question is admitted only
+past the caller's rate limit, the daily budget and a free run slot
+(``codegraph.api.limits``), and must answer within ``APP_RUN_TIMEOUT_S``. At shutdown, new
+runs are refused and running ones get ``APP_SHUTDOWN_GRACE_S`` to finish before Langfuse is
+flushed. Run it with ``uv run codegraph serve api`` (uvicorn, one worker).
 """
 
 import asyncio
 import logging
 from collections.abc import AsyncIterable, Callable
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
+from dataclasses import dataclass
 from typing import Annotated, Any, Literal
 
 from fastapi import Depends, FastAPI, Path, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse, Response
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 
 from codegraph.agent.models import AgentAnswer, NodeEvent
+from codegraph.api.auth import Caller, asker, check_auth_settings
 from codegraph.api.convert import answer_out, chunk_out, neighbors_subgraph, progress_out
 from codegraph.api.errors import (
     ProblemError,
@@ -31,7 +40,9 @@ from codegraph.api.errors import (
     problem_responses,
     request_id_var,
 )
-from codegraph.api.runs import RunExecutor
+from codegraph.api.limits import RateLimiter, RunSlots, seconds_to_midnight
+from codegraph.api.middleware import BodyLimitMiddleware, SecurityHeadersMiddleware
+from codegraph.api.runs import RunExecutor, RunHandle, RunTimeout
 from codegraph.api.schemas import (
     Answer,
     AskRequest,
@@ -51,12 +62,13 @@ from codegraph.api.schemas import (
 from codegraph.api.state import ServingState, load_serving_state, probe
 from codegraph.api.store import AppStore
 from codegraph.config import Settings, get_settings
+from codegraph.retrieval.index import read_index_info
+from codegraph.target import serve_collection
 
 logger = logging.getLogger("codegraph.api")
 
 API_VERSION = "1.0.0"
 MAX_SOURCE_LINES = 400
-ANONYMOUS = "anonymous"
 SSE_EVENTS = {
     "progress": "#/components/schemas/ProgressEvent",
     "answer": "#/components/schemas/Answer",
@@ -67,8 +79,8 @@ Loader = Callable[[], ServingState]
 
 
 class AppContext:
-    """What the routes share: the serving state (swapped whole, never edited), the run
-    executor, the store, Langfuse and the Qdrant client used for readiness."""
+    """What the routes share: the serving state (swapped whole, never edited) and the index's
+    state, the run executor and slots, the rate limiter, the store, Langfuse and Qdrant."""
 
     def __init__(
         self,
@@ -81,16 +93,99 @@ class AppContext:
     ) -> None:
         self.settings, self.loader, self.store = settings, loader, store
         self.client, self.langfuse = client, langfuse
+        self.collection = serve_collection(settings)
         self.state: ServingState | None = None
-        self.unavailable: str | None = "not loaded yet"
-        self.executor: RunExecutor | None = None
+        # (ready | updating | unavailable, detail), replaced as one tuple by the watcher
+        self.status: tuple[str, str | None] = ("unavailable", "not loaded yet")
+        self.executor = RunExecutor(settings.app_max_concurrent_runs)
+        self.slots = RunSlots(
+            settings.app_max_concurrent_runs,
+            max_queued=settings.app_max_queued_runs,
+            timeout_s=settings.app_queue_timeout_s,
+        )
+        self.limiter = RateLimiter(settings.app_rate_limit_per_minute)
 
-    def load(self) -> None:
+    def refresh(self) -> None:
+        """Bring the state in line with the collection (run in a thread: it reads Qdrant and
+        may load a bundle and build an agent)."""
         try:
-            self.state, self.unavailable = self.loader(), None
-        except Exception as exc:  # the app stays up, unready, with the reason
-            self.state, self.unavailable = None, f"{type(exc).__name__}: {exc}"
-            logger.error("the served index could not be loaded: %s", self.unavailable)
+            info = read_index_info(self.client, self.collection)
+        except Exception as exc:
+            self._set("unavailable", f"Qdrant is not reachable ({type(exc).__name__})")
+            return
+        if info is None or info.fingerprint is None:
+            self._set("unavailable", f"no usable index in {self.collection!r}")
+            return
+        if info.update_in_progress:
+            self._set("updating", "the index is being updated")
+            return
+        current = self.state
+        if current is None or current.bundle.manifest.index != info.fingerprint:
+            try:
+                new = self.loader()
+            except Exception as exc:  # the app stays up, unready, with the reason
+                detail = f"{type(exc).__name__}: {exc}"
+                logger.error("the served index could not be loaded: %s", detail)
+                self._set("unavailable", detail)
+                return
+            self.state = new
+            logger.info(
+                "serving %s at %s",
+                self.collection,
+                new.served.commit[:7] if new.served.commit else "?",
+            )
+        self._set("ready", None)
+
+    def _set(self, name: str, detail: str | None) -> None:
+        if self.status != (name, detail):
+            if name != "ready":
+                logger.warning("index %s: %s", name, detail)
+            self.status = (name, detail)
+
+    async def watch(self) -> None:
+        while True:
+            await asyncio.sleep(self.settings.app_index_poll_s)
+            try:
+                await asyncio.to_thread(self.refresh)
+            except Exception:
+                logger.exception("the index watcher failed; it goes on")
+
+    async def admit(self, caller: Caller) -> Callable[[AgentAnswer | None], None]:
+        """Admit one agent run, or raise the problem that refuses it. Returns the callback
+        that the run's end must call (on the event loop) to give the slot back and count
+        the cost."""
+        self.limiter.take(caller.limit_key)
+        budget = self.settings.app_daily_budget_usd
+        spent = await asyncio.to_thread(self.store.spent_today)
+        if spent + self.settings.app_run_cost_reserve_usd > budget:
+            raise ProblemError(
+                "budget-exhausted",
+                f"today's limit of ${budget:.2f} is spent; it resets at 00:00 UTC",
+                retry_after=seconds_to_midnight(),
+            )
+        await self.slots.acquire()
+
+        def done(answer: AgentAnswer | None) -> None:
+            self.slots.release()
+            if answer is not None and answer.cost_usd:
+                self.store.add_spend(answer.cost_usd)
+
+        return done
+
+    def start(self, state: ServingState, question: str, caller: Caller, done) -> RunHandle:
+        try:
+            return self.executor.start(
+                state.agent,
+                question,
+                trace_attributes=trace_attributes(caller),
+                on_done=done,
+            )
+        except BaseException:
+            done(None)
+            raise
+
+    def deadline(self) -> float:
+        return asyncio.get_running_loop().time() + self.settings.app_run_timeout_s
 
 
 def _context(request: Request) -> AppContext:
@@ -99,24 +194,23 @@ def _context(request: Request) -> AppContext:
 
 def ready_state(request: Request) -> ServingState:
     ctx = _context(request)
-    if ctx.state is None:
-        raise ProblemError("index-unavailable", ctx.unavailable, retry_after=30)
+    name, detail = ctx.status
+    if name == "updating":
+        raise ProblemError("index-updating", detail, retry_after=30)
+    if name != "ready" or ctx.state is None:
+        raise ProblemError("index-unavailable", detail, retry_after=30)
     return ctx.state
 
 
-def caller_id(request: Request) -> str:
-    return getattr(request.state, "key_id", ANONYMOUS)
-
-
-def trace_attributes(key_id: str) -> dict[str, Any]:
-    return {
-        "user_id": key_id,
-        "tags": ["source:api"],
-        "metadata": {"request_id": request_id_var.get()},
-    }
+def trace_attributes(caller: Caller) -> dict[str, Any]:
+    metadata = {"request_id": request_id_var.get()}
+    if caller.end_user:
+        metadata["end_user"] = caller.end_user
+    return {"user_id": caller.key_id, "tags": ["source:api"], "metadata": metadata}
 
 
 StateDep = Annotated[ServingState, Depends(ready_state)]
+CallerDep = Annotated[Caller, Depends(asker)]
 
 
 def create_app(
@@ -132,6 +226,7 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        check_auth_settings(settings)  # refuse to start exposed or locked
         ctx = AppContext(
             settings,
             loader=loader or (lambda: load_serving_state(settings, ctx.client, ctx.langfuse)),
@@ -144,13 +239,19 @@ def create_app(
 
             ctx.client = QdrantClient(url=settings.qdrant_url, timeout=30)
             ctx.langfuse = _optional_langfuse(settings)
-        ctx.executor = RunExecutor(settings.app_max_concurrent_runs)
         app.state.ctx = ctx
-        await asyncio.to_thread(ctx.load)
+        await asyncio.to_thread(ctx.refresh)
+        watcher = asyncio.create_task(ctx.watch(), name="index-watcher")
         try:
             yield
         finally:
-            ctx.executor.shutdown(wait=True)
+            watcher.cancel()
+            with suppress(asyncio.CancelledError):
+                await watcher
+            drained = await ctx.slots.drain(settings.app_shutdown_grace_s)
+            if not drained:
+                logger.warning("%d run(s) still running at shutdown", ctx.slots.running)
+            ctx.executor.shutdown(wait=drained)
             if ctx.langfuse is not None:
                 ctx.langfuse.flush()
             if own_client and ctx.client is not None:
@@ -158,13 +259,26 @@ def create_app(
             if store is None:
                 ctx.store.close()
 
+    docs = settings.app_docs
     app = FastAPI(
         title="CodeGraph RAG API",
         version=API_VERSION,
         summary="Questions about a Python codebase, answered with file:line citations.",
         lifespan=lifespan,
+        docs_url="/docs" if docs else None,
+        redoc_url="/redoc" if docs else None,
     )
-    app.add_middleware(RequestIdMiddleware)
+    if settings.app_cors_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=settings.app_cors_origins,
+            allow_methods=["GET", "POST"],
+            allow_headers=["Authorization", "Content-Type", "X-Request-ID", "X-End-User"],
+            expose_headers=["X-Request-ID", "Retry-After"],
+        )
+    app.add_middleware(BodyLimitMiddleware, max_bytes=settings.app_max_body_bytes)
+    app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(RequestIdMiddleware)  # outermost: every response has the id
     install_problem_handlers(app)
     _routes(app)
     app.openapi = lambda: _openapi(app)  # type: ignore[method-assign]
@@ -183,26 +297,38 @@ def _optional_langfuse(settings: Settings) -> Any:
 
 
 def _routes(app: FastAPI) -> None:
+    access = ("unauthorized", "forbidden")
+    read_problems = problem_responses(*access, "index-unavailable", "index-updating")
     run_problems = problem_responses(
-        "invalid-request", "index-unavailable", "internal", "run-timeout"
+        *access,
+        "invalid-request",
+        "body-too-large",
+        "rate-limited",
+        "budget-exhausted",
+        "overloaded",
+        "index-unavailable",
+        "index-updating",
+        "internal",
+        "run-timeout",
     )
 
     @app.post("/v1/ask", tags=["ask"], responses=run_problems)
-    async def ask(body: AskRequest, request: Request, state: StateDep) -> Answer:
+    async def ask(body: AskRequest, request: Request, caller: CallerDep, state: StateDep) -> Answer:
         """Answer one question (the evaluated, stateless path)."""
         ctx = _context(request)
-        key_id = caller_id(request)
-        assert ctx.executor is not None
-        handle = ctx.executor.start(
-            state.agent, body.question, trace_attributes=trace_attributes(key_id)
-        )
+        done = await ctx.admit(caller)
+        handle = ctx.start(state, body.question, caller, done)
         try:
-            answer = await handle.answer()
+            answer = await handle.answer(ctx.deadline())
+        except RunTimeout:
+            raise ProblemError(
+                "run-timeout", f"no answer within {ctx.settings.app_run_timeout_s:g} s"
+            ) from None
         except Exception as exc:
             logger.exception("run failed (request %s)", request_id_var.get())
             raise ProblemError("internal", f"request {request_id_var.get()}") from exc
         if answer.trace_id:
-            ctx.store.record_trace(answer.trace_id, key_id)
+            ctx.store.record_trace(answer.trace_id, caller.key_id)
         return answer_out(answer, state.served, request_id=request_id_var.get(), debug=body.debug)
 
     @app.post(
@@ -213,40 +339,42 @@ def _routes(app: FastAPI) -> None:
         openapi_extra={"x-sse-events": SSE_EVENTS},
     )
     async def ask_stream(
-        body: AskRequest, request: Request, state: StateDep
+        run: Annotated[StartedRun, Depends(started_run)],
     ) -> AsyncIterable[ServerSentEvent]:
         """Answer one question as Server-Sent Events: `progress` after each node, then
-        `answer` (or `error`). FastAPI sends a `: ping` comment every 15 s while idle."""
-        ctx = _context(request)
-        key_id = caller_id(request)
+        `answer` (or `error`). FastAPI sends a `: ping` comment every 15 s while idle.
+        Refusals (key, limits, index) come before the stream, as problems."""
+        ctx, state, caller, body, handle = run.ctx, run.state, run.caller, run.body, run.handle
         request_id = request_id_var.get()
-        assert ctx.executor is not None
-        handle = ctx.executor.start(
-            state.agent, body.question, trace_attributes=trace_attributes(key_id)
-        )
         number = 0
         try:
-            async for item in handle.items():
+            async for item in handle.items(ctx.deadline()):
                 number += 1
                 if isinstance(item, NodeEvent):
                     yield ServerSentEvent(event="progress", data=progress_out(item), id=str(number))
                 elif isinstance(item, AgentAnswer):
                     if item.trace_id:
-                        ctx.store.record_trace(item.trace_id, key_id)
+                        ctx.store.record_trace(item.trace_id, caller.key_id)
                     out = answer_out(item, state.served, request_id=request_id, debug=body.debug)
                     yield ServerSentEvent(event="answer", data=out, id=str(number))
+        except RunTimeout:
+            error = ProblemError(
+                "run-timeout", f"no answer within {ctx.settings.app_run_timeout_s:g} s"
+            )
+            yield _error_event(error, request_id, number + 1)
         except Exception:
             logger.exception("run failed (request %s)", request_id)
-            problem = ProblemError("internal", f"request {request_id}").problem()
-            problem = problem.model_copy(update={"request_id": request_id})
-            yield ServerSentEvent(
-                event="error", data=problem.model_dump(exclude_none=True), id=str(number + 1)
+            yield _error_event(
+                ProblemError("internal", f"request {request_id}"), request_id, number + 1
             )
 
     @app.get(
-        "/v1/source", tags=["source"], responses=problem_responses("not-found", "invalid-request")
+        "/v1/source",
+        tags=["source"],
+        responses={**read_problems, **problem_responses("not-found", "invalid-request")},
     )
     async def source(
+        caller: CallerDep,
         state: StateDep,
         path: Annotated[str, Query(min_length=1, max_length=500)],
         start: Annotated[int, Query(ge=1)],
@@ -277,9 +405,13 @@ def _routes(app: FastAPI) -> None:
         )
 
     @app.get(
-        "/v1/chunks/{chunk_id:path}", tags=["source"], responses=problem_responses("not-found")
+        "/v1/chunks/{chunk_id:path}",
+        tags=["source"],
+        responses={**read_problems, **problem_responses("not-found")},
     )
-    async def chunk(state: StateDep, chunk_id: Annotated[str, Path()]) -> ChunkOut:
+    async def chunk(
+        caller: CallerDep, state: StateDep, chunk_id: Annotated[str, Path()]
+    ) -> ChunkOut:
         """One indexed chunk of the served commit."""
         found = state.served.chunks.get(chunk_id)
         if found is None:
@@ -287,9 +419,12 @@ def _routes(app: FastAPI) -> None:
         return chunk_out(found)
 
     @app.get(
-        "/v1/graph/neighbors/{name:path}", tags=["graph"], responses=problem_responses("not-found")
+        "/v1/graph/neighbors/{name:path}",
+        tags=["graph"],
+        responses={**read_problems, **problem_responses("not-found")},
     )
     async def neighbors(
+        caller: CallerDep,
         state: StateDep,
         name: Annotated[str, Path()],
         edge_types: Annotated[list[EdgeType] | None, Query()] = None,
@@ -313,12 +448,13 @@ def _routes(app: FastAPI) -> None:
             limit=limit,
         )
 
-    @app.get("/v1/index", tags=["service"])
-    async def index(request: Request) -> IndexInfoOut:
+    @app.get("/v1/index", tags=["service"], responses=problem_responses(*access))
+    async def index(request: Request, caller: CallerDep) -> IndexInfoOut:
         """What is served: repo, release, commit, and whether it is ready."""
         ctx = _context(request)
+        name, detail = ctx.status
         if ctx.state is None:
-            return IndexInfoOut(state="unavailable", detail=ctx.unavailable)
+            return IndexInfoOut(state="unavailable", detail=detail)
         m = ctx.state.bundle.manifest
         return IndexInfoOut(
             repo=m.repo,
@@ -326,19 +462,20 @@ def _routes(app: FastAPI) -> None:
             commit=m.commit,
             chunks=m.chunk_count,
             built_at=m.created_at,
-            state="ready",
+            state=name,
+            detail=detail,
         )
 
     @app.post(
         "/v1/feedback",
         tags=["ask"],
         status_code=202,
-        responses=problem_responses("not-found", "invalid-request"),
+        responses=problem_responses(*access, "not-found", "invalid-request", "body-too-large"),
     )
-    async def feedback(body: Feedback, request: Request) -> Response:
+    async def feedback(body: Feedback, request: Request, caller: CallerDep) -> Response:
         """Thumbs up or down on an answer: the Langfuse score `user_feedback` on its trace."""
         ctx = _context(request)
-        if ctx.store.trace_owner(body.trace_id) != caller_id(request):
+        if ctx.store.trace_owner(body.trace_id) != caller.key_id:
             raise ProblemError("not-found", "no answer with that trace id was given to this key")
         if ctx.langfuse is not None:
             ctx.langfuse.create_score(
@@ -361,8 +498,39 @@ def _routes(app: FastAPI) -> None:
         loaded (503 otherwise, with the failing check)."""
         ctx = _context(request)
         readiness = await asyncio.to_thread(probe, ctx.client, ctx.state)
+        if readiness.status == "ready" and ctx.status[0] != "ready":
+            # the watcher's view (a bundle that did not load for the new commit) wins
+            readiness = readiness.model_copy(update={"status": "unavailable"})
         code = 200 if readiness.status == "ready" else 503
         return JSONResponse(readiness.model_dump(), status_code=code)
+
+
+@dataclass
+class StartedRun:
+    ctx: AppContext
+    state: ServingState
+    caller: Caller
+    body: AskRequest
+    handle: RunHandle
+
+
+async def started_run(
+    body: AskRequest, request: Request, caller: CallerDep, state: StateDep
+) -> StartedRun:
+    """The stream's admission and start, as a dependency: a refusal is a problem response
+    before the stream starts, and once admitted the run's thread always starts (so its slot
+    is always given back, even if the client leaves before the stream does)."""
+    ctx = _context(request)
+    done = await ctx.admit(caller)
+    handle = ctx.start(state, body.question, caller, done)
+    return StartedRun(ctx=ctx, state=state, caller=caller, body=body, handle=handle)
+
+
+def _error_event(error: ProblemError, request_id: str, number: int) -> ServerSentEvent:
+    problem = error.problem().model_copy(update={"request_id": request_id})
+    return ServerSentEvent(
+        event="error", data=problem.model_dump(exclude_none=True), id=str(number)
+    )
 
 
 def _openapi(app: FastAPI) -> dict[str, Any]:
