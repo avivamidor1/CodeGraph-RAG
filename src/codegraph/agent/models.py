@@ -146,6 +146,20 @@ class StepRecord(BaseModel):
     error: bool = False
 
 
+class NodeEvent(BaseModel):
+    """One node visit as ``Agent.stream`` reports it while the run goes on (Stage 10.3): its
+    step record's numbers and a short public summary of what it decided or found."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    node: str
+    round: int = 0
+    elapsed_ms: float = 0.0
+    cost_usd: float | None = None
+    error: bool = False
+    summary: dict[str, Any] = Field(default_factory=dict)
+
+
 def grade_summary(record: GradeRecord) -> dict[str, Any]:
     """One grading round in a few numbers, so thresholds can be studied without new calls.
 

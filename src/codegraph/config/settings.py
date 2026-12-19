@@ -53,6 +53,11 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("LANGFUSE_BASE_URL", "LANGFUSE_HOST", "langfuse_base_url"),
     )
     langfuse_environment: str = "development"
+    # Stage 10: the Langfuse address a user's browser opens, for trace links (inside a
+    # container LANGFUSE_BASE_URL is host.docker.internal); unset, LANGFUSE_BASE_URL. With the
+    # project id set, links are built without asking Langfuse for it.
+    langfuse_public_url: str | None = None
+    langfuse_project_id: str | None = None
     qdrant_url: str = "http://localhost:6335"  # host port from docker-compose.yml
     qdrant_collection: str = "codegraph_chunks"
     # --- Serving (Stage 10): the app's own collection, never QDRANT_COLLECTION, and the
