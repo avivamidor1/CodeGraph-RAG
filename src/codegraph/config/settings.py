@@ -65,6 +65,8 @@ class Settings(BaseSettings):
     # DATA_DIR/serve (the ``bundle_dir`` property) ---
     serve_collection: str = "codegraph_serve"
     serve_bundle_dir: Path | None = None
+    # --- The API (Stage 10.4; 10.5 adds the limits): agent runs at once, one thread each ---
+    app_max_concurrent_runs: int = Field(default=4, ge=1)
 
     # --- Target repository, pinned so every index and evaluation uses the same code ---
     target_repo_url: str = "https://github.com/fastapi/fastapi.git"

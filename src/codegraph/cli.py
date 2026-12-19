@@ -2314,6 +2314,42 @@ def _serve_check(args: argparse.Namespace) -> int:
     return 0
 
 
+def _serve_api(args: argparse.Namespace) -> int:
+    import uvicorn
+
+    uvicorn.run(
+        "codegraph.api.app:app_factory",
+        factory=True,
+        host=args.host,
+        port=args.port,
+        workers=1,  # one process: the run slots, limits and budget live in it (10.5)
+        timeout_graceful_shutdown=45,
+        limit_concurrency=64,  # a coarse backstop; the run slots are the API's own
+        log_level=args.log_level,
+    )
+    return 0
+
+
+def _serve_openapi(args: argparse.Namespace) -> int:
+    from codegraph.api.contract import differs, openapi_document, render
+
+    path = args.out
+    if args.check:
+        if differs(path):
+            print(
+                f"error: {path} differs from the app's OpenAPI document: "
+                "run 'codegraph serve openapi' and review the change",
+                file=sys.stderr,
+            )
+            return 1
+        print(f"{path} matches the app")
+        return 0
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(render(openapi_document()), encoding="utf-8")
+    print(f"wrote {path}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="codegraph", description="CodeGraph RAG")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -2833,6 +2869,21 @@ def build_parser() -> argparse.ArgumentParser:
         "--bundle-dir", type=Path, default=None, help="default SERVE_BUNDLE_DIR"
     )
     serve_check.set_defaults(handler=_serve_check)
+    serve_api = serve_commands.add_parser("api", help="run the API service (uvicorn)")
+    serve_api.add_argument("--host", default="127.0.0.1", help="default 127.0.0.1")
+    serve_api.add_argument("--port", type=int, default=8000, help="default 8000")
+    serve_api.add_argument("--log-level", default="info", help="uvicorn's log level")
+    serve_api.set_defaults(handler=_serve_api)
+    serve_openapi = serve_commands.add_parser(
+        "openapi", help="write the API contract (contracts/openapi-v1.json), or --check it"
+    )
+    serve_openapi.add_argument(
+        "--out", type=Path, default=Path("contracts/openapi-v1.json"), help="the contract file"
+    )
+    serve_openapi.add_argument(
+        "--check", action="store_true", help="fail if the file differs from the app"
+    )
+    serve_openapi.set_defaults(handler=_serve_openapi)
 
     doctor = commands.add_parser("doctor", help="check every external service")
     doctor.set_defaults(handler=_doctor)
