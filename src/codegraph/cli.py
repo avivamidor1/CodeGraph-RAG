@@ -2241,6 +2241,79 @@ def _ask(args: argparse.Namespace) -> int:
     return 0
 
 
+def _serve_errors() -> tuple[type[BaseException], ...]:
+    from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedResponse
+
+    from codegraph.retrieval.index import UpdateInProgressError
+    from codegraph.serving.bundle import BundleError
+    from codegraph.target import ServeConfigError
+
+    return (
+        BundleError,
+        ServeConfigError,
+        UpdateInProgressError,
+        UnexpectedResponse,
+        ResponseHandlingException,
+    )
+
+
+def _serve_bundle(args: argparse.Namespace) -> int:
+    from codegraph.serving.bundle import format_bundle, write_bundle
+
+    try:
+        report = write_bundle(
+            get_settings(),
+            args.collection,
+            out_dir=args.out,
+            release=args.release,
+            snapshot=args.snapshot,
+            force=args.force,
+        )
+    except _serve_errors() as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    print(format_bundle(report))
+    return 0
+
+
+def _serve_restore(args: argparse.Namespace) -> int:
+    from codegraph.serving.bundle import restore_snapshot
+
+    try:
+        report = restore_snapshot(get_settings(), args.bundle, args.collection, force=args.force)
+    except _serve_errors() as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    print(
+        f"restored {report.collection}: {report.points} points at {report.commit[:7]}, "
+        "fingerprint matches the bundle"
+    )
+    return 0
+
+
+def _serve_check(args: argparse.Namespace) -> int:
+    from qdrant_client import QdrantClient
+
+    from codegraph.serving.bundle import open_served
+
+    settings = get_settings()
+    client = QdrantClient(url=settings.qdrant_url, timeout=30)
+    try:
+        served = open_served(settings, client, args.collection, bundle_dir=args.bundle_dir)
+    except _serve_errors() as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    finally:
+        client.close()
+    m = served.bundle.manifest
+    release = f" ({m.release})" if m.release else ""
+    print(
+        f"{served.collection}: {served.info.points} points at {m.commit[:7]}{release}; "
+        f"bundle {served.bundle.root} verified ({len(m.source)} source files)"
+    )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="codegraph", description="CodeGraph RAG")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -2726,6 +2799,40 @@ def build_parser() -> argparse.ArgumentParser:
     )
     ask.add_argument("--no-trace", action="store_true", help="do not send a trace to Langfuse")
     ask.set_defaults(handler=_ask)
+
+    serve = commands.add_parser("serve", help="what the app serves (Stage 10)")
+    serve_commands = serve.add_subparsers(dest="serve_command", required=True)
+    collection_help = "the served collection (default SERVE_COLLECTION; never QDRANT_COLLECTION)"
+    serve_bundle = serve_commands.add_parser(
+        "bundle", help="write the serving bundle of a collection's commit"
+    )
+    serve_bundle.add_argument("--collection", default=None, help=collection_help)
+    serve_bundle.add_argument(
+        "--out", type=Path, default=None, help="bundle folder (default SERVE_BUNDLE_DIR)"
+    )
+    serve_bundle.add_argument("--release", default=None, help="the release tag to record")
+    serve_bundle.add_argument(
+        "--snapshot", action="store_true", help="add a Qdrant snapshot (needs the server)"
+    )
+    serve_bundle.add_argument("--force", action="store_true", help="replace an existing bundle")
+    serve_bundle.set_defaults(handler=_serve_bundle)
+    serve_restore = serve_commands.add_parser(
+        "restore", help="restore a bundle's Qdrant snapshot into a collection"
+    )
+    serve_restore.add_argument("bundle", type=Path, help="the bundle folder")
+    serve_restore.add_argument("--collection", default=None, help=collection_help)
+    serve_restore.add_argument(
+        "--force", action="store_true", help="overwrite an existing collection"
+    )
+    serve_restore.set_defaults(handler=_serve_restore)
+    serve_check = serve_commands.add_parser(
+        "check", help="verify the served collection against its bundle"
+    )
+    serve_check.add_argument("--collection", default=None, help=collection_help)
+    serve_check.add_argument(
+        "--bundle-dir", type=Path, default=None, help="default SERVE_BUNDLE_DIR"
+    )
+    serve_check.set_defaults(handler=_serve_check)
 
     doctor = commands.add_parser("doctor", help="check every external service")
     doctor.set_defaults(handler=_doctor)

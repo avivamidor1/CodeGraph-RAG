@@ -71,6 +71,7 @@ def make_settings(upstream_root: Path, commits: list[str], data: Path) -> Settin
     return Settings(
         _env_file=None,
         data_dir=data,
+        graph_dir=data / "graph",  # GRAPH_DIR does not follow DATA_DIR: keep fixtures out of data/
         target_repo_url=f"file://{upstream_root}",
         target_repo_ref="v0",
         target_repo_commit=commits[0],

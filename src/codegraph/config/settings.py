@@ -55,6 +55,11 @@ class Settings(BaseSettings):
     langfuse_environment: str = "development"
     qdrant_url: str = "http://localhost:6335"  # host port from docker-compose.yml
     qdrant_collection: str = "codegraph_chunks"
+    # --- Serving (Stage 10): the app's own collection, never QDRANT_COLLECTION, and the
+    # folder of serving bundles (``codegraph serve bundle``), one per served commit; unset,
+    # DATA_DIR/serve (the ``bundle_dir`` property) ---
+    serve_collection: str = "codegraph_serve"
+    serve_bundle_dir: Path | None = None
 
     # --- Target repository, pinned so every index and evaluation uses the same code ---
     target_repo_url: str = "https://github.com/fastapi/fastapi.git"
@@ -230,6 +235,11 @@ class Settings(BaseSettings):
     @property
     def chunks_dir(self) -> Path:
         return self.data_dir / "chunks"
+
+    @property
+    def bundle_dir(self) -> Path:
+        """Serving bundles (Stage 10): ``SERVE_BUNDLE_DIR``, or ``DATA_DIR/serve``."""
+        return self.serve_bundle_dir or self.data_dir / "serve"
 
     @property
     def cache_dir(self) -> Path:

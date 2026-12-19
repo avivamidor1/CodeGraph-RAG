@@ -10,24 +10,23 @@ from pathlib import Path
 
 from codegraph.config import Settings
 from codegraph.graph.schema import EDGE_TYPES, Node, Site
-from codegraph.graph.store import NetworkXGraphStore, graph_paths
-from codegraph.ingestion.pipeline import output_paths
-from codegraph.ingestion.repo import repo_name
+from codegraph.graph.store import NetworkXGraphStore
 from codegraph.retrieval.index import file_sha256
+from codegraph.target import IndexTarget
 
 MAX_SITES = 5
 MAX_LINE_CHARS = 100
 
 
-def load_graph(settings: Settings) -> NetworkXGraphStore:
-    """The saved graph, refused if it was built from another chunks file."""
-    repo = repo_name(settings.target_repo_url)
-    graph_path, _, _ = graph_paths(settings.graph_dir, repo, settings.target_repo_commit)
-    if not graph_path.exists():
-        raise FileNotFoundError(f"{graph_path} is missing: run 'codegraph graph build'")
-    chunks_path, _ = output_paths(settings.chunks_dir, repo, settings.target_repo_commit)
+def load_graph(settings: Settings, target: IndexTarget | None = None) -> NetworkXGraphStore:
+    """The saved graph (the evaluation's unless ``target`` names another), refused if it
+    was built from another chunks file."""
+    target = target or IndexTarget.evaluation(settings)
+    if not target.graph_path.exists():
+        raise FileNotFoundError(f"{target.graph_path} is missing: run 'codegraph graph build'")
+    chunks_path = target.chunks_path
     expected = file_sha256(chunks_path) if chunks_path.exists() else None
-    return NetworkXGraphStore.load(graph_path, expected_chunks_sha256=expected)
+    return NetworkXGraphStore.load(target.graph_path, expected_chunks_sha256=expected)
 
 
 def format_node(

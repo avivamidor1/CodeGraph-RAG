@@ -47,6 +47,7 @@ from codegraph.agent.retrieve import (
 from codegraph.agent.state import AgentState, initial_state
 from codegraph.decider import Prices
 from codegraph.decider.prompts import PROMPT_VERSION as DECIDER_PROMPT_VERSION
+from codegraph.target import IndexTarget
 from codegraph.tracing import traced_span
 
 TRACE_NAME = "agent"
@@ -433,10 +434,14 @@ def build_agent(
     components: AgentComponents | None = None,
     options: AgentOptions | None = None,
     use_cache: bool = True,
+    target: IndexTarget | None = None,
 ) -> Agent:
-    """The agent as configured. Real components unless ``components`` is given."""
+    """The agent as configured, over ``target`` (the evaluation's index unless named).
+    Real components unless ``components`` is given."""
     if components is None:
-        components = real_components(settings, langfuse=langfuse, use_cache=use_cache)
+        components = real_components(
+            settings, langfuse=langfuse, use_cache=use_cache, target=target
+        )
     callbacks = None
     if langfuse is not None:
         from langfuse.langchain import CallbackHandler
@@ -454,14 +459,19 @@ def build_agent(
 
 
 def real_components(
-    settings: Any, *, langfuse: Any = None, use_cache: bool = True
+    settings: Any,
+    *,
+    langfuse: Any = None,
+    use_cache: bool = True,
+    target: IndexTarget | None = None,
 ) -> AgentComponents:
     from codegraph.decider import make_decider, make_query_writer
     from codegraph.graph.entities import EntityResolver
     from codegraph.graph.tools import GraphToolkit
     from codegraph.retrieval.retriever import HybridRetriever
 
-    toolkit = GraphToolkit.from_settings(settings, langfuse=langfuse)
+    target = target or IndexTarget.evaluation(settings)
+    toolkit = GraphToolkit.from_settings(settings, langfuse=langfuse, target=target)
     return AgentComponents(
         decider=make_decider(settings, langfuse=langfuse, use_cache=use_cache),
         # Names are resolved on the code graph without search (Stage 6.6).
@@ -482,7 +492,9 @@ def real_components(
             use_cache=use_cache,
             resolver=EntityResolver(toolkit.store, None),
         ),
-        retriever=HybridRetriever.from_settings(settings, langfuse=langfuse, use_cache=use_cache),
+        retriever=HybridRetriever.from_settings(
+            settings, langfuse=langfuse, use_cache=use_cache, collection=target.collection
+        ),
         toolkit=toolkit,
         planner=make_planner_model(settings),
         answer_model=make_answer_model(settings),

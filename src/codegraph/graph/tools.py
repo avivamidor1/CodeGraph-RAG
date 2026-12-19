@@ -22,7 +22,6 @@ what the evaluation's tool-call plans may name.
 
 import time
 from collections.abc import Callable
-from pathlib import Path
 from typing import Any
 
 from langchain_core.documents import Document
@@ -51,6 +50,7 @@ from codegraph.graph.tool_spec import (
 )
 from codegraph.graph.traverse import TraversalFilters, traverse
 from codegraph.ingestion.chunk import estimate_tokens
+from codegraph.target import IndexTarget
 from codegraph.tracing import traced_span
 
 # --- argument schemas -----------------------------------------------------------------
@@ -232,30 +232,32 @@ class GraphToolkit:
 
     @classmethod
     def from_settings(
-        cls, settings: Settings, *, langfuse: Any = None, search: bool = True
+        cls,
+        settings: Settings,
+        *,
+        langfuse: Any = None,
+        search: bool = True,
+        target: IndexTarget | None = None,
     ) -> "GraphToolkit":
-        """The saved graph and chunks; hybrid search (Stage 3's default) as the fallback."""
+        """The saved graph and chunks of ``target`` (the evaluation's by default), with
+        hybrid search (Stage 3's default) over its collection as the fallback."""
         from codegraph.graph.entities import RetrieverNameSearcher
         from codegraph.graph.show import load_graph
-        from codegraph.ingestion.pipeline import output_paths
-        from codegraph.ingestion.repo import repo_name
         from codegraph.retrieval.retriever import HybridRetriever
 
-        repo = repo_name(settings.target_repo_url)
-        chunks_path, _ = output_paths(settings.chunks_dir, repo, settings.target_repo_commit)
-        repo_root: Path | None = settings.repos_dir / repo
-        if repo_root is not None and not repo_root.exists():
-            repo_root = None
+        target = target or IndexTarget.evaluation(settings)
         searcher = None
         if search:
             searcher = LazyNameSearcher(
                 lambda: RetrieverNameSearcher(
-                    HybridRetriever.from_settings(settings, langfuse=langfuse)
+                    HybridRetriever.from_settings(
+                        settings, langfuse=langfuse, collection=target.collection
+                    )
                 )
             )
         return cls(
-            load_graph(settings),
-            ChunkStore.from_path(chunks_path, repo_root),
+            load_graph(settings, target),
+            ChunkStore.from_path(target.chunks_path, target.source_root),
             searcher=searcher,
             langfuse=langfuse,
         )
