@@ -1,6 +1,6 @@
 # Stage 10: Serving and UI
 
-**Status:** Planned and agreed with the user (2026-12-19): D1–D13 and the $1.30 budget. 10.1 is in progress.
+**Status:** In progress. Planned and agreed with the user (2026-12-19): D1–D13 and the $1.30 budget. 10.1 done (the design and the API contract v1 below); 10.2 next.
 
 ## Goal
 A FastAPI backend and a thin UI showing answers with clickable citations, a view of the part of the code graph used, the route that was taken, and a link to the Langfuse trace. Package them as Docker images built with uv, and provide one Compose file (Qdrant, the API and the UI) that connects to the existing Langfuse.
@@ -96,12 +96,115 @@ Next.js stays the upgrade path. Like any UI here, it would be a client of the co
 | D12 | UI framework | **NiceGUI** (comparison above), revised twice in review: Streamlit, then the Python-only alternatives compared. Chainlit ruled out (archived upstream). Streamlit is the fallback; Next.js the upgrade path, with no backend change. | Event-driven streaming chat, side source panel and a clickable graph, Python and uv only, tested without a browser. |
 | D13 | How the UI is kept apart | **A separate uv project in `ui/`** (its own `pyproject.toml` and `uv.lock`; dependencies: `nicegui`, `httpx`, `pydantic`), so it **cannot** import `codegraph`: the package is not installed in its environment. Its API client and models are written against the committed contract `contracts/openapi-v1.json`. CI checks that the API's live OpenAPI document equals the committed one (a contract change is a deliberate, reviewed commit, and a breaking change needs `/v2`), and that every fake response the UI's tests use validates against it. The SSE events are part of the contract (names and JSON schemas). | The user's constraint: a thin client over HTTP and SSE only, so swapping the UI touches nothing else. Separate locks also keep the UI framework's dependency pins from constraining the API's. |
 
+## The design (10.1, fixed 2026-12-19)
+
+### What the checks found
+Checked on 2026-12-19 against Context7 and the installed source (langgraph 1.3.1, langfuse 5.3.0, pydantic-settings 2.16.4, anyio 4.16.0), plus the current docs of FastAPI, uvicorn, NiceGUI 4.2 and prometheus-client.
+
+1. **A Langfuse outage fails every answer today.** `Agent.run` calls `langfuse.get_trace_url`, which calls Langfuse's projects API until that succeeds once (`_get_project_id` caches only a success). With Langfuse unreachable it raises (measured: `ConnectError` at once for a refused port; a host that does not answer would hold each run for the client's timeout). The exception fails the run inside its root span. **Fix in 10.3:** resolve the project id once (at startup, best effort, short timeout; `LANGFUSE_PROJECT_ID` skips the call), never fail a run over a link, and build links from `LANGFUSE_PUBLIC_URL` (`{public_url}/project/{project_id}/traces/{trace_id}`, the SDK's own format). `codegraph ask` and `eval agent` get the same fix. Trace export itself already runs in the background and does not block.
+2. **Streaming needs no change inside the agent.** `Pregel.stream(input, config, context=..., stream_mode="updates", version="v2")` yields each node's state update as the node finishes. Every node already appends a `StepRecord` (node, round, elapsed, calls, cost) and its own records (grades, drafts, tool calls, groundings) to the state, so `NodeEvent`s are built from the updates alone: no `get_stream_writer` call in any node, no change to the nodes or their spans.
+3. **The SSE path must not iterate the agent in FastAPI's threadpool.** FastAPI runs a sync generator by sending each `next()` to the threadpool, so consecutive steps can run on different threads. The agent's spans are OpenTelemetry context managers that attach and detach a context on one thread, so splitting them across threads would detach on the wrong one and mix up parentage. Hence the thread model below: each run lives in one thread from start to end.
+4. **uvicorn's `--limit-concurrency`** answers 503 at once, queues nothing, and counts idle keep-alive and open SSE connections. It stays a coarse backstop (64); the run slots and their queue are ours. `--timeout-graceful-shutdown` cancels tasks still running when it expires, so ours must be shorter than it.
+5. **pydantic-settings `secrets_dir`:** one file per field (file name = field name), values stripped; **environment variables and `.env` take priority over secret files**, and a missing directory only warns. So in Compose a secret is given as a file only, never also as an environment variable. The secrets directory is set with `SECRETS_DIR` (unset locally, so no warning).
+6. **Langfuse v5:** `create_score(name=, value=, trace_id=, data_type=, comment=)` for user feedback (queued; failures logged, not raised); `propagate_attributes(user_id=, session_id=, tags=, metadata=)` for trace attributes. Metadata values are limited to 200 characters, so the API puts ids there, not text. `_trace_attributes` already uses it for the trace's name and tags; `Agent.stream` gains an optional `trace_attributes` argument for the API's additions.
+7. **NiceGUI 4.2:** `ui.markdown` and `ui.chat_message` sanitize with DOMPurify by default, which matters because answers are model output. `ui.link` and `ui.navigate.to` need our own URL checks (the docs say so), which matters because GitHub permalinks are built from served paths. `app.storage.tab` (server memory per browser tab) holds the conversation id. Run with `ui.run(reload=False, show=False, storage_secret=...)`. Its `user` fixture tests pages without a browser.
+8. **The runtime check stays on the clone.** `graph runtime-check` runs the oracle with `uv run --isolated --no-project --with <the repo's own dependencies>`, with the clone first on `sys.path`, so the `fastapi` package the API installs cannot leak in. Two tests pin this down (`tests/test_graph_validate.py`): the command's isolation flags, and a clone package shadowing an installed package of the same name.
+
+### Thread and state model (for 10.4 and 10.5)
+- **One uvicorn worker** (one process, one event loop). Horizontal scaling is out of scope (the runbook says what it would need).
+- **`ServingState`** is an immutable snapshot: the agent, the graph toolkit, the bundle (manifest, chunks, source files) and the index fingerprint. The app holds one reference to it; a request takes it when it starts and keeps it to the end, so a swap never changes a request mid-flight.
+- **Runs.** `asyncio.Semaphore(APP_MAX_CONCURRENT_RUNS=4)`, with at most `APP_MAX_QUEUED_RUNS=8` waiting for up to `APP_QUEUE_TIMEOUT_S=15`; past either limit, 503 with `Retry-After`. Each admitted run gets **one thread** from a dedicated pool of the same size. That thread iterates `agent.stream()` from start to end inside the request's copied `contextvars` (request id), and hands each event to the event loop with `loop.call_soon_threadsafe` onto an `asyncio.Queue`. The async side reads the queue under the deadline (`APP_RUN_TIMEOUT_S=120`). On the deadline, or when the client disconnects, the async side stops reading, but the thread runs to its end: its trace is complete and its spend is recorded. **The slot is released when the thread ends, not when the response does**, so timed-out runs cannot pile up beyond the slots.
+- **Index watcher.** An asyncio task reads the collection's metadata every `APP_INDEX_POLL_S=30` (in a thread) and keeps a state: `ready`, `updating` (the `update_in_progress` marker), or `unavailable` (Qdrant unreachable, collection missing, or no bundle for its commit). When the fingerprint names a new commit, it builds the new `ServingState` in a thread and swaps the reference. The old state is released once its last request ends.
+- **Stores.** Three SQLite tables on the cache volume, one connection under a lock, WAL mode:
+  - `spend` (per UTC day);
+  - `conversations` and `turns`;
+  - `issued_traces` (trace id → key id and conversation, 24 h), so feedback is accepted only on traces issued to the same key.
+- **Shutdown.** The lifespan's exit stops the watcher and refuses new runs (503). It waits for running threads up to `APP_SHUTDOWN_GRACE_S=30`, then flushes Langfuse. uvicorn's `--timeout-graceful-shutdown` is 45 and Compose's `stop_grace_period` 60, so each limit sits inside the next.
+
+### Follow-ups: the open points fixed
+- **Tracing shape: option A.** The condenser runs in **its own short trace** (`conversation.condense`, one generation), in the conversation's session, with the agent's trace id in its metadata. The agent's trace stays exactly the evaluated shape (one `agent.run` root), so `check_trace` is unchanged. Langfuse's session view shows both traces of a turn in order. A turn whose question passed through makes a condense trace only if the condenser was called (a first turn calls nothing).
+- **The "ask on its own" button** sends `standalone: true`, which skips the condenser for that turn.
+- **Thresholds for 10.8** (dev; noise from 8.9: 7.2 points a question on a repeat, net −0.6 on the mean):
+  - **pass-through:** at least 9 of the 10 topic switches and already-standalone follow-ups go to the agent byte for byte unchanged;
+  - **entities:** the standalone question keeps every gold entity in at least 18 of 20 follow-ups;
+  - **end to end:** the mean correctness of the agent on the condensed questions is at most **5 points** below its mean on the gold standalone questions (paired, with the bootstrap interval reported).
+
+### Settings added in Stage 10
+`SERVE_COLLECTION`, `SERVE_BUNDLE_DIR`, `SECRETS_DIR`, `LANGFUSE_PUBLIC_URL`, `LANGFUSE_PROJECT_ID`; `APP_API_KEYS` (a JSON list of `{id, sha256, kind}` with kind `client`, `ui` or `metrics`: **this refines D3's `APP_API_KEY_HASHES`**, so a key has an id to log and to rate-limit by, and only a `ui` key may send `X-End-User`), `APP_AUTH`, `APP_RATE_LIMIT`, `APP_DAILY_BUDGET_USD`, `APP_MAX_CONCURRENT_RUNS`, `APP_MAX_QUEUED_RUNS`, `APP_QUEUE_TIMEOUT_S`, `APP_RUN_TIMEOUT_S`, `APP_INDEX_POLL_S`, `APP_SHUTDOWN_GRACE_S`, `APP_LOG_QUESTIONS`, `APP_CORS_ORIGINS`; `APP_CONVERSATION_TTL_H`, `APP_CONVERSATION_MAX_TURNS`, `APP_CONVERSATION_WINDOW`; `CONDENSE_LLM_MODEL`, `CONDENSE_LLM_EFFORT`, `CONDENSE_LLM_THINKING`. None of them is in `recorded_settings`, so none touches the gate. The condenser's settings and `CONVERSATION_PROMPT_VERSION` are recorded in 10.8's run file and checked by its gate entry.
+
+### API contract v1
+All endpoints are under `/v1` except health and metrics. JSON bodies are UTF-8, and errors are `application/problem+json`. The OpenAPI document generated from the app is committed as `contracts/openapi-v1.json` (10.4). This section is its specification; the document is the authority once it exists.
+
+**Headers.**
+- `Authorization: Bearer <key>` on every `/v1` route and `/metrics`.
+- `X-Request-ID`: accepted when it is 1–64 characters of `[A-Za-z0-9._-]`, otherwise created; always returned.
+- `X-End-User`: an opaque id of at most 64 characters, honored only for `ui` keys, used for rate limits.
+- `Retry-After` on 429 and 503.
+
+**Endpoints.**
+
+| Method and path | Request | Response | Errors |
+|---|---|---|---|
+| `POST /v1/ask` | `AskRequest` | 200 `Answer` | 401, 413, 422, 429, 503, 504 |
+| `POST /v1/ask/stream` | `AskRequest` | 200 `text/event-stream` (events below) | before the stream: as `/ask`; during it: an `error` event |
+| `POST /v1/conversations` | (none) | 201 `Conversation` (no turns) | 401, 429 |
+| `GET /v1/conversations/{id}` | | 200 `Conversation` | 401, 404 (absent, expired or another key's) |
+| `DELETE /v1/conversations/{id}` | | 204 | 401, 404 |
+| `POST /v1/conversations/{id}/turns` | `TurnRequest` | 200 `Answer` (with `interpreted_as`) | as `/ask`, plus 404, and 409 when the conversation is full |
+| `POST /v1/conversations/{id}/turns/stream` | `TurnRequest` | 200 `text/event-stream` (a `condensed` event first) | as above |
+| `GET /v1/source` | `path`, `start`, `end`, `context` (0–50, default 5) | 200 `SourceSlice` (at most 400 lines) | 401, 404 (path not in the bundle), 422 |
+| `GET /v1/chunks/{chunk_id}` | | 200 `Chunk` | 401, 404 |
+| `GET /v1/graph/neighbors/{name}` | `edge_types`, `direction` (`in`, `out`, `both`), `min_confidence` (default `medium`), `limit` (1–40, default 20) | 200 `Subgraph` | 401, 404 (no such node) |
+| `GET /v1/index` | | 200 `IndexInfo` | 401 |
+| `POST /v1/feedback` | `Feedback` | 202 | 401, 404 (a trace not issued to this key), 422 |
+| `GET /healthz` | (no auth) | 200 `{"status": "ok"}` | |
+| `GET /readyz` | (no auth) | 200 or 503 `Readiness` | |
+| `GET /metrics` | (`metrics` key) | 200 Prometheus text | 401, 403 |
+
+**Models** (`?` marks a field that may be null).
+- `AskRequest`: `question` (str, 3–2,000 characters after trimming), `debug` (bool, default false). `TurnRequest` adds `standalone` (bool, default false).
+- `Answer`:
+  - `id`: the trace id when traced, else the request id;
+  - `question`; `interpreted_as?` (only in a conversation, the question the agent answered);
+  - `answer`: markdown with `path:start-end` citations;
+  - `status`: `answered`, `partial` or `refused`;
+  - `grounded?`; `unsupported` (the sentences);
+  - `route`: `{route: lookup | structural | both, reason, confidence?, rewrites, queries}`;
+  - `citations: [Citation]`; `tool_calls: [{tool, arguments, error?}]`; `graph: Subgraph`;
+  - `index: {repo, release?, commit}`; `trace: {id?, url?}`;
+  - `usage: {elapsed_ms, cost_usd?}`;
+  - `debug?`: `{nodes, steps, grades, chunk_ids, context_tokens}`, only when asked for.
+- `Citation`: `text`, `file_path`, `start_line`, `end_line`, `chunk_id?`, `qualified_name?`, `in_context` (whether a context chunk holds it), `source_url` (the `/v1/source` query for it), `permalink` (`https://github.com/<owner>/<repo>/blob/<commit>/<path>#L<a>-L<b>`).
+- `Subgraph`:
+  - `nodes`: `{id (qualified name), kind (module, class, function, method, external), file_path?, start_line?, end_line?, role (cited, tool or neighbor)}`;
+  - `edges`: `{source, target, type (CONTAINS, IMPORTS, CALLS, INHERITS, REFERENCES), confidence (low, medium, high)}`;
+  - `truncated` (bool; at most 40 nodes).
+- `SourceSlice`: `file_path`, `commit`, `start_line`, `end_line`, `highlight: [a, b]`, `lines: [{number, text}]`, `permalink`.
+- `Chunk`: `chunk_id`, `qualified_name`, `kind`, `source_kind`, `file_path`, `start_line`, `end_line`, `signature?`, `docstring?`, `source`.
+- `IndexInfo`: `repo`, `release?`, `commit`, `chunks`, `built_at?`, `state` (`ready`, `updating` or `unavailable`), `detail?`.
+- `Conversation`: `id`, `created_at`, `expires_at`, `turns: [{question, interpreted_as?, answer: Answer, created_at}]`.
+- `Feedback`: `trace_id` (32 hexadecimal characters), `value` (1 or −1), `comment?` (at most 1,000 characters). It becomes the Langfuse score `user_feedback` (NUMERIC) on that trace.
+- `Readiness`: `status` (`ready`, `updating` or `unavailable`), `checks: {qdrant, collection, bundle, graph}` (each `ok` or a short reason with no secrets or paths), `commit?`.
+- `Problem`: `type` (a URI under `https://codegraph.local/problems/`), `title`, `status`, `detail`, `request_id`, `retry_after?`. Types:
+  - `invalid-request`; `unauthorized`; `forbidden`; `not-found`;
+  - `conversation-full`; `body-too-large`;
+  - `rate-limited`; `budget-exhausted` (`Retry-After` until 00:00 UTC);
+  - `overloaded`; `index-updating`; `index-unavailable`;
+  - `run-timeout`; `internal` (a run that failed: the detail names the trace, never a stack trace).
+
+**SSE events** (`text/event-stream`; every event has an `id`, the event number):
+- `condensed` `{interpreted_as, standalone}` (turns only, first);
+- `progress` `NodeEvent` = `{node, round, elapsed_ms, summary}`. `node` is one of `route`, `hybrid_search`, `graph_search`, `merge`, `grade_context`, `rewrite_query`, `generate`, `grounding_check`. `summary` holds the route, its reason and confidence; the query; the tool calls `{tool, arguments}`; the pool size; the grade (`p_sufficient`, `sufficient`, relevant/partial counts); the draft's status; the grounding verdict. Only the fields that node sets are present;
+- `answer` `Answer`, then the stream ends;
+- `error` `Problem`, then the stream ends;
+- a comment line (`: keep-alive`) every 15 s while a node runs.
+
 ## Sub-tasks
 | # | Sub-task | Details | Effort |
 |---|---|---|---|
-| 10.1 | **API checks and the design fixed** | Check current docs (Context7, then the installed source): FastAPI SSE and lifespan dependencies, uvicorn's graceful shutdown and limits, NiceGUI 4.x (`ui.chat_message`, `ui.markdown` sanitizing, `ui.right_drawer`, `ui.code`, `ui.echart` graph series and click events, the `user` test fixture, running behind a reverse proxy, storage per browser tab), Langfuse SDK v5 (scores for feedback, trace `user_id`/`session_id`/tags, building a trace URL from another base), LangGraph `stream(stream_mode="updates")` with a `Runtime` context, pydantic-settings `secrets_dir`, Compose secrets, healthchecks and `extra_hosts: host-gateway`, `prometheus-client`. Confirm that `graph runtime-check` still imports the pinned clone once `fastapi` is installed (a test). Write the **API contract v1** (each endpoint, the request and response models, error codes, the SSE event names and payloads, conversations included), the thread and state model for 10.5, the condenser's tracing shape, and the conversation set's thresholds. Record D1–D13 as agreed. | high |
+| 10.1 ✅ | **API checks and the design fixed** | Check current docs (Context7, then the installed source): FastAPI SSE and lifespan dependencies, uvicorn's graceful shutdown and limits, NiceGUI 4.x (`ui.chat_message`, `ui.markdown` sanitizing, `ui.right_drawer`, `ui.code`, `ui.echart` graph series and click events, the `user` test fixture, running behind a reverse proxy, storage per browser tab), Langfuse SDK v5 (scores for feedback, trace `user_id`/`session_id`/tags, building a trace URL from another base), LangGraph `stream(stream_mode="updates")` with a `Runtime` context, pydantic-settings `secrets_dir`, Compose secrets, healthchecks and `extra_hosts: host-gateway`, `prometheus-client`. Confirm that `graph runtime-check` still imports the pinned clone once `fastapi` is installed (a test). Write the **API contract v1** (each endpoint, the request and response models, error codes, the SSE event names and payloads, conversations included), the thread and state model for 10.5, the condenser's tracing shape, and the conversation set's thresholds. Record D1–D13 as agreed. | high |
 | 10.2 | **The served target and the serving bundle** | An `IndexTarget` (collection, repo, commit, chunks, graph, source root) resolved from a collection's fingerprint, and the loaders taking it explicitly: `HybridRetriever`, `GraphToolkit`/`load_graph`, `SourceLines`. The evaluation's path keeps building the target from `QDRANT_COLLECTION` and `TARGET_REPO_COMMIT`, so its behavior is unchanged (all tests and `eval gate` pass untouched). `codegraph serve bundle --collection NAME [--snapshot]` writes the bundle of D2 (source files from the commit's worktree, filtered by `INDEX_INCLUDE`/`INDEX_EXCLUDE`); `codegraph serve restore BUNDLE --collection NAME` restores a snapshot and checks the fingerprint; loading a bundle verifies the manifest's hashes and that the collection's fingerprint names the bundle's commit and chunks hash. Refuse `SERVE_COLLECTION == QDRANT_COLLECTION`. Tests with the fixture repo and local Qdrant. | high |
-| 10.3 | **A streaming entry point to the agent** | `Agent.stream(question, options)` yields one `NodeEvent` per node visit (node, round, elapsed, and a short public summary: the route and its confidence, the queries, each tool call, the grade's p and verdict, the draft's status, the grounding verdict), then the final `AgentAnswer`. `Agent.run` becomes "the last item of `stream`", so the evaluation, the CLI and the API share one code path, one root span and one trace. No change to prompts, `AgentConfig`, `AgentOptions` or recorded settings: the gate passes on the committed runs. Tests: `run` and `stream` give equal answers with fake components; the trace contract check passes on a streamed run. | medium |
+| 10.3 | **A streaming entry point to the agent** | `Agent.stream(question, options)` yields one `NodeEvent` per node visit (node, round, elapsed, and a short public summary: the route and its confidence, the queries, each tool call, the grade's p and verdict, the draft's status, the grounding verdict), then the final `AgentAnswer`. `Agent.run` becomes "the last item of `stream`", so the evaluation, the CLI and the API share one code path, one root span and one trace. No change to prompts, `AgentConfig`, `AgentOptions` or recorded settings: the gate passes on the committed runs. Tests: `run` and `stream` give equal answers with fake components; the trace contract check passes on a streamed run. Also 10.1's first finding: a Langfuse outage must not fail a run (the project id resolved once, best effort; links from `LANGFUSE_PUBLIC_URL`), with a test that runs the agent against an unreachable Langfuse. | medium |
 | 10.4 | **The API service** (`codegraph.api`) | App factory with a lifespan that loads one `ServingState` (agent, toolkit, bundle, index info). Endpoints, all under `/v1`: `POST /ask` (JSON answer), `POST /ask/stream` (SSE: `progress` per node, then `answer`, or `error`; heartbeats while a node runs); `GET /source` (lines of one served file with context, the path checked against the bundle's file list, no traversal); `GET /chunks/{chunk_id}`; `GET /graph/neighbors/{name}` (to explore from the UI); `GET /index` (repo, release, commit, chunks, state: ready, updating, unavailable); `POST /feedback` (a score on the answer's trace). Plus `GET /healthz` (process alive) and `GET /readyz` (Qdrant reachable, collection ready and matching the bundle, graph loaded). **A public response schema of its own**, versioned, not `AgentAnswer` dumped: citations carry an in-app source reference and a GitHub permalink at the served commit (`blob/<commit>/<path>#L<a>-L<b>`); the answer carries the subgraph used as data (D9) and the trace link built from `LANGFUSE_PUBLIC_URL`; steps, grades and costs only with `debug=true`. Errors as `application/problem+json` with a request id, never a stack trace. The OpenAPI document is generated from the app and committed as `contracts/openapi-v1.json`, with a test that the two are equal (D13). Tests with `TestClient` and fake components. | high |
 | 10.5 | **Production hardening** | Auth (D3), rate limits and the daily budget (D4), each with clear 401/403/429 problems. The UI holds one key for all its visitors, so it would be an open relay for that key: it sends an end-user id (a hash of the browser session) that the API uses for rate limits on the UI key's calls only, and the runbook requires authentication at the reverse proxy before the UI is exposed beyond localhost. Bounded run slots with a wait queue and `Retry-After`; a per-run deadline (`APP_RUN_TIMEOUT_S`, default 120 s: the response ends with a 504 problem or an `error` event; the worker thread finishes and its trace is still sent); a client that disconnects stops the stream (the run still finishes, so its trace and spend stay correct). Input limits: question 3–2,000 characters after trimming, control characters stripped, request body size capped. **Index state:** a background task reads the collection's metadata every `APP_INDEX_POLL_S` (default 30 s): with `update_in_progress`, `/readyz` and `/ask` answer 503 "index updating"; when the fingerprint names a new commit, the matching bundle is loaded in the background and swapped in atomically (runs in flight finish on the old state); with no bundle for the new commit, 503 naming the missing bundle. Graceful shutdown: stop accepting, wait for runs in flight up to a limit, flush Langfuse. CORS closed by default; security headers on every response. Tests for each path, with fakes and local Qdrant. | high |
 | 10.6 | **Observability** | Structured JSON logs (one line per request: request id, key id, route, status, latency, cost, trace id, conversation id; questions logged only with `APP_LOG_QUESTIONS=true`; secrets never). `X-Request-ID` accepted or created, returned, and put on the trace. Langfuse: the app runs with `LANGFUSE_ENVIRONMENT=production`, so its traces stay apart from the evaluation's; tags `source:api`, `release:<tag>`; `user_id` is the key's id (not the key). Prometheus `/metrics` (D6). Langfuse down must not stop answers (traces dropped, counted in a metric, logged once). Tests: log fields, metrics after requests, an answer served with Langfuse unreachable. | medium |
