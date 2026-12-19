@@ -46,6 +46,13 @@ class AskRequest(BaseModel):
         return cleaned
 
 
+class TurnRequest(AskRequest):
+    standalone: bool = Field(
+        default=False,
+        description="Ask the question as written, without the conversation (no rewrite).",
+    )
+
+
 class Citation(BaseModel):
     model_config = _OUT
 
@@ -140,6 +147,9 @@ class DebugInfo(BaseModel):
     grades: list[dict[str, Any]]
     chunk_ids: list[str]
     context_tokens: int | None = None
+    condense: dict[str, Any] | None = Field(
+        default=None, description="In a conversation: how the question was made standalone."
+    )
 
 
 class Answer(BaseModel):
@@ -162,6 +172,33 @@ class Answer(BaseModel):
     trace: TraceRef
     usage: Usage
     debug: DebugInfo | None = None
+
+
+class CondensedEvent(BaseModel):
+    """The `condensed` SSE event (conversation turns, first): the question the agent answers."""
+
+    model_config = _OUT
+
+    interpreted_as: str
+    standalone: bool = Field(description="True when the question went through as written.")
+
+
+class TurnOut(BaseModel):
+    model_config = _OUT
+
+    question: str
+    interpreted_as: str
+    answer: Answer
+    created_at: str
+
+
+class ConversationOut(BaseModel):
+    model_config = _OUT
+
+    id: str
+    created_at: str
+    expires_at: str
+    turns: list[TurnOut]
 
 
 class ProgressEvent(BaseModel):

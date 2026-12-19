@@ -54,7 +54,9 @@ from codegraph.api.schemas import (
     Answer,
     AskRequest,
     ChunkOut,
+    CondensedEvent,
     Confidence,
+    ConversationOut,
     EdgeType,
     Feedback,
     Health,
@@ -65,9 +67,11 @@ from codegraph.api.schemas import (
     SourceLine,
     SourceSlice,
     Subgraph,
+    TurnRequest,
 )
 from codegraph.api.state import ServingState, load_serving_state, probe
 from codegraph.api.store import AppStore
+from codegraph.api.turns import conversation_out, history_of, start_turn
 from codegraph.config import Settings, get_settings
 from codegraph.retrieval.index import read_index_info
 from codegraph.target import serve_collection
@@ -76,6 +80,7 @@ logger = logging.getLogger("codegraph.api")
 
 API_VERSION = "1.0.0"
 MAX_SOURCE_LINES = 400
+TURN_EVENTS = {"condensed": "#/components/schemas/CondensedEvent"}
 SSE_EVENTS = {
     "progress": "#/components/schemas/ProgressEvent",
     "answer": "#/components/schemas/Answer",
@@ -97,9 +102,12 @@ class AppContext:
         store: AppStore,
         client: Any = None,
         langfuse: Any = None,
+        condenser: Any = None,
     ) -> None:
         self.settings, self.loader, self.store = settings, loader, store
         self.client, self.langfuse = client, langfuse
+        self._condenser = condenser
+        self.tasks: set[asyncio.Task] = set()  # conversation turns running in the background
         self.collection = serve_collection(settings)
         self.state: ServingState | None = None
         # (ready | updating | unavailable, detail), replaced as one tuple by the watcher
@@ -113,6 +121,14 @@ class AppContext:
         self.limiter = RateLimiter(settings.app_rate_limit_per_minute)
         self.metrics = Metrics()
         self.metrics.bind(self)
+
+    def condenser(self) -> Any:
+        """The conversation condenser, built on first use (it needs the Anthropic key)."""
+        if self._condenser is None:
+            from codegraph.conversation.condenser import Condenser
+
+            self._condenser = Condenser.from_settings(self.settings, langfuse=self.langfuse)
+        return self._condenser
 
     def refresh(self) -> None:
         """Bring the state in line with the collection (run in a thread: it reads Qdrant and
@@ -183,12 +199,21 @@ class AppContext:
 
         return done
 
-    def start(self, state: ServingState, question: str, caller: Caller, done) -> RunHandle:
+    def start(
+        self,
+        state: ServingState,
+        question: str,
+        caller: Caller,
+        done,
+        *,
+        session_id: str | None = None,
+        metadata: dict[str, str] | None = None,
+    ) -> RunHandle:
         try:
             return self.executor.start(
                 state.agent,
                 question,
-                trace_attributes=trace_attributes(caller, state),
+                trace_attributes=trace_attributes(caller, state, session_id, metadata),
                 on_done=done,
             )
         except BaseException:
@@ -213,15 +238,25 @@ def ready_state(request: Request) -> ServingState:
     return ctx.state
 
 
-def trace_attributes(caller: Caller, state: ServingState) -> dict[str, Any]:
+def trace_attributes(
+    caller: Caller,
+    state: ServingState,
+    session_id: str | None = None,
+    extra: dict[str, str] | None = None,
+) -> dict[str, Any]:
     """Langfuse attributes of an API run: the key id as user (never the key), tags for the
-    source and the served release, ids in the metadata (values stay under 200 characters)."""
+    source and the served release, ids in the metadata (values stay under 200 characters),
+    and for a conversation turn its session (the conversation id)."""
     commit = state.served.commit or ""
-    metadata = {"request_id": request_id_var.get(), "commit": commit[:7]}
+    metadata = {"request_id": request_id_var.get(), "commit": commit[:7], **(extra or {})}
     if caller.end_user:
         metadata["end_user"] = caller.end_user
     tags = ["source:api", f"release:{state.served.release or commit[:7]}"]
-    return {"user_id": caller.key_id, "tags": tags, "metadata": metadata}
+    attributes: dict[str, Any] = {"user_id": caller.key_id, "tags": tags, "metadata": metadata}
+    if session_id:
+        attributes["session_id"] = session_id
+        tags.append("conversation")
+    return attributes
 
 
 def log_run(request: Request, question: str, answer: AgentAnswer | None = None, **extra) -> None:
@@ -249,6 +284,7 @@ def create_app(
     store: AppStore | None = None,
     client: Any = None,
     langfuse: Any = None,
+    condenser: Any = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     own_client = client is None and loader is None
@@ -262,6 +298,7 @@ def create_app(
             store=store or AppStore(settings.cache_dir / "app.sqlite"),
             client=client,
             langfuse=langfuse,
+            condenser=condenser,
         )
         if own_client:
             from qdrant_client import QdrantClient
@@ -279,6 +316,8 @@ def create_app(
             watcher.cancel()
             with suppress(asyncio.CancelledError):
                 await watcher
+            if ctx.tasks:  # conversation turns: let them save their answer
+                await asyncio.wait(set(ctx.tasks), timeout=settings.app_shutdown_grace_s)
             drained = await ctx.slots.drain(settings.app_shutdown_grace_s)
             if not drained:
                 logger.warning("%d run(s) still running at shutdown", ctx.slots.running)
@@ -412,6 +451,120 @@ def _routes(app: FastAPI) -> None:
         except Exception:
             run.request.state.problem = "internal"
             logger.exception("run failed (request %s)", request_id)
+            yield _error_event(
+                ProblemError("internal", f"request {request_id}"), request_id, number + 1
+            )
+
+    conversation_problems = problem_responses(*access, "not-found")
+    turn_problems = {**run_problems, **problem_responses("not-found", "conversation-full")}
+
+    @app.post(
+        "/v1/conversations",
+        tags=["conversations"],
+        status_code=201,
+        responses=problem_responses(*access),
+    )
+    async def create_conversation(request: Request, caller: CallerDep) -> ConversationOut:
+        """Start a conversation: its turns may follow up on each other."""
+        ctx = _context(request)
+        ttl = ctx.settings.app_conversation_ttl_h * 3600
+        row = await asyncio.to_thread(ctx.store.create_conversation, caller.key_id, ttl)
+        return conversation_out(row, [])
+
+    @app.get(
+        "/v1/conversations/{conversation_id}",
+        tags=["conversations"],
+        responses=conversation_problems,
+    )
+    async def get_conversation(
+        conversation_id: str, request: Request, caller: CallerDep
+    ) -> ConversationOut:
+        """A conversation and its turns (absent, expired and other keys' are 404)."""
+        ctx = _context(request)
+        row = _own_conversation(ctx, conversation_id, caller)
+        return conversation_out(row, await asyncio.to_thread(ctx.store.turns, conversation_id))
+
+    @app.delete(
+        "/v1/conversations/{conversation_id}",
+        tags=["conversations"],
+        status_code=204,
+        responses=conversation_problems,
+    )
+    async def delete_conversation(
+        conversation_id: str, request: Request, caller: CallerDep
+    ) -> Response:
+        """Delete a conversation and its turns."""
+        ctx = _context(request)
+        _own_conversation(ctx, conversation_id, caller)
+        await asyncio.to_thread(ctx.store.delete_conversation, conversation_id)
+        return Response(status_code=204)
+
+    @app.post(
+        "/v1/conversations/{conversation_id}/turns",
+        tags=["conversations"],
+        responses=turn_problems,
+    )
+    async def turn(
+        run: Annotated[StartedTurn, Depends(started_turn)],
+    ) -> Answer:
+        """Ask in a conversation: a follow-up is made standalone first (`interpreted_as`),
+        then answered by the same agent as `/v1/ask`."""
+        try:
+            async for kind, value in run.turn.items(run.deadline):
+                if kind == "answer":
+                    out, item = value
+                    log_run(run.request, run.body.question, item, conversation=run.id)
+                    return out
+        except RunTimeout:
+            log_run(run.request, run.body.question, conversation=run.id)
+            raise ProblemError(
+                "run-timeout", f"no answer within {run.ctx.settings.app_run_timeout_s:g} s"
+            ) from None
+        except Exception as exc:
+            log_run(run.request, run.body.question, conversation=run.id)
+            logger.exception("turn failed (request %s)", request_id_var.get())
+            raise ProblemError("internal", f"request {request_id_var.get()}") from exc
+        raise ProblemError("internal", f"request {request_id_var.get()}")
+
+    @app.post(
+        "/v1/conversations/{conversation_id}/turns/stream",
+        tags=["conversations"],
+        response_class=EventSourceResponse,
+        responses=turn_problems,
+        openapi_extra={"x-sse-events": {**TURN_EVENTS, **SSE_EVENTS}},
+    )
+    async def turn_stream(
+        run: Annotated[StartedTurn, Depends(started_turn)],
+    ) -> AsyncIterable[ServerSentEvent]:
+        """A turn as Server-Sent Events: `condensed` first, then `progress`, then `answer`
+        (or `error`)."""
+        request_id = request_id_var.get()
+        log_run(run.request, run.body.question, conversation=run.id)
+        number = 0
+        try:
+            async for kind, value in run.turn.items(run.deadline):
+                number += 1
+                if kind == "condensed":
+                    yield ServerSentEvent(event="condensed", data=value, id=str(number))
+                elif kind == "progress":
+                    yield ServerSentEvent(
+                        event="progress", data=progress_out(value), id=str(number)
+                    )
+                else:
+                    out, item = value
+                    log_run(
+                        run.request, run.body.question, item, conversation=run.id, events=number - 1
+                    )
+                    yield ServerSentEvent(event="answer", data=out, id=str(number))
+        except RunTimeout:
+            run.request.state.problem = "run-timeout"
+            error = ProblemError(
+                "run-timeout", f"no answer within {run.ctx.settings.app_run_timeout_s:g} s"
+            )
+            yield _error_event(error, request_id, number + 1)
+        except Exception:
+            run.request.state.problem = "internal"
+            logger.exception("turn failed (request %s)", request_id)
             yield _error_event(
                 ProblemError("internal", f"request {request_id}"), request_id, number + 1
             )
@@ -592,6 +745,57 @@ async def started_run(
     )
 
 
+def _own_conversation(ctx: AppContext, conversation_id: str, caller: Caller) -> Any:
+    row = ctx.store.conversation(conversation_id, caller.key_id)
+    if row is None:
+        raise ProblemError("not-found", "no such conversation for this key (or it expired)")
+    return row
+
+
+@dataclass
+class StartedTurn:
+    ctx: AppContext
+    id: str
+    body: TurnRequest
+    request: Request
+    turn: Any
+    deadline: float
+
+
+async def started_turn(
+    conversation_id: str,
+    body: TurnRequest,
+    request: Request,
+    caller: CallerDep,
+    state: StateDep,
+) -> StartedTurn:
+    """A turn's checks, admission and start, as a dependency (refusals come before any
+    response; once admitted the turn always runs to its end)."""
+    ctx = _context(request)
+    _own_conversation(ctx, conversation_id, caller)
+    turns = await asyncio.to_thread(ctx.store.turns, conversation_id)
+    limit = ctx.settings.app_conversation_max_turns
+    if len(turns) >= limit:
+        raise ProblemError("conversation-full", f"at most {limit} turns: start a new conversation")
+    done = await ctx.admit(caller)
+    deadline = ctx.deadline()
+    run = start_turn(
+        ctx,
+        state,
+        caller,
+        conversation_id,
+        body.question,
+        as_written=body.standalone,
+        history=history_of(turns, ctx.settings.app_conversation_window),
+        done=done,
+        request_id=request_id_var.get(),
+        debug=body.debug,
+    )
+    return StartedTurn(
+        ctx=ctx, id=conversation_id, body=body, request=request, turn=run, deadline=deadline
+    )
+
+
 def _error_event(error: ProblemError, request_id: str, number: int) -> ServerSentEvent:
     problem = error.problem().model_copy(update={"request_id": request_id})
     return ServerSentEvent(
@@ -617,7 +821,7 @@ def _openapi(app: FastAPI) -> dict[str, Any]:
             operation["responses"]["422"] = problem_responses("invalid-request")[422]
     components.pop("HTTPValidationError", None)
     components.pop("ValidationError", None)
-    for model in (ProgressEvent, Problem, Answer, Readiness):
+    for model in (ProgressEvent, CondensedEvent, Problem, Answer, Readiness):
         extra = model.model_json_schema(ref_template="#/components/schemas/{model}")
         for name, definition in extra.pop("$defs", {}).items():
             components.setdefault(name, definition)

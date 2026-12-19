@@ -105,6 +105,16 @@ class Settings(BaseSettings):
     app_log_level: Literal["debug", "info", "warning", "error"] = "info"
     app_log_questions: bool = False
     app_langfuse_environment: str = "production"
+    # 10.7: conversations (a time to live, a turn limit, the turns the condenser sees) and the
+    # condenser (Haiku, low effort, thinking off: 8.7's rewrite settings; its prompt is
+    # CONVERSATION_PROMPT_VERSION in codegraph.conversation.prompts)
+    app_conversation_ttl_h: float = Field(default=24.0, gt=0)
+    app_conversation_max_turns: int = Field(default=20, ge=1)
+    app_conversation_window: int = Field(default=3, ge=1)
+    condense_llm_model: str = "claude-haiku-5-5"
+    condense_llm_effort: Literal["low", "medium", "high", "xhigh", "max"] = "low"
+    condense_llm_thinking: Literal["adaptive", "disabled"] = "disabled"
+    condense_llm_max_tokens: int = Field(default=1024, ge=256)
 
     # --- Target repository, pinned so every index and evaluation uses the same code ---
     target_repo_url: str = "https://github.com/fastapi/fastapi.git"

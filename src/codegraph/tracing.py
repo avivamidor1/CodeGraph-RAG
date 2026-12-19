@@ -89,6 +89,25 @@ class _NoSpan:
 
 
 @contextmanager
+def fresh_trace() -> Iterator[None]:
+    """Run the block with no current span, so what it traces starts a trace of its own.
+
+    The API starts agent runs and condenser calls from inside FastAPI's request handling,
+    and FastAPI (0.168) opens OpenTelemetry spans of its own there (``fastapi.dependencies``,
+    found in 10.7). Langfuse does not export them, but they would be the parent of our root
+    span: every run would join the request's trace, and a conversation turn's condenser call
+    and agent run would share one trace instead of one each.
+    """
+    from opentelemetry import context as otel_context
+
+    token = otel_context.attach(otel_context.Context())
+    try:
+        yield
+    finally:
+        otel_context.detach(token)
+
+
+@contextmanager
 def traced_span(
     client: Langfuse | None, name: str, *, as_type: str = "span", **fields: Any
 ) -> Iterator[Any]:

@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from codegraph.agent.models import AgentAnswer, NodeEvent
+from codegraph.tracing import fresh_trace
 
 _DONE = object()
 
@@ -89,10 +90,12 @@ class RunExecutor:
         def work() -> AgentAnswer | None:
             answer = None
             try:
-                for item in agent.stream(question, options, trace_attributes=trace_attributes):
-                    if isinstance(item, AgentAnswer):
-                        answer = item
-                    put("item", item)
+                # A trace of its own, not a child of FastAPI's request spans (10.7).
+                with fresh_trace():
+                    for item in agent.stream(question, options, trace_attributes=trace_attributes):
+                        if isinstance(item, AgentAnswer):
+                            answer = item
+                        put("item", item)
             except BaseException as exc:
                 put("error", exc)
             finally:

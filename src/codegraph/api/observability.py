@@ -104,6 +104,15 @@ class Metrics:
             registry=r,
         )
         self.run_cost = Counter("codegraph_run_cost_usd", "Agent runs' cost in USD.", registry=r)
+        self.condensations = Counter(
+            "codegraph_condensations",
+            "Conversation turns by how the question reached the agent.",
+            ["outcome"],
+            registry=r,
+        )
+        self.condense_cost = Counter(
+            "codegraph_condense_cost_usd", "The condenser's cost in USD.", registry=r
+        )
         self.trace_export_failures = Counter(
             "codegraph_trace_export_failures",
             "Langfuse export errors (traces dropped while it is unreachable).",
@@ -144,6 +153,19 @@ class Metrics:
     def served(self, commit: str, release: str | None) -> None:
         self.index_info.clear()
         self.index_info.labels(commit[:7], release or "").set(1)
+
+    def condensed(self, condensation: Any) -> None:
+        """skipped (a first turn, or asked as written), as_written (the model kept it),
+        rewritten, or error (the model failed: the question went as written)."""
+        if not condensation.called:
+            outcome = "skipped"
+        elif condensation.error:
+            outcome = "error"
+        else:
+            outcome = "as_written" if condensation.standalone else "rewritten"
+        self.condensations.labels(outcome).inc()
+        if condensation.cost_usd:
+            self.condense_cost.inc(condensation.cost_usd)
 
     def run_ended(self, answer: Any) -> None:
         if answer is None:
