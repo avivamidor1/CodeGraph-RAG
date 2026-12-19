@@ -29,9 +29,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse, Response
 from fastapi.sse import EventSourceResponse, ServerSentEvent
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from codegraph.agent.models import AgentAnswer, NodeEvent
-from codegraph.api.auth import Caller, asker, check_auth_settings
+from codegraph.api.auth import Caller, asker, check_auth_settings, metrics_reader
 from codegraph.api.convert import answer_out, chunk_out, neighbors_subgraph, progress_out
 from codegraph.api.errors import (
     ProblemError,
@@ -42,6 +43,12 @@ from codegraph.api.errors import (
 )
 from codegraph.api.limits import RateLimiter, RunSlots, seconds_to_midnight
 from codegraph.api.middleware import BodyLimitMiddleware, SecurityHeadersMiddleware
+from codegraph.api.observability import (
+    AccessLogMiddleware,
+    Metrics,
+    TelemetryLogHandler,
+    configure_logging,
+)
 from codegraph.api.runs import RunExecutor, RunHandle, RunTimeout
 from codegraph.api.schemas import (
     Answer,
@@ -104,6 +111,8 @@ class AppContext:
             timeout_s=settings.app_queue_timeout_s,
         )
         self.limiter = RateLimiter(settings.app_rate_limit_per_minute)
+        self.metrics = Metrics()
+        self.metrics.bind(self)
 
     def refresh(self) -> None:
         """Bring the state in line with the collection (run in a thread: it reads Qdrant and
@@ -129,6 +138,7 @@ class AppContext:
                 self._set("unavailable", detail)
                 return
             self.state = new
+            self.metrics.served(new.served.commit, new.served.release)
             logger.info(
                 "serving %s at %s",
                 self.collection,
@@ -167,6 +177,7 @@ class AppContext:
 
         def done(answer: AgentAnswer | None) -> None:
             self.slots.release()
+            self.metrics.run_ended(answer)
             if answer is not None and answer.cost_usd:
                 self.store.add_spend(answer.cost_usd)
 
@@ -177,7 +188,7 @@ class AppContext:
             return self.executor.start(
                 state.agent,
                 question,
-                trace_attributes=trace_attributes(caller),
+                trace_attributes=trace_attributes(caller, state),
                 on_done=done,
             )
         except BaseException:
@@ -202,11 +213,29 @@ def ready_state(request: Request) -> ServingState:
     return ctx.state
 
 
-def trace_attributes(caller: Caller) -> dict[str, Any]:
-    metadata = {"request_id": request_id_var.get()}
+def trace_attributes(caller: Caller, state: ServingState) -> dict[str, Any]:
+    """Langfuse attributes of an API run: the key id as user (never the key), tags for the
+    source and the served release, ids in the metadata (values stay under 200 characters)."""
+    commit = state.served.commit or ""
+    metadata = {"request_id": request_id_var.get(), "commit": commit[:7]}
     if caller.end_user:
         metadata["end_user"] = caller.end_user
-    return {"user_id": caller.key_id, "tags": ["source:api"], "metadata": metadata}
+    tags = ["source:api", f"release:{state.served.release or commit[:7]}"]
+    return {"user_id": caller.key_id, "tags": tags, "metadata": metadata}
+
+
+def log_run(request: Request, question: str, answer: AgentAnswer | None = None, **extra) -> None:
+    """What the access log line adds for an agent run (``codegraph.api.observability``)."""
+    fields: dict[str, Any] = {"question": question, **extra}
+    if answer is not None:
+        fields.update(
+            trace_id=answer.trace_id,
+            cost_usd=answer.cost_usd,
+            answer_status=answer.status,
+            agent_route=answer.route,
+            run_ms=answer.elapsed_ms,
+        )
+    request.state.log = fields
 
 
 StateDep = Annotated[ServingState, Depends(ready_state)]
@@ -240,6 +269,8 @@ def create_app(
             ctx.client = QdrantClient(url=settings.qdrant_url, timeout=30)
             ctx.langfuse = _optional_langfuse(settings)
         app.state.ctx = ctx
+        telemetry = TelemetryLogHandler(ctx.metrics)
+        telemetry.attach()
         await asyncio.to_thread(ctx.refresh)
         watcher = asyncio.create_task(ctx.watch(), name="index-watcher")
         try:
@@ -256,6 +287,7 @@ def create_app(
                 ctx.langfuse.flush()
             if own_client and ctx.client is not None:
                 ctx.client.close()
+            telemetry.detach()
             if store is None:
                 ctx.store.close()
 
@@ -278,6 +310,11 @@ def create_app(
         )
     app.add_middleware(BodyLimitMiddleware, max_bytes=settings.app_max_body_bytes)
     app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(
+        AccessLogMiddleware,
+        metrics_of=lambda: getattr(getattr(app.state, "ctx", None), "metrics", None),
+        log_questions_of=lambda: settings.app_log_questions,
+    )
     app.add_middleware(RequestIdMiddleware)  # outermost: every response has the id
     install_problem_handlers(app)
     _routes(app)
@@ -290,7 +327,11 @@ def _optional_langfuse(settings: Settings) -> Any:
     from codegraph.tracing import get_langfuse
 
     try:
-        return get_langfuse(settings)
+        # The app's traces go to their own environment, apart from the evaluation's.
+        env = settings.model_copy(
+            update={"langfuse_environment": settings.app_langfuse_environment}
+        )
+        return get_langfuse(env)
     except MissingSecretError:
         logger.warning("Langfuse keys are not set: runs are not traced")
         return None
@@ -321,14 +362,17 @@ def _routes(app: FastAPI) -> None:
         try:
             answer = await handle.answer(ctx.deadline())
         except RunTimeout:
+            log_run(request, body.question)
             raise ProblemError(
                 "run-timeout", f"no answer within {ctx.settings.app_run_timeout_s:g} s"
             ) from None
         except Exception as exc:
+            log_run(request, body.question)
             logger.exception("run failed (request %s)", request_id_var.get())
             raise ProblemError("internal", f"request {request_id_var.get()}") from exc
         if answer.trace_id:
             ctx.store.record_trace(answer.trace_id, caller.key_id)
+        log_run(request, body.question, answer)
         return answer_out(answer, state.served, request_id=request_id_var.get(), debug=body.debug)
 
     @app.post(
@@ -346,6 +390,7 @@ def _routes(app: FastAPI) -> None:
         Refusals (key, limits, index) come before the stream, as problems."""
         ctx, state, caller, body, handle = run.ctx, run.state, run.caller, run.body, run.handle
         request_id = request_id_var.get()
+        log_run(run.request, body.question)
         number = 0
         try:
             async for item in handle.items(ctx.deadline()):
@@ -355,14 +400,17 @@ def _routes(app: FastAPI) -> None:
                 elif isinstance(item, AgentAnswer):
                     if item.trace_id:
                         ctx.store.record_trace(item.trace_id, caller.key_id)
+                    log_run(run.request, body.question, item, events=number - 1)
                     out = answer_out(item, state.served, request_id=request_id, debug=body.debug)
                     yield ServerSentEvent(event="answer", data=out, id=str(number))
         except RunTimeout:
             error = ProblemError(
                 "run-timeout", f"no answer within {ctx.settings.app_run_timeout_s:g} s"
             )
+            run.request.state.problem = "run-timeout"
             yield _error_event(error, request_id, number + 1)
         except Exception:
+            run.request.state.problem = "internal"
             logger.exception("run failed (request %s)", request_id)
             yield _error_event(
                 ProblemError("internal", f"request {request_id}"), request_id, number + 1
@@ -487,6 +535,21 @@ def _routes(app: FastAPI) -> None:
             )
         return Response(status_code=202)
 
+    @app.get(
+        "/metrics",
+        tags=["service"],
+        response_class=Response,
+        responses={
+            200: {"content": {"text/plain": {}}, "description": "Prometheus text format."},
+            **problem_responses(*access),
+        },
+    )
+    async def metrics(request: Request, _: Annotated[Caller, Depends(metrics_reader)]) -> Response:
+        """Prometheus metrics (a `metrics` key)."""
+        registry = _context(request).metrics.registry
+        body = await asyncio.to_thread(generate_latest, registry)
+        return Response(body, media_type=CONTENT_TYPE_LATEST)
+
     @app.get("/healthz", tags=["service"])
     async def healthz() -> Health:
         """The process is alive."""
@@ -512,6 +575,7 @@ class StartedRun:
     caller: Caller
     body: AskRequest
     handle: RunHandle
+    request: Request
 
 
 async def started_run(
@@ -523,7 +587,9 @@ async def started_run(
     ctx = _context(request)
     done = await ctx.admit(caller)
     handle = ctx.start(state, body.question, caller, done)
-    return StartedRun(ctx=ctx, state=state, caller=caller, body=body, handle=handle)
+    return StartedRun(
+        ctx=ctx, state=state, caller=caller, body=body, handle=handle, request=request
+    )
 
 
 def _error_event(error: ProblemError, request_id: str, number: int) -> ServerSentEvent:
@@ -561,5 +627,8 @@ def _openapi(app: FastAPI) -> dict[str, Any]:
 
 
 def app_factory() -> FastAPI:
-    """For uvicorn: ``uvicorn codegraph.api.app:app_factory --factory``."""
-    return create_app(get_settings())
+    """For uvicorn: ``uvicorn codegraph.api.app:app_factory --factory``. The production entry:
+    it sets up JSON logging, which ``create_app`` (and so the tests) leaves alone."""
+    settings = get_settings()
+    configure_logging(settings.app_log_level)
+    return create_app(settings)

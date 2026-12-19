@@ -101,17 +101,21 @@ def _validation_detail(exc: RequestValidationError) -> str:
 
 
 def install_problem_handlers(app: FastAPI) -> None:
-    async def on_problem(_: Request, exc: Exception) -> JSONResponse:
+    # Each handler leaves the problem's kind on the request for the access log and metrics.
+    async def on_problem(request: Request, exc: Exception) -> JSONResponse:
         assert isinstance(exc, ProblemError)
+        request.state.problem = exc.kind
         return problem_response(exc)
 
-    async def on_validation(_: Request, exc: Exception) -> JSONResponse:
+    async def on_validation(request: Request, exc: Exception) -> JSONResponse:
         assert isinstance(exc, RequestValidationError)
+        request.state.problem = "invalid-request"
         return problem_response(ProblemError("invalid-request", _validation_detail(exc)))
 
-    async def on_http(_: Request, exc: Exception) -> JSONResponse:
+    async def on_http(request: Request, exc: Exception) -> JSONResponse:
         assert isinstance(exc, StarletteHTTPException)
         kind = {401: "unauthorized", 403: "forbidden", 404: "not-found"}.get(exc.status_code)
+        request.state.problem = kind or "invalid-request"
         if kind is None:
             error = ProblemError("invalid-request", str(exc.detail))
             response = problem_response(error)
@@ -119,7 +123,8 @@ def install_problem_handlers(app: FastAPI) -> None:
             return response
         return problem_response(ProblemError(kind, str(exc.detail)))
 
-    async def on_crash(_: Request, exc: Exception) -> JSONResponse:
+    async def on_crash(request: Request, exc: Exception) -> JSONResponse:
+        request.state.problem = "internal"
         logger.exception("unhandled error (request %s)", request_id_var.get())
         return problem_response(ProblemError("internal", f"request {request_id_var.get()}"))
 

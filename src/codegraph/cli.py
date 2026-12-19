@@ -2347,7 +2347,9 @@ def _serve_api(args: argparse.Namespace) -> int:
         workers=1,  # one process: the run slots, limits and budget live in it (10.5)
         timeout_graceful_shutdown=45,
         limit_concurrency=64,  # a coarse backstop; the run slots are the API's own
-        log_level=args.log_level,
+        log_config=None,  # JSON logging, set up by app_factory (APP_LOG_LEVEL)
+        access_log=False,  # the API writes its own access line
+        proxy_headers=True,  # X-Forwarded-* from the reverse proxy (FORWARDED_ALLOW_IPS)
     )
     return 0
 
@@ -2902,7 +2904,6 @@ def build_parser() -> argparse.ArgumentParser:
     serve_api = serve_commands.add_parser("api", help="run the API service (uvicorn)")
     serve_api.add_argument("--host", default=None, help="default APP_HOST (127.0.0.1)")
     serve_api.add_argument("--port", type=int, default=None, help="default APP_PORT (8000)")
-    serve_api.add_argument("--log-level", default="info", help="uvicorn's log level")
     serve_api.set_defaults(handler=_serve_api)
     serve_openapi = serve_commands.add_parser(
         "openapi", help="write the API contract (contracts/openapi-v1.json), or --check it"

@@ -100,6 +100,11 @@ class Settings(BaseSettings):
     app_max_body_bytes: int = Field(default=16_384, ge=1024)
     app_cors_origins: list[str] = Field(default_factory=list)  # empty: no CORS
     app_docs: bool = True  # /docs and /redoc (the OpenAPI document is always served)
+    # 10.6: JSON log level; questions in the access log only when this is on; the Langfuse
+    # environment of the app's traces, kept apart from the evaluation's (LANGFUSE_ENVIRONMENT)
+    app_log_level: Literal["debug", "info", "warning", "error"] = "info"
+    app_log_questions: bool = False
+    app_langfuse_environment: str = "production"
 
     # --- Target repository, pinned so every index and evaluation uses the same code ---
     target_repo_url: str = "https://github.com/fastapi/fastapi.git"
