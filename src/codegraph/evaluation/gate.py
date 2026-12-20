@@ -50,6 +50,8 @@ class GatedRun(BaseModel):
 
     name: str  # a run file in results/agent/ (results/conversation/ for kind conversation)
     kind: Literal["agent", "conversation"] = "agent"
+    # Fix 1: the dataset the run was scored on; its run files are in that dataset's folder
+    dataset: Literal["v1", "verified"] = "v1"
     split: str
     why: str = ""
     thresholds: dict[str, Threshold] = Field(min_length=1)
@@ -178,6 +180,7 @@ def run_values(run: Mapping[str, Any]) -> dict[str, float | None]:
         "route_correct": row["route_correct"],
         "trace_ok": _metric_mean(questions, "trace_ok"),
         "grounded": _metric_mean(questions, "grounded"),
+        "citations_library": _metric_mean(questions, "citations_library"),
         "per_1000_usd": row["per_1000_usd"],
         "p95_s": row["p95_s"],
     }
@@ -272,17 +275,64 @@ def _check_conversation(run: Mapping[str, Any], expected: Expected, fail: Any) -
 
 
 def check_gate(
-    gate: GateFile, runs: Mapping[str, Mapping[str, Any] | None], expected: Expected
+    gate: GateFile,
+    runs: Mapping[str, Mapping[str, Any] | None],
+    expected: Expected | Mapping[str, Expected],
 ) -> list[GateResult]:
-    """Every gated run; a missing run file fails."""
+    """Every gated run, against what its dataset expects (one ``Expected`` for all, or one per
+    dataset name); a missing run file fails."""
     results = []
     for gated in gate.runs:
         run = runs.get(gated.name)
+        wanted = expected if isinstance(expected, Expected) else expected.get(gated.dataset)
         if run is None:
             results.append(GateResult(gated.name, failures=["no committed run file"]))
+        elif wanted is None:
+            results.append(GateResult(gated.name, failures=[f"unknown dataset {gated.dataset}"]))
         else:
-            results.append(check_run(run, gated, expected))
+            results.append(check_run(run, gated, wanted))
     return results
+
+
+def run_folder(dataset_root: Path, gated: GatedRun) -> Path:
+    """Where a gated run's file is: its dataset's results folder, by kind."""
+    from codegraph.evaluation.verified import SET_FOLDER
+
+    root = dataset_root if gated.dataset == "v1" else dataset_root / SET_FOLDER
+    return root / "results" / gated.kind
+
+
+def expected_for_gate(settings: Any, dataset_root: Path, gate: GateFile) -> dict[str, Expected]:
+    """What the code expects of a run on each dataset the gate names (v1's folder is
+    ``dataset_root``; the verified set's is in it). Reads only committed files."""
+    from codegraph.evaluation import judge as jd
+    from codegraph.evaluation.build import DatasetPaths
+    from codegraph.evaluation.freeze import read_manifest
+    from codegraph.evaluation.judge_prompts import JUDGE_PROMPT_VERSION
+    from codegraph.evaluation.verified import dataset_paths
+
+    conversation_set = None
+    if any(g.kind == "conversation" for g in gate.runs):
+        from codegraph.evaluation import conversation_eval as ce
+
+        _, conversation_set = ce.read_set(dataset_root)
+    expected = {}
+    for name in sorted({g.dataset for g in gate.runs}):
+        paths = dataset_paths(DatasetPaths(dataset_root), name)
+        manifest = read_manifest(paths.manifest)
+        if manifest is None:
+            raise FileNotFoundError(f"{paths.manifest} is missing")
+        expected[name] = Expected(
+            fingerprint=expected_fingerprint(settings),
+            judge_prompt_version=JUDGE_PROMPT_VERSION,
+            points_sha256=jd.points_digest(jd.read_points(jd.points_path(paths.root))),
+            dataset_sha256=manifest["sha256"],
+            split_sizes=manifest.get("split") or {},
+            condenser=expected_condenser(settings),
+            conversation_window=settings.app_conversation_window,
+            conversation_set=conversation_set,
+        )
+    return expected
 
 
 def format_gate(results: Sequence[GateResult], gate: GateFile) -> str:

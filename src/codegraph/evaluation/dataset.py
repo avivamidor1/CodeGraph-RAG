@@ -28,22 +28,36 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 
 from codegraph.ingestion.files import SourceKind
 
-Category = Literal["lookup", "explanation", "structural", "multi_hop"]
+# v1's categories, then the verified set's (Fix 1: ``codegraph.evaluation.verified``)
+Category = Literal[
+    "lookup",
+    "explanation",
+    "structural",
+    "multi_hop",
+    "end_to_end_flow",
+    "cross_file_flow",
+    "error_handling",
+]
 Route = Literal["lookup", "structural", "both"]
 Role = Literal["essential", "supporting"]
 Split = Literal["dev", "test"]
-Provenance = Literal["hand", "llm"]
+Provenance = Literal["hand", "llm", "external"]  # external: a verified set written elsewhere
 AnswerSource = Literal["library", "test", "example", "doc", "mixed"]
 
-CATEGORIES: tuple[Category, ...] = ("lookup", "explanation", "structural", "multi_hop")
+CATEGORIES: tuple[Category, ...] = ("lookup", "explanation", "structural", "multi_hop")  # v1's
 DEFAULT_ROUTE: dict[Category, Route] = {
     "lookup": "lookup",
     "explanation": "lookup",
     "structural": "structural",
     "multi_hop": "both",
+    # The verified set's categories, routed by the work they name (Fix 1, D7).
+    "end_to_end_flow": "both",
+    "cross_file_flow": "both",
+    "error_handling": "lookup",
 }
 
 _ID_RE = re.compile(r"(lookup|explanation|structural|multi_hop)-(\d{3})\Z")
+_EXTERNAL_ID_RE = re.compile(r"[A-Z]+\d{2,}\Z")  # an external set keeps its own ids ("F01")
 # A citation: a repo-relative .py or .md path, a colon, and a line or a line range.
 _CITATION_RE = re.compile(r"(?<![\w./-])([\w.-][\w./-]*\.(?:py|md)):(\d+)(?:-(\d+))?(?!\d)")
 
@@ -141,11 +155,15 @@ class EvalQuestion(BaseModel):
 
     @model_validator(mode="after")
     def _check_rules(self) -> Self:
-        match = _ID_RE.match(self.id)
-        if match is None:
-            raise ValueError(f"id {self.id!r} must look like 'lookup-001'")
-        if match.group(1) != self.category:
-            raise ValueError(f"id {self.id!r} does not match category {self.category!r}")
+        if self.provenance == "external":
+            if _EXTERNAL_ID_RE.match(self.id) is None:
+                raise ValueError(f"id {self.id!r} of an external set must look like 'F01'")
+        else:
+            match = _ID_RE.match(self.id)
+            if match is None:
+                raise ValueError(f"id {self.id!r} must look like 'lookup-001'")
+            if match.group(1) != self.category:
+                raise ValueError(f"id {self.id!r} does not match category {self.category!r}")
 
         citations = parse_citations(self.reference_answer)
         if self.answerable:

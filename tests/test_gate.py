@@ -8,7 +8,6 @@ from typing import Any
 import pytest
 
 from codegraph.config.settings import Settings
-from codegraph.evaluation import judge as jd
 from codegraph.evaluation.gate import (
     Expected,
     GatedRun,
@@ -146,30 +145,35 @@ def test_a_missing_run_file_fails_the_gate(settings: Settings) -> None:
 
 def test_the_committed_gate_passes_on_the_committed_runs(settings: Settings) -> None:
     """What CI runs: the gate file and the run files in the repository, the code's defaults."""
-    gate = read_gate(gate_path(DATASET))
-    manifest = json.loads((DATASET / "v1.manifest.json").read_text(encoding="utf-8"))
-    from codegraph.evaluation.conversation_eval import read_set
-    from codegraph.evaluation.gate import expected_condenser
+    from codegraph.evaluation.gate import expected_for_gate, run_folder
 
-    expected = Expected(
-        fingerprint=expected_fingerprint(settings),
-        judge_prompt_version=JUDGE_PROMPT_VERSION,
-        points_sha256=jd.points_digest(jd.read_points(jd.points_path(DATASET))),
-        dataset_sha256=manifest["sha256"],
-        split_sizes=manifest["split"],
-        condenser=expected_condenser(settings),
-        conversation_window=settings.app_conversation_window,
-        conversation_set=read_set(DATASET)[1],
-    )
+    gate = read_gate(gate_path(DATASET))
+    expected = expected_for_gate(settings, DATASET, gate)
     runs = {
-        g.name: json.loads(
-            (DATASET / f"results/{g.kind}/{g.name}.json").read_text(encoding="utf-8")
-        )
+        g.name: json.loads((run_folder(DATASET, g) / f"{g.name}.json").read_text(encoding="utf-8"))
         for g in gate.runs
     }
-    assert {g.kind for g in gate.runs} == {"agent", "conversation"}
+    assert {g.kind for g in gate.runs} >= {"agent", "conversation"}
     results = check_gate(gate, runs, expected)
     assert all(r.passed for r in results), format_gate(results, gate)
+
+
+def test_a_gated_run_is_checked_against_its_own_dataset(settings: Settings) -> None:
+    """Fix 1: a run on the verified set is checked against that set's hash and split."""
+    verified = GatedRun(
+        name="v", dataset="verified", split="test", thresholds={"correctness": Threshold(min=0.8)}
+    )
+    gate = GateFile(format=1, runs=[GATED, verified])
+    run = run_of(settings)
+    expected = {
+        "v1": expected_for(settings),
+        "verified": expected_for(settings, dataset_sha256="other"),
+    }
+    results = check_gate(gate, {"r": run, "v": run}, expected)
+    assert results[0].passed, results[0].failures
+    assert any("dataset" in f for f in results[1].failures)
+    unknown = check_gate(gate, {"r": run, "v": run}, {"v1": expected["v1"]})
+    assert unknown[1].failures == ["unknown dataset verified"]
 
 
 # --- conversation runs (Stage 10.8) -----------------------------------------------------------

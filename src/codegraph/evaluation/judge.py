@@ -181,7 +181,13 @@ POINTS_HEADER = """\
 """
 
 
-def write_points(path: Path, points: Mapping[str, KeyPoints], order: Sequence[str]) -> None:
+def write_points(
+    path: Path,
+    points: Mapping[str, KeyPoints],
+    order: Sequence[str],
+    *,
+    header: str = POINTS_HEADER,
+) -> None:
     ordered = {qid: points[qid] for qid in order if qid in points}
     ordered.update({qid: kp for qid, kp in sorted(points.items()) if qid not in ordered})
     data = {
@@ -190,7 +196,7 @@ def write_points(path: Path, points: Mapping[str, KeyPoints], order: Sequence[st
     }
     path.parent.mkdir(parents=True, exist_ok=True)
     text = yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=100)
-    path.write_text(POINTS_HEADER + text, encoding="utf-8")
+    path.write_text(header + text, encoding="utf-8")
 
 
 def points_problems(

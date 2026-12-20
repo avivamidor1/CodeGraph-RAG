@@ -385,3 +385,20 @@ notes: >-
   grep -rni "rate.limit\|throttl" fastapi docs/en/docs --include="*.py" --include="*.md"
   only matches release notes about GitHub API limits.
 ```
+
+## The verified set (Fix 1)
+A second question set, written and verified against the source outside this project: **"FastAPI Code RAG Evaluation Set", version 1**, 20 questions at commit `0124309` (`end_to_end_flow`, `cross_file_flow`, `lookup`, `error_handling`). It lives in `fastapi-0124309/verified/` with v1's layout and runs through the same commands with `--dataset verified`.
+
+| File | What it is | Edited by |
+|---|---|---|
+| `verified/fastapi_code_rag_dataset.json` | The set, byte for byte as provided (its sha256 is in the manifest) | Nobody: a change is a new version |
+| `verified/v1.jsonl` | The set as `EvalItem`s | `uv run codegraph eval build --dataset verified` only |
+| `verified/v1.manifest.json` | Frozen on the first build: the items' and the source file's sha256 | The build, once |
+| `verified/judge/key-points-v1.yaml` | The set's `key_points`, verbatim, all essential | The build only |
+| `verified/results/agent/` | Agent runs on the set | `eval agent --dataset verified --split test`, then `eval judge RUN --dataset verified` |
+
+**How it maps** (`codegraph.evaluation.verified`): `question`, `category` and `expected_answer` (as the reference answer) are verbatim. Each source `path::Symbol` is one essential gold group naming `module.Symbol`, which must resolve to library code. Derived, not given by the set: `gold_route` by category (so route accuracy here is not a quality measure), the `test` split for every item (the set is never tuned on), and each source's nested definitions as equivalent chunks. `entities` are not labeled.
+
+**How answers are scored:** the judge's correctness against the set's key points (the share covered, so a partial answer gets partial credit, as the set allows); faithfulness of each sentence to its cited lines; `essential_cited`, the share of source symbols the answer cites; `citations_in_gold`, the share of citations inside the source symbols; and `citations_library`, the share of citations into library code (the set takes neither docs nor tests as evidence). The reference answers carry no line citations, so `citation_gold_overlap` is not measured here.
+
+Workflow: `eval build --dataset verified` (repeatable; refuses to change a frozen set), `eval upload --dataset verified` (the Langfuse dataset `fastapi-0124309-verified-v1`), `eval agent --dataset verified --split test`, `eval judge RUN --dataset verified`, `eval agent-compare A B --dataset verified`. A gated run in `gate.yaml` names `dataset: verified`.
