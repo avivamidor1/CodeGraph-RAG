@@ -71,6 +71,8 @@ def test_every_default_check_is_guarded() -> None:
         "voyage-embed",
         "voyage-rerank",
         "jev",
+        "serve-index",
+        "serve-api",
     ]
 
 

@@ -14,12 +14,14 @@
 ``build_agent(settings)`` builds the real components (Jev with the Haiku fallback, the
 query writer, hybrid search, the graph toolkit, Haiku as the graph planner, Sonnet for the
 answer) unless a test passes its own through ``AgentComponents``. ``Agent.run(question)``
-opens the trace's root span ``agent.run``, invokes the graph with the run's ``AgentOptions``
-as LangGraph's ``Runtime`` context, and returns an ``AgentAnswer``.
+opens the trace's root span ``agent.run``, runs the graph with the run's ``AgentOptions``
+as LangGraph's ``Runtime`` context, and returns an ``AgentAnswer``. ``Agent.stream`` is the
+same run reporting a ``NodeEvent`` after each node, then the answer (Stage 10.3); ``run`` is
+its last item, so the CLI, the evaluation and the API share one code path and one trace.
 """
 
 import time
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -32,9 +34,10 @@ from codegraph.agent.answer import (
     make_planner_model,
 )
 from codegraph.agent.context import ContextTrim
+from codegraph.agent.events import node_event
 from codegraph.agent.grounding import after_generate, after_grounding, make_grounding_check
 from codegraph.agent.loop import after_grade, after_rewrite, make_grade_context, make_rewrite_query
-from codegraph.agent.models import AgentAnswer, AgentOptions
+from codegraph.agent.models import AgentAnswer, AgentOptions, NodeEvent
 from codegraph.agent.node import ROOT_SPAN, jsonable, traced_node
 from codegraph.agent.prompts import AGENT_PROMPT_VERSION
 from codegraph.agent.retrieve import (
@@ -47,7 +50,8 @@ from codegraph.agent.retrieve import (
 from codegraph.agent.state import AgentState, initial_state
 from codegraph.decider import Prices
 from codegraph.decider.prompts import PROMPT_VERSION as DECIDER_PROMPT_VERSION
-from codegraph.tracing import traced_span
+from codegraph.target import IndexTarget
+from codegraph.tracing import TraceLinks, traced_span
 
 TRACE_NAME = "agent"
 RECURSION_LIMIT = 50  # the longest path (two rewrites, both searches, a revision) is ~20 steps
@@ -225,8 +229,10 @@ class Agent:
         callbacks: list[Any] | None = None,
         workflow: Any = None,
         settings_record: Mapping[str, Any] | None = None,
+        links: TraceLinks | None = None,
     ) -> None:
         self.components = components
+        self.links = links or TraceLinks(langfuse)
         self.config = config
         self.settings_record = dict(settings_record) if settings_record else None
         self.options = options or AgentOptions()
@@ -249,7 +255,17 @@ class Agent:
             **({"settings": self.settings_record} if self.settings_record else {}),
         }
 
-    def run(self, question: str, options: AgentOptions | None = None) -> AgentAnswer:
+    def stream(
+        self,
+        question: str,
+        options: AgentOptions | None = None,
+        *,
+        trace_attributes: Mapping[str, Any] | None = None,
+    ) -> Iterator[NodeEvent | AgentAnswer]:
+        """Run the agent, yielding a ``NodeEvent`` after each node visit and the
+        ``AgentAnswer`` last. Iterate it to the end on one thread: the trace's spans are
+        attached to the thread that opens them. ``trace_attributes`` (``user_id``,
+        ``session_id``, ``tags``, ``metadata``) are added to the trace."""
         options = options or self.options
         started = time.perf_counter()
         trace_id = trace_url = None
@@ -261,14 +277,26 @@ class Agent:
         ) as root:
             if self.langfuse is not None:
                 trace_id = self.langfuse.get_current_trace_id()
-                trace_url = self.langfuse.get_trace_url(trace_id=trace_id)
+                trace_url = self.links.url(trace_id)
+            final: dict[str, Any] | None = None
             try:
-                with _trace_attributes(self.langfuse):
-                    final = self.workflow.invoke(
+                with _trace_attributes(self.langfuse, trace_attributes):
+                    seen = 0
+                    for part in self.workflow.stream(
                         self.initial(question),
                         context=options,
                         config={"recursion_limit": RECURSION_LIMIT},
-                    )
+                        stream_mode="values",
+                        version="v2",
+                    ):
+                        state = part["data"]
+                        steps = state.get("steps") or []
+                        new, seen = steps[seen:], len(steps)
+                        final = state
+                        for step in new:
+                            yield node_event(step, state)
+                if final is None:
+                    raise RuntimeError("the workflow produced no state")
             except Exception as exc:
                 root.update(
                     output={"error": {"type": type(exc).__name__, "message": str(exc)}},
@@ -281,6 +309,21 @@ class Agent:
                 final, elapsed_ms=round(elapsed, 1), trace_id=trace_id, trace_url=trace_url
             )
             root.update(output=root_output(answer))
+        yield answer
+
+    def run(
+        self,
+        question: str,
+        options: AgentOptions | None = None,
+        *,
+        trace_attributes: Mapping[str, Any] | None = None,
+    ) -> AgentAnswer:
+        """The last item of ``stream``."""
+        answer = None
+        for item in self.stream(question, options, trace_attributes=trace_attributes):
+            if isinstance(item, AgentAnswer):
+                answer = item
+        assert answer is not None
         return answer
 
     def flush(self) -> None:
@@ -314,13 +357,19 @@ class _NoAttributes:
         return None
 
 
-def _trace_attributes(langfuse: Any) -> Any:
-    """Name the trace (Langfuse's trace name, for filtering in its UI)."""
+def _trace_attributes(langfuse: Any, extra: Mapping[str, Any] | None = None) -> Any:
+    """Name the trace (Langfuse's trace name, for filtering in its UI), plus the caller's
+    ``user_id``, ``session_id``, ``metadata`` and extra ``tags`` (the API's, Stage 10)."""
     if langfuse is None:
         return _NoAttributes()
     from langfuse import propagate_attributes
 
-    return propagate_attributes(trace_name=TRACE_NAME, tags=["agent", AGENT_PROMPT_VERSION])
+    extra = dict(extra or {})
+    unknown = set(extra) - {"user_id", "session_id", "metadata", "tags"}
+    if unknown:
+        raise ValueError(f"unknown trace attributes: {sorted(unknown)}")
+    tags = ["agent", AGENT_PROMPT_VERSION, *extra.pop("tags", ())]
+    return propagate_attributes(trace_name=TRACE_NAME, tags=tags, **extra)
 
 
 class Pipeline(Agent):
@@ -338,6 +387,7 @@ class Pipeline(Agent):
         options: AgentOptions | None = None,
         langfuse: Any = None,
         callbacks: list[Any] | None = None,
+        links: TraceLinks | None = None,
     ) -> None:
         self.retrieval_name = retrieval_name
         self.retrieval = retrieval
@@ -353,6 +403,7 @@ class Pipeline(Agent):
             langfuse=langfuse,
             callbacks=callbacks,
             workflow=workflow,
+            links=links,
         )
 
     def initial(self, question: str) -> AgentState:
@@ -396,6 +447,7 @@ def build_pipeline(
         options=AgentOptions(),
         langfuse=langfuse,
         callbacks=callbacks,
+        links=TraceLinks.from_settings(langfuse, settings),
     )
 
 
@@ -433,10 +485,14 @@ def build_agent(
     components: AgentComponents | None = None,
     options: AgentOptions | None = None,
     use_cache: bool = True,
+    target: IndexTarget | None = None,
 ) -> Agent:
-    """The agent as configured. Real components unless ``components`` is given."""
+    """The agent as configured, over ``target`` (the evaluation's index unless named).
+    Real components unless ``components`` is given."""
     if components is None:
-        components = real_components(settings, langfuse=langfuse, use_cache=use_cache)
+        components = real_components(
+            settings, langfuse=langfuse, use_cache=use_cache, target=target
+        )
     callbacks = None
     if langfuse is not None:
         from langfuse.langchain import CallbackHandler
@@ -450,18 +506,24 @@ def build_agent(
         langfuse=langfuse,
         callbacks=callbacks,
         settings_record=recorded_settings(settings),
+        links=TraceLinks.from_settings(langfuse, settings),
     )
 
 
 def real_components(
-    settings: Any, *, langfuse: Any = None, use_cache: bool = True
+    settings: Any,
+    *,
+    langfuse: Any = None,
+    use_cache: bool = True,
+    target: IndexTarget | None = None,
 ) -> AgentComponents:
     from codegraph.decider import make_decider, make_query_writer
     from codegraph.graph.entities import EntityResolver
     from codegraph.graph.tools import GraphToolkit
     from codegraph.retrieval.retriever import HybridRetriever
 
-    toolkit = GraphToolkit.from_settings(settings, langfuse=langfuse)
+    target = target or IndexTarget.evaluation(settings)
+    toolkit = GraphToolkit.from_settings(settings, langfuse=langfuse, target=target)
     return AgentComponents(
         decider=make_decider(settings, langfuse=langfuse, use_cache=use_cache),
         # Names are resolved on the code graph without search (Stage 6.6).
@@ -482,7 +544,9 @@ def real_components(
             use_cache=use_cache,
             resolver=EntityResolver(toolkit.store, None),
         ),
-        retriever=HybridRetriever.from_settings(settings, langfuse=langfuse, use_cache=use_cache),
+        retriever=HybridRetriever.from_settings(
+            settings, langfuse=langfuse, use_cache=use_cache, collection=target.collection
+        ),
         toolkit=toolkit,
         planner=make_planner_model(settings),
         answer_model=make_answer_model(settings),

@@ -163,6 +163,48 @@ Built and frozen in Stage 2.8 with `uv run codegraph eval split` (seed 2), `eval
 ## Who checks
 Every question is checked against the source by Claude (`verified_by: claude`): gold sets with `grep` and `ast`, and the reference answer line by line. The user reviews the YAML in the pull request and spot-checks about 15 questions. When a version uses LLM drafts, rejected ones stay in `candidates/` with their reason, so the acceptance rate is reported honestly; v1 has none.
 
+## The conversation set (Stage 10.8)
+Measures follow-up questions: the condenser (`codegraph.conversation`) that turns a follow-up into a standalone question before the unchanged agent answers it. It lives in `fastapi-0124309/conversations/`: `candidates-v1.yaml` while it is reviewed, then `conversations-v1.yaml`, frozen like v1.
+
+**Dev only.** Every dialogue is built on the 20 dev questions; the test split is never used, so the agent's test results stay untouched.
+
+**A dialogue, field by field.**
+
+| Field | Meaning |
+|---|---|
+| `id` | `conv-NNN`, never reused |
+| `kind` | `follow_up`: the final turn leans on the conversation. `switch`: it changes the topic. `standalone`: it stays on the topic but names its own subject |
+| `history` | The earlier turns' questions, asked in order and answered live by the agent (their answers are what the condenser sees, as in production). Written so they name their subject |
+| `question` | The final turn, the one measured |
+| `target` | The dev question that is the final turn's standalone form; its reviewed key points (`judge/key-points-v1.yaml`) judge the answer |
+| `target_question` | The target's text, copied from `v1.jsonl`, for the reviewer |
+| `expect_standalone` | `false` for `follow_up` (the condenser must rewrite); `true` for `switch` and `standalone` (the question must reach the agent byte for byte) |
+| `entities_any` | `follow_up` only: the rewrite must contain at least one of these (case-insensitive): the names the follow-up refers to |
+| `review` | `pending`, then `accepted`, `edited` or `rejected` with a reason |
+
+**Writing a follow-up.**
+- Its standalone form asks exactly the target question. It may word it differently, but asks for no more and no less.
+- It leans on the conversation the way users do: a pronoun ("it", "them"), "that scheme", "the API key one", "one of those decorators", "going back to …".
+- What it refers to must be findable from the history's questions alone, since the history's answers vary from run to run.
+- Like v1, it does not name what the answer is.
+- A few have two history turns and refer to the first, which is the harder case.
+
+**`switch` and `standalone`** final turns are dev questions copied verbatim, so passing through means byte-identical.
+
+**What is measured** (`uv run codegraph eval conversation --split dev`, 10.8):
+1. Pass-through: the `switch` and `standalone` final turns reach the agent unchanged.
+2. Entities: each `follow_up` rewrite keeps one of its `entities_any`.
+3. End to end: the judged correctness (judge-v1, frozen) of the agent's answer to each follow-up, against its answer to the target asked on its own. The reference is 8.12's committed D\* Haiku dev run, which `eval gate` already ties to this code.
+
+The thresholds are in the Stage 10 file.
+
+**Who checks.** Claude drafts the dialogues; the user accepts, edits or rejects each. Rejected ones stay in the candidates file with their reason.
+
+**Version 1 (frozen 2026-12-20).** 35 drafted, 33 accepted. `conv-006` and `conv-017` were rejected: an `entities_any` of just `[FastAPI]` checks nothing.
+- The set holds 22 follow-ups (18 dev targets), 5 switches and 6 standalone turns.
+- Referents match ignoring case, spaces, underscores, dots and hyphens.
+- The runs are in `results/conversation/`. The gate names the condense-v3 run, and the results are in the Stage 10 file.
+
 ## Worked examples
 All facts and line numbers are checked against commit `0124309`.
 

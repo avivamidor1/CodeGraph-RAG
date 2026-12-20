@@ -20,3 +20,17 @@ runs:
       route_correct: {min: 0.80}     # 0.86
       trace_ok: {min: 1.0}           # every trace met the trace contract
       per_1000_usd: {max: 5.00}      # $3.31 per 1,000 questions
+  # Stage 10.8: follow-up questions, the condenser (condense-v3) in front of the same agent, on the
+  # frozen dev conversation set (33 dialogues). The run must be of this agent, this condenser
+  # (prompt version and settings), this window and this set. Thresholds are the measured values
+  # minus a noise margin; the stage's own end-to-end target (a gap of at most 5 points) was not
+  # met and is recorded as such in the Stage 10 file: with 22 follow-ups its interval is +-10.
+  - name: conversation-v1-dev-condense-v3
+    kind: conversation
+    split: dev
+    why: condense-v3, the condenser the app runs, on the dev conversation set (10.8)
+    thresholds:
+      pass_through: {min: 0.9}             # measured 10/11 = 0.909
+      entities_kept: {min: 0.85}           # 20/22 = 0.909
+      follow_up_correctness: {min: 0.80}   # 0.867
+      gap_points: {max: 12.0}              # +6.3 against the same targets asked alone

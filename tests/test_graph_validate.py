@@ -351,3 +351,63 @@ def test_oracle_runs_on_the_fixture_with_the_standard_library_only(tmp_path: Pat
         # pkg.api re-exports pkg.core's helper: the very same object
         "k4": {"object": "pkg.core.helper", "same_object": True},
     }
+
+
+def test_oracle_runs_isolated_from_the_project_environment(monkeypatch, tmp_path: Path) -> None:
+    """Stage 10 installs the ``fastapi`` package in the project's environment; the oracle must
+    keep importing the pinned clone, so it runs in a throwaway environment without the project."""
+    import subprocess
+
+    from codegraph.graph import runtime_check
+
+    (tmp_path / "pyproject.toml").write_text('[project]\ndependencies = ["starlette>=0.40"]\n')
+    seen: list[list[str]] = []
+
+    def fake_run(command: list[str], **_: object) -> subprocess.CompletedProcess:
+        seen.append(command)
+        Path(command[-1]).write_text("{}")
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(runtime_check.subprocess, "run", fake_run)
+    runtime_check.run_oracle(tmp_path, {"classes": [], "names": [], "imports": []})
+    (command,) = seen
+    assert command[:4] == ["uv", "run", "--isolated", "--no-project"]
+    assert command[command.index("--with") + 1] == "starlette>=0.40"
+    assert command[-4:-3] == [str(runtime_check.ORACLE)]
+    assert command[-3] == str(tmp_path.resolve())
+
+
+def test_oracle_imports_the_clone_before_an_installed_package_of_the_same_name(
+    tmp_path: Path,
+) -> None:
+    """Even where a package of the clone's name is installed (``yaml`` here, as ``fastapi``
+    will be from Stage 10), the clone comes first on ``sys.path``."""
+    import subprocess
+    import sys
+
+    from codegraph.graph.runtime_check import ORACLE
+
+    repo = tmp_path / "repo"
+    (repo / "yaml").mkdir(parents=True)
+    (repo / "yaml" / "__init__.py").write_text("class OnlyInTheClone:\n    pass\n")
+    request = {
+        "classes": [],
+        "names": [],
+        "imports": [{"key": "k", "module": "yaml", "name": "OnlyInTheClone"}],
+    }
+    (tmp_path / "request.json").write_text(json.dumps(request))
+    subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            str(ORACLE),
+            str(repo),
+            str(tmp_path / "request.json"),
+            str(tmp_path / "out.json"),
+        ],
+        check=True,
+        cwd=tmp_path,
+    )
+    out = json.loads((tmp_path / "out.json").read_text())
+    assert out["errors"] == {}
+    assert out["imports"]["k"] == {"object": "yaml.OnlyInTheClone"}

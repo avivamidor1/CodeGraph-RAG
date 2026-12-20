@@ -34,7 +34,7 @@ The target codebase is [FastAPI](https://github.com/fastapi/fastapi), pinned to 
 ```bash
 uv sync                          # install dependencies
 cp .env.example .env             # then fill in the keys
-docker compose up -d             # start Qdrant on localhost:6335
+docker compose up -d qdrant      # start Qdrant on localhost:6335
 uv run codegraph doctor          # check every service
 uv run codegraph repo clone      # fetch FastAPI at the pinned release
 uv run codegraph chunk           # chunk it into data/chunks/
@@ -42,6 +42,14 @@ uv run codegraph index --dry-run # what embedding the chunks would cost (about $
 uv run codegraph index           # embed and build the Qdrant collection
 uv run codegraph graph build     # build the code graph into data/graph/ (about 3 seconds)
 uv run codegraph ask "Which functions call solve_dependencies?"
+```
+
+**The demo stack** (Stage 10: Qdrant, the API and the UI in containers, with Langfuse on the host): write a serving bundle of a served collection, then bootstrap and start it.
+
+```bash
+uv run codegraph serve bundle --collection codegraph_serve   # into data/serve/
+uv run codegraph serve init      # ./secrets from .env, the served index (priced first), checks
+docker compose up -d --build     # then open http://127.0.0.1:8080
 ```
 
 `codegraph doctor` makes one cheap call to each service and prints a pass, warn or fail line for each:

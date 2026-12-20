@@ -244,16 +244,18 @@ class HybridRetriever(BaseRetriever):
         *,
         langfuse: Any = None,
         use_cache: bool = True,
+        collection: str | None = None,
         **kwargs: Any,
     ) -> "HybridRetriever":
-        """The retriever over ``QDRANT_COLLECTION`` with Voyage embeddings and reranker.
+        """The retriever over ``collection`` (``QDRANT_COLLECTION`` unless named) with Voyage
+        embeddings and reranker.
 
         The reranker makes no call until a configuration with ``rerank=True`` uses it.
         """
         settings = settings or get_settings()
         return cls.from_collection(
             QdrantClient(url=settings.qdrant_url, timeout=60),
-            settings.qdrant_collection,
+            collection or settings.qdrant_collection,
             VoyageEmbeddings.from_settings(settings, use_cache=use_cache, langfuse=langfuse),
             reranker=VoyageReranker.from_settings(settings, use_cache=use_cache, langfuse=langfuse),
             langfuse=langfuse,

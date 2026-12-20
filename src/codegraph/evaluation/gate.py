@@ -23,7 +23,7 @@ import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -48,7 +48,8 @@ class Threshold(BaseModel):
 class GatedRun(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    name: str  # a run file in results/agent/, without .json
+    name: str  # a run file in results/agent/ (results/conversation/ for kind conversation)
+    kind: Literal["agent", "conversation"] = "agent"
     split: str
     why: str = ""
     thresholds: dict[str, Threshold] = Field(min_length=1)
@@ -87,6 +88,23 @@ class Expected:
     points_sha256: str
     dataset_sha256: str
     split_sizes: Mapping[str, int]
+    # Stage 10.8: what a conversation run of this code records
+    condenser: Mapping[str, Any] | None = None  # the condenser's prompt version and settings
+    conversation_window: int | None = None
+    conversation_set: Mapping[str, Any] | None = None  # the frozen set's sha256 and size
+
+
+def expected_condenser(settings: Any) -> dict[str, Any]:
+    """What ``Condenser.record`` is for these settings (built without a client)."""
+    from codegraph.conversation.prompts import CONVERSATION_PROMPT_VERSION
+
+    return {
+        "prompt_version": CONVERSATION_PROMPT_VERSION,
+        "model": settings.condense_llm_model,
+        "effort": settings.condense_llm_effort,
+        "thinking": settings.condense_llm_thinking,
+        "max_tokens": settings.condense_llm_max_tokens,
+    }
 
 
 def expected_fingerprint(settings: Any) -> dict[str, Any]:
@@ -165,15 +183,35 @@ def run_values(run: Mapping[str, Any]) -> dict[str, float | None]:
     }
 
 
+def conversation_values(run: Mapping[str, Any]) -> dict[str, float | None]:
+    """The numbers a conversation run's thresholds can name (Stage 10.8)."""
+    from codegraph.evaluation.agent_report import _metric_mean
+
+    summary = run.get("summary") or {}
+    pt, ent = summary.get("pass_through") or {}, summary.get("entities") or {}
+    gap = (summary.get("end_to_end") or {}).get("follow_up") or {}
+    follow = [q for q in run["questions"] if q.get("kind") == "follow_up"]
+    return {
+        "pass_through": pt["passed"] / pt["of"] if pt.get("of") else None,
+        "entities_kept": ent["kept"] / ent["of"] if ent.get("of") else None,
+        "gap_points": gap.get("gap_points"),
+        "follow_up_correctness": _metric_mean(follow, "correctness"),
+        "trace_ok": _metric_mean(run["questions"], "trace_ok"),
+    }
+
+
 def check_run(run: Mapping[str, Any], gated: GatedRun, expected: Expected) -> GateResult:
     result = GateResult(gated.name)
     fail, warn = result.failures.append, result.warnings.append
     # Scored on this dataset, this split, in full.
     if run.get("split") != gated.split:
         fail(f"split {run.get('split')!r}, the gate expects {gated.split!r}")
-    size = expected.split_sizes.get(gated.split)
-    if size is not None and len(run["questions"]) != size:
-        fail(f"{len(run['questions'])} questions, the {gated.split} split has {size}")
+    if gated.kind == "conversation":
+        _check_conversation(run, expected, fail)
+    else:
+        size = expected.split_sizes.get(gated.split)
+        if size is not None and len(run["questions"]) != size:
+            fail(f"{len(run['questions'])} questions, the {gated.split} split has {size}")
     dataset = (run.get("dataset") or {}).get("sha256")
     if dataset != expected.dataset_sha256:
         fail(f"dataset {dataset} in the run, {expected.dataset_sha256} in the manifest")
@@ -201,7 +239,7 @@ def check_run(run: Mapping[str, Any], gated: GatedRun, expected: Expected) -> Ga
         if judge.get("failed"):
             fail(f"questions the judge failed on: {', '.join(judge['failed'])}")
     # Good enough.
-    values = run_values(run)
+    values = conversation_values(run) if gated.kind == "conversation" else run_values(run)
     for metric, bound in gated.thresholds.items():
         if metric not in values:
             fail(f"unknown metric {metric!r} (known: {', '.join(sorted(values))})")
@@ -215,6 +253,22 @@ def check_run(run: Mapping[str, Any], gated: GatedRun, expected: Expected) -> Ga
         elif bound.max is not None and value > bound.max:
             fail(f"{metric} {value:.4g} above the maximum {bound.max:g}")
     return result
+
+
+def _check_conversation(run: Mapping[str, Any], expected: Expected, fail: Any) -> None:
+    """A conversation run: of this condenser, this window, this frozen set, in full."""
+    wanted = expected.conversation_set or {}
+    recorded = run.get("conversation_set") or {}
+    if recorded.get("sha256") != wanted.get("sha256"):
+        fail("played on another conversation set than the frozen one")
+    if len(run["questions"]) != wanted.get("dialogues"):
+        fail(f"{len(run['questions'])} dialogues, the set has {wanted.get('dialogues')}")
+    for difference in _differences(
+        "condenser", run.get("condenser") or {}, expected.condenser or {}
+    ):
+        fail(difference)
+    if run.get("window") != expected.conversation_window:
+        fail(f"window {run.get('window')} in the run, {expected.conversation_window} in the code")
 
 
 def check_gate(

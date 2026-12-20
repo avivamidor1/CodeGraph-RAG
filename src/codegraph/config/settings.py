@@ -9,11 +9,12 @@ needs a key asks for it with ``require_secret`` and gets a clear error if it is
 missing. ``codegraph doctor`` (sub-task 0.7) reports every missing secret.
 """
 
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import AliasChoices, Field, SecretStr, field_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 SECRET_FIELDS = (
@@ -25,6 +26,18 @@ SECRET_FIELDS = (
 )
 
 EMBEDDING_DIMENSIONS = (256, 512, 1024, 2048)  # what voyage-code-4 offers
+
+
+class ApiKeyEntry(BaseModel):
+    """One API key (Stage 10.5): its id (logged and rate-limited by), the SHA-256 of the key
+    (never the key), and its kind: ``client`` and ``ui`` may ask (only ``ui`` may name an end
+    user), ``metrics`` may only read ``/metrics``. Made with ``codegraph serve key``."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    id: str = Field(pattern=r"^[A-Za-z0-9._-]{1,40}$")
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    kind: Literal["client", "ui", "metrics"] = "client"
 
 
 class MissingSecretError(RuntimeError):
@@ -53,8 +66,55 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("LANGFUSE_BASE_URL", "LANGFUSE_HOST", "langfuse_base_url"),
     )
     langfuse_environment: str = "development"
+    # Stage 10: the Langfuse address a user's browser opens, for trace links (inside a
+    # container LANGFUSE_BASE_URL is host.docker.internal); unset, LANGFUSE_BASE_URL. With the
+    # project id set, links are built without asking Langfuse for it.
+    langfuse_public_url: str | None = None
+    langfuse_project_id: str | None = None
     qdrant_url: str = "http://localhost:6335"  # host port from docker-compose.yml
     qdrant_collection: str = "codegraph_chunks"
+    # --- Serving (Stage 10): the app's own collection, never QDRANT_COLLECTION, and the
+    # folder of serving bundles (``codegraph serve bundle``), one per served commit; unset,
+    # DATA_DIR/serve (the ``bundle_dir`` property) ---
+    serve_collection: str = "codegraph_serve"
+    serve_bundle_dir: Path | None = None
+    # --- The API (Stage 10.4; 10.5 adds the limits): agent runs at once, one thread each ---
+    app_max_concurrent_runs: int = Field(default=4, ge=1)
+    # 10.5. Keys: a JSON list of ApiKeyEntry, best as the secret file app_api_keys. Auth off is
+    # refused unless the API binds to loopback (APP_HOST, which `serve api` binds to).
+    app_api_keys: list[ApiKeyEntry] = Field(default_factory=list)
+    app_auth: Literal["on", "off"] = "on"
+    app_host: str = "127.0.0.1"
+    app_port: int = Field(default=8000, ge=1, le=65535)
+    # Agent runs per key (per end user for a ui key) a minute, and the daily spend cap (UTC
+    # days, every run's cost_usd); a run is admitted only while spent + the reserve fits.
+    app_rate_limit_per_minute: int = Field(default=10, ge=1)
+    app_daily_budget_usd: float = Field(default=1.0, ge=0)
+    app_run_cost_reserve_usd: float = Field(default=0.02, ge=0)
+    # Past the run slots: at most this many wait, each at most this long (then 503).
+    app_max_queued_runs: int = Field(default=8, ge=0)
+    app_queue_timeout_s: float = Field(default=15.0, gt=0)
+    app_run_timeout_s: float = Field(default=120.0, gt=0)  # the answer's deadline (504)
+    app_index_poll_s: float = Field(default=30.0, gt=0)  # the index watcher's period
+    app_shutdown_grace_s: float = Field(default=30.0, ge=0)  # runs in flight at shutdown
+    app_max_body_bytes: int = Field(default=16_384, ge=1024)
+    app_cors_origins: list[str] = Field(default_factory=list)  # empty: no CORS
+    app_docs: bool = True  # /docs and /redoc (the OpenAPI document is always served)
+    # 10.6: JSON log level; questions in the access log only when this is on; the Langfuse
+    # environment of the app's traces, kept apart from the evaluation's (LANGFUSE_ENVIRONMENT)
+    app_log_level: Literal["debug", "info", "warning", "error"] = "info"
+    app_log_questions: bool = False
+    app_langfuse_environment: str = "production"
+    # 10.7: conversations (a time to live, a turn limit, the turns the condenser sees) and the
+    # condenser (Haiku, low effort, thinking off: 8.7's rewrite settings; its prompt is
+    # CONVERSATION_PROMPT_VERSION in codegraph.conversation.prompts)
+    app_conversation_ttl_h: float = Field(default=24.0, gt=0)
+    app_conversation_max_turns: int = Field(default=20, ge=1)
+    app_conversation_window: int = Field(default=3, ge=1)
+    condense_llm_model: str = "claude-haiku-5-5"
+    condense_llm_effort: Literal["low", "medium", "high", "xhigh", "max"] = "low"
+    condense_llm_thinking: Literal["adaptive", "disabled"] = "disabled"
+    condense_llm_max_tokens: int = Field(default=1024, ge=256)
 
     # --- Target repository, pinned so every index and evaluation uses the same code ---
     target_repo_url: str = "https://github.com/fastapi/fastapi.git"
@@ -232,6 +292,11 @@ class Settings(BaseSettings):
         return self.data_dir / "chunks"
 
     @property
+    def bundle_dir(self) -> Path:
+        """Serving bundles (Stage 10): ``SERVE_BUNDLE_DIR``, or ``DATA_DIR/serve``."""
+        return self.serve_bundle_dir or self.data_dir / "serve"
+
+    @property
     def cache_dir(self) -> Path:
         """Paid API results (embeddings, rerank scores), so re-runs cost nothing."""
         return self.data_dir / "cache"
@@ -268,5 +333,7 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    """The process-wide settings, loaded once."""
-    return Settings()
+    """The process-wide settings, loaded once. With ``SECRETS_DIR`` set (``/run/secrets`` in
+    Compose, Stage 10), secrets are also read from one file per setting there; environment
+    variables and ``.env`` take priority over those files (pydantic-settings' order)."""
+    return Settings(_secrets_dir=os.environ.get("SECRETS_DIR") or None)

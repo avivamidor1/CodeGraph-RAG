@@ -8,6 +8,8 @@ Each check makes one small, cheap, real call and returns a CheckResult:
     voyage-embed    voyage-code-4 returns an embedding
     voyage-rerank   rerank-3 ranks a relevant snippet first (warns if only the fallback works)
     jev             Jev answers one Choice question
+    serve-index     the app's collection (SERVE_COLLECTION) and its serving bundle (Stage 10.14)
+    serve-api       the API at APP_HOST:APP_PORT answers /readyz (warns when it is not running)
 
 A check never raises: errors, including a missing key, become a "fail" result.
 Messages come from the SDKs' exceptions and never include key values.
@@ -279,10 +281,90 @@ def check_jev(settings: Settings) -> CheckResult:
     )
 
 
+@guarded("serve-index")
+def check_serve_index(settings: Settings) -> CheckResult:
+    """The served collection matches a bundle whose files all match their hashes."""
+    from qdrant_client import QdrantClient
+
+    from codegraph.retrieval.index import read_index_info
+    from codegraph.serving.bundle import open_served
+    from codegraph.target import serve_collection
+
+    name = serve_collection(settings)  # refuses QDRANT_COLLECTION before any call
+    client = QdrantClient(url=settings.qdrant_url, timeout=int(_TIMEOUT_S))
+    try:
+        info = read_index_info(client, name)
+        if info is None:
+            return CheckResult(
+                "serve-index", "warn", f"no collection {name!r}: run 'codegraph serve init'"
+            )
+        if info.update_in_progress:
+            return CheckResult(
+                "serve-index", "warn", f"{name!r} is being updated ({info.update_in_progress})"
+            )
+        served = open_served(settings, client, name)
+    finally:
+        client.close()
+    m = served.bundle.manifest
+    release = f" ({m.release})" if m.release else ""
+    return CheckResult(
+        "serve-index",
+        "pass",
+        f"{name!r}: {served.info.points} points at {m.commit[:7]}{release}, "
+        f"bundle {served.bundle.root.name} verified ({len(m.source)} source files)",
+    )
+
+
+@guarded("serve-api")
+def check_serve_api(settings: Settings) -> CheckResult:
+    """The API's readiness, at APP_HOST:APP_PORT (loopback when it binds every address)."""
+    import httpx
+
+    host = settings.app_host
+    if host in ("0.0.0.0", "::", ""):
+        host = "127.0.0.1"
+    if ":" in host:
+        host = f"[{host}]"
+    url = f"http://{host}:{settings.app_port}/readyz"
+    try:
+        response = httpx.get(url, timeout=5.0)
+    except httpx.TransportError:
+        return CheckResult("serve-api", "warn", f"not running at {url}")
+    body = (
+        response.json()
+        if response.headers.get("content-type", "").startswith("application/json")
+        else {}
+    )
+    if response.status_code == 200:
+        commit = str(body.get("commit") or "")[:7]
+        return CheckResult("serve-api", "pass", f"ready at {url}, serving {commit}")
+    checks = body.get("checks") or {}
+    failing = ", ".join(f"{k}: {v}" for k, v in checks.items() if v != "ok") or "no details"
+    return CheckResult(
+        "serve-api",
+        "fail",
+        f"{url} answered {response.status_code} ({body.get('status')}; {failing})",
+    )
+
+
 DEFAULT_CHECKS: tuple[Check, ...] = (
     check_qdrant,
     check_qdrant_index,
     check_graph,
+    check_langfuse,
+    check_anthropic,
+    check_voyage_embed,
+    check_voyage_rerank,
+    check_jev,
+    check_serve_index,
+    check_serve_api,
+)
+
+
+# What the API calls (Stage 10.11, 'serve init'): not the evaluation's own index and graph.
+SERVING_CHECKS: tuple[Check, ...] = (
+    check_qdrant,
+    check_serve_index,
     check_langfuse,
     check_anthropic,
     check_voyage_embed,

@@ -175,6 +175,8 @@ def _eval(args: argparse.Namespace) -> int:
         return _eval_judge_points(args, settings)
     if args.eval_command == "judge":
         return _eval_judge(args, settings)
+    if args.eval_command == "conversation":
+        return _eval_conversation(args, settings)
     if args.eval_command == "judge-check":
         return _eval_judge_check(args, settings)
     if args.eval_command == "decider-report":
@@ -849,6 +851,115 @@ def _eval_judge_points(args, settings) -> int:  # type: ignore[no-untyped-def]
     return 0
 
 
+def _eval_conversation(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Stage 10.8: follow-up questions on the frozen conversation set (dev), judged and
+    compared with the D* Haiku dev run. ``--dry-run`` prices the run without starting it."""
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import conversation_eval as ce
+    from codegraph.evaluation import judge as jd
+    from codegraph.evaluation.build import DatasetPaths
+    from codegraph.evaluation.dataset import DatasetError
+    from codegraph.ingestion.chunk import iter_chunks
+    from codegraph.ingestion.pipeline import output_paths
+    from codegraph.ingestion.repo import repo_name
+
+    repo = repo_name(settings.target_repo_url)
+    paths = DatasetPaths.for_repo(settings.eval_dir, repo, settings.target_repo_commit)
+    try:
+        items, name = _frozen_items(paths)
+        dialogues, conversation_set = ce.read_set(paths.root)
+        by_id = {i.id: i for i in items}
+        problems = ce.check_targets(dialogues, by_id)
+        if problems:
+            raise DatasetError("; ".join(problems))
+        if args.dialogue:
+            dialogues = [d for d in dialogues if d.id in set(args.dialogue)]
+        baseline = ae.read_run(ae.results_dir(paths) / f"{ce.BASELINE_RUN}.json")
+    except (DatasetError, ce.SetError, FileNotFoundError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    if args.rescore is not None:
+        from datetime import UTC, datetime
+
+        path = ce.run_path(paths.root, args.rescore)
+        run = ae.read_run(path)
+        ce.rescore(run, dialogues)
+        run["summary"] = ce.summarize(run, baseline)
+        run["rescored_at"] = datetime.now(UTC).isoformat(timespec="seconds")
+        ae.write_run(path, run)
+        print(f"Rescored {path}\n")
+        print(ce.format_summary(run))
+        return 0
+    plan = ce.estimate(dialogues, baseline, condense_usd=ce.CONDENSE_USD_ESTIMATE)
+    print(json.dumps(plan, indent=1))
+    if args.dry_run:
+        return 0
+    chunks_path, _ = output_paths(settings.chunks_dir, repo, settings.target_repo_commit)
+    wanted = {e for i in items for g in i.resolved_gold for e in g.equivalents}
+    chunk_lines = {c.chunk_id: c for c in iter_chunks(chunks_path) if c.chunk_id in wanted}
+    langfuse = _optional_langfuse(settings, args.no_trace)
+    try:
+        from codegraph.agent.graph import build_agent
+        from codegraph.conversation.condenser import Condenser
+
+        agent = build_agent(settings, langfuse=langfuse, use_cache=not args.no_cache)
+        condenser = Condenser.from_settings(settings, langfuse=langfuse)
+        manifest = json.loads(paths.manifest.read_text(encoding="utf-8"))
+        done = [0]
+
+        def progress(record: dict) -> None:  # type: ignore[type-arg]
+            done[0] += 1
+            m = record["metrics"]
+            print(
+                f"  {done[0]:>3} {record['dialogue']} {record['kind']:<10} -> {record['id']:<16} "
+                f"{record['answer']['status']:<8} through={m['passed_through']:.0f} "
+                f"entities={m['entities_kept']} ${m['dialogue_cost_usd']:.4f}\n"
+                f"      asked:  {record['final_question']}\n"
+                f"      agent:  {record['interpreted_as']}",
+                flush=True,
+            )
+
+        run = ce.run_conversation_eval(
+            dialogues,
+            by_id,
+            agent,
+            condenser,
+            agent.components.toolkit.chunks,
+            window=settings.app_conversation_window,
+            dataset={"name": name, "version": manifest["version"], "sha256": manifest["sha256"]},
+            conversation_set=conversation_set,
+            chunk_lines=chunk_lines,
+            concurrency=args.concurrency,
+            on_dialogue=progress,
+        )
+        run["cache"] = not args.no_cache
+        if langfuse is not None:
+            print("\nReading the final turns' traces back from Langfuse ...", flush=True)
+            for qid, found in ae.check_traces(langfuse, run["questions"]).items():
+                for problem in found:
+                    print(f"  trace {qid}: {problem}")
+        if not args.no_judge:
+            print("\nJudging the final answers ...", flush=True)
+            info = ensure_repo(settings)
+            points = jd.read_points(jd.points_path(paths.root))
+            judge = jd.Judge.from_settings(settings, langfuse=langfuse, use_cache=not args.no_cache)
+            jd.judge_run(run, by_id, points, judge, jd.RepoLines(info.path))
+    except MissingSecretError as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    finally:
+        if langfuse is not None:
+            langfuse.flush()
+    run["estimate"] = plan
+    run["summary"] = ce.summarize(run, baseline)
+    run["agent_summary"] = ae.summarize(run["questions"])
+    path = ce.run_path(paths.root, args.tag)
+    ae.write_run(path, run)
+    print(f"\nWrote {path}\n")
+    print(ce.format_summary(run))
+    return 0
+
+
 def _eval_judge(args, settings) -> int:  # type: ignore[no-untyped-def]
     """Stage 8.2: judge a saved agent run's answers; scores go into the file and Langfuse."""
     from codegraph.evaluation import agent_eval as ae
@@ -1267,18 +1378,27 @@ def _eval_gate(args, settings) -> int:  # type: ignore[no-untyped-def]
         manifest = read_manifest(paths.manifest)
         if manifest is None:
             raise FileNotFoundError(f"{paths.manifest} is missing")
+        conversation_set = None
+        if any(g.kind == "conversation" for g in gate.runs):
+            from codegraph.evaluation import conversation_eval as ce
+
+            _, conversation_set = ce.read_set(paths.root)
         expected = gt.Expected(
             fingerprint=gt.expected_fingerprint(settings),
             judge_prompt_version=JUDGE_PROMPT_VERSION,
             points_sha256=jd.points_digest(jd.read_points(jd.points_path(paths.root))),
             dataset_sha256=manifest["sha256"],
             split_sizes=manifest.get("split") or {},
+            condenser=gt.expected_condenser(settings),
+            conversation_window=settings.app_conversation_window,
+            conversation_set=conversation_set,
         )
         runs = {}
         for gated in gate.runs:
-            path = ae.results_dir(paths) / f"{gated.name}.json"
+            folder = paths.root / "results" / gated.kind
+            path = folder / f"{gated.name}.json"
             runs[gated.name] = ae.read_run(path) if path.exists() else None
-    except (FileNotFoundError, ValueError) as err:
+    except (FileNotFoundError, ValueError, RuntimeError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 1
     results = gt.check_gate(gate, runs, expected)
@@ -2241,6 +2361,214 @@ def _ask(args: argparse.Namespace) -> int:
     return 0
 
 
+def _serve_errors() -> tuple[type[BaseException], ...]:
+    from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedResponse
+
+    from codegraph.retrieval.index import UpdateInProgressError
+    from codegraph.serving.bundle import BundleError
+    from codegraph.target import ServeConfigError
+
+    return (
+        BundleError,
+        ServeConfigError,
+        UpdateInProgressError,
+        UnexpectedResponse,
+        ResponseHandlingException,
+    )
+
+
+def _serve_bundle(args: argparse.Namespace) -> int:
+    from codegraph.serving.bundle import format_bundle, write_bundle
+
+    try:
+        report = write_bundle(
+            get_settings(),
+            args.collection,
+            out_dir=args.out,
+            release=args.release,
+            snapshot=args.snapshot,
+            force=args.force,
+        )
+    except _serve_errors() as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    print(format_bundle(report))
+    return 0
+
+
+def _serve_restore(args: argparse.Namespace) -> int:
+    from codegraph.serving.bundle import restore_snapshot
+
+    try:
+        report = restore_snapshot(get_settings(), args.bundle, args.collection, force=args.force)
+    except _serve_errors() as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    print(
+        f"restored {report.collection}: {report.points} points at {report.commit[:7]}, "
+        "fingerprint matches the bundle"
+    )
+    return 0
+
+
+def _serve_check(args: argparse.Namespace) -> int:
+    from qdrant_client import QdrantClient
+
+    from codegraph.serving.bundle import open_served
+
+    settings = get_settings()
+    client = QdrantClient(url=settings.qdrant_url, timeout=30)
+    try:
+        served = open_served(settings, client, args.collection, bundle_dir=args.bundle_dir)
+    except _serve_errors() as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    finally:
+        client.close()
+    m = served.bundle.manifest
+    release = f" ({m.release})" if m.release else ""
+    print(
+        f"{served.collection}: {served.info.points} points at {m.commit[:7]}{release}; "
+        f"bundle {served.bundle.root} verified ({len(m.source)} source files)"
+    )
+    return 0
+
+
+def _serve_init(args: argparse.Namespace) -> int:
+    from qdrant_client import QdrantClient
+
+    from codegraph.doctor import SERVING_CHECKS, exit_code, format_report, run_doctor
+    from codegraph.retrieval.embeddings import VoyageEmbeddings
+    from codegraph.serving.init import plan_index_step, run_index_step, write_secrets
+
+    settings = get_settings()
+    dry = " (dry run: nothing written)" if args.dry_run else ""
+    print(f"1. secrets in {args.secrets}{dry}")
+    try:
+        secrets_report = write_secrets(settings, args.secrets, dry_run=args.dry_run)
+    except _serve_errors() as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    for name in secrets_report.written:
+        print(f"   {'would write' if args.dry_run else 'wrote'} {name}")
+    if secrets_report.kept:
+        print(f"   kept {len(secrets_report.kept)} existing: {', '.join(secrets_report.kept)}")
+    for note in secrets_report.notes:
+        print(f"   {note}")
+    for name in secrets_report.missing:
+        print(f"   MISSING {name}: set {name.upper()} in .env and run again", file=sys.stderr)
+
+    print("2. the served index")
+    client = QdrantClient(url=settings.qdrant_url, timeout=600)
+    embedder = None
+
+    def make_embedder() -> VoyageEmbeddings:
+        nonlocal embedder
+        embedder = embedder or VoyageEmbeddings.from_settings(settings)
+        return embedder
+
+    try:
+        step = plan_index_step(
+            settings,
+            client,
+            make_embedder,
+            bundle_root=args.bundle,
+            collection=args.collection,
+            force=args.force,
+        )
+        print(f"   {step.detail}")
+        if args.dry_run:
+            return 1 if secrets_report.missing else 0
+        if step.action == "build" and step.cost_usd != 0 and not args.yes:
+            print(
+                "   not built: it costs money. Check the price above, then run again with --yes",
+                file=sys.stderr,
+            )
+            return 1
+        if step.action != "ready":
+            done = run_index_step(settings, client, step, make_embedder, progress=_progress)
+            print(f"   {done}")
+    except (*_serve_errors(), MissingSecretError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    finally:
+        client.close()
+
+    if args.no_checks:
+        return 1 if secrets_report.missing else 0
+    print("3. checks")
+    results = run_doctor(settings, SERVING_CHECKS)
+    print("\n".join(f"   {line}" if line else "" for line in format_report(results).splitlines()))
+    failed = exit_code(results) or bool(secrets_report.missing)
+    if not failed:
+        print("ready: docker compose up -d --build, then open http://127.0.0.1:8080")
+    return 1 if failed else 0
+
+
+def _progress(done: int, total: int) -> None:
+    print(f"   {done}/{total} chunks", flush=True)
+
+
+def _serve_key(args: argparse.Namespace) -> int:
+    from codegraph.api.auth import hash_key, new_key
+
+    key = new_key()
+    entry = {"id": args.id, "sha256": hash_key(key), "kind": args.kind}
+    print(f"key (shown once; give it to the caller, store it nowhere else): {key}")
+    print("add this entry to APP_API_KEYS (or the secret file app_api_keys):")
+    print(json.dumps(entry))
+    return 0
+
+
+def _serve_api(args: argparse.Namespace) -> int:
+    import uvicorn
+
+    settings = get_settings()
+    if args.host is not None or args.port is not None:
+        # The app checks APP_HOST (auth off only on loopback), so a --host must reach it.
+        import os
+
+        if args.host is not None:
+            os.environ["APP_HOST"] = args.host
+        if args.port is not None:
+            os.environ["APP_PORT"] = str(args.port)
+        get_settings.cache_clear()
+        settings = get_settings()
+    uvicorn.run(
+        "codegraph.api.app:app_factory",
+        factory=True,
+        host=settings.app_host,
+        port=settings.app_port,
+        workers=1,  # one process: the run slots, limits and budget live in it (10.5)
+        timeout_graceful_shutdown=45,
+        limit_concurrency=64,  # a coarse backstop; the run slots are the API's own
+        log_config=None,  # JSON logging, set up by app_factory (APP_LOG_LEVEL)
+        access_log=False,  # the API writes its own access line
+        proxy_headers=True,  # X-Forwarded-* from the reverse proxy (FORWARDED_ALLOW_IPS)
+    )
+    return 0
+
+
+def _serve_openapi(args: argparse.Namespace) -> int:
+    from codegraph.api.contract import differs, openapi_document, render
+
+    path = args.out
+    if args.check:
+        if differs(path):
+            print(
+                f"error: {path} differs from the app's OpenAPI document: "
+                "run 'codegraph serve openapi' and review the change",
+                file=sys.stderr,
+            )
+            return 1
+        print(f"{path} matches the app")
+        return 0
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(render(openapi_document()), encoding="utf-8")
+    print(f"wrote {path}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="codegraph", description="CodeGraph RAG")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -2482,6 +2810,30 @@ def build_parser() -> argparse.ArgumentParser:
     eval_judge.add_argument(
         "--allow-unreviewed", action="store_true", help="judge with unreviewed key points"
     )
+    eval_conversation = eval_commands.add_parser(
+        "conversation", help="follow-up questions on the frozen conversation set (dev), judged"
+    )
+    eval_conversation.add_argument(
+        "--dry-run", action="store_true", help="price the run from the baseline, start nothing"
+    )
+    eval_conversation.add_argument(
+        "--dialogue", action="append", help="only this dialogue id (repeatable)"
+    )
+    eval_conversation.add_argument("--tag", default="", help="a suffix for the run file")
+    eval_conversation.add_argument(
+        "--rescore",
+        metavar="TAG",
+        help="recompute a saved run's metrics with this code, no calls ('' for the untagged run)",
+    )
+    eval_conversation.add_argument("--concurrency", type=int, default=4, help="dialogues at once")
+    eval_conversation.add_argument("--no-judge", action="store_true", help="do not judge")
+    eval_conversation.add_argument(
+        "--no-cache", action="store_true", help="call every service even when cached"
+    )
+    eval_conversation.add_argument(
+        "--no-trace", action="store_true", help="run locally: no traces, no trace check"
+    )
+    eval_conversation.set_defaults(handler=_eval)
     eval_judge_check = eval_commands.add_parser(
         "judge-check", help="check the judge against hand grades (prepare the sheet, or compare)"
     )
@@ -2726,6 +3078,83 @@ def build_parser() -> argparse.ArgumentParser:
     )
     ask.add_argument("--no-trace", action="store_true", help="do not send a trace to Langfuse")
     ask.set_defaults(handler=_ask)
+
+    serve = commands.add_parser("serve", help="what the app serves (Stage 10)")
+    serve_commands = serve.add_subparsers(dest="serve_command", required=True)
+    collection_help = "the served collection (default SERVE_COLLECTION; never QDRANT_COLLECTION)"
+    serve_bundle = serve_commands.add_parser(
+        "bundle", help="write the serving bundle of a collection's commit"
+    )
+    serve_bundle.add_argument("--collection", default=None, help=collection_help)
+    serve_bundle.add_argument(
+        "--out", type=Path, default=None, help="bundle folder (default SERVE_BUNDLE_DIR)"
+    )
+    serve_bundle.add_argument("--release", default=None, help="the release tag to record")
+    serve_bundle.add_argument(
+        "--snapshot", action="store_true", help="add a Qdrant snapshot (needs the server)"
+    )
+    serve_bundle.add_argument("--force", action="store_true", help="replace an existing bundle")
+    serve_bundle.set_defaults(handler=_serve_bundle)
+    serve_restore = serve_commands.add_parser(
+        "restore", help="restore a bundle's Qdrant snapshot into a collection"
+    )
+    serve_restore.add_argument("bundle", type=Path, help="the bundle folder")
+    serve_restore.add_argument("--collection", default=None, help=collection_help)
+    serve_restore.add_argument(
+        "--force", action="store_true", help="overwrite an existing collection"
+    )
+    serve_restore.set_defaults(handler=_serve_restore)
+    serve_check = serve_commands.add_parser(
+        "check", help="verify the served collection against its bundle"
+    )
+    serve_check.add_argument("--collection", default=None, help=collection_help)
+    serve_check.add_argument(
+        "--bundle-dir", type=Path, default=None, help="default SERVE_BUNDLE_DIR"
+    )
+    serve_check.set_defaults(handler=_serve_check)
+    serve_init = serve_commands.add_parser(
+        "init", help="bootstrap the Compose demo: secrets, the served index, checks"
+    )
+    serve_init.add_argument(
+        "--secrets", type=Path, default=Path("secrets"), help="secret files (default ./secrets)"
+    )
+    serve_init.add_argument(
+        "--bundle", type=Path, default=None, help="the bundle (default: the only one there is)"
+    )
+    serve_init.add_argument("--collection", default=None, help=collection_help)
+    serve_init.add_argument(
+        "--dry-run", action="store_true", help="show what would be written and its price"
+    )
+    serve_init.add_argument(
+        "--yes", action="store_true", help="pay for embedding when the index must be built"
+    )
+    serve_init.add_argument(
+        "--force", action="store_true", help="replace the served collection from the bundle"
+    )
+    serve_init.add_argument("--no-checks", action="store_true", help="skip the service checks")
+    serve_init.set_defaults(handler=_serve_init)
+    serve_key = serve_commands.add_parser(
+        "key", help="make an API key and print its APP_API_KEYS entry"
+    )
+    serve_key.add_argument("--id", required=True, help="the key's id (logged, rate-limited)")
+    serve_key.add_argument(
+        "--kind", choices=["client", "ui", "metrics"], default="client", help="default client"
+    )
+    serve_key.set_defaults(handler=_serve_key)
+    serve_api = serve_commands.add_parser("api", help="run the API service (uvicorn)")
+    serve_api.add_argument("--host", default=None, help="default APP_HOST (127.0.0.1)")
+    serve_api.add_argument("--port", type=int, default=None, help="default APP_PORT (8000)")
+    serve_api.set_defaults(handler=_serve_api)
+    serve_openapi = serve_commands.add_parser(
+        "openapi", help="write the API contract (contracts/openapi-v1.json), or --check it"
+    )
+    serve_openapi.add_argument(
+        "--out", type=Path, default=Path("contracts/openapi-v1.json"), help="the contract file"
+    )
+    serve_openapi.add_argument(
+        "--check", action="store_true", help="fail if the file differs from the app"
+    )
+    serve_openapi.set_defaults(handler=_serve_openapi)
 
     doctor = commands.add_parser("doctor", help="check every external service")
     doctor.set_defaults(handler=_doctor)
