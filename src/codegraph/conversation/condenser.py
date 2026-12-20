@@ -34,7 +34,9 @@ TRACE_NAME = "conversation.condense"
 
 
 class CondenseOutput(BaseModel):
-    standalone: bool
+    """condense-v3: the model lists the words that point back; the code decides."""
+
+    references: list[str] = Field(default_factory=list, max_length=10)
     question: str
     entities: list[str] = Field(default_factory=list, max_length=5)
 
@@ -60,6 +62,7 @@ class Condensation(BaseModel):
     trace_id: str | None = None
     error: str | None = None
     source: Literal["model", "as_written"] = "as_written"
+    references: tuple[str, ...] = ()  # the words of the question that point back (v3)
 
 
 def render(history: Sequence[HistoryTurn], question: str) -> str:
@@ -182,7 +185,25 @@ class Condenser:
                 cost_details=self.prices.details(response.model, usage),
                 metadata={"request_id": response.id},
             )
+        # condense-v3: the question is a follow-up only if the model names words of it that point
+        # back at the conversation; a listed word the question does not contain is dropped.
+        # With none, the user's question goes through as written, whatever the model wrote.
+        references = tuple(
+            r.strip()
+            for r in (out.references if out is not None else [])
+            if r.strip() and r.strip().lower() in question.lower()
+        )
         rewritten = out.question.strip() if out is not None else ""
+        if (
+            out is not None
+            and not references
+            and response.stop_reason
+            not in (
+                "refusal",
+                "max_tokens",
+            )
+        ):
+            rewritten = question  # no reference: nothing to rewrite
         if out is None or response.stop_reason in ("refusal", "max_tokens") or not rewritten:
             reason = response.stop_reason if out is not None else "no structured answer"
             return Condensation(
@@ -195,7 +216,7 @@ class Condenser:
                 trace_id=trace_id,
                 error=f"unusable answer ({reason})",
             )
-        standalone = out.standalone
+        standalone = not references or rewritten == question
         return Condensation(
             question=question if standalone else rewritten,
             standalone=standalone,
@@ -206,6 +227,7 @@ class Condenser:
             cost_usd=cost,
             trace_id=trace_id,
             source="as_written" if standalone else "model",
+            references=references,
         )
 
 

@@ -148,16 +148,105 @@ def test_the_committed_gate_passes_on_the_committed_runs(settings: Settings) -> 
     """What CI runs: the gate file and the run files in the repository, the code's defaults."""
     gate = read_gate(gate_path(DATASET))
     manifest = json.loads((DATASET / "v1.manifest.json").read_text(encoding="utf-8"))
+    from codegraph.evaluation.conversation_eval import read_set
+    from codegraph.evaluation.gate import expected_condenser
+
     expected = Expected(
         fingerprint=expected_fingerprint(settings),
         judge_prompt_version=JUDGE_PROMPT_VERSION,
         points_sha256=jd.points_digest(jd.read_points(jd.points_path(DATASET))),
         dataset_sha256=manifest["sha256"],
         split_sizes=manifest["split"],
+        condenser=expected_condenser(settings),
+        conversation_window=settings.app_conversation_window,
+        conversation_set=read_set(DATASET)[1],
     )
     runs = {
-        g.name: json.loads((DATASET / f"results/agent/{g.name}.json").read_text(encoding="utf-8"))
+        g.name: json.loads(
+            (DATASET / f"results/{g.kind}/{g.name}.json").read_text(encoding="utf-8")
+        )
         for g in gate.runs
     }
+    assert {g.kind for g in gate.runs} == {"agent", "conversation"}
     results = check_gate(gate, runs, expected)
     assert all(r.passed for r in results), format_gate(results, gate)
+
+
+# --- conversation runs (Stage 10.8) -----------------------------------------------------------
+
+CONV_GATED = GatedRun(
+    name="c",
+    kind="conversation",
+    split="dev",
+    thresholds={
+        "pass_through": Threshold(min=0.9),
+        "entities_kept": Threshold(min=0.9),
+        "gap_points": Threshold(max=5.0),
+        "follow_up_correctness": Threshold(min=0.8),
+    },
+)
+
+
+def conversation_run(settings: Settings) -> dict[str, Any]:
+    from codegraph.evaluation.gate import expected_condenser
+
+    run = run_of(settings)
+    run["questions"][0]["kind"] = "follow_up"
+    run["questions"][1]["kind"] = "switch"
+    run.update(
+        condenser=expected_condenser(settings),
+        window=settings.app_conversation_window,
+        conversation_set={"sha256": "set", "dialogues": 2},
+        summary={
+            "pass_through": {"passed": 1, "of": 1},
+            "entities": {"kept": 1, "of": 1},
+            "end_to_end": {"follow_up": {"gap_points": 2.0}},
+        },
+    )
+    return run
+
+
+def conversation_expected(settings: Settings) -> Expected:
+    from codegraph.evaluation.gate import expected_condenser
+
+    return expected_for(
+        settings,
+        condenser=expected_condenser(settings),
+        conversation_window=settings.app_conversation_window,
+        conversation_set={"sha256": "set", "dialogues": 2},
+    )
+
+
+def test_a_conversation_run_of_this_code_passes(settings: Settings) -> None:
+    result = check_run(conversation_run(settings), CONV_GATED, conversation_expected(settings))
+    assert result.passed, result.failures
+    assert result.values == {
+        "pass_through": 1.0,
+        "entities_kept": 1.0,
+        "gap_points": 2.0,
+        "follow_up_correctness": pytest.approx(0.9),
+    }
+
+
+def test_a_changed_condenser_window_or_set_fails(settings: Settings) -> None:
+    changed = settings.model_copy(
+        update={"condense_llm_effort": "medium", "app_conversation_window": 5}
+    )
+    expected = conversation_expected(changed)
+    expected = Expected(
+        **{**expected.__dict__, "conversation_set": {"sha256": "v2", "dialogues": 3}}
+    )
+    result = check_run(conversation_run(settings), CONV_GATED, expected)
+    assert "condenser.effort: 'low' in the run, 'medium' in the code" in result.failures
+    assert "window 3 in the run, 5 in the code" in result.failures
+    assert "played on another conversation set than the frozen one" in result.failures
+    assert "2 dialogues, the set has 3" in result.failures
+
+
+def test_a_conversation_run_below_its_thresholds_fails(settings: Settings) -> None:
+    run = conversation_run(settings)
+    run["summary"]["end_to_end"]["follow_up"]["gap_points"] = 7.5
+    run["summary"]["entities"] = {"kept": 0, "of": 1}
+    result = check_run(run, CONV_GATED, conversation_expected(settings))
+    assert "gap_points 7.5 above the maximum 5" in result.failures
+    assert "entities_kept 0 below the minimum 0.9" in result.failures

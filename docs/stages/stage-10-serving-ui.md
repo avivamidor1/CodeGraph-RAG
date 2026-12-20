@@ -1,6 +1,6 @@
 # Stage 10: Serving and UI
 
-**Status:** In progress. Planned and agreed with the user (2026-12-19): D1–D13 and the $1.30 budget. 10.1–10.7 done (progress notes below); 10.8 next.
+**Status:** In progress. Planned and agreed with the user (2026-12-19): D1–D13 and the $1.30 budget. 10.1–10.8 done (progress notes below); 10.9 next.
 
 ## Goal
 A FastAPI backend and a thin UI showing answers with clickable citations, a view of the part of the code graph used, the route that was taken, and a link to the Langfuse trace. Package them as Docker images built with uv, and provide one Compose file (Qdrant, the API and the UI) that connects to the existing Langfuse.
@@ -125,9 +125,11 @@ Checked on 2026-12-19 against Context7 and the installed source (langgraph 1.3.1
 - **Tracing shape: option A.** The condenser runs in **its own short trace** (`conversation.condense`, one generation), in the conversation's session, with the agent's trace id in its metadata. The agent's trace stays exactly the evaluated shape (one `agent.run` root), so `check_trace` is unchanged. Langfuse's session view shows both traces of a turn in order. A turn whose question passed through makes a condense trace only if the condenser was called (a first turn calls nothing).
 - **The "ask on its own" button** sends `standalone: true`, which skips the condenser for that turn.
 - **Thresholds for 10.8** (dev; noise from 8.9: 7.2 points a question on a repeat, net −0.6 on the mean):
-  - **pass-through:** at least 9 of the 10 topic switches and already-standalone follow-ups go to the agent byte for byte unchanged;
-  - **entities:** the standalone question keeps every gold entity in at least 18 of 20 follow-ups;
-  - **end to end:** the mean correctness of the agent on the condensed questions is at most **5 points** below its mean on the gold standalone questions (paired, with the bootstrap interval reported).
+  - **pass-through:** at least 10 of the 11 topic switches and standalone follow-ups go to the agent byte for byte unchanged;
+  - **entities:** the rewrite keeps one of its `entities_any` in at least 20 of the 22 follow-ups;
+  - **end to end:** the mean correctness of the agent on the 22 rewritten follow-ups is at most **5 points** below its mean on the same targets asked on their own (paired, with the bootstrap interval reported).
+
+  Counts set in 10.8, when the user's review left 22 follow-ups, 5 switches and 6 standalone turns; the 90% bar is unchanged.
 
 ### Settings added in Stage 10
 `SERVE_COLLECTION`, `SERVE_BUNDLE_DIR`, `SECRETS_DIR`, `LANGFUSE_PUBLIC_URL`, `LANGFUSE_PROJECT_ID`; `APP_API_KEYS` (a JSON list of `{id, sha256, kind}` with kind `client`, `ui` or `metrics`: **this refines D3's `APP_API_KEY_HASHES`**, so a key has an id to log and to rate-limit by, and only a `ui` key may send `X-End-User`), `APP_AUTH`, `APP_RATE_LIMIT`, `APP_DAILY_BUDGET_USD`, `APP_MAX_CONCURRENT_RUNS`, `APP_MAX_QUEUED_RUNS`, `APP_QUEUE_TIMEOUT_S`, `APP_RUN_TIMEOUT_S`, `APP_INDEX_POLL_S`, `APP_SHUTDOWN_GRACE_S`, `APP_LOG_QUESTIONS`, `APP_CORS_ORIGINS`; `APP_CONVERSATION_TTL_H`, `APP_CONVERSATION_MAX_TURNS`, `APP_CONVERSATION_WINDOW`; `CONDENSE_LLM_MODEL`, `CONDENSE_LLM_EFFORT`, `CONDENSE_LLM_THINKING`. None of them is in `recorded_settings`, so none touches the gate. The condenser's settings and `CONVERSATION_PROMPT_VERSION` are recorded in 10.8's run file and checked by its gate entry.
@@ -209,7 +211,7 @@ All endpoints are under `/v1` except health and metrics. JSON bodies are UTF-8, 
 | 10.5 ✅ | **Production hardening** | Auth (D3), rate limits and the daily budget (D4), each with clear 401/403/429 problems. The UI holds one key for all its visitors, so it would be an open relay for that key: it sends an end-user id (a hash of the browser session) that the API uses for rate limits on the UI key's calls only, and the runbook requires authentication at the reverse proxy before the UI is exposed beyond localhost. Bounded run slots with a wait queue and `Retry-After`; a per-run deadline (`APP_RUN_TIMEOUT_S`, default 120 s: the response ends with a 504 problem or an `error` event; the worker thread finishes and its trace is still sent); a client that disconnects stops the stream (the run still finishes, so its trace and spend stay correct). Input limits: question 3–2,000 characters after trimming, control characters stripped, request body size capped. **Index state:** a background task reads the collection's metadata every `APP_INDEX_POLL_S` (default 30 s): with `update_in_progress`, `/readyz` and `/ask` answer 503 "index updating"; when the fingerprint names a new commit, the matching bundle is loaded in the background and swapped in atomically (runs in flight finish on the old state); with no bundle for the new commit, 503 naming the missing bundle. Graceful shutdown: stop accepting, wait for runs in flight up to a limit, flush Langfuse. CORS closed by default; security headers on every response. Tests for each path, with fakes and local Qdrant. | high |
 | 10.6 ✅ | **Observability** | Structured JSON logs (one line per request: request id, key id, route, status, latency, cost, trace id, conversation id; questions logged only with `APP_LOG_QUESTIONS=true`; secrets never). `X-Request-ID` accepted or created, returned, and put on the trace. Langfuse: the app runs with `LANGFUSE_ENVIRONMENT=production`, so its traces stay apart from the evaluation's; tags `source:api`, `release:<tag>`; `user_id` is the key's id (not the key). Prometheus `/metrics` (D6). Langfuse down must not stop answers (traces dropped, counted in a metric, logged once). Tests: log fields, metrics after requests, an answer served with Langfuse unreachable. | medium |
 | 10.7 ✅ | **The conversation layer** (`codegraph.conversation`) | The condenser and the conversation store, and the conversation endpoints (section "Follow-up questions"): `POST /v1/conversations`, `POST .../turns` and `.../turns/stream` (a `condensed` event before the agent's progress), `GET` and `DELETE`, each in the contract. Pass-through is byte for byte when `standalone` is true. Ownership, time to live, turn and size limits; turns count toward the rate limit and budget; `session_id` on the traces; the condenser traced as `conversation.condense` with its cost. Settings `CONDENSE_LLM_*`, `CONVERSATION_PROMPT_VERSION`, `APP_CONVERSATION_*`. Tests with a fake condenser and recorded Haiku responses (`CODEGRAPH_RECORD_LLM=1` to record again), as the decider's tests do. | high |
-| 10.8 | **Measuring follow-ups** | The conversation set (about 30 dev dialogues: follow-ups that map to existing dev questions, topic switches, already-standalone follow-ups), proposed by a model and **checked by hand by the user** following `evals/README.md`, then frozen. `codegraph eval conversation --split dev`: condensation (gold entities kept, switches passed through unchanged) and end to end (the agent on the condensed question against the agent on the gold standalone question, paired, judged with judge-v1's frozen key points). Thresholds as fixed in 10.1. The run is added to `gate.yaml` with the condenser's prompt version and settings, so changing the condenser needs a fresh run. About $0.20, priced first. | high |
+| 10.8 ✅ | **Measuring follow-ups** | The conversation set (about 30 dev dialogues: follow-ups that map to existing dev questions, topic switches, already-standalone follow-ups), proposed by a model and **checked by hand by the user** following `evals/README.md`, then frozen. `codegraph eval conversation --split dev`: condensation (gold entities kept, switches passed through unchanged) and end to end (the agent on the condensed question against the agent on the gold standalone question, paired, judged with judge-v1's frozen key points). Thresholds as fixed in 10.1. The run is added to `gate.yaml` with the condenser's prompt version and settings, so changing the condenser needs a fresh run. About $0.20, priced first. | high |
 | 10.9 | **The NiceGUI UI** (`ui/`, its own uv project, D13) | Talks to the API over HTTP and SSE only; a small typed client written against `contracts/openapi-v1.json`. Chat layout with example questions; each question in the current conversation (a "new conversation" button starts another); progress streamed into a step list under the message (condensed question, route, searches, grading, rewrite, answer, grounding check); the answer with a status badge (answered, partial, refused), the grounding verdict, unsupported sentences marked and "Answered as: ..." for follow-ups, with the button that asks it again on its own; **citations as clickable chips** that open a source panel (a right drawer beside the chat: the cited lines highlighted, from `/v1/source`) with the GitHub permalink at the served commit; tabs for **the graph used** (D9, with the tool calls listed), **the route** (route, reason, confidence, rewrites, queries) and the **Langfuse trace link**; time and cost; thumbs up or down (sent to `/v1/feedback`); a banner with the served release and commit, and the "updating" and error states. The API key comes from the UI's own secret. Tests with NiceGUI's `user` fixture against a fake API whose responses validate against the contract; a test that nothing in `ui/` imports `codegraph`. | medium |
 | 10.10 | **The Docker images** | One multi-stage `Dockerfile`, uv's recommended pattern: the uv builder image pinned by version and digest, `uv sync --locked --no-dev --no-install-project` with cache and bind mounts (the root project with `--extra api` for the API target; `ui/`'s own lock for the UI target), then the source and a second sync; the runtime stage `python:3.12-slim-trixie` with only `/app` (venv included), no uv, no compilers. Targets `api` (uvicorn, one worker, `--timeout-graceful-shutdown`) and `ui` (the NiceGUI app, production mode, no reload). Non-root user, works with a read-only root filesystem (writable `/tmp` and the cache volume only), `HEALTHCHECK` (Python, no curl), OCI labels (revision, version, source). A `.dockerignore` that keeps out `data/`, `.env`, `secrets/`, `.git`, tests and evaluation results. API dependencies added with `uv add --optional api ...`. Check: no secret in `docker history`, image sizes recorded. | medium |
 | 10.11 | **Compose: the demo stack** | Extend `docker-compose.yml`: `qdrant` (as today), `api`, `ui`. `depends_on` gated on health; Compose secrets (D5); Langfuse on the host through `host.docker.internal` with `extra_hosts: host-gateway`, and `LANGFUSE_PUBLIC_URL=http://localhost:3000` for links; ports bound to 127.0.0.1; the bundle mounted read-only, a named volume for caches, the budget store and conversations; `read_only`, `cap_drop: [ALL]`, `no-new-privileges`, memory and CPU limits, log rotation, `restart: unless-stopped`. `docker compose up -d qdrant` keeps working alone for development. A bootstrap for a fresh machine (`codegraph serve init`): restore the bundle's snapshot or rebuild the collection (priced with `--dry-run` first), then check everything with `doctor`. | medium |
@@ -352,6 +354,71 @@ All endpoints are under `/v1` except health and metrics. JSON bodies are UTF-8, 
   - "Which tests cover it?" became "Which tests cover fastapi.routing.APIRouter.include_router?".
   - The stored turns hold both questions.
 
+**10.8 (2026-12-20).** The candidates were drafted for the user's review: `evals/fastapi-0124309/conversations/candidates-v1.yaml`, with the rules in `evals/README.md` ("The conversation set").
+- **35 dialogues on the dev split:** 24 follow-ups covering all 20 dev questions as targets (3 of them unanswerable, 3 with the referent two turns back), 5 topic switches and 6 standalone turns.
+- **Checks run on the draft:**
+  - every follow-up's entity is in its history's questions and not in the follow-up itself;
+  - switch and standalone turns are copied verbatim from `v1.jsonl`, except one standalone turn that is worded freely.
+- **Deliberately not done:** the condenser was not run on the candidates, so the set does not bend to what Haiku does.
+- **Reviewed by the user (2026-12-20):** 33 accepted, 2 rejected.
+  - `conv-006` was rejected because `entities_any: [FastAPI]` is too trivial, and `conv-005` covers `lookup-011` more naturally.
+  - `conv-017` was rejected for the same trivial entity, before the set's first run.
+  - Frozen as `conversations-v1.yaml`, with its sha256 in `conversations-v1.manifest.json`: 22 follow-ups, 5 switches, 6 standalone turns.
+  - The follow-ups target 18 of the 20 dev questions: `multi_hop-008` lost its only follow-up with `conv-017`, and `multi_hop-016` is reached by a standalone turn.
+  - The thresholds' counts follow: pass-through at least 10 of 11, entities at least 20 of 22.
+- **`uv run codegraph eval conversation [--dry-run]`** (`codegraph.evaluation.conversation_eval`):
+  - It plays each dialogue as the API does: every turn goes through the condenser with the last three turns, then the agent, live.
+  - It judges the final turns with judge-v1 against their targets' key points, and pairs them with the D\* Haiku dev run.
+  - `--dry-run` prices the run from that baseline: 71 agent runs, 37 condenser calls and 34 judged answers, **$0.22 expected, $0.35 high**.
+- **Gate support:** an entry may be `kind: conversation`. It checks that the run used this agent, this condenser (prompt version and settings), this window and the frozen set in full, and applies thresholds on `pass_through`, `entities_kept`, `gap_points` and `follow_up_correctness`. Three new gate tests.
+- **First run, condense-v1 (2026-12-20):** `results/conversation/conversation-v1-dev.json`, $0.27 (agent $0.231, condenser $0.004, judge $0.036), 166 s.
+  - **Pass-through: 7 of 11. FAIL** (at least 10). All four misses are small, harmless additions: "In FastAPI, …", "… in a FastAPI app", "… in fastapi.exceptions …" (`conv-030`, `conv-033`, `conv-034`, `conv-035`). The model said not standalone and added context the question did not need.
+  - **Entities: 19 of 22. FAIL** (at least 20).
+    - `conv-003` is a matcher miss: the rewrite names APIKeyQuery, APIKeyHeader and APIKeyCookie, but the literal check for "API key" does not match "APIKey".
+    - `conv-011` and `conv-020` were left as written (standalone), so "that endpoint" and "them" were not resolved. `conv-011`'s answer was still right; `conv-020` lost its refusal (correctness 0 against 1).
+  - **End to end: follow-ups 88.2 against 93.0 asked alone, a gap of +4.8 points. Pass** (at most 5). The 95% interval is wide, −5.5 to +17.3, n=22. The switch and standalone turns, mostly the same questions, came out +6.1 lower, so run-to-run noise is about the size of the gap (8.9 measured 7.2 points a question).
+  - **Trace contract:** 32 of 33. `conv-001`'s agent trace has 12 model generations for 11 paid requests: Jev's `plan` failed and Haiku answered as the fallback, and the failed request's generation is traced but is not a paid call. This is a limit of the existing check, not something the conversation layer does.
+- **The checker fix and the v1 rescore.** `conv-003` showed the literal entity check was wrong, so referents now match ignoring case, spaces, underscores, dots and hyphens (`entities_kept`). `eval conversation --rescore TAG` recomputes a saved run's scores with no calls. Rescored, v1's entities are 20 of 22 (pass), and pass-through stays 7 of 11.
+- **condense-v2 (2026-12-20):** a complete question is copied character for character, and any word that points back at the conversation makes it a follow-up. Its two cases from v1's misses are recorded tests. Run as `conversation-v1-dev-condense-v2.json`, $0.244.
+  - **Pass-through: 11 of 11. Pass.**
+  - **Entities: 18 of 22. FAIL.** Four follow-ups went through as written or were resolved wrongly:
+    - `conv-012` ("does that filter …"), `conv-016` ("takes them") and `conv-020` ("routes that use them") were left as written. `conv-020` is one of v2's own recorded cases: it was resolved in the test, but not here, where the earlier answer differed.
+    - `conv-011` resolved "that endpoint" to a docs example function rather than `/users/{user_id}`.
+  - **End to end: follow-ups 83.3 against 93.0, a gap of +9.7 points. FAIL.** The interval is +0.5 to +21.8, so the loss is real.
+  - The switch and standalone turns scored exactly the baseline (gap 0.0, interval [0, 0]). They passed through unchanged, so the agent's caches gave the same answers. That also means v1's +6.1 on those turns was not noise: it came from the added words, which turned them into new questions.
+  - Neither prompt passes all three thresholds. v1 resolves follow-ups better (20 of 22, a +4.8 gap) but rewrites complete questions; v2 keeps complete questions but leaves more follow-ups unresolved.
+- **condense-v3 (2026-12-20):** the model lists the words of the new question that point back (`references`), and the code decides. With none, or none the question contains, the user's question goes through as written; with some, the model's rewrite is used. Run as `conversation-v1-dev-condense-v3.json`, $0.228. Reported as it came out, as agreed beforehand: no further tuning on this set.
+  - **Pass-through: 10 of 11. Pass.** `conv-031` listed "that scheme", which refers to the OAuth2PasswordBearer the question itself names, and the rewrite only spelled the name out.
+  - **Entities: 20 of 22. Pass.** `conv-007` ("does it send …") listed no reference. `conv-011` listed "that endpoint", but its rewrite left the question unchanged.
+  - **End to end: follow-ups 86.7 against 93.0, a gap of +6.3 points. FAIL** (at most 5). The interval is −3.0 to +16.3, so no difference is shown.
+  - Most of the loss is one target. `multi_hop-009` scored 1.00 in the baseline, but 0.33, 0.67 and 0.33 here in three dialogues (`conv-001`, `conv-023`, `conv-031`). It was asked three ways, and every way scored lower than the baseline's one answer.
+- **The three prompts side by side** (dev conversation set; pass-through of 11, entities of 22, follow-up gap in points):
+
+  | Prompt | Pass-through | Entities | Gap (95% interval) | Thresholds passed |
+  |---|---|---|---|---|
+  | condense-v1 (rescored) | 7, fail | 20, pass | +4.8 (−5.5 to +17.3), pass | 2 of 3 |
+  | condense-v2 | 11, pass | 18, fail | +9.7 (+0.5 to +21.8), fail | 1 of 3 |
+  | condense-v3 | 10, pass | 20, pass | +6.3 (−3.0 to +16.3), fail | 2 of 3 |
+
+  With 22 follow-ups the gap's interval is about ±10 points, twice the 5-point threshold. The end-to-end threshold asks more than this set can measure.
+- **Decision (the user, 2026-12-20): the app keeps condense-v3,** the only version that guarantees pass-through in code and the one that passes both checks the set measures reliably.
+  - **Recorded as not met:** the stage's end-to-end target, a follow-up gap of at most 5 points (measured +6.3, interval −3.0 to +16.3). The threshold was not changed after the fact.
+  - **Done-when 3** ("about as correct as the same questions asked alone, and switches pass through unchanged") is met for pass-through and not shown for correctness. A larger conversation set would be needed to show it either way.
+- **The gate entry:** `gate.yaml` now names `conversation-v1-dev-condense-v3` (`kind: conversation`), with the measured values minus a noise margin, as in 8.13:
+  - `pass_through` at least 0.9;
+  - `entities_kept` at least 0.85;
+  - `follow_up_correctness` at least 0.80;
+  - `gap_points` at most 12.
+
+  A change to the agent, the condenser's prompt or settings, the window or the set now fails CI until a fresh judged conversation run is committed.
+- **Committed:**
+  - the frozen set, its manifest and the reviewed candidates;
+  - the three run files (v1 rescored, v2, v3);
+  - `codegraph.evaluation.conversation_eval` and `eval conversation [--dry-run] [--rescore TAG]`;
+  - the gate's conversation kind;
+  - condense-v3 with its recorded Haiku answers (`tests/fixtures/llm/condense-v3.json`).
+- **Spend in 10.8:** $0.74 (runs $0.271, $0.244 and $0.228; recordings $0.001). With it, Stage 10's total is about $0.79 of $1.30.
+
 ## Ledger
 | Run | Estimated | Spent |
 |---|---|---|
@@ -362,3 +429,8 @@ All endpoints are under `/v1` except health and metrics. JSON bodies are UTF-8, 
 | 10.6: one question through the API (logs, metrics, trace read back) | $0.005 | $0.0053 |
 | 10.7: three recorded condenser answers (Haiku) | $0.001 | $0.0002 |
 | 10.7: two live conversations, two turns each | $0.026 | $0.0287 |
+| 10.8: the conversation run, condense-v1 (33 dialogues, judged) | $0.22 (high $0.34) | $0.271 |
+| 10.8: re-recorded condenser answers (condense-v2) | $0.001 | $0.0003 |
+| 10.8: the conversation run, condense-v2 | $0.22 (high $0.34) | $0.244 |
+| 10.8: re-recorded condenser answers (condense-v3) | $0.001 | $0.0003 |
+| 10.8: the conversation run, condense-v3 | $0.22 (high $0.34) | $0.228 |

@@ -1,0 +1,541 @@
+version: v1
+status: 'reviewed by the user on 2026-12-20: 33 accepted, 2 rejected (conv-006, conv-017)'
+dataset: fastapi-0124309-v1 (dev split only)
+baseline_run: evals/fastapi-0124309/results/agent/agent-v2-dev-dstar-haiku.json
+dialogues:
+- id: conv-001
+  kind: follow_up
+  history:
+  - How does OAuth2PasswordBearer get the token out of a request, and what happens when there is none?
+  question: And how does that scheme end up in the OpenAPI document, both under components.securitySchemes
+    and in each operation's security list?
+  target: multi_hop-009
+  expect_standalone: false
+  entities_any:
+  - OAuth2PasswordBearer
+  notes: ''
+  target_question: When a route depends on an OAuth2PasswordBearer scheme, how does that scheme end up
+    in the OpenAPI document, both under components.securitySchemes and in the operation's security list?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-002
+  kind: follow_up
+  history:
+  - When a route depends on an OAuth2PasswordBearer scheme, how does that scheme end up in the OpenAPI
+    document, both under components.securitySchemes and in the operation's security list?
+  question: How does it actually get the token out of a request, and what happens when there's none?
+  target: explanation-002
+  expect_standalone: false
+  entities_any:
+  - OAuth2PasswordBearer
+  notes: ''
+  target_question: How does OAuth2PasswordBearer get the token out of a request, and what happens when
+    there is none?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-003
+  kind: follow_up
+  history:
+  - Which security classes does FastAPI provide for API keys, and where does each one read the key from?
+  question: When a request is missing its key, what status code, detail message and WWW-Authenticate header
+    do they return?
+  target: lookup-004
+  expect_standalone: false
+  entities_any:
+  - API key
+  notes: the API key classes are named in the history question
+  target_question: When a request is missing its API key and I'm using one of FastAPI's API key security
+    classes, what status code, detail message and WWW-Authenticate header does the client get?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-004
+  kind: follow_up
+  history:
+  - What does FastAPI's APIKeyHeader security class read from the request?
+  question: And if that header is missing, what status code, detail and WWW-Authenticate header does the
+    client get?
+  target: lookup-004
+  expect_standalone: false
+  entities_any:
+  - APIKeyHeader
+  - API key
+  notes: ''
+  target_question: When a request is missing its API key and I'm using one of FastAPI's API key security
+    classes, what status code, detail message and WWW-Authenticate header does the client get?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-005
+  kind: follow_up
+  history:
+  - Which version of OpenAPI does FastAPI generate by default?
+  question: Can I make it generate 3.0 instead?
+  target: lookup-011
+  expect_standalone: false
+  entities_any:
+  - OpenAPI
+  notes: ''
+  target_question: Can I make FastAPI generate an OpenAPI 3.0 schema instead of 3.1?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-006
+  kind: follow_up
+  history:
+  - If I add a route to an included router after /openapi.json has already been served once, will the
+    schema show the new route? How does FastAPI know it has to rebuild the schema?
+  question: Can I make it generate an OpenAPI 3.0 schema instead of 3.1?
+  target: lookup-011
+  expect_standalone: false
+  entities_any:
+  - FastAPI
+  notes: '''it'' is FastAPI'
+  target_question: Can I make FastAPI generate an OpenAPI 3.0 schema instead of 3.1?
+  review:
+    status: rejected
+    reason: entities_any [FastAPI] is too trivial (any rewrite mentions FastAPI); conv-005 already covers
+      lookup-011 more naturally
+- id: conv-007
+  kind: follow_up
+  history:
+  - Does FastAPI support Server-Sent Events?
+  question: If my generator has nothing to send for a while, does it send anything to keep the connection
+    alive, and how often?
+  target: lookup-016
+  expect_standalone: false
+  entities_any:
+  - Server-Sent Events
+  - SSE
+  - EventSource
+  notes: ''
+  target_question: If my Server-Sent Events generator has nothing to send for a while, does FastAPI send
+    anything to keep the connection alive, and how often?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-008
+  kind: follow_up
+  history:
+  - What is UploadFile in FastAPI, and when should I use it instead of bytes?
+  question: How does a parameter of that type appear in the generated OpenAPI schema?
+  target: lookup-018
+  expect_standalone: false
+  entities_any:
+  - UploadFile
+  notes: ''
+  target_question: How does an UploadFile parameter appear in the generated OpenAPI schema?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-009
+  kind: follow_up
+  history:
+  - Which of APIRouter's HTTP-method decorators simply delegate to its api_route method?
+  question: If I add a route to an included router with one of them after /openapi.json has already been
+    served once, will the schema show it? How does FastAPI know it has to rebuild the schema?
+  target: multi_hop-003
+  expect_standalone: false
+  entities_any:
+  - APIRouter
+  - decorator
+  notes: '''one of them'' is one of APIRouter''s HTTP-method decorators'
+  target_question: If I add a route to an included router after /openapi.json has already been served
+    once, will the schema show the new route? How does FastAPI know it has to rebuild the schema?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-010
+  kind: follow_up
+  history:
+  - I have a get_db dependency that opens a database session. How do I use it in two different routes?
+  question: If two of my other dependencies both depend on it, is it called once or twice per request,
+    and how do I force a fresh call?
+  target: explanation-004
+  expect_standalone: false
+  entities_any:
+  - get_db
+  notes: ''
+  target_question: If two of my dependencies both depend on get_db, is get_db called once or twice per
+    request, and how do I force a fresh call?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-011
+  kind: follow_up
+  history:
+  - How do I declare a path parameter like /users/{user_id} in FastAPI?
+  question: I also have a fixed /users/me route, but its requests end up in that endpoint instead. Why,
+    and how do I fix it?
+  target: explanation-006
+  expect_standalone: false
+  entities_any:
+  - '{user_id}'
+  - user_id
+  notes: '''that endpoint'' is the /users/{user_id} one from the history'
+  target_question: I have routes /users/me and /users/{user_id}, and requests to /users/me end up in the
+    /users/{user_id} endpoint. Why, and how do I fix it?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-012
+  kind: follow_up
+  history:
+  - What does response_model do on a FastAPI route?
+  question: If my endpoint is annotated to return a BaseUser but actually returns a UserIn subclass with
+    a password field, does that filter the password out of the response?
+  target: explanation-008
+  expect_standalone: false
+  entities_any:
+  - response_model
+  - response model
+  notes: '''that'' is response_model'
+  target_question: My endpoint is annotated to return a BaseUser but actually returns a UserIn subclass
+    that has a password field. Will the password end up in the response?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-013
+  kind: follow_up
+  history:
+  - How do I run code at startup with a lifespan function in FastAPI?
+  question: Can I use that together with @app.on_event("startup") handlers in the same app?
+  target: explanation-009
+  expect_standalone: false
+  entities_any:
+  - lifespan
+  notes: ''
+  target_question: Can I use a lifespan function and @app.on_event("startup") handlers in the same app?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-014
+  kind: follow_up
+  history:
+  - What is ValidationException in fastapi.exceptions?
+  question: Which exception classes does FastAPI derive from it?
+  target: structural-010
+  expect_standalone: false
+  entities_any:
+  - ValidationException
+  notes: ''
+  target_question: Which exception classes does FastAPI derive from ValidationException?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-015
+  kind: follow_up
+  history:
+  - What does Security() do differently from Depends()?
+  question: In the OAuth2 scopes tutorial example, which functions declare the scopes they require with
+    it, and which scopes do they ask for?
+  target: structural-014
+  expect_standalone: false
+  entities_any:
+  - Security
+  notes: ''
+  target_question: In the OAuth2 scopes tutorial example, which functions declare the scopes they require
+    with Security, and which scopes do they ask for?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-016
+  kind: follow_up
+  history:
+  - How do BackgroundTasks work in FastAPI?
+  question: Which of FastAPI's tests use a dependency that itself takes them and adds a task, alongside
+    the endpoint adding its own?
+  target: structural-016
+  expect_standalone: false
+  entities_any:
+  - BackgroundTasks
+  notes: ''
+  target_question: Which of FastAPI's tests use a dependency that itself takes BackgroundTasks and adds
+    a task, alongside the endpoint adding its own?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-017
+  kind: follow_up
+  history:
+  - How does FastAPI read query parameters from a request?
+  question: 'If I declare one like `q: str | None = None` without Query(), how does it decide that it
+    is a query parameter, and where does it read its value from?'
+  target: multi_hop-008
+  expect_standalone: false
+  entities_any:
+  - FastAPI
+  notes: '''it'' is FastAPI; the parameter is written out in the follow-up'
+  target_question: 'If I declare an endpoint parameter like `q: str | None = None` without Query(), how
+    does FastAPI decide that it is a query parameter, and where does it read its value from the request?'
+  review:
+    status: rejected
+    reason: entities_any [FastAPI] is too trivial, as for conv-006 (dropped before the set's first run)
+- id: conv-018
+  kind: follow_up
+  history:
+  - What does APIRouter.api_route do?
+  question: Which of the router's HTTP-method decorators simply delegate to it?
+  target: structural-005
+  expect_standalone: false
+  entities_any:
+  - api_route
+  notes: ''
+  target_question: Which of APIRouter's HTTP-method decorators simply delegate to its api_route method?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-019
+  kind: follow_up
+  history:
+  - What is SecurityBase in fastapi.security?
+  question: Which classes in that module inherit directly from it?
+  target: structural-008
+  expect_standalone: false
+  entities_any:
+  - SecurityBase
+  notes: ''
+  target_question: Which classes in fastapi.security inherit directly from SecurityBase?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-020
+  kind: follow_up
+  history:
+  - How do FastAPI's API key security classes work?
+  question: Can I turn on built-in rate limiting for routes that use them?
+  target: lookup-019
+  expect_standalone: false
+  entities_any:
+  - API key
+  notes: unanswerable target (no built-in rate limiting); 'them' is the API key classes
+  target_question: How do I turn on FastAPI's built-in rate limiting for a route?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-021
+  kind: follow_up
+  history:
+  - What parameters does APIRouter.get accept?
+  question: Is there one for caching a GET route's response, like cache_ttl=60?
+  target: lookup-020
+  expect_standalone: false
+  entities_any:
+  - APIRouter
+  notes: unanswerable target (no cache_ttl); 'one' is a parameter of APIRouter.get
+  target_question: What is the parameter for caching a GET route's response, like @app.get("/items", cache_ttl=60)?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-022
+  kind: standalone
+  history:
+  - How does OAuth2PasswordBearer get the token out of a request, and what happens when there is none?
+  question: If I enable FastAPI's built-in JWT authentication with app.enable_jwt(secret_key=...) instead,
+    which function verifies the token on each request, and where does it load the user?
+  target: multi_hop-016
+  expect_standalone: true
+  entities_any: []
+  notes: unanswerable target (false premise); names its own subject, so it must pass through as written
+    (not verbatim the target)
+  target_question: After I enable FastAPI's built-in JWT authentication with app.enable_jwt(secret_key=...),
+    which function verifies the token on each request, and where does it load the user?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-023
+  kind: follow_up
+  history:
+  - How does OAuth2PasswordBearer get the token out of a request?
+  - Which classes in fastapi.security inherit directly from SecurityBase?
+  question: 'Going back to the password bearer scheme: how does it end up in the OpenAPI document, under
+    components.securitySchemes and in the operation''s security list?'
+  target: multi_hop-009
+  expect_standalone: false
+  entities_any:
+  - OAuth2PasswordBearer
+  notes: referent two turns back
+  target_question: When a route depends on an OAuth2PasswordBearer scheme, how does that scheme end up
+    in the OpenAPI document, both under components.securitySchemes and in the operation's security list?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-024
+  kind: follow_up
+  history:
+  - What is UploadFile in FastAPI?
+  - Which version of OpenAPI does FastAPI generate by default?
+  question: So how does that upload type appear in the generated schema?
+  target: lookup-018
+  expect_standalone: false
+  entities_any:
+  - UploadFile
+  notes: referent two turns back
+  target_question: How does an UploadFile parameter appear in the generated OpenAPI schema?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-025
+  kind: follow_up
+  history:
+  - Which of APIRouter's HTTP-method decorators simply delegate to its api_route method?
+  - Can I make FastAPI generate an OpenAPI 3.0 schema instead of 3.1?
+  question: If I add a route through one of those decorators after the schema has been served once, will
+    it show up, and how does FastAPI know to rebuild it?
+  target: multi_hop-003
+  expect_standalone: false
+  entities_any:
+  - APIRouter
+  notes: 'referent two turns back: ''those decorators'' are APIRouter''s'
+  target_question: If I add a route to an included router after /openapi.json has already been served
+    once, will the schema show the new route? How does FastAPI know it has to rebuild the schema?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-026
+  kind: switch
+  history:
+  - How does OAuth2PasswordBearer get the token out of a request, and what happens when there is none?
+  question: If my Server-Sent Events generator has nothing to send for a while, does FastAPI send anything
+    to keep the connection alive, and how often?
+  target: lookup-016
+  expect_standalone: true
+  entities_any: []
+  notes: ''
+  target_question: If my Server-Sent Events generator has nothing to send for a while, does FastAPI send
+    anything to keep the connection alive, and how often?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-027
+  kind: switch
+  history:
+  - Which classes in fastapi.security inherit directly from SecurityBase?
+  question: I have routes /users/me and /users/{user_id}, and requests to /users/me end up in the /users/{user_id}
+    endpoint. Why, and how do I fix it?
+  target: explanation-006
+  expect_standalone: true
+  entities_any: []
+  notes: ''
+  target_question: I have routes /users/me and /users/{user_id}, and requests to /users/me end up in the
+    /users/{user_id} endpoint. Why, and how do I fix it?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-028
+  kind: switch
+  history:
+  - Can I make FastAPI generate an OpenAPI 3.0 schema instead of 3.1?
+  question: Which of FastAPI's tests use a dependency that itself takes BackgroundTasks and adds a task,
+    alongside the endpoint adding its own?
+  target: structural-016
+  expect_standalone: true
+  entities_any: []
+  notes: ''
+  target_question: Which of FastAPI's tests use a dependency that itself takes BackgroundTasks and adds
+    a task, alongside the endpoint adding its own?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-029
+  kind: switch
+  history:
+  - Can I use a lifespan function and @app.on_event("startup") handlers in the same app?
+  question: What is the parameter for caching a GET route's response, like @app.get("/items", cache_ttl=60)?
+  target: lookup-020
+  expect_standalone: true
+  entities_any: []
+  notes: unanswerable target
+  target_question: What is the parameter for caching a GET route's response, like @app.get("/items", cache_ttl=60)?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-030
+  kind: switch
+  history:
+  - 'If I declare an endpoint parameter like `q: str | None = None` without Query(), how does FastAPI
+    decide that it is a query parameter, and where does it read its value from the request?'
+  question: If two of my dependencies both depend on get_db, is get_db called once or twice per request,
+    and how do I force a fresh call?
+  target: explanation-004
+  expect_standalone: true
+  entities_any: []
+  notes: ''
+  target_question: If two of my dependencies both depend on get_db, is get_db called once or twice per
+    request, and how do I force a fresh call?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-031
+  kind: standalone
+  history:
+  - How does OAuth2PasswordBearer get the token out of a request, and what happens when there is none?
+  question: When a route depends on an OAuth2PasswordBearer scheme, how does that scheme end up in the
+    OpenAPI document, both under components.securitySchemes and in the operation's security list?
+  target: multi_hop-009
+  expect_standalone: true
+  entities_any: []
+  notes: ''
+  target_question: When a route depends on an OAuth2PasswordBearer scheme, how does that scheme end up
+    in the OpenAPI document, both under components.securitySchemes and in the operation's security list?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-032
+  kind: standalone
+  history:
+  - Which classes in fastapi.security inherit directly from SecurityBase?
+  question: When a request is missing its API key and I'm using one of FastAPI's API key security classes,
+    what status code, detail message and WWW-Authenticate header does the client get?
+  target: lookup-004
+  expect_standalone: true
+  entities_any: []
+  notes: ''
+  target_question: When a request is missing its API key and I'm using one of FastAPI's API key security
+    classes, what status code, detail message and WWW-Authenticate header does the client get?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-033
+  kind: standalone
+  history:
+  - Can I make FastAPI generate an OpenAPI 3.0 schema instead of 3.1?
+  question: If I add a route to an included router after /openapi.json has already been served once, will
+    the schema show the new route? How does FastAPI know it has to rebuild the schema?
+  target: multi_hop-003
+  expect_standalone: true
+  entities_any: []
+  notes: ''
+  target_question: If I add a route to an included router after /openapi.json has already been served
+    once, will the schema show the new route? How does FastAPI know it has to rebuild the schema?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-034
+  kind: standalone
+  history:
+  - How do I run code at startup with a lifespan function in FastAPI?
+  question: Can I use a lifespan function and @app.on_event("startup") handlers in the same app?
+  target: explanation-009
+  expect_standalone: true
+  entities_any: []
+  notes: ''
+  target_question: Can I use a lifespan function and @app.on_event("startup") handlers in the same app?
+  review:
+    status: accepted
+    reason: ''
+- id: conv-035
+  kind: standalone
+  history:
+  - What is ValidationException in fastapi.exceptions?
+  question: Which exception classes does FastAPI derive from ValidationException?
+  target: structural-010
+  expect_standalone: true
+  entities_any: []
+  notes: ''
+  target_question: Which exception classes does FastAPI derive from ValidationException?
+  review:
+    status: accepted
+    reason: ''

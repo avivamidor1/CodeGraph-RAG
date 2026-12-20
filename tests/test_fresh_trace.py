@@ -53,7 +53,7 @@ def test_an_agent_run_does_not_inherit_the_requests_span() -> None:
 
 
 def test_a_condenser_call_does_not_inherit_the_callers_span() -> None:
-    condenser, (messages, _) = fake(CondenseOutput(standalone=False, question="Who calls f?"))
+    condenser, (messages, _) = fake(CondenseOutput(references=["it"], question="Who calls f?"))
     seen: list[bool] = []
     original = messages.parse
 
