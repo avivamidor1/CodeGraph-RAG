@@ -79,9 +79,19 @@ def test_cited_paths_become_inline_code() -> None:
 
     answer = Answer.model_validate(fakes.answer("q"))
     text = "It calls it (fastapi/routing.py:540-541; see `fastapi/routing.py:540-541`)."
-    assert with_code_citations(text, answer) == (
-        "It calls it (`fastapi/routing.py:540-541`; see `fastapi/routing.py:540-541`)."
-    )
+    code = '<code class="cg-cited">fastapi/routing.py:540-541</code>'
+    assert with_code_citations(text, answer) == f"It calls it ({code}; see {code})."
+
+
+def test_underscores_in_cited_paths_survive_markdown() -> None:
+    from codegraph_ui.models import Answer
+    from codegraph_ui.page import with_code_citations
+
+    data = fakes.answer("q")
+    path = "docs_src/custom_request_and_route/tutorial002.py:17-19"
+    data["citations"][0] = {**data["citations"][0], "text": path}
+    out = with_code_citations(f"See ({path}).", Answer.model_validate(data))
+    assert "_" not in out and "docs&#95;src/custom&#95;request&#95;and&#95;route" in out
 
 
 def test_neighbors_are_unlabeled_in_the_graph() -> None:

@@ -6,7 +6,10 @@ from typing import Any
 from codegraph_ui.models import Subgraph
 
 ROLES = ["center", "cited", "tool", "neighbor"]
-ROLE_COLORS = {"center": "#7c3aed", "cited": "#2563eb", "tool": "#059669", "neighbor": "#9ca3af"}
+# Bright fills that stand out on the dark card (#121826); neighbors stay quiet.
+ROLE_COLORS = {"center": "#C084FC", "cited": "#38BDF8", "tool": "#34D399", "neighbor": "#64748B"}
+LABEL = "#E6EDF3"  # node labels: about 15:1 on the card
+EDGE = "#475569"
 ROLE_SIZES = {"center": 26, "cited": 22, "tool": 18, "neighbor": 12}
 
 
@@ -22,8 +25,14 @@ def graph_options(graph: Subgraph) -> dict[str, Any]:
     categories = [r for r in ROLES if any(n.role == r for n in graph.nodes)]
     index = {r: i for i, r in enumerate(categories)}
     return {
-        "tooltip": {"formatter": "{b}"},
-        "legend": [{"data": categories, "top": 0}],
+        "backgroundColor": "transparent",
+        "tooltip": {
+            "formatter": "{b}",
+            "backgroundColor": "#1A2233",
+            "borderColor": "#263247",
+            "textStyle": {"color": LABEL, "fontFamily": "JetBrains Mono, monospace"},
+        },
+        "legend": [{"data": categories, "top": 0, "textStyle": {"color": "#A3B1C2"}}],
         "series": [
             {
                 "type": "graph",
@@ -34,7 +43,17 @@ def graph_options(graph: Subgraph) -> dict[str, Any]:
                 "categories": [
                     {"name": r, "itemStyle": {"color": ROLE_COLORS[r]}} for r in categories
                 ],
-                "label": {"show": True, "position": "right", "fontSize": 11},
+                "label": {
+                    "show": True,
+                    "position": "right",
+                    "fontSize": 11,
+                    "color": LABEL,
+                    "fontFamily": "JetBrains Mono, monospace",
+                    "textBorderColor": "#0B0F17",
+                    "textBorderWidth": 3,
+                },
+                "lineStyle": {"color": EDGE, "opacity": 0.9, "width": 1.2},
+                "emphasis": {"focus": "adjacency", "lineStyle": {"width": 2.5}},
                 "edgeSymbol": ["none", "arrow"],
                 "edgeLabel": {"show": False},
                 "data": [

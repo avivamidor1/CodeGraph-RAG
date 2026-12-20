@@ -443,6 +443,17 @@ All endpoints are under `/v1` except health and metrics. JSON bodies are UTF-8, 
   - 40 labels on the graph overlapped;
   - new messages did not scroll into view.
 - **Live check:** a question, a follow-up ("that scheme" became OAuth2PasswordBearer) and a third question, with the source panel and graph checked on screen. 4 runs, $0.018.
+- **Follow-up, the dark theme (the user's request, 2026-12-20).** A high-contrast dark palette in one module (`codegraph_ui.theme`):
+  - page #0B0F17, cards #121826, text #E6EDF3 (about 16:1), accent #38BDF8;
+  - citations #7DD3FC on #0E2A3B, status badges with dark text on bright fills, and an amber highlight bar in the source panel;
+  - Inter for text and JetBrains Mono for code, paths and graph labels, from Google Fonts with a system fallback;
+  - graph labels drawn light with a dark outline.
+
+  Found while checking it on screen:
+  - Quasar's default `bg-primary` (also `!important`) overrode the badge and chip colors, so they are now created with `color=None`;
+  - markdown2 still reads `_` as emphasis inside the raw `<code>` that wraps a citation, so `_` and `*` are encoded there (a new test).
+
+  28 UI tests pass.
 
 ## Ledger
 | Run | Estimated | Spent |

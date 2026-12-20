@@ -37,8 +37,8 @@ async def test_the_page_shows_the_served_release_and_examples(user: User, fake_a
 async def test_a_question_streams_steps_then_the_answer(user: User, fake_api) -> None:
     await open_page(user)
     await ask(user, "Who calls get_dependant?")
-    await user.should_see("✓ Choosing a route: structural")
-    await user.should_see("✓ Querying the code graph: get_callers")
+    await user.should_see("Choosing a route: structural")
+    await user.should_see("Querying the code graph: get_callers")
     await user.should_see("answered")
     await user.should_see("citations checked")
     await user.should_see("fastapi/routing.py:540-541")
