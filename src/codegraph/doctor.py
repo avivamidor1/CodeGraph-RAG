@@ -290,6 +290,16 @@ DEFAULT_CHECKS: tuple[Check, ...] = (
     check_jev,
 )
 
+# What the API calls (Stage 10.11, 'serve init'): not the evaluation's own index and graph.
+SERVING_CHECKS: tuple[Check, ...] = (
+    check_qdrant,
+    check_langfuse,
+    check_anthropic,
+    check_voyage_embed,
+    check_voyage_rerank,
+    check_jev,
+)
+
 
 def run_doctor(settings: Settings, checks: tuple[Check, ...] = DEFAULT_CHECKS) -> list[CheckResult]:
     return [check(settings) for check in checks]

@@ -2434,6 +2434,81 @@ def _serve_check(args: argparse.Namespace) -> int:
     return 0
 
 
+def _serve_init(args: argparse.Namespace) -> int:
+    from qdrant_client import QdrantClient
+
+    from codegraph.doctor import SERVING_CHECKS, exit_code, format_report, run_doctor
+    from codegraph.retrieval.embeddings import VoyageEmbeddings
+    from codegraph.serving.init import plan_index_step, run_index_step, write_secrets
+
+    settings = get_settings()
+    dry = " (dry run: nothing written)" if args.dry_run else ""
+    print(f"1. secrets in {args.secrets}{dry}")
+    try:
+        secrets_report = write_secrets(settings, args.secrets, dry_run=args.dry_run)
+    except _serve_errors() as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    for name in secrets_report.written:
+        print(f"   {'would write' if args.dry_run else 'wrote'} {name}")
+    if secrets_report.kept:
+        print(f"   kept {len(secrets_report.kept)} existing: {', '.join(secrets_report.kept)}")
+    for note in secrets_report.notes:
+        print(f"   {note}")
+    for name in secrets_report.missing:
+        print(f"   MISSING {name}: set {name.upper()} in .env and run again", file=sys.stderr)
+
+    print("2. the served index")
+    client = QdrantClient(url=settings.qdrant_url, timeout=600)
+    embedder = None
+
+    def make_embedder() -> VoyageEmbeddings:
+        nonlocal embedder
+        embedder = embedder or VoyageEmbeddings.from_settings(settings)
+        return embedder
+
+    try:
+        step = plan_index_step(
+            settings,
+            client,
+            make_embedder,
+            bundle_root=args.bundle,
+            collection=args.collection,
+            force=args.force,
+        )
+        print(f"   {step.detail}")
+        if args.dry_run:
+            return 1 if secrets_report.missing else 0
+        if step.action == "build" and step.cost_usd != 0 and not args.yes:
+            print(
+                "   not built: it costs money. Check the price above, then run again with --yes",
+                file=sys.stderr,
+            )
+            return 1
+        if step.action != "ready":
+            done = run_index_step(settings, client, step, make_embedder, progress=_progress)
+            print(f"   {done}")
+    except (*_serve_errors(), MissingSecretError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    finally:
+        client.close()
+
+    if args.no_checks:
+        return 1 if secrets_report.missing else 0
+    print("3. checks")
+    results = run_doctor(settings, SERVING_CHECKS)
+    print("\n".join(f"   {line}" if line else "" for line in format_report(results).splitlines()))
+    failed = exit_code(results) or bool(secrets_report.missing)
+    if not failed:
+        print("ready: docker compose up -d --build, then open http://127.0.0.1:8080")
+    return 1 if failed else 0
+
+
+def _progress(done: int, total: int) -> None:
+    print(f"   {done}/{total} chunks", flush=True)
+
+
 def _serve_key(args: argparse.Namespace) -> int:
     from codegraph.api.auth import hash_key, new_key
 
@@ -3037,6 +3112,27 @@ def build_parser() -> argparse.ArgumentParser:
         "--bundle-dir", type=Path, default=None, help="default SERVE_BUNDLE_DIR"
     )
     serve_check.set_defaults(handler=_serve_check)
+    serve_init = serve_commands.add_parser(
+        "init", help="bootstrap the Compose demo: secrets, the served index, checks"
+    )
+    serve_init.add_argument(
+        "--secrets", type=Path, default=Path("secrets"), help="secret files (default ./secrets)"
+    )
+    serve_init.add_argument(
+        "--bundle", type=Path, default=None, help="the bundle (default: the only one there is)"
+    )
+    serve_init.add_argument("--collection", default=None, help=collection_help)
+    serve_init.add_argument(
+        "--dry-run", action="store_true", help="show what would be written and its price"
+    )
+    serve_init.add_argument(
+        "--yes", action="store_true", help="pay for embedding when the index must be built"
+    )
+    serve_init.add_argument(
+        "--force", action="store_true", help="replace the served collection from the bundle"
+    )
+    serve_init.add_argument("--no-checks", action="store_true", help="skip the service checks")
+    serve_init.set_defaults(handler=_serve_init)
     serve_key = serve_commands.add_parser(
         "key", help="make an API key and print its APP_API_KEYS entry"
     )

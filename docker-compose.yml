@@ -1,12 +1,37 @@
-# CodeGraph RAG local services.
-#   docker compose up -d      start
-#   docker compose ps         status (qdrant should be "healthy")
-#   docker compose down       stop (data is kept in the qdrant_storage volume)
+# CodeGraph RAG: Qdrant, and from Stage 10.11 the demo stack (the API and the UI).
 #
-# Langfuse is not here: it runs separately in its own existing setup.
-# The app service is added in Stage 10.
+#   docker compose up -d qdrant      development: Qdrant alone (needs no secrets, no bundle)
+#   uv run codegraph serve init      once on a fresh machine: secrets, the served index, checks
+#   docker compose up -d --build     the whole demo: Qdrant, the API and the UI
+#   docker compose ps                status (all three should be "healthy")
+#   docker compose down              stop (volumes are kept: the index, caches, the budget store)
+#
+# Then open http://127.0.0.1:8080 (the UI); the API is at http://127.0.0.1:8000.
+#
+# Langfuse is not here: it runs separately in its own existing setup, reached from the
+# containers through host.docker.internal. Secrets are files in ./secrets/ (gitignored), one
+# per setting, mounted at /run/secrets and read through SECRETS_DIR (D5): never as environment
+# variables, which docker inspect shows. Data is never in an image: the serving bundles in
+# ./data/serve are mounted read-only.
 
 name: codegraph-rag
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+# What the API and the UI share: a read-only root with a small /tmp, no capabilities, no
+# privilege gain. Each service's limits also cap its processes (pids).
+x-hardened: &hardened
+  read_only: true
+  tmpfs:
+    - /tmp:size=64m,mode=1777
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+  logging: *logging
 
 services:
   qdrant:
@@ -30,6 +55,96 @@ services:
       timeout: 5s
       retries: 5
       start_period: 5s
+    # No CPU or memory limit: the evaluation shares this Qdrant, and a 2-CPU limit made
+    # Stage 9's bit-exact update test fail (Qdrant sizes its index-building threads from
+    # the CPUs it sees, and the search results moved; found in 10.11).
+    logging: *logging
+
+  api:
+    <<: *hardened
+    build:
+      context: .
+      target: api
+    image: codegraph-api:local
+    depends_on:
+      qdrant:
+        condition: service_healthy
+    environment:
+      SECRETS_DIR: /run/secrets
+      QDRANT_URL: http://qdrant:6333
+      SERVE_COLLECTION: ${SERVE_COLLECTION:-codegraph_serve}
+      # Traces go to the host's Langfuse; links in answers are for the visitor's browser.
+      LANGFUSE_BASE_URL: http://host.docker.internal:3000
+      LANGFUSE_PUBLIC_URL: http://localhost:3000
+      APP_DAILY_BUDGET_USD: ${APP_DAILY_BUDGET_USD:-1.0}
+      APP_LOG_LEVEL: ${APP_LOG_LEVEL:-info}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    secrets:
+      - anthropic_api_key
+      - voyage_api_key
+      - typesafe_api_key
+      - langfuse_public_key
+      - langfuse_secret_key
+      - app_api_keys
+    volumes:
+      - ./data/serve:/data/serve:ro # the serving bundles (D2)
+      - api_data:/data/cache # embedding and decider caches, the budget and conversation store
+    ports:
+      - "127.0.0.1:8000:8000"
+    # The app waits up to APP_SHUTDOWN_GRACE_S (30) for running answers, uvicorn up to 45:
+    # each limit sits inside the next.
+    stop_grace_period: 60s
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 2g
+          pids: 256
+
+  ui:
+    <<: *hardened
+    build:
+      context: .
+      target: ui
+    image: codegraph-ui:local
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      SECRETS_DIR: /run/secrets
+      UI_API_URL: http://api:8000
+    secrets:
+      - ui_api_key
+      - ui_storage_secret
+    ports:
+      - "127.0.0.1:8080:8080"
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 512m
+          pids: 256
+
+# Written by 'codegraph serve init' (never overwritten); see secrets/README.md.
+secrets:
+  anthropic_api_key:
+    file: ./secrets/anthropic_api_key
+  voyage_api_key:
+    file: ./secrets/voyage_api_key
+  typesafe_api_key:
+    file: ./secrets/typesafe_api_key
+  langfuse_public_key:
+    file: ./secrets/langfuse_public_key
+  langfuse_secret_key:
+    file: ./secrets/langfuse_secret_key
+  app_api_keys:
+    file: ./secrets/app_api_keys
+  ui_api_key:
+    file: ./secrets/ui_api_key
+  ui_storage_secret:
+    file: ./secrets/ui_storage_secret
 
 volumes:
   qdrant_storage:
+  api_data:
