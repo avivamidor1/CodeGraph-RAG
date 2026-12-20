@@ -41,7 +41,7 @@ In the committed runs the defect is rare: the gated v1 test run lost no essentia
 
 | Run | Estimate | Actual |
 |---|---|---|
-| Verified set, baseline (fixes off), agent and judge | $0.09 | |
+| Verified set, baseline (D\* before the fix, F1.3), agent and judge | $0.09 | $0.157 ($0.124 + $0.033): the set's questions rewrite more and carry longer contexts than v1's |
 | Verified set, fixed, agent and judge | $0.09 | |
 | Verified set, rerank only (ablation), agent and judge | $0.09 | |
 | v1 test split, fixed (the gate's run), agent and judge | $0.25 | |
@@ -53,11 +53,14 @@ In the committed runs the defect is rare: the gated v1 test run lost no essentia
 |---|---|---|---|
 | F1.1 ✅ | **Design** | This file: root cause, decisions, budget, sub-tasks. Branch `fix-graph-merge`. | medium |
 | F1.2 ✅ | **The verified set** | Copy the file verbatim into `evals/fastapi-0124309/verified/`. `codegraph.evaluation.verified`: read the file (a strict schema of its fields), convert it (D6, D7), build and freeze the items, write the key points. Schema additions in `codegraph.evaluation.dataset`. `--dataset {v1,verified}` on `eval build`, `upload`, `agent`, `judge`, `agent-report`, `agent-compare`; a gated run may name its `dataset`. The `citations_library` metric (D8). Tests: the file round-trips unchanged, every field maps, symbols resolve on a fixture, key points verbatim, v1 unchanged, gate reads the set. | high |
-| F1.3 | **Baseline on the verified set** | Upload it to Langfuse; run the current agent (D\*) on it, judge it, commit the run file. | medium |
+| F1.3 ✅ | **Baseline on the verified set** | Upload it to Langfuse; run the current agent (D\*) on it, judge it, commit the run file. | medium |
 | F1.4 | **Relevance-ranked merge** (D1, D3) | `make_merge` gets the reranker; graph-only new chunks scored for the round's query; the order inside the new group by score; Voyage cost counted on the merge node; fallback on error. Settings and `AgentConfig`. Tests: a relevant graph chunk found late is kept; groups `relevant` and `partial` unchanged; off equals the old merge; reranker failure falls back. | high |
 | F1.5 | **Bridge pinning** (D2) | Find and pin bridges after ordering, with the code graph and the chunk store; record them in the merge's decision. Tests: A→S→B pinned; the part holding the S→B site chosen, added from the chunk store when the pool lacks it; no pin without both endpoints kept or below medium confidence; the cap respected; endpoints never displaced; the replay of the two traces keeps both chunks. | high |
 | F1.6 | **Evaluation** | Price, then run: the verified set fixed and rerank-only, compared with F1.3 (`eval agent-compare`); the v1 test split and the conversation set with the fix, judged; `gate.yaml` names the new runs and the verified run. Ledger filled. | medium |
 | F1.7 | **Close** | Results here, `docs/HLevelP.md`, `CLAUDE.md`, `evals/README.md`. Push the branch; the user reviews (no merge). | medium |
+
+## Results
+**F1.3, the baseline** (`verified/results/agent/agent-v2-test-dstar-baseline.json`, D\* as on `main`, Haiku answering, judged): correctness 90.4, correct 14 of 20, faithfulness 89.4, pool recall of the source symbols 72.0, symbols cited 67.8, citations into library code 69.7, inside the source symbols 48.3; statuses 4 answered and 16 partial; $0.124 for the 20 questions. Only 4 questions took a graph route (F01, F04, F09, F11); the fix can change only questions whose merge cuts chunks, which in practice means those.
 
 ## Follow-ups (not in this fix)
 - Chunks graded `partial` lose their place to new, ungraded chunks; chunks pruned as irrelevant come back when found again.
