@@ -75,6 +75,8 @@ class AgentConfig:
 
     top_k: int = 10
     max_context_chunks: int = 20
+    merge_rerank: bool = True  # Fix 1 (D1): new chunks ordered by rerank score at the merge
+    bridge_pins: int = 2  # Fix 1 (D2): cut chunks connecting kept ones, pinned in
     graph_max_tool_calls: int = 4
     graph_max_rounds: int = 2
     sufficient_thresholds: tuple[tuple[str, float], ...] = (("jev", 0.90), ("llm", 0.80))
@@ -90,6 +92,8 @@ class AgentConfig:
         return cls(
             top_k=settings.agent_hybrid_top_k,
             max_context_chunks=settings.agent_max_context_chunks,
+            merge_rerank=settings.agent_merge_rerank,
+            bridge_pins=settings.agent_bridge_pins,
             graph_max_tool_calls=settings.agent_graph_max_tool_calls,
             graph_max_rounds=settings.agent_graph_max_rounds,
             sufficient_thresholds=tuple(sorted(settings.agent_sufficient_thresholds.items())),
@@ -127,7 +131,13 @@ def compile_workflow(
             callbacks=callbacks,
             cache_prefix=config.planner_cache,
         ),
-        "merge": make_merge(config.max_context_chunks),
+        "merge": make_merge(
+            config.max_context_chunks,
+            reranker=_reranker(c.retriever) if config.merge_rerank else None,
+            graph=getattr(c.toolkit, "store", None) if config.bridge_pins else None,
+            chunks=getattr(c.toolkit, "chunks", None),
+            bridge_pins=config.bridge_pins,
+        ),
         "grade_context": make_grade_context(c.decider, thresholds),
         "rewrite_query": make_rewrite_query(c.rewriter or c.writer),
         "generate": make_generate(
@@ -167,6 +177,12 @@ def compile_workflow(
     builder.add_conditional_edges("generate", after_generate, ["grounding_check", END])
     builder.add_conditional_edges("grounding_check", after_grounding, ["generate", END])
     return builder.compile()
+
+
+def _reranker(retriever: Any) -> Any:
+    """The retriever's reranker, when it has one that scores (test fakes may not)."""
+    reranker = getattr(retriever, "reranker", None)
+    return reranker if callable(getattr(reranker, "rerank", None)) else None
 
 
 def compile_pipeline(

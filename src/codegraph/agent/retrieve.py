@@ -17,12 +17,16 @@ Each ``make_*`` returns a node function ``fn(state, call) -> NodeOutcome`` for
   costs no budget: its chunks are in the pool already (added in 7.5).
 - ``merge``: the branches already added their chunks to the pool (``merge_pool``); merge keeps
   at most ``max_chunks``: chunks graded relevant first, then the round's new chunks, then
-  partial ones, each group by round and rank (the hybrid and graph lists interleaved).
+  partial ones, each group by round and rank (the hybrid and graph lists interleaved). Fix 1:
+  the round's new chunks are ordered by their rerank score for the round's query (graph-only
+  chunks scored by the same reranker), and up to ``bridge_pins`` cut chunks that connect two
+  kept ones in the code graph are pinned in (``find_bridges``).
 """
 
 import json
 import threading
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 from langchain_core.documents import Document
@@ -39,6 +43,7 @@ from codegraph.agent.prompts import (
 )
 from codegraph.agent.state import AgentState, PoolUpdate, chunk_id
 from codegraph.decider import DeciderError
+from codegraph.graph.schema import at_least
 from codegraph.retrieval.filters import SearchFilter
 from codegraph.retrieval.retriever import DEFAULT_CONFIG
 
@@ -340,16 +345,21 @@ def make_graph_search(
 # --- merge ------------------------------------------------------------------------------------
 
 
-def pool_order(state: AgentState, round_: int) -> list[str]:
+def pool_order(
+    state: AgentState, round_: int, scores: Mapping[str, float] | None = None
+) -> list[str]:
     """The pool's chunks, best first: relevant, then this round's new ones, then partial,
-    then anything else; within a group by round and rank."""
+    then anything else; within a group by round and rank. With ``scores`` (Fix 1: the rerank
+    score of this round's new chunks for the round's query), the new group is ordered by score,
+    so a graph chunk found late but relevant is not cut for one found early."""
     pool = state.get("pool") or {}
     grades = state.get("grades") or []
     labels: dict[str, str] = {}
     if grades and grades[-1].grade is not None:
         labels = {g.chunk_id: g.label for g in grades[-1].grade.chunks}
+    scores = scores or {}
 
-    def key(item: tuple[int, str]) -> tuple[int, int, int, int]:
+    def key(item: tuple[int, str]) -> tuple[int, int, float, int, int]:
         position, cid = item
         meta = pool[cid].metadata
         found = int(meta.get("found_in_round", 0))
@@ -357,27 +367,250 @@ def pool_order(state: AgentState, round_: int) -> list[str]:
         group = (
             0 if label == "relevant" else 1 if found == round_ else 2 if label == "partial" else 3
         )
-        return (group, found, int(meta.get("rank") or 10_000), position)
+        score = -scores[cid] if group == 1 and cid in scores else 0.0
+        return (group, found, score, int(meta.get("rank") or 10_000), position)
 
     return [cid for _, cid in sorted(enumerate(pool), key=key)]
 
 
-def make_merge(max_chunks: int) -> Any:
+def new_chunk_scores(
+    state: AgentState, round_: int, reranker: Any
+) -> tuple[dict[str, float], dict[str, Any]]:
+    """Rerank scores for this round's new chunks, for the round's query: the hybrid search's
+    own, and the reranker's for the chunks only the graph found (one request, on the same text
+    the hybrid search reranks, so cached and on one scale)."""
+    pool = state.get("pool") or {}
+    query = (state.get("queries") or [state["question"]])[-1]
+    new = [cid for cid, d in pool.items() if d.metadata.get("found_in_round") == round_]
+    scores = {
+        cid: float(pool[cid].metadata["rerank_score"])
+        for cid in new
+        if pool[cid].metadata.get("rerank_score") is not None
+    }
+    unscored = [cid for cid in new if cid not in scores]
+    info: dict[str, Any] = {"query": query, "scored": 0, "model": None}
+    if unscored:
+        result = reranker.rerank(query, [pool[cid].page_content for cid in unscored])
+        scores.update(zip(unscored, result.scores, strict=True))
+        info.update(scored=len(unscored), model=result.model)
+    return scores, info
+
+
+@dataclass(frozen=True)
+class Bridge:
+    """A cut chunk that connects two kept ones in the code graph (Fix 1): ``source``'s node
+    calls ``node`` at ``source_line`` (in the kept text), and ``node`` calls ``target``'s node at
+    ``target_line``, inside ``chunk_id``."""
+
+    node: str
+    chunk_id: str
+    source: str
+    target: str
+    source_line: int
+    target_line: int
+    added: bool  # taken from the chunk store: the part with the call was not in the pool
+
+    def record(self) -> dict[str, Any]:
+        return {
+            "node": self.node,
+            "chunk_id": self.chunk_id,
+            "from": self.source,
+            "to": self.target,
+            "lines": [self.source_line, self.target_line],
+            "added": self.added,
+        }
+
+
+BRIDGE_EDGES = ("CALLS", "REFERENCES")
+BRIDGE_MIN_CONFIDENCE = "medium"  # the graph tools' default
+
+
+def _sites(edge: Any) -> list[int]:
+    return [s.line for s in edge.sites if at_least(s.confidence, BRIDGE_MIN_CONFIDENCE)]
+
+
+def _holding(documents: Sequence[Any], lines: Sequence[int]) -> tuple[Any, int] | None:
+    """The first document (or chunk) whose lines hold one of ``lines``, and that line."""
+    for document in documents:
+        meta = getattr(document, "metadata", None)
+        start = meta["start_line"] if meta is not None else document.start_line
+        end = meta["end_line"] if meta is not None else document.end_line
+        for line in lines:
+            if start <= line <= end:
+                return document, line
+    return None
+
+
+def find_bridges(
+    pool: Mapping[str, Document],
+    keep: Sequence[str],
+    cut: Sequence[str],
+    graph: Any,
+    chunks: Any,
+    limit: int,
+) -> list[Bridge]:
+    """Up to ``limit`` bridges among the cut chunks' nodes, earliest in the order first.
+
+    A node N qualifies when a kept chunk A shows a call from A's node to N, and N calls the
+    node of another kept chunk B. The pinned chunk is the part of N that holds the N->B call:
+    a part already in the pool, or else that part from the chunk store."""
+    kept: dict[str, list[Document]] = {}
+    for cid in keep:
+        kept.setdefault(str(pool[cid].metadata.get("qualified_name")), []).append(pool[cid])
+    by_node: dict[str, list[Document]] = {}
+    for cid in cut:
+        by_node.setdefault(str(pool[cid].metadata.get("qualified_name")), []).append(pool[cid])
+    bridges: list[Bridge] = []
+    for node in by_node:
+        if len(bridges) >= limit:
+            break
+        if node in kept or not graph.has_node(node):
+            continue
+        callers = []
+        for edge in graph.in_edges(node, BRIDGE_EDGES, BRIDGE_MIN_CONFIDENCE):
+            if edge.source != node and edge.source in kept:
+                found = _holding(kept[edge.source], _sites(edge))
+                if found is not None:
+                    callers.append((edge.source, found))
+        if not callers:
+            continue
+        for edge in graph.out_edges(node, BRIDGE_EDGES, BRIDGE_MIN_CONFIDENCE):
+            target = edge.target
+            if target == node or target not in kept:
+                continue
+            caller = next(((s, f) for s, f in callers if s != target), None)
+            if caller is None:
+                continue
+            lines = _sites(edge)
+            part, added = _holding(by_node[node], lines), False
+            if part is None and chunks is not None and graph.node(node) is not None:
+                part, added = _holding(chunks.chunks_of(graph.node(node)), lines), True
+            if part is None:
+                continue
+            piece, line = part
+            (source_doc, source_line) = caller[1]
+            bridges.append(
+                Bridge(
+                    node=node,
+                    chunk_id=chunk_id(piece) if not added else piece.chunk_id,
+                    source=chunk_id(source_doc),
+                    target=chunk_id(kept[target][0]),
+                    source_line=source_line,
+                    target_line=line,
+                    added=added,
+                )
+            )
+            break
+    return bridges
+
+
+def pin_bridges(keep: Sequence[str], bridges: Sequence[Bridge], cap: int) -> list[str]:
+    """``keep`` with the bridges in it, still at most ``cap``: each bridge takes the place of
+    the last kept chunk that is not an endpoint of a bridge (none is dropped otherwise)."""
+    protected = {b.source for b in bridges} | {b.target for b in bridges}
+    base = list(keep)
+    pinned: list[str] = []
+    for bridge in bridges:
+        if len(base) + len(pinned) >= cap:
+            drop = next((c for c in reversed(base) if c not in protected), None)
+            if drop is None:
+                break
+            base.remove(drop)
+        pinned.append(bridge.chunk_id)
+    return base + pinned
+
+
+def bridge_document(chunk: Any, bridge: Bridge) -> Document:
+    """A bridge's part taken from the chunk store, as the graph tools would return it."""
+    from codegraph.ingestion.header import embedding_text
+
+    return Document(
+        id=chunk.chunk_id,
+        page_content=embedding_text(chunk, True),
+        metadata={
+            "chunk_id": chunk.chunk_id,
+            "qualified_name": chunk.qualified_name,
+            "kind": chunk.kind,
+            "source_kind": chunk.source_kind,
+            "location": chunk.location,
+            "file_path": chunk.file_path,
+            "start_line": chunk.start_line,
+            "end_line": chunk.end_line,
+            "retrieval": "graph",
+            "bridge": bridge.record(),
+        },
+    )
+
+
+def make_merge(
+    max_chunks: int,
+    *,
+    reranker: Any = None,
+    graph: Any = None,
+    chunks: Any = None,
+    bridge_pins: int = 0,
+) -> Any:
+    """``reranker`` (Fix 1, D1): order this round's new chunks by rerank score; None keeps the
+    discovery order. ``graph`` and ``bridge_pins`` (D2): pin up to that many bridges; the
+    chunk store (``chunks``) gives a bridge's part when the pool lacks it."""
+
     def merge(state: AgentState, call: NodeCall) -> NodeOutcome:
-        order = pool_order(state, call.round)
-        keep, cut = order[:max_chunks], order[max_chunks:]
         pool = state.get("pool") or {}
-        new = [cid for cid in keep if pool[cid].metadata.get("found_in_round") == call.round]
-        both = [cid for cid in keep if len(pool[cid].metadata.get("routes") or []) > 1]
+        scores: dict[str, float] = {}
+        ranked: dict[str, Any] | None = None
+        error: BaseException | None = None
+        if reranker is not None:
+            with _SEARCH_LOCK:  # the cost is read from the reranker's running counters
+                before = _usage_of(reranker)
+                try:
+                    scores, ranked = new_chunk_scores(state, call.round, reranker)
+                except Exception as exc:  # the discovery order stands; the error is recorded
+                    error, ranked = exc, {"error": f"{type(exc).__name__}: {exc}"}
+                after = _usage_of(reranker)
+            if after[0] > before[0]:
+                model = (ranked or {}).get("model") or getattr(reranker, "model", "rerank")
+                call.usage.add_voyage(model, after[0] - before[0], after[1] - before[1])
+        order = pool_order(state, call.round, scores)
+        keep, cut = order[:max_chunks], order[max_chunks:]
+        bridges: list[Bridge] = []
+        if graph is not None and bridge_pins > 0 and cut:
+            bridges = find_bridges(pool, keep, cut, graph, chunks, bridge_pins)
+            keep = pin_bridges(keep, bridges, max_chunks)
+            cut = [cid for cid in order if cid not in keep]
+        added = []
+        for bridge in bridges:
+            if bridge.added and chunks is not None:
+                added.append(bridge_document(chunks.get(bridge.chunk_id), bridge))
+        new = [
+            cid
+            for cid in keep
+            if cid not in pool or pool[cid].metadata.get("found_in_round") == call.round
+        ]
+        both = [
+            cid for cid in keep if cid in pool and len(pool[cid].metadata.get("routes") or []) > 1
+        ]
+        decision: dict[str, Any] = {
+            "pool": len(keep),
+            "new": len(new),
+            "found_by_both": both,
+            "cut": cut,
+        }
+        if ranked is not None:
+            decision["reranked"] = ranked
+        if graph is not None and bridge_pins > 0:
+            decision["bridges"] = [b.record() for b in bridges]
         return NodeOutcome(
-            update={"pool": PoolUpdate(order=keep)},
-            decision={
-                "pool": len(keep),
-                "new": len(new),
-                "found_by_both": both,
-                "cut": cut,
-            },
+            update={"pool": PoolUpdate(add=added, round=call.round, order=keep)},
+            decision=decision,
             chunk_ids=keep,
+            error=error,
         )
 
     return merge
+
+
+def _usage_of(reranker: Any) -> tuple[int, float]:
+    usage = getattr(reranker, "usage", None)
+    if usage is None:
+        return 0, 0.0
+    return int(usage.tokens), float(usage.cost_usd)
