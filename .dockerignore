@@ -1,0 +1,15 @@
+# An allowlist (Stage 10.10): the build context holds only what the images are built from.
+# Never sent: data/ (indexes, caches, clones), .env and secrets/, .git, tests, evaluation
+# results, notebooks, virtual environments.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!src/
+!ui/pyproject.toml
+!ui/uv.lock
+!ui/README.md
+!ui/src/
+**/__pycache__
+**/*.pyc
+**/.DS_Store
