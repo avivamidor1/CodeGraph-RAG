@@ -9,7 +9,12 @@ SETTINGS = UiSettings.from_env()
 
 
 async def root() -> None:
-    await ui.context.client.connected()  # app.storage.tab needs the live connection
+    client = ui.context.client
+    await client.connected()  # app.storage.tab needs the live connection
+    if not client.has_socket_connection:
+        # A request with no browser behind it (the health check, curl): the client was
+        # deleted before connecting, so there is no tab to build for (found in 10.12).
+        return
     await ChatPage(SETTINGS).build()
 
 
