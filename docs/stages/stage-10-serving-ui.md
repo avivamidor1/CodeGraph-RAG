@@ -454,6 +454,7 @@ All endpoints are under `/v1` except health and metrics. JSON bodies are UTF-8, 
   - markdown2 still reads `_` as emphasis inside the raw `<code>` that wraps a citation, so `_` and `*` are encoded there (a new test).
 
   28 UI tests pass.
+- **The user's restyle (2026-12-21).** The user reworked `codegraph_ui.theme` into an obsidian/zinc palette (page #09090B, cards #111114, the same cyan accent #38BDF8) with glass panels (backdrop blur) and gradient message bubbles. It is still one module, with no API change; the 28 UI tests pass.
 
 **10.10 (2026-12-20).**
 - **One multi-stage `Dockerfile`, two targets,** following uv's Docker guide:
