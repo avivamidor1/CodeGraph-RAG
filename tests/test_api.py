@@ -18,7 +18,7 @@ from codegraph.api.state import ServingState
 from codegraph.api.store import AppStore
 from codegraph.config.settings import ApiKeyEntry
 from codegraph.graph.tools import GraphToolkit
-from codegraph.serving.bundle import open_served, write_bundle
+from codegraph.serving.bundle import BundleError, open_served, write_bundle
 from tests.test_incremental import LIVE
 from tests.test_serving_bundle import served_at_v3
 
@@ -419,7 +419,7 @@ def test_feedback_only_on_this_callers_answers(served) -> None:
 
 def test_an_index_that_does_not_load_leaves_the_app_up_but_unready(served) -> None:
     def broken() -> ServingState:
-        raise FileNotFoundError("no serving bundle for repo-1234567")
+        raise BundleError("no serving bundle for repo-1234567")
 
     client, _ = make_client(served, loader=broken)
     with client:
@@ -449,3 +449,17 @@ def test_the_store_remembers_issued_traces_for_a_day() -> None:
     assert store.trace_owner("t1", now=1000.0 + 3600) == "key-a"
     assert store.trace_owner("t1", now=1000.0 + 25 * 3600) is None
     assert store.trace_owner("t2") is None
+
+
+def test_an_unexpected_load_error_shows_its_kind_only(served) -> None:
+    """10.14: an exception we did not write may carry a URL or a path; callers see its kind,
+    the log keeps its text."""
+
+    def broken() -> ServingState:
+        raise RuntimeError("http://user:pw@internal:6333 refused at /srv/secret/path")
+
+    client, _ = make_client(served, loader=broken)
+    with client:
+        index = client.get("/v1/index").json()
+        assert index["state"] == "unavailable" and "RuntimeError" in index["detail"]
+        assert "internal" not in index["detail"] and "/srv" not in index["detail"]

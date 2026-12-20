@@ -43,6 +43,12 @@ class Caller:
         """Whom the rate limit counts: the key, or the key's end user for a ui key."""
         return f"{self.key_id}/{self.end_user}" if self.end_user else self.key_id
 
+    @property
+    def owner(self) -> str:
+        """Who owns conversations and traces: the key, or the key's end user for a ui key, so
+        one visitor of the UI cannot reach another's even with its id (10.14)."""
+        return self.limit_key
+
 
 def hash_key(key: str) -> str:
     return hashlib.sha256(key.encode("utf-8")).hexdigest()

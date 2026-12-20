@@ -26,9 +26,11 @@ from tests.test_api_hardening import SlowAgent, _loader, wait_until
 pytestmark = pytest.mark.filterwarnings("ignore:Payload indexes have no effect")
 
 OTHER_KEY = "cgk_other"
+UI_KEY = "cgk_web"
 KEYS = [
     ApiKeyEntry(id="tester", sha256=hash_key(KEY), kind="client"),
     ApiKeyEntry(id="other", sha256=hash_key(OTHER_KEY), kind="client"),
+    ApiKeyEntry(id="web", sha256=hash_key(UI_KEY), kind="ui"),
 ]
 REWRITTEN = "Which functions call pkg.a.f?"
 
@@ -238,3 +240,19 @@ def test_the_window_limits_what_the_condenser_sees(served) -> None:
             )
     assert [len(c["history"]) for c in condenser.calls] == [0, 1, 2, 2]
     assert condenser.calls[-1]["history"][0].question.startswith("q1")
+
+
+def test_one_visitor_of_the_ui_cannot_reach_anothers_conversation(served) -> None:
+    """10.14: every visitor of the UI shares its key, so a conversation belongs to the key's
+    end user, not the key alone."""
+    client, _, _, _ = make(served)
+    alice = {"Authorization": f"Bearer {UI_KEY}", "X-End-User": "alice"}
+    bob = {"Authorization": f"Bearer {UI_KEY}", "X-End-User": "bob"}
+    with client:
+        created = client.post("/v1/conversations", headers=alice)
+        assert created.status_code == 201
+        conversation = created.json()["id"]
+        assert client.get(f"/v1/conversations/{conversation}", headers=alice).status_code == 200
+        for headers in (bob, {"Authorization": f"Bearer {UI_KEY}"}):
+            response = client.get(f"/v1/conversations/{conversation}", headers=headers)
+            is_problem(response, 404, "not-found")

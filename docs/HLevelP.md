@@ -98,7 +98,18 @@ Save the last indexed commit, then use `git diff` to find changed files. For eac
 
 ### Stage 10: Serving and UI
 A FastAPI backend and a thin **NiceGUI** UI showing answers with clickable citations, an interactive view of the part of the code graph used, the route that was taken, and a link to the Langfuse trace, with **follow-up questions** (a rewrite step in front of the unchanged agent). The UI is a separate uv project that talks to the API only over HTTP and SSE, against a committed OpenAPI contract checked in CI, so it can be swapped later. Built to production level: API keys, rate limits and a daily budget, bounded concurrency, honest health checks, zero-downtime index updates, secrets kept out of images and logs, logs, metrics and traces. Packaged as Docker images built with uv; one Compose file (Qdrant, the API and the UI) connects to the existing Langfuse. Decisions D1–D13 in the stage file (agreed 2026-12-19); budget $1.30.
-**Done when:** `docker compose up` starts a working demo; a judged dev run through the API matches 8.12's D\* within noise; follow-ups are measured on a conversation set; a live index update is served without a restart; the failure drills pass and CI builds, scans and smoke-tests the images.
+**Done when:** `docker compose up` starts a working demo; a judged dev run through the API matches 8.12's D\* within noise; follow-ups are measured on a conversation set; a live index update is served without a restart; the failure drills pass and CI builds, scans and smoke-tests the images. **10.13 (the parity run, live update, load and drills on the real stack) was deferred by the user on 2026-12-21** to save budget and time; those items are covered by unit tests only (stage file, "Deferred: 10.13").
+
+**Outcome:** a FastAPI service and a NiceGUI UI.
+- **The API** serves its own collection from a hash-checked serving bundle. It has API keys, rate limits, a daily budget, bounded run slots and deadlines, an index watcher that swaps in a new release without a restart, JSON logs, Prometheus metrics and its own Langfuse environment.
+- **The UI** is a separate uv project that knows only the committed OpenAPI contract. It shows answers with clickable citations, the code-graph view, the route and the trace link.
+- **Follow-up questions** go through a condenser (`condense-v3`) in front of the unchanged agent. On a frozen set of 33 dialogues it passes pass-through (10/11) and entity retention (20/22), but misses the 5-point end-to-end target (+6.3, interval −3.0 to +16.3).
+- **Packaging:** two images from one Dockerfile and a hardened Compose stack. A fresh machine is bootstrapped with `codegraph serve init`. CI lints, builds, scans and smoke-tests the images and checks the contract.
+- **Security:** a review found no high-confidence vulnerability; two smaller ownership and error-text points were fixed.
+- **Deferred:** the parity run through the API, the live update, load and drills (10.13, the user's decision).
+- **Runbook:** [docs/serving.md](serving.md), including what is still not production (TLS and a proxy, one replica, no registry, no scheduled updates).
+
+Spend $0.85 of $1.30. Details: [stage-10](stages/stage-10-serving-ui.md).
 
 ### Stage 11: Generalization test on the held-out repo
 Run the same pipeline on the second repo **without tuning**, using a small question set of 15–20 questions. Report honestly where quality holds up and where it drops.

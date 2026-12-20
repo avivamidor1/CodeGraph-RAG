@@ -73,8 +73,9 @@ from codegraph.api.state import ServingState, load_serving_state, probe
 from codegraph.api.store import AppStore
 from codegraph.api.turns import conversation_out, history_of, start_turn
 from codegraph.config import Settings, get_settings
-from codegraph.retrieval.index import read_index_info
-from codegraph.target import serve_collection
+from codegraph.retrieval.index import UpdateInProgressError, read_index_info
+from codegraph.serving.bundle import BundleError
+from codegraph.target import ServeConfigError, serve_collection
 
 logger = logging.getLogger("codegraph.api")
 
@@ -88,6 +89,18 @@ SSE_EVENTS = {
 }
 
 Loader = Callable[[], ServingState]
+
+
+# Errors whose messages we write for operators ("no serving bundle for fastapi-0124309"):
+# shown to callers with a key. Any other exception's text could carry anything (a URL, a
+# path, a library's internals), so callers see its kind only and the log keeps the rest.
+_OPERATOR_ERRORS = (BundleError, ServeConfigError, UpdateInProgressError)
+
+
+def _public_reason(exc: Exception) -> str:
+    if isinstance(exc, _OPERATOR_ERRORS):
+        return str(exc)
+    return f"the index could not be loaded ({type(exc).__name__}; see the API's log)"
 
 
 class AppContext:
@@ -149,9 +162,10 @@ class AppContext:
             try:
                 new = self.loader()
             except Exception as exc:  # the app stays up, unready, with the reason
-                detail = f"{type(exc).__name__}: {exc}"
-                logger.error("the served index could not be loaded: %s", detail)
-                self._set("unavailable", detail)
+                logger.error(
+                    "the served index could not be loaded: %s: %s", type(exc).__name__, exc
+                )
+                self._set("unavailable", _public_reason(exc))
                 return
             self.state = new
             self.metrics.served(new.served.commit, new.served.release)
@@ -410,7 +424,7 @@ def _routes(app: FastAPI) -> None:
             logger.exception("run failed (request %s)", request_id_var.get())
             raise ProblemError("internal", f"request {request_id_var.get()}") from exc
         if answer.trace_id:
-            ctx.store.record_trace(answer.trace_id, caller.key_id)
+            ctx.store.record_trace(answer.trace_id, caller.owner)
         log_run(request, body.question, answer)
         return answer_out(answer, state.served, request_id=request_id_var.get(), debug=body.debug)
 
@@ -438,7 +452,7 @@ def _routes(app: FastAPI) -> None:
                     yield ServerSentEvent(event="progress", data=progress_out(item), id=str(number))
                 elif isinstance(item, AgentAnswer):
                     if item.trace_id:
-                        ctx.store.record_trace(item.trace_id, caller.key_id)
+                        ctx.store.record_trace(item.trace_id, caller.owner)
                     log_run(run.request, body.question, item, events=number - 1)
                     out = answer_out(item, state.served, request_id=request_id, debug=body.debug)
                     yield ServerSentEvent(event="answer", data=out, id=str(number))
@@ -468,7 +482,7 @@ def _routes(app: FastAPI) -> None:
         """Start a conversation: its turns may follow up on each other."""
         ctx = _context(request)
         ttl = ctx.settings.app_conversation_ttl_h * 3600
-        row = await asyncio.to_thread(ctx.store.create_conversation, caller.key_id, ttl)
+        row = await asyncio.to_thread(ctx.store.create_conversation, caller.owner, ttl)
         return conversation_out(row, [])
 
     @app.get(
@@ -676,7 +690,7 @@ def _routes(app: FastAPI) -> None:
     async def feedback(body: Feedback, request: Request, caller: CallerDep) -> Response:
         """Thumbs up or down on an answer: the Langfuse score `user_feedback` on its trace."""
         ctx = _context(request)
-        if ctx.store.trace_owner(body.trace_id) != caller.key_id:
+        if ctx.store.trace_owner(body.trace_id) != caller.owner:
             raise ProblemError("not-found", "no answer with that trace id was given to this key")
         if ctx.langfuse is not None:
             ctx.langfuse.create_score(
@@ -746,7 +760,7 @@ async def started_run(
 
 
 def _own_conversation(ctx: AppContext, conversation_id: str, caller: Caller) -> Any:
-    row = ctx.store.conversation(conversation_id, caller.key_id)
+    row = ctx.store.conversation(conversation_id, caller.owner)
     if row is None:
         raise ProblemError("not-found", "no such conversation for this key (or it expired)")
     return row
