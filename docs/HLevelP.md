@@ -121,7 +121,26 @@ A defect found after Stage 10: graph search found the functions that connect a q
 Run the same pipeline on the second repo **without tuning**, using a small question set of 15–20 questions. Report honestly where quality holds up and where it drops.
 **Done when:** a generalization section with results exists.
 
-### Stage 12: Documentation and portfolio packaging
+### Stage 12: Public production demo and deployment
+**Planned 2026-12-21, waiting for the user's approval** (decisions D1–D14 and sub-tasks 12.1–12.12 in [stage-12](stages/stage-12-public-demo.md)).
+Run the existing app (the Stage 10 API and UI serving D\*, unchanged) as a live public demo for **at most 4 approved users**:
+- a visitor requests access with an email address, and the admin is notified by email;
+- the admin approves or rejects, and an approved user signs in with a personal magic link;
+- each user has a **$0.30 budget**, enforced in the API by reserving before a run and settling after it, with one active run per user;
+- the admin manages users, budgets, invitations and revocation through admin API routes, a CLI and a small admin page.
+
+All authentication, access control and budget logic stays in FastAPI; NiceGUI stays a thin client of the contract.
+**Proposed setup:**
+- one Hetzner VM running the Compose stack, with Caddy for TLS;
+- Supabase Free Postgres for the app's data;
+- Qdrant self-hosted on the VM, restored from the bundle's snapshot;
+- Resend for email;
+- Langfuse Cloud Hobby for production traces (the evaluation keeps the self-hosted Langfuse).
+
+About $8–9 a month plus capped model use.
+**Done when:** the demo is live over HTTPS with only the proxy exposed, the whole flow works on the live stack, budgets hold under concurrent requests, and a security review is clean.
+
+### Stage 13: Documentation and portfolio packaging
 A README with:
 - the architecture diagram, and a note separating the two graphs (LangGraph's workflow graph and the code graph)
 - the results tables
@@ -138,6 +157,7 @@ A README with:
 | 1 | 0, 1, 2, and the start of 3 |
 | 2 | Finish 3, then 4 and 5 |
 | 3 | 6, 7, 8 |
-| 4 | 9, 10, 11, 12 |
+| 4 | 9, 10, 11 |
+| 5 | 12 (the public demo, added 2026-12-21), 13 |
 
 Stages 9 and 11 can be shortened if time runs out. Stages 2, 3 and 8 are the core of the portfolio, so protect those.
