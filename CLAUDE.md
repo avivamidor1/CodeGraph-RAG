@@ -67,4 +67,5 @@ A portfolio RAG project: ask questions about a Python codebase (FastAPI, pinned 
 | 10. Serving and UI | [stage-10](docs/stages/stage-10-serving-ui.md) | Done (10.13 deferred), PR open |
 | 11. Generalization test | [stage-11](docs/stages/stage-11-generalization.md) | Skipped for now (the user, 2026-12-21) |
 | Fix 1. Graph merge and the verified set | [fix-01](docs/stages/fix-01-graph-merge.md) | Done, on branch `fix-graph-merge` (not merged); gate needs fresh runs after F1.8 |
+| Eval 1. One release set and one gate | [eval-01](docs/stages/eval-01-release-dataset.md) | Proposed (E1.1), awaiting the user's approval |
 | 12. Documentation and packaging | [stage-12](docs/stages/stage-12-documentation.md) | Not started |
