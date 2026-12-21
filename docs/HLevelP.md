@@ -122,7 +122,7 @@ Run the same pipeline on the second repo **without tuning**, using a small quest
 **Done when:** a generalization section with results exists.
 
 ### Stage 12: Public production demo and deployment
-**Planned 2026-12-21, waiting for the user's approval** (decisions D1–D14 and sub-tasks 12.1–12.12 in [stage-12](stages/stage-12-public-demo.md)).
+**Approved 2026-12-21** (decisions D1–D14 and sub-tasks 12.1–12.12 in [stage-12](stages/stage-12-public-demo.md)); 12.1 (the design) done, with hosting revised to Railway and the domain `codegraph.autofiy.app`.
 Run the existing app (the Stage 10 API and UI serving D\*, unchanged) as a live public demo for **at most 4 approved users**:
 - a visitor requests access with an email address, and the admin is notified by email;
 - the admin approves or rejects, and an approved user signs in with a personal magic link;
@@ -130,14 +130,14 @@ Run the existing app (the Stage 10 API and UI serving D\*, unchanged) as a live 
 - the admin manages users, budgets, invitations and revocation through admin API routes, a CLI and a small admin page.
 
 All authentication, access control and budget logic stays in FastAPI; NiceGUI stays a thin client of the contract.
-**Proposed setup:**
-- one Hetzner VM running the Compose stack, with Caddy for TLS;
+**Setup:**
+- **Railway** (the user's existing account), with three services: `ui` public at `codegraph.autofiy.app` with Railway's TLS, and `api` and `qdrant` on the private network only;
 - Supabase Free Postgres for the app's data;
-- Qdrant self-hosted on the VM, restored from the bundle's snapshot;
-- Resend for email;
+- Qdrant self-hosted as a private service, restored from the bundle's snapshot, which the API fetches at first boot with a pinned hash;
+- Resend for email, from the same subdomain;
 - Langfuse Cloud Hobby for production traces (the evaluation keeps the self-hosted Langfuse).
 
-About $8–9 a month plus capped model use.
+Railway was chosen over a Hetzner VM in 12.1: no server to administer, at about $9–12 a month of usage against about €6. The domain is the user's own ($0). Plus capped model use. Every external step is guided click by click.
 **Done when:** the demo is live over HTTPS with only the proxy exposed, the whole flow works on the live stack, budgets hold under concurrent requests, and a security review is clean.
 
 ### Stage 13: Documentation and portfolio packaging

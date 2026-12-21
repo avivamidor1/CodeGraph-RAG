@@ -1,6 +1,11 @@
 # Stage 12: Public production demo and deployment
 
-**Status:** Planned (2026-12-21), **waiting for the user's review and approval** of the decisions (D1–D14) and the sub-tasks. Nothing is implemented, provisioned or deployed. Branch `stage-12-public-demo`, from `main` after PR #12 (Fix 1 and Eval 1). Documentation and portfolio packaging moved to Stage 13 unchanged.
+**Status:** In progress. Planned 2026-12-21; **D1–D14 and sub-tasks 12.1–12.12 approved by the user (2026-12-21)**, with three changes:
+- **The domain:** the demo runs on a subdomain of the user's existing domain, `codegraph.autofiy.app` ($0).
+- **Hosting:** Railway, which the user already pays for, assessed in 12.1 against Hetzner. **12.1 recommends Railway**, and D4 and D7 are revised (see "Railway assessment").
+- **External steps:** every manual or external step gets exact click-by-click instructions, with the values to enter and a check for each, until the demo works on the public URL (see "External steps").
+
+Also approved: the admin is not counted in the 4-user cap; link lifetimes of 7 days (approval) and 30 minutes (sign-in), sessions of 30 days; prices re-checked in 12.1. **12.1 done** (design below). Branch `stage-12-public-demo`, from `main` after PR #12. Documentation and portfolio packaging moved to Stage 13 unchanged.
 
 ## Goal
 Run the existing CodeGraph RAG application (the Stage 10 API and UI, serving the evaluated agent D\*) as a **live public demo** on the Internet, for **at most 4 approved users**, at low cost:
@@ -19,10 +24,10 @@ The admin can list users and requests, approve or reject, see each user's spend 
 - The agent does not change. The served agent stays the gated D\* (Haiku 5.5 answering), so `codegraph eval gate` stays green without a fresh `eval release` run. (Checked: `recorded_settings` holds only agent settings, none of the `APP_*` ones.)
 
 ## Done when
-1. The demo is reachable at `https://<domain>` with a valid TLS certificate. Only ports 80 and 443 (and SSH by key) are open. The API, Qdrant and the database are not reachable from the Internet.
+1. The demo is reachable at `https://codegraph.autofiy.app` with a valid TLS certificate. Only the UI has a public domain; the API, Qdrant and the database are not reachable from the Internet.
 2. The full flow works on the live stack: request → admin email → approve → user email → magic link → signed in → a question answered with citations → the remaining budget goes down. Reject, revoke and a direct invitation also work.
 3. A user can never spend more than their budget plus at most one run's overshoot, also under concurrent requests (unit tests drive parallel asks). A drill on the live stack with a $0.01 budget is refused cleanly.
-4. User data (users, sessions, budgets, the ledger, conversations) is in managed Postgres (Supabase) and survives rebuilding the VM.
+4. User data (users, sessions, budgets, the ledger, conversations) is in managed Postgres (Supabase) and survives rebuilding the services and their volumes.
 5. Production traces go to Langfuse Cloud, environment `production`. The evaluation keeps the self-hosted Langfuse.
 6. CI is green (lint, tests, contract, images, gate). `docs/serving.md` has a "Public demo" runbook. A security review of the branch finds no open high-severity issue.
 
@@ -44,68 +49,74 @@ Checked on `main` at 9b92549 (2026-12-21).
 
 **Also still open from Stage 10** (the runbook's "What is still not production"): one replica only (fine for this demo), metrics not scraped, nothing alerts, 10.13's checks on the real stack deferred. Stage 12 does not reopen 10.13. Its go-live check (12.11) does run the real stack end to end, but not the judged parity run.
 
-## Recommended architecture
+## Recommended architecture (revised in 12.1: Railway)
 
 ```
- visitor ──HTTPS──▶ Caddy (TLS, Let's Encrypt) ──▶ ui (NiceGUI) ──HTTP──▶ api (FastAPI) ──▶ qdrant
-                    one Hetzner VM, Docker Compose, ports 80/443 only        │   │
-                                                                             │   ├──▶ Anthropic, Jev, Voyage
-                                                                             │   ├──▶ Resend (email)
-                                                                             │   └──▶ Langfuse Cloud (traces)
-                                                                             └──TLS──▶ Supabase Postgres (users, budgets, ledger, conversations)
+ visitor ──HTTPS──▶ Railway edge (TLS, codegraph.autofiy.app) ──▶ ui (NiceGUI)
+                                                                   │ HTTP + SSE, private network
+                                                                   ▼
+                                       api (FastAPI, volume /data) ──▶ qdrant (volume, private only)
+                                        │
+                                        ├──▶ Anthropic, Jev, Voyage
+                                        ├──▶ Resend (email)
+                                        ├──▶ Langfuse Cloud (traces)
+                                        └──TLS──▶ Supabase Postgres (users, budgets, ledger, conversations)
 ```
 
-- **One VM runs the Stage 10 Compose stack** plus Caddy. Only Caddy publishes ports. The UI calls the API on the Compose network, so the API is never public: its keys and admin endpoints are not on the Internet.
+- **One Railway project, three services** (`ui`, `api`, `qdrant`). Only `ui` has a public domain. `api` and `qdrant` are reachable only on Railway's private network (`*.railway.internal`), so the API's keys and admin routes are not on the Internet. Railway terminates TLS.
 - **The API owns every rule.** The UI forwards the visitor's session token. The API resolves it to a user and decides (auth, role, budget, caps).
-- **App data in Supabase Postgres**, used as a plain database only (no Supabase Auth, no Data API). Caches stay on the VM.
+- **App data in Supabase Postgres**, used as a plain database only (no Supabase Auth, no Data API). Caches and the serving bundle stay on the API's volume.
+- The Compose stack stays the local and CI setup; Railway is the production target. The first plan's VM setup (Hetzner and Caddy) is kept below for comparison.
 
-### Options compared
+### Options compared (the first plan; hosting is revised by "Railway assessment")
 
 **Hosting the API and UI.** Needs about 1.1 GB in use (API 452 MB, Qdrant about 400–570 MB, UI 79 MB, Caddy about 30 MB), persistent volumes and long-lived WebSockets (NiceGUI).
 
 | Option | Monthly | Fit |
 |---|---|---|
-| **Hetzner Cloud CX23** (2 vCPU, 4 GB, 40 GB, x86, Germany/Finland) | **about €6** (€5.49 + €0.50 IPv4) | **Recommended.** Runs the existing Compose stack unchanged, with room to spare. x86 like CI's images. Backups +20% (optional). If CX23 is out of stock, use CAX11 (ARM, about €6.50 with IPv4; images built on the VM, Qdrant has arm64 images). |
-| Render, Railway, Fly.io (PaaS) | about $15–25 for three services with enough memory and a volume | More moving parts (three services, a private network, volumes), and free tiers sleep or are too small (512 MB < the API's 452 MB plus headroom). No reuse of the Compose file. |
+| **Hetzner Cloud CX23** (2 vCPU, 4 GB, 40 GB, x86, Germany/Finland) | **about €6** (€5.49 + €0.50 IPv4) | **Recommended in the first plan** (superseded by Railway in 12.1). Runs the existing Compose stack unchanged, with room to spare. x86 like CI's images. Backups +20% (optional). If CX23 is out of stock, use CAX11 (ARM, about €6.50 with IPv4; images built on the VM, Qdrant has arm64 images). |
+| Render, Railway, Fly.io (PaaS) | about $15–25 for three services with enough memory and a volume (12.1: Railway is about $9–12 of usage on an existing plan) | More moving parts (three services, a private network, volumes), and free tiers sleep or are too small (512 MB < the API's 452 MB plus headroom). No reuse of the Compose file. |
 | Google Cloud Run (scale to zero) | low | NiceGUI needs sticky WebSocket sessions; the API keeps in-process state (slots, rate limits, the index watcher). A redesign. |
 | Oracle Cloud Always Free (ARM) | $0 | Free, but capacity is often unavailable and idle instances can be reclaimed. A risky base for a public demo. |
 
 **Database (the user's question: Supabase Free instead of SQLite).** **Supabase Free is suitable, and recommended** for the app's data (D3):
 - 500 MB database per project; this demo needs well under 10 MB.
 - Postgres gives atomic conditional updates and row locks for the budget, with no single-process assumption.
-- The data lives off the VM, so the VM can be rebuilt or replaced without losing users or budgets.
+- The data lives off the host, so the services and their volumes can be rebuilt or replaced without losing users or budgets.
 - Supabase Studio is a convenient read-only view of users and the ledger. Writes go through the API only, so the rules hold.
 
 Caveats, each with a mitigation:
 - **Free projects pause after about a week without database activity.** The API runs a small heartbeat query daily (a few requests a day count as activity), and `doctor` reports a paused project.
-- **The Free plan has no automatic backups.** A nightly `pg_dump` from the VM, keeping 7 days, is enough for this data.
+- **The Free plan has no automatic backups.** A nightly `pg_dump` (a Railway cron service, keeping 7 days) is enough for this data.
 - **Exposure.** Supabase exposes the `public` schema through its Data API by default. The app's tables go in a private schema (`codegraph`) that is not exposed, the Data API is turned off, and the app connects with a dedicated role over TLS.
-- **Connectivity.** Direct connections are IPv6; Docker on the VM reaches Supabase through the IPv4 **session pooler** (port 5432), in the same region as the VM (Frankfurt, `eu-central-1`, a few ms from Hetzner's German sites).
+- **Connectivity.** On the Free plan direct connections are IPv6 only, and the **shared pooler in session mode** (`aws-N-REGION.pooler.supabase.com:5432`, host copied from the Connect dialog) is the IPv4 route. The app uses it, with `sslmode=verify-full` and Supabase's CA certificate. Region: the same as the Railway services (12.9 picks both, EU West: Railway `europe-west4`, Supabase `eu-central-1` or `eu-west-1`).
 
-SQLite would also work on one VM, and it stays as the store for development and unit tests (one store interface, two backends, one contract suite, the same pattern as the `Decider`). It is not recommended in production because the data would live and die with one VM volume, with no backups.
+SQLite would also work on one VM, and it stays as the store for development and unit tests (one store interface, two backends, one contract suite, the same pattern as the `Decider`). It is not recommended in production because the data would live and die with one volume, with no backups.
 
-**Qdrant: Cloud or self-hosted.** **Self-host on the VM (D5).**
+**Qdrant: Cloud or self-hosted.** **Self-host it as a private service (D5).** On Railway it is a service from the `qdrant/qdrant:v1.20.3` image with its own volume.
 - **Qdrant Cloud Free** (1 GB RAM, 0.5 vCPU, 4 GB disk) would hold the collection. But a free cluster is **suspended after a week of inactivity and deleted after four weeks** unless reactivated, which is a poor fit for a demo that may sit idle. Each run also makes several searches, and each would cross the Internet.
-- **Self-hosted** is what Compose already runs, costs nothing extra, stays on the private network, and restores from the bundle's snapshot for $0.
+- **Self-hosted** is what Compose already runs, stays on the private network, and restores from the bundle's snapshot for $0. On Railway it costs its memory (about $2–3 a month, see below).
 
 **Email: Resend (D6).** Free: 3,000 emails a month, 100 a day, sending paused (never billed) past them. A simple HTTP API called with `httpx` (no SDK needed), and domain verification by DNS (SPF, DKIM). This demo sends a few dozen emails a month.
 - Alternatives: Postmark, Brevo, Amazon SES (needs sandbox approval).
 - Gmail SMTP with an app password is not recommended: it ties the demo to a personal account, and deliverability is worse.
 
-**Domain and HTTPS (D7).**
-- A domain from Cloudflare Registrar or Porkbun, about **$10–12 a year**. It is needed anyway, to send email from a verified domain.
-- DNS at Cloudflare (free), DNS-only records.
-- **Caddy** in the Compose overlay gets and renews Let's Encrypt certificates automatically, with a Caddyfile of a few lines.
-- A Cloudflare Tunnel is a valid alternative (no open ports at all), but adds a component and an account dependency. Not needed here.
+**Domain and HTTPS (D7, revised: the user's domain).**
+- The demo runs at **`codegraph.autofiy.app`**, a subdomain of `autofiy.app`, which the user already owns: **$0**.
+- Railway issues and renews the Let's Encrypt certificate. DNS needs a **CNAME** (`codegraph` → the target Railway shows) and a **TXT** verification record; both are required.
+- If the zone is on Cloudflare, the CNAME is **DNS only** (grey cloud): a second proxy in front of Railway's edge has broken WebSocket upgrades for others, and NiceGUI depends on them.
+- `.app` is on the HSTS preload list, so browsers only ever use HTTPS. That is fine, because Railway serves HTTPS from the start.
+- Email is sent from the same subdomain (`noreply@codegraph.autofiy.app`). Resend's records are at `resend._domainkey.codegraph` and `send.codegraph`, so they neither clash with the CNAME nor touch the previous project's mail on `autofiy.app`.
+- Caddy and a firewall are no longer needed (they were for the VM).
 
 **Langfuse and internal services in production (D8).**
 - **Production traces go to Langfuse Cloud, Hobby plan** (free: 50k units a month, 30 days of data, 2 seats, EU region).
 - Estimate: a run is one trace with about 15–30 observations, so 4 users × about 100 questions a month is about 6–12k units, well inside the free plan.
-- The self-hosted Langfuse on the laptop stays for evaluation (`development`). The server cannot reach the laptop, and self-hosting Langfuse v3+ needs Postgres, ClickHouse, Redis and object storage, too heavy for a 4 GB VM.
+- The self-hosted Langfuse on the laptop stays for evaluation (`development`). The hosted services cannot reach the laptop, and self-hosting Langfuse v3+ needs Postgres, ClickHouse, Redis and object storage, too heavy and costly for this demo.
 - **Trace links are shown to the admin only**: other users cannot open Langfuse anyway.
-- **Internal services stay internal.** Qdrant, the API and `/metrics` publish no host ports in production. The admin works over SSH (`docker compose exec api codegraph users ...`) or through the admin page.
+- **Internal services stay internal.** Qdrant, the API and `/metrics` have no public domain. The admin works through the admin page, or runs the CLI in the API service (`railway ssh --service api`, then `codegraph users ...`).
 - A free uptime monitor (for example UptimeRobot or Better Stack) on the UI's public health path is optional.
-- Logs stay `docker compose logs` (JSON, rotated).
+- Logs: Railway's log view per service (the API's JSON lines are searchable there).
 
 ### The budget: enforcing $0.30 a user on the backend (D9)
 **What counts.** Every model-related cost of a user's request:
@@ -160,35 +171,95 @@ A cache hit costs $0 because nothing is paid. Email and Langfuse are free, and a
   - It is honest: real outputs with their judge scores, not live calls.
   - Effort: medium.
 
+## Railway assessment (12.1, 2026-12-21)
+The user asked whether the two-layer stack can run on Railway, which they already pay for, instead of a new Hetzner VM. **It can, and 12.1 recommends it (D4 revised).** Facts below are from Railway's own docs (plans, volumes, public and private networking, Dockerfiles, config as code), read 2026-12-21.
+
+**How the stack maps to Railway.** Create a **new project** (`codegraph-demo`): environments created after 2025-10-16 resolve private names to IPv4 and IPv6, older ones to IPv6 only.
+
+| Service | Source | Volume | Network | Notes |
+|---|---|---|---|---|
+| `qdrant` | Docker image `qdrant/qdrant:v1.20.3` | `/qdrant/storage` (about 0.3 GB) | private only: `qdrant.railway.internal:6333` | `QDRANT__SERVICE__API_KEY` set, so only our API can use it. |
+| `api` | this repo, `Dockerfile`, final stage `api` | `/data` (the bundle under `/data/serve`, caches under `/data/cache`, about 0.3 GB) | private only: `api.railway.internal:8000` | Settings as Railway variables (secrets as sealed variables). First boot fetches the bundle and restores Qdrant (12.9). |
+| `ui` | this repo, `Dockerfile`, final stage `ui` | none | public: `codegraph.autofiy.app` (and the generated `*.up.railway.app`) | `UI_API_URL=http://api.railway.internal:8000`. |
+| `db-backup` (cron) | image `postgres:17-alpine` | `/backups` (small) | none | Daily `pg_dump`, 7 kept. |
+
+**HTTP, SSE and WebSockets.**
+- The visitor's browser talks to NiceGUI over a **WebSocket**. Railway's edge exempts WebSockets from its duration and idle limits.
+- Plain HTTP through the edge is capped at 15 minutes, and closed after 5 minutes with no data.
+- The **SSE stream** (`/v1/ask/stream`, conversation turns) runs **UI → API on the private network**, which does not pass through the public edge, so those caps do not apply to it. It also sends a ping every 15 s and the run's deadline is 120 s, far inside them anyway.
+- Nothing in the contract changes.
+- 12.11 checks the WebSocket upgrade on the custom domain, because community reports blame a second proxy (Cloudflare's orange cloud) for broken upgrades, so the CNAME stays DNS-only.
+
+**Memory and cost on top of the existing plan.** Railway bills what a service holds: RAM $10 a GB-month, CPU $20 a vCPU-month, volumes $0.15 a GB-month; builds are free.
+
+| Service | Memory in use (Stage 10, measured) | About a month |
+|---|---|---|
+| `api` | 452 MB | $4.50 + CPU |
+| `qdrant` (the served collection only) | about 250–350 MB (567 MB held both collections on the laptop) | $2.50–3.50 |
+| `ui` | 79 MB | $0.80 |
+| CPU (mostly idle; a run is a few seconds of one core) | about 0.05–0.15 vCPU on average | $1–3 |
+| Volumes (about 0.6–1 GB) and the cron service | | under $0.25 |
+| **Total** | about 0.8–0.9 GB | **about $9–12** |
+
+This is usage added to the user's existing plan; no new plan fee. If the plan's included usage ($5 Hobby, $20 Pro) is not used up by other projects, part of it is absorbed. Hobby's limits (48 GB and 48 vCPU per service, 5 GB per volume, 2 custom domains per service) are far above this demo's needs. The user's plan and current usage are read in 12.9's guided setup; nothing here depends on which plan it is.
+
+**Railway against the Hetzner VM.**
+
+| | Railway | Hetzner VM (first plan) |
+|---|---|---|
+| Monthly | about $9–12 of usage (less with spare included usage) | about €6 fixed |
+| New account | none (the user's) | Hetzner |
+| Server administration | none | OS updates, SSH keys, firewall, Docker |
+| TLS and domain | built in (CNAME and TXT) | Caddy |
+| Keeping API and Qdrant private | private networking, no public domain | no host ports |
+| Deploys | from GitHub on push, or by hand; build logs and rollbacks in the dashboard | `git pull` and `docker compose up --build` over SSH |
+| Downtime on redeploy | **short downtime for services with a volume** (`api`, `qdrant`): Railway cannot overlap two deployments that mount one volume | short, while Compose recreates a container |
+| Same setup as local | no: three services configured in the dashboard, documented in `deploy/railway.md` | yes: the same Compose file plus an overlay |
+| Getting data in | a volume cannot be copied into, so the API fetches the bundle at first boot (12.9) | `rsync` |
+
+**What Railway needs from us (12.9), none of it a redesign:**
+- **No multi-stage `--target`.** Railway builds a Dockerfile's last stage (it has a path setting, `RAILWAY_DOCKERFILE_PATH`, but no target). One build variable selects the stage: `ARG SERVICE=api` declared before the first `FROM`, and a final `FROM ${SERVICE}`. Local Compose and CI keep `--target`.
+- **Volumes and a non-root user.** Railway's docs: images that run as a non-root UID have permission problems on volumes, and `RAILWAY_RUN_UID=0` is the fix. To stay non-root anyway, the API's entrypoint starts as root, gives `/data` to uid 10001, and drops to it with `setpriv`. Compose, which starts as 10001, skips that step.
+- **Getting the bundle onto the volume.** `data/` is not in git or in images (Stage 10's D2). At first boot (`SERVE_BOOTSTRAP=on`), the API:
+  - downloads a tarball (the bundle and its Qdrant snapshot) from a **GitHub release of this private repo**, using a fine-grained read-only token;
+  - checks its **pinned SHA-256** (`SERVE_BUNDLE_SHA256`) and unpacks it to `/data/serve`;
+  - restores the snapshot into `qdrant` over the private network, with the existing `restore_snapshot` upload. Embedding costs $0.
+
+  Each step runs only when its result is missing. A new release of the index is a new tarball and hash.
+- **Binding.** Bind to `::` (`APP_HOST`, `UI_HOST`), which also accepts IPv4 on Linux, so the private network works either way.
+- **Health.** Railway checks a path only during a deploy: `/healthz` for both services, with a timeout long enough for the first boot's restore.
+- **Config as code** (`railway.json`) is marked deprecated in Railway's docs (old files work until 2027-01-01), so the services are configured in the dashboard, and `deploy/railway.md` records every setting and variable so the setup can be rebuilt.
+- **Downtime on redeploy** of `api` and `qdrant` (a volume prevents overlapping deployments) is acceptable for this demo; the UI shows its "API not reachable" banner for those seconds.
+
 ## Estimated costs
 
 | Item | Plan | Cost |
 |---|---|---|
-| VM (Hetzner CX23, 2 vCPU, 4 GB) with IPv4 | paid | about **€6 a month** (about $7) |
-| VM backups (Hetzner, optional) | paid | about €1.10 a month |
-| Domain | paid | about **$10–12 a year** (about $1 a month) |
+| Railway usage: `api`, `ui`, `qdrant` (about 0.8–0.9 GB RAM in use, a little CPU, about 1 GB of volumes) | paid, usage on the user's **existing** plan | about **$9–12 a month** of usage (RAM $10/GB-month, CPU $20/vCPU-month, volumes $0.15/GB-month); absorbed in part if the plan's included usage ($5 Hobby, $20 Pro) is not already used by other projects; no new plan fee |
+| Railway cron service for the nightly `pg_dump` | paid, usage | cents a month (runs seconds a day) |
+| Domain `codegraph.autofiy.app` | the user's existing domain | **$0** |
 | Supabase (Postgres) | **Free** | $0 (500 MB, pauses after a week idle, no backups) |
-| Qdrant (self-hosted on the VM) | free (open source) | $0 |
+| Qdrant (self-hosted as a Railway service) | open source | in the Railway usage above |
 | Resend (email) | **Free** | $0 (3,000 a month, 100 a day) |
 | Langfuse Cloud | **Hobby, free** | $0 (50k units a month, 30 days) |
-| TLS (Caddy, Let's Encrypt), DNS (Cloudflare) | free | $0 |
+| TLS (Railway, Let's Encrypt) | included | $0 |
 | Uptime monitor (optional) | free tier | $0 |
 | **Model use by users** | usage, capped | at most **$1.20** at default budgets (4 × $0.30), plus the admin's own; the global daily cap and provider limits as fuses |
-| **Total running cost** | | **about $8–9 a month** plus model use (realistically under $2 a month) |
+| **Total running cost** | | **about $9–12 a month** of Railway usage (less if the plan's included usage is spare) plus model use (realistically under $2 a month) |
 | **Stage 12 development spend** (live checks, D2) | | **$0.30** cap: the go-live drill and a few live questions; no evaluation run is needed because the agent does not change |
 
-Free-tier figures were checked on 2026-12-21: Hetzner prices after its 2026 increase, Supabase, Qdrant Cloud, Resend and Langfuse pricing. 12.1 checks them again on the providers' own pages before anything is bought.
+Figures re-checked in 12.1 (2026-12-21): Railway's plans page (Hobby $5 and Pro $20 a month, each including that much usage; RAM $10/GB-month, vCPU $20/month, volumes $0.15/GB-month, egress $0.05/GB, builds free); Supabase Free (500 MB, a pause after a week idle, no backups); Resend Free (3,000 a month, 100 a day); Langfuse Hobby (50k units, 30 days). Hetzner, the first plan's host, would have been about €6 a month fixed.
 
-## Decisions (proposed, for the user's approval)
+## Decisions (approved 2026-12-21; D4 and D7 revised in 12.1)
 | # | Question | Proposal | Why |
 |---|---|---|---|
 | D1 | Scope | The public demo of the existing app. The agent, prompts and retrieval do not change (D\*, Haiku 5.5). One replica. | The gate stays valid; the demo is what was evaluated. |
 | D2 | Stage 12 budget | **$0.30** of model spend for development and live checks; infrastructure about $8–9 a month from go-live. | Nothing needs a judged run. |
 | D3 | App data | **Supabase Free Postgres** behind the existing `AppStore` interface (users, requests, tokens, sessions, budgets, ledger, reservations, conversations, turns, issued traces, the global daily spend). SQLite stays for development and unit tests; one contract suite runs on both (Postgres in CI as a service container). Plain versioned SQL migrations applied at startup (no ORM, no Alembic). Private schema, Data API off, TLS, session pooler. Daily heartbeat; nightly `pg_dump`. | The user's preference; data off the VM; atomic budget updates; fits easily in the free tier. |
-| D4 | Hosting | **One Hetzner CX23** (or CAX11) in Germany, running the Stage 10 Compose stack with a production overlay (`deploy/compose.prod.yml`). Images built on the VM from the git checkout; no registry. | Cheapest, reuses everything, nothing to redesign. |
-| D5 | Qdrant | **Self-hosted** on the VM, restored from the bundle's snapshot; no host port. | Qdrant Cloud Free suspends idle clusters; self-hosting is free and private. |
+| D4 | Hosting | **Revised in 12.1: Railway** (the user's existing account), a new project with three services: `ui` (public, `codegraph.autofiy.app`), `api` and `qdrant` (private network only), built from the GitHub repo's Dockerfile. Was: one Hetzner CX23 with Compose. | No server to administer (OS updates, firewall, SSH, TLS), private networking and TLS built in, and no new account; at about $3–5 a month more than the VM ("Railway assessment"). |
+| D5 | Qdrant | **Self-hosted** as a private Railway service (`qdrant/qdrant:v1.20.3`, a volume, an API key), restored from the bundle's snapshot; no public domain. | Qdrant Cloud Free suspends idle clusters; self-hosting is free and private. |
 | D6 | Email | **Resend Free**, called with `httpx` behind an `EmailSender` (backends `resend`, `log`, and a test fake). Messages: admin notification, approval with link, sign-in link, rejection (short). | Simple API, generous free tier, domain-verified mail. |
-| D7 | Domain and TLS | A domain (about $10–12 a year), DNS at Cloudflare, **Caddy** with Let's Encrypt in the overlay; firewall allows 22 (keys only), 80, 443. | Automatic certificates; no extra service. |
+| D7 | Domain and TLS | **Revised: `codegraph.autofiy.app`** on the user's existing domain ($0); Railway's certificate (CNAME plus TXT); email from the same subdomain. | No purchase; TLS handled by the platform. |
 | D8 | Langfuse in production | **Langfuse Cloud Hobby** (EU), environment `production`; trace links for the admin only; the evaluation stays self-hosted. | The laptop is not reachable; self-hosting v3+ is too heavy for the VM. |
 | D9 | Budget enforcement | Reserve, run, settle (above): reserve $0.03, one active run a user, unknown costs charged at the reserve, crash recovery, the ledger, the global daily cap kept as a fuse. | No overspend under concurrency; every model cost counted. |
 | D10 | Authentication | Magic links only (no passwords): single-use, hashed, scanner-safe (redeem by POST), sessions of 30 days. The UI keeps its `ui` service key and forwards the user's session (`X-User-Session`); with `APP_USER_AUTH=on` every run, conversation and feedback route needs a valid session. `client` keys keep working for scripts and the evaluation. | Auth stays in the API; the UI stays thin; nothing to remember for users. |
@@ -197,22 +268,212 @@ Free-tier figures were checked on 2026-12-21: Hetzner prices after its 2026 incr
 | D13 | Invitations | Personal invitations, yes (same path as approval). Generic invite codes, no. | Useful and nearly free; codes break per-person budgets. |
 | D14 | Example answers | Yes: about six recorded, judged answers on the public landing page (can be dropped if time is short). | Zero cost; shows the product to visitors waiting for approval. |
 
+## The design (12.1, fixed 2026-12-21)
+
+### Who calls what
+- **Three kinds of caller:**
+  - The UI holds its `ui` key, as today.
+  - A signed-in person is identified by a **session token** that the UI forwards as `X-User-Session`.
+  - `client` keys (scripts, the evaluation) keep working unchanged.
+- **`APP_USER_AUTH=on`** (production): a `ui`-key request to any route that runs the agent or reads a user's data needs a valid session, or 401 `session-required`. Off by default, so local development and the tests keep Stage 10's behavior.
+- **Ownership:** with a session, the owner of conversations, feedback and issued traces is `user:<id>` (it was the key plus `X-End-User`). `X-End-User` stays for `ui` keys without user auth.
+- **The admin** is the user whose email is `APP_ADMIN_EMAIL`, role `admin`, created at startup if missing. The CLI (`codegraph users ...`) calls the same service layer inside the `api` service, so it needs no key.
+- **Trace links** (`trace_url`) are returned only to the admin and to `client` keys.
+
+### API contract additions (v1, additive)
+Public routes need only the `ui` key; they answer the same way whatever the address, so nobody learns which emails exist.
+
+| Route | Caller | Body → response | Notes |
+|---|---|---|---|
+| `POST /v1/access-requests` | `ui` key | `{email, website?}` → 202 `{status: "received"}` | `website` is a honeypot (filled means a bot: 202, nothing stored). A new address becomes `pending` and the admin is emailed once. A known address changes nothing. |
+| `POST /v1/auth/links` | `ui` key | `{email}` → 202 `{status: "sent-if-allowed"}` | Emails a sign-in link only to an approved user (or the admin). |
+| `POST /v1/auth/sessions` | `ui` key | `{token}` → 201 `{session_token, expires_at, me: Me}` | Redeems a magic link; 400 `link-invalid` for unknown, used or expired. Called only from the page's **Continue** button (POST), never on GET. |
+| `DELETE /v1/auth/sessions/current` | session | → 204 | Sign out. |
+| `GET /v1/me` | session | → `Me {email, role, status, budget_usd, spent_usd, reserved_usd, remaining_usd}` | |
+| `GET /v1/examples` | `ui` key | → `[Example]` | 12.8: recorded answers with the cited lines embedded. |
+| `GET /v1/admin/users` | admin session | `?status=` → `[AdminUser]` (`Me` fields plus created, decided, last seen, email error) | |
+| `POST /v1/admin/users/{id}/approve` | admin | → `AdminUser` | Sends the approval link; 409 `capacity-full` past `APP_MAX_USERS`. |
+| `POST /v1/admin/users/{id}/reject` | admin | → `AdminUser` | Sends a short rejection email. |
+| `POST /v1/admin/users/{id}/revoke` | admin | → `AdminUser` | Deletes sessions and unused links; the next request gets 403 `access-revoked`. `.../restore` sets it back to approved (counted in the cap). |
+| `POST /v1/admin/users/{id}/links` | admin | → 202 | Sends a fresh link (approval or sign-in). |
+| `POST /v1/admin/users/{id}/budget` | admin | `{op: add\|set\|reset-spent, usd}` → `AdminUser` | Writes a ledger row in the same transaction. |
+| `GET /v1/admin/users/{id}/ledger` | admin | → `[LedgerEntry]` | |
+| `POST /v1/admin/invites` | admin | `{email, budget_usd?}` → `AdminUser` | Creates an approved user (or approves a pending one) and sends the link. |
+| `DELETE /v1/admin/users/{id}` | admin | → 204 | Deletes the user and their data (conversations, sessions, ledger). Traces in Langfuse expire after 30 days (Hobby). |
+
+**New problem types:**
+
+| Type | Status | When |
+|---|---|---|
+| `session-required` | 401 | No session, or an unknown or expired one. |
+| `access-revoked` | 403 | The user is revoked or rejected. |
+| `link-invalid` | 400 | Unknown, used or expired link; one message for all three. |
+| `user-budget-exhausted` | 403 | Remaining budget below the reserve; the body has `remaining_usd`. Not 429, because waiting does not help. |
+| `run-in-progress` | 409, `Retry-After: 5` | The user already has a run. |
+| `capacity-full` | 409 | Approving past the cap. |
+
+`forbidden` covers non-admins on admin routes. `/v1/ask` and the stream are unchanged for `client` keys. The UI's contract tests and fakes follow (12.7).
+
+### Database schema (migration 1, schema `codegraph`)
+Amounts are **integer micro-dollars** (`BIGINT`, $0.30 = 300,000), exact in both SQLite and Postgres. Times are UTC. SQLite uses the same tables, without a schema name. Migrations are numbered `.sql` files applied at startup under an advisory lock, recorded in `schema_migrations`.
+
+```sql
+CREATE TABLE users (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,                      -- lower-cased, trimmed, checked
+  status TEXT NOT NULL CHECK (status IN ('pending','approved','rejected','revoked')),
+  role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user','admin')),
+  budget_micros BIGINT NOT NULL DEFAULT 300000 CHECK (budget_micros >= 0),
+  spent_micros BIGINT NOT NULL DEFAULT 0 CHECK (spent_micros >= 0),
+  reserved_micros BIGINT NOT NULL DEFAULT 0 CHECK (reserved_micros >= 0),
+  created_at TIMESTAMPTZ NOT NULL, decided_at TIMESTAMPTZ, last_seen_at TIMESTAMPTZ,
+  email_error TEXT                                 -- the last send failure, for the admin
+);
+CREATE TABLE login_tokens (
+  token_sha256 TEXT PRIMARY KEY,
+  user_id BIGINT NOT NULL REFERENCES users ON DELETE CASCADE,
+  purpose TEXT NOT NULL CHECK (purpose IN ('approval','sign-in')),
+  created_at TIMESTAMPTZ NOT NULL, expires_at TIMESTAMPTZ NOT NULL, used_at TIMESTAMPTZ
+);
+CREATE TABLE sessions (
+  token_sha256 TEXT PRIMARY KEY,
+  user_id BIGINT NOT NULL REFERENCES users ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL, expires_at TIMESTAMPTZ NOT NULL, last_seen_at TIMESTAMPTZ NOT NULL
+);
+CREATE TABLE reservations (
+  id TEXT PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES users ON DELETE CASCADE,
+  micros BIGINT NOT NULL, started_at TIMESTAMPTZ NOT NULL
+);
+CREATE UNIQUE INDEX one_run_per_user ON reservations (user_id);  -- one active run per user
+CREATE TABLE ledger (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id BIGINT NOT NULL REFERENCES users ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK (kind IN ('run','turn','grant','set','reset','expired')),
+  micros BIGINT NOT NULL, trace_id TEXT, actor TEXT, at TIMESTAMPTZ NOT NULL
+);
+CREATE TABLE events (   -- status changes and admin actions, for the audit
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id BIGINT REFERENCES users ON DELETE CASCADE, actor TEXT NOT NULL,
+  action TEXT NOT NULL, at TIMESTAMPTZ NOT NULL
+);
+-- Stage 10's tables, moved: spend (day, micros), conversations (owner instead of key_id), turns, issued_traces (owner).
+```
+
+The unique index enforces "one active run per user" in the database itself, so the second of two parallel requests fails its `INSERT` and gets `run-in-progress`.
+
+**Supabase security:**
+- The tables live in schema `codegraph`, which is not in the Data API's exposed schemas, and the **Data API is turned off**.
+- RLS is enabled with no policies, so nothing is reachable through the anon or authenticated roles even if the API is turned back on.
+- The app connects as a dedicated role `codegraph_app` that owns only that schema, through the session pooler (`codegraph_app.<project-ref>`), with `sslmode=verify-full`.
+- The `postgres` password is used only once, in the setup guide.
+
+### Tokens and sessions
+- **Generation:** tokens are `secrets.token_urlsafe(32)` (256 bits); only their SHA-256 is stored, and lookups go by digest.
+- **Approval link:** 7 days, single use. **Sign-in link:** 30 minutes, single use. A new link of the same purpose invalidates the older unused ones.
+- **Link URL:** `https://codegraph.autofiy.app/auth?t=TOKEN`. The UI page shows "Continue to CodeGraph RAG", and only the button POSTs the token, so mail scanners that fetch links do not use it up. The page sends no third-party requests, and it removes the token from the address bar after reading it.
+- **Session:** 30 days from creation, `last_seen_at` updated at most once a minute. It lives in the UI's `app.storage.user`, which is server-side and keyed by NiceGUI's signed session cookie.
+- **The UI has no volume**, so a UI redeploy signs everyone out. Users then ask for a sign-in link again, which is acceptable for this demo.
+- **Revoking, rejecting or deleting** a user removes their sessions and links in the same transaction.
+
+### The budget (D9), with numbers
+- **Reserve** `APP_RUN_RESERVE_USD` = **$0.03** (3.3× the largest of 135 release-run runs and turns, $0.009; p95 $0.007, p50 $0.002).
+- **A run is admitted when all of these hold:**
+  - the rate limit allows it;
+  - the user is approved;
+  - `spent + reserved + reserve ≤ budget`;
+  - the user has no other active run (the unique index);
+  - the global daily cap has room;
+  - a run slot is free.
+
+  The reservation is made atomically with the admission check:
+
+  ```sql
+  UPDATE users SET reserved_micros = reserved_micros + :r
+  WHERE id = :u AND status = 'approved' AND spent_micros + reserved_micros + :r <= budget_micros
+  RETURNING ...
+  ```
+
+  plus the `INSERT` into `reservations`, in one transaction.
+- **Settle** when the run's thread ends, in one transaction: delete the reservation, `reserved -= r`, `spent += actual`, and add a ledger row (`run`, or `turn` with the condenser's cost included).
+  - `actual` is the run's `cost_usd`, rounded up to the micro-dollar.
+  - A missing cost (`None`) is charged as the reserve.
+  - A run whose real cost is above the reserve is still charged in full (the user can end slightly below zero remaining). The next run is then refused.
+- **A slot or deadline failure after the reservation** releases it at no charge (nothing ran).
+- **Startup:** reservations older than `APP_RUN_TIMEOUT_S` plus 10 minutes are settled at the reserve, with ledger kind `expired`.
+- **Startup also refuses** to run if a configured model (answer, fast, condenser, Jev) has no price in `LLM_PRICES_PER_MTOK`, or Voyage's models none in `VOYAGE_PRICES_PER_MTOK`.
+- **The global daily cap** stays (`APP_DAILY_BUDGET_USD`, production $1.50), as a second fuse.
+- **A user with less than $0.03 left** is told so (`user-budget-exhausted` with `remaining_usd`), and the admin can add to the budget.
+
+### Abuse limits (public routes)
+- Limits are in-process token buckets: one replica is enough for this demo.
+  - **Per client IP:** 5 access requests and 5 sign-in-link requests an hour.
+  - **Per email:** 3 a day.
+- **The client IP:** the UI reads it from Railway's forwarding headers and sends it as `X-Client-IP`. The API trusts that header only from a `ui` key. 12.3 checks which header Railway sets; locally there is none.
+- **Caps:** at most `APP_MAX_PENDING` (50) pending users; past it, requests are accepted and dropped (202, so nothing is revealed), and the admin's list shows that the cap was reached.
+- **Admin notification:** one email per new address.
+- **CAPTCHA:** Cloudflare Turnstile only if spam appears; not built now.
+
+### Threat model
+
+| Threat | Mitigation |
+|---|---|
+| A mail scanner opens a magic link and uses it up | Redeem only by POST from the page's button. |
+| A link is stolen from a mailbox | Single use, 30 minutes for sign-in; approval links 7 days but single use; a used link shows `link-invalid`, and the admin can revoke. |
+| A session token is stolen | It never reaches the browser: it lives server-side in the UI, behind NiceGUI's signed cookie. 30 days. Revoke removes it. |
+| Account enumeration | The public routes answer the same way for every address. |
+| Form spam, email bombing of a third party | Per-IP and per-email limits, one admin notification per address, no email to the requester until approval, a honeypot, the pending cap. |
+| One user drains the money | The per-user reserve, one run at a time, the global daily cap, provider-side limits. |
+| Someone becomes admin | The admin is only `APP_ADMIN_EMAIL`, set in Railway's variables. Admin routes check the role on every call. The admin's sign-in link is 30 minutes. |
+| The API or Qdrant reached from the Internet | No public domain on either; Qdrant also needs its API key; API keys still required. |
+| The database read through Supabase's Data API | The Data API is off, a private schema, RLS with no policies, a dedicated role. |
+| Secrets leaked | Railway sealed variables; nothing secret in git, images or logs (Stage 10's rules kept); the bundle token is read-only and scoped to this repo. |
+| A tampered bundle download | The SHA-256 is pinned in settings and checked before unpacking; the manifest's file hashes are checked as today. |
+| Prompt injection through a question | The agent only reads public FastAPI code and has no tools with side effects; its cost is bounded by the budget. |
+| Personal data | Emails and questions only. A privacy note on the form; questions in Langfuse for 30 days (`APP_LOG_QUESTIONS` stays off); the admin can delete a user. |
+
+### Settings and secrets added
+- **Settings:**
+  - App: `APP_USER_AUTH` (off), `APP_PUBLIC_URL`, `APP_ADMIN_EMAIL`, `APP_MAX_USERS` (4), `APP_MAX_PENDING` (50), `APP_DEFAULT_BUDGET_USD` (0.30), `APP_RUN_RESERVE_USD` (0.03), `APP_USER_MAX_ACTIVE_RUNS` (1).
+  - Links and sessions: `APP_APPROVAL_LINK_TTL_H` (168), `APP_SIGNIN_LINK_TTL_MIN` (30), `APP_SESSION_TTL_D` (30).
+  - Database: `APP_DB_HEARTBEAT_H` (24).
+  - Email: `EMAIL_BACKEND` (`log` / `resend`), `EMAIL_FROM`.
+  - Serving bundle: `SERVE_BOOTSTRAP` (off), `SERVE_BUNDLE_URL`, `SERVE_BUNDLE_SHA256`.
+  - Qdrant: `QDRANT_API_KEY`.
+- **Secrets** (files under Compose, sealed variables on Railway): `app_database_url`, `resend_api_key`, `serve_fetch_token`, `qdrant_api_key`.
+- `.env.example` and `secrets/README.md` list them all.
+
+**Not changed:** the agent, its settings and prompts, so `codegraph eval gate` stays valid (`recorded_settings` holds none of these).
+
+## External steps (the user's, guided)
+Every step outside the repo is done by the user. Claude writes exact instructions (where to click, the values to enter, and a check after each step) in `deploy/railway.md` and in the session, at the sub-task that needs it, and stays with it until the check passes. Claude does not create accounts, enter passwords or payment details, or change DNS. Until 12.9, everything runs locally (SQLite, the `log` email backend, Postgres in a local container for tests).
+
+| # | Step | When | Check |
+|---|---|---|---|
+| E1 | Supabase: a project (EU region, Free), the `codegraph_app` role and schema (SQL given), the Data API off, the session-pooler connection string and CA certificate | 12.9 | `uv run codegraph doctor` passes `database` against it from the laptop |
+| E2 | Resend: an account, the domain `codegraph.autofiy.app`, its DNS records (DKIM TXT, SPF MX and TXT on `send.codegraph`), an API key restricted to sending | 12.9 | Resend shows "Verified"; a test email from `codegraph users test-email` arrives |
+| E3 | GitHub: a release with the bundle tarball (the command is given) and a fine-grained token (this repo only, Contents read-only) | 12.9 | `curl` with the token downloads the asset, and its SHA-256 matches |
+| E4 | Railway: a new project, the `qdrant`, `api`, `ui` and `db-backup` services, volumes, variables (a full table), private networking, health checks; the plan and current usage read | 12.9 | All three deployed and healthy; the API's log shows the bootstrap restored 10,160 points |
+| E5 | DNS for `codegraph.autofiy.app`: the CNAME and TXT Railway shows (DNS-only if on Cloudflare) | 12.9 | Railway shows the domain verified and the certificate issued; `curl -I https://codegraph.autofiy.app` answers 200 |
+| E6 | Langfuse Cloud: an EU account, organization and project `codegraph-demo`, API keys | 12.10 | `codegraph trace test` against Cloud shows a trace |
+| E7 | Spend limits for the demo's keys: Anthropic (a workspace with a monthly limit), Voyage, TypeSafe | 12.10 | Each console shows the limit |
+| E8 | Go live: the walk-through of the whole flow with a second email address | 12.11 | Every item of "Done when" checked off |
+
 ## Sub-tasks
-Each sub-task is one commit on `stage-12-public-demo`. **The user does every sign-up, purchase and DNS change** (Hetzner, Supabase, Resend, the domain, Langfuse Cloud) and puts the keys into `.env` or the server's secret files; Claude does not create accounts or enter payment details.
+Each sub-task is one commit on `stage-12-public-demo`. **The user does every sign-up, purchase and DNS change** (Railway, Supabase, Resend, DNS for `codegraph.autofiy.app`, the GitHub release token, Langfuse Cloud), guided step by step ("External steps"); Claude does not create accounts or enter passwords or payment details.
 
 | # | Sub-task | Details | Effort |
 |---|---|---|---|
-| 12.1 | **Design, checks and accounts** | **Goal:** fix every open detail before code. **Tasks:** check current docs (psycopg 3 and its pool, Supabase's pooler, TLS and schema exposure, Resend's API, Caddy, NiceGUI `app.storage.user` and page routes); confirm the providers' prices and limits on their own pages; write the design into this file: API contract additions (paths, schemas, problem types `user-budget-exhausted`, `access-revoked`, `link-invalid`, `capacity-full`), the database schema and migrations, token and session lifecycle, the threat model (link scanners, enumeration, form abuse, a stolen session, admin actions), the reserve's value from the release run, and settings and secrets added. **The user** creates the accounts (D3–D8) when we reach 12.9; until then everything runs locally. **Depends on:** approval of this plan. | high |
-| 12.2 | **The app store on Postgres** | **Goal:** the API's state in Postgres, SQLite kept for development. **Tasks:** an `AppStore` protocol over today's store; a Postgres implementation (psycopg 3, a small pool, used through `asyncio.to_thread` like today); versioned SQL migrations applied at startup into schema `codegraph`; `APP_DATABASE_URL` (secret file `app_database_url`; empty means SQLite); the existing tables moved (spend, conversations, turns, issued traces); a daily heartbeat query; one contract test suite run on SQLite always and on Postgres when `APP_TEST_DATABASE_URL` is set (CI: a `postgres` service container, no secrets); `doctor` checks the database. **Depends on:** 12.1. | high |
+| 12.1 ✅ | **Design, checks and accounts** | **Goal:** fix every open detail before code. **Done (2026-12-21):** docs checked (psycopg 3 and `psycopg_pool`; Supabase's pooler, TLS and schema exposure; Resend's send API and domain records; NiceGUI `app.storage.user`; Railway's plans, volumes, networking, Dockerfiles and config as code); prices re-checked; Railway assessed and chosen (D4, D7 revised; "Railway assessment"); the design written ("The design (12.1)": callers, the contract additions and problem types, the schema, Supabase security, tokens and sessions, the budget with its numbers, abuse limits, the threat model, settings and secrets); the external steps listed with their checks ("External steps"). Accounts are created at 12.9, guided. **Depends on:** approval of this plan. | high |
+| 12.2 | **The app store on Postgres** | **Goal:** the API's state in Postgres, SQLite kept for development. **Tasks:** an `AppStore` protocol over today's store; a Postgres implementation (psycopg 3, a small pool, used through `asyncio.to_thread` like today); versioned SQL migrations applied at startup into schema `codegraph`; amounts as integer micro-dollars; `APP_DATABASE_URL` (secret file `app_database_url`; empty means SQLite); the existing tables moved (spend, conversations, turns, issued traces); a daily heartbeat query; one contract test suite run on SQLite always and on Postgres when `APP_TEST_DATABASE_URL` is set (CI: a `postgres` service container, no secrets); `doctor` checks the database. **Depends on:** 12.1. | high |
 | 12.3 | **Users, access requests, magic links and sessions** | **Goal:** people, not just keys. **Tasks:** tables (users, login tokens, sessions); `POST /v1/access-requests`, `POST /v1/auth/links` (always 202), `POST /v1/auth/sessions` (redeem a token), `DELETE /v1/auth/sessions/current`, `GET /v1/me`; `X-User-Session` resolved by the API; under `APP_USER_AUTH=on`, run, conversation and feedback routes need a session, and the owner of conversations and traces becomes the user; the user cap and pending cap; rate limits for the public routes by forwarded client IP and by email; revocation is immediate; contract v1 regenerated. Unit tests for every token path (expired, reused, revoked, wrong kind). **Depends on:** 12.2. | high |
 | 12.4 | **Per-user budgets** | **Goal:** $0.30 a user, never overspent. **Tasks:** budget columns, `reservations` and `ledger`; reserve, run, settle (D9) around `/v1/ask`, streams and conversation turns, condenser included; one active run a user; unknown cost charged at the reserve; crash recovery at startup; prices checked at startup; the global daily cap kept; `/v1/me` shows budget, spent, remaining. Tests: parallel asks against a small budget never exceed it; a timed-out run still settles; a crash leaves no money unaccounted. **Depends on:** 12.3. | high |
 | 12.5 | **Email** | **Goal:** the four messages delivered. **Tasks:** `EmailSender` with `resend` (httpx, timeout, retries on 429/5xx), `log` (development: the link goes to the log) and a test fake; plain-text and simple HTML templates with the public base URL (`APP_PUBLIC_URL`); sending off the request path; failures recorded on the user so the admin can resend. Settings `EMAIL_BACKEND`, `EMAIL_FROM`, `APP_ADMIN_EMAIL`, secret `resend_api_key`. **Depends on:** 12.3. | medium |
 | 12.6 | **Admin: API, CLI and invitations** | **Goal:** run the demo from a phone or a terminal. **Tasks:** `/v1/admin/users` (list with status, budget, spent, remaining, last active), approve, reject, revoke, delete, invite, budget add and set, reset spent, resend link, each writing a ledger or audit row; the admin role from `APP_ADMIN_EMAIL`; the CLI `codegraph users ...` over the same service layer; the notification email links to the admin page. **Depends on:** 12.4, 12.5. | medium |
 | 12.7 | **UI: landing, sign-in, budget and admin page** | **Goal:** the visitor's and the admin's flows in NiceGUI, with no logic of its own. **Tasks:** a public landing page (what the project is, request access with the privacy note, "send me a sign-in link"); `/auth` with a **Continue** button; the session in `app.storage.user`; the remaining budget in the header; the new problem types shown plainly; sign out; trace links only when the API sends them (the admin); an admin page (table and buttons) for admin sessions. The fake API and the contract tests updated; `cd ui && uv run pytest`. **Depends on:** 12.3–12.6 (contract). | medium |
 | 12.8 | **Example answers for visitors** | **Goal:** something to see without signing in (D14). **Tasks:** choose about six answers from the judged release run across categories; export them (answer, citations with the cited lines embedded, judge correctness, commit) into a committed JSON file; `GET /v1/examples` (the `ui` key, no session); the landing page shows them, labeled as recorded. Can be dropped if the user prefers. **Depends on:** 12.7. | medium |
-| 12.9 | **The production configuration** | **Goal:** one command deploys on a fresh VM. **Tasks:** `deploy/compose.prod.yml` (Caddy with Let's Encrypt on 80/443 only; no host ports for the API, the UI or Qdrant; a Qdrant memory limit; `APP_DOCS=false`, `APP_USER_AUTH=on`, `FORWARDED_ALLOW_IPS`; Langfuse Cloud URLs; the database and email settings); a `Caddyfile` with security headers (HSTS) and the UI's WebSocket; `serve init` writes the new secret files; a VM setup section (SSH keys only, Hetzner firewall, unattended upgrades, Docker); the nightly `pg_dump` (cron, 7 kept); CI validates the overlay (`docker compose config`) and smoke-tests the stack with SQLite and the `log` email backend. **The user** creates the accounts here (Hetzner, Supabase, Resend, the domain, Langfuse Cloud). **Depends on:** 12.2–12.7. | medium |
-| 12.10 | **Langfuse Cloud and operations** | **Goal:** observable and fenced in production. **Tasks:** a Langfuse Cloud project (EU), keys as secrets, `codegraph trace test` against it, links built from the Cloud URL; `doctor` checks the database, email and the public URL; an optional uptime monitor on the UI's health path; **the user** sets provider-side spend limits for the demo's keys (Anthropic, Voyage, TypeSafe). **Depends on:** 12.9. | medium |
-| 12.11 | **Go live and the end-to-end check** | **Goal:** the public demo running. **Tasks:** on the VM: clone, `rsync` the bundle and its snapshot, `serve init` (restores the index for $0), `docker compose -f docker-compose.yml -f deploy/compose.prod.yml up -d --build`; TLS valid; from outside, only 80/443/22 answer. The live flow: request → admin email → approve → user email → link → a question → budget down; reject, invite and revoke; a $0.01 budget refused; a follow-up. Spend recorded in the ledger below (at most $0.10 expected). A "Public demo" section in `docs/serving.md`. **Depends on:** 12.9, 12.10. | medium |
+| 12.9 | **The Railway configuration** | **Goal:** the three services deploy from the repo, with nothing secret in git. **Tasks:** one Dockerfile stage chosen by a build variable (`ARG SERVICE`, final `FROM ${SERVICE}`; Railway has no `--target`), checked locally and in CI; an entrypoint that, when started as root (Railway's `RAILWAY_RUN_UID=0`, needed for a writable volume), gives the volume to uid 10001 and drops to it with `setpriv`; bind to `::`; `QDRANT_API_KEY` support in the clients; **first-boot bootstrap** of the API (`SERVE_BOOTSTRAP=on`: download the bundle and its snapshot from a GitHub release of this repo with a read-only token, check the pinned SHA-256, extract to the volume, restore the snapshot into `qdrant` over the private network, all only when missing); `deploy/railway.md` listing every service setting and variable (config as code is deprecated by Railway, so the dashboard is the source, documented); the nightly `pg_dump` cron service; CI smoke-tests the stack with SQLite and the `log` email backend. **External (guided):** Railway project and services, Supabase project and role, Resend domain, DNS records, the GitHub release and token. **Depends on:** 12.2–12.7. | high |
+| 12.10 | **Langfuse Cloud and operations** | **Goal:** observable and fenced in production. **Tasks:** `codegraph trace test` against Langfuse Cloud; links built from the Cloud URL, shown to the admin only; `doctor` checks the database, email and the public URL; an optional uptime monitor on the UI. **External (guided):** a Langfuse Cloud project (EU) and keys; provider-side spend limits for the demo's keys (Anthropic, Voyage, TypeSafe); the uptime monitor if wanted. **Depends on:** 12.9. | medium |
+| 12.11 | **Go live and the end-to-end check** | **Goal:** the public demo working at `https://codegraph.autofiy.app`. **Tasks (guided, step by step):** deploy the three services; check the bootstrap restored the index ($0); TLS valid; `api` and `qdrant` unreachable from outside; the live flow: request → admin email → approve → user email → link → a question → budget down; reject, invite and revoke; a $0.01 budget refused; a follow-up. Spend recorded in the ledger below (at most $0.10 expected). A "Public demo" section in `docs/serving.md`. **Depends on:** 12.9, 12.10. | medium |
 | 12.12 | **Security review and the stage's close** | **Goal:** safe to leave running. **Tasks:** a security review of the branch (tokens, sessions, admin routes, enumeration, form abuse, headers, the forwarded IP, SQL, the email templates, secrets in logs); fixes; the HLevelP outcome, `CLAUDE.md` and this file updated; push the branch and open the pull request. **Depends on:** 12.11. | medium |
 
 ## Ledger
