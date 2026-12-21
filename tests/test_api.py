@@ -15,7 +15,7 @@ from codegraph.api.auth import hash_key
 from codegraph.api.contract import CONTRACT_PATH, differs
 from codegraph.api.convert import Served, github_permalink
 from codegraph.api.state import ServingState
-from codegraph.api.store import AppStore
+from codegraph.api.store import SqliteStore
 from codegraph.config.settings import ApiKeyEntry
 from codegraph.graph.tools import GraphToolkit
 from codegraph.serving.bundle import BundleError, open_served, write_bundle
@@ -162,7 +162,7 @@ def make_client(
     app = create_app(
         settings,
         loader=loader or load,
-        store=AppStore(":memory:"),
+        store=SqliteStore(":memory:"),
         client=qdrant,
         langfuse=langfuse or FakeLangfuse(),
     )
@@ -444,7 +444,7 @@ def test_github_permalinks() -> None:
 
 
 def test_the_store_remembers_issued_traces_for_a_day() -> None:
-    store = AppStore(":memory:")
+    store = SqliteStore(":memory:")
     store.record_trace("t1", "key-a", now=1000.0)
     assert store.trace_owner("t1", now=1000.0 + 3600) == "key-a"
     assert store.trace_owner("t1", now=1000.0 + 25 * 3600) is None

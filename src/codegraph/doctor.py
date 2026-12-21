@@ -10,6 +10,7 @@ Each check makes one small, cheap, real call and returns a CheckResult:
     jev             Jev answers one Choice question
     serve-index     the app's collection (SERVE_COLLECTION) and its serving bundle (Stage 10.14)
     serve-api       the API at APP_HOST:APP_PORT answers /readyz (warns when it is not running)
+    app-store       the API's store (Postgres or SQLite) answers, its migrations applied (12.2)
 
 A check never raises: errors, including a missing key, become a "fail" result.
 Messages come from the SDKs' exceptions and never include key values.
@@ -347,6 +348,37 @@ def check_serve_api(settings: Settings) -> CheckResult:
     )
 
 
+@guarded("app-store")
+def check_app_store(settings: Settings) -> CheckResult:
+    """The API's own store answers, and its migrations are applied (the API applies missing
+    ones when it starts; the doctor never writes)."""
+    from codegraph.api.store import open_store
+
+    url = settings.app_database_url
+    if (url is None or not url.get_secret_value().strip()) and not (
+        settings.cache_dir / "app.sqlite"
+    ).exists():
+        return CheckResult(
+            "app-store", "warn", "SQLite, not created yet (the API creates it when it starts)"
+        )
+    store = open_store(settings, migrate=False)
+    try:
+        status = store.status()
+        if status.applied:
+            store.ping()
+    finally:
+        store.close()
+    where = f"{status.backend} {status.where}"
+    if status.applied < status.latest:
+        return CheckResult(
+            "app-store",
+            "warn",
+            f"{where}: migration {status.applied} of {status.latest} applied "
+            "(the API applies the rest when it starts)",
+        )
+    return CheckResult("app-store", "pass", f"{where}, migration {status.applied}")
+
+
 DEFAULT_CHECKS: tuple[Check, ...] = (
     check_qdrant,
     check_qdrant_index,
@@ -358,6 +390,7 @@ DEFAULT_CHECKS: tuple[Check, ...] = (
     check_jev,
     check_serve_index,
     check_serve_api,
+    check_app_store,
 )
 
 
@@ -365,6 +398,7 @@ DEFAULT_CHECKS: tuple[Check, ...] = (
 SERVING_CHECKS: tuple[Check, ...] = (
     check_qdrant,
     check_serve_index,
+    check_app_store,
     check_langfuse,
     check_anthropic,
     check_voyage_embed,

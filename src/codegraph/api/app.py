@@ -70,7 +70,7 @@ from codegraph.api.schemas import (
     TurnRequest,
 )
 from codegraph.api.state import ServingState, load_serving_state, probe
-from codegraph.api.store import AppStore
+from codegraph.api.store import AppStore, open_store
 from codegraph.api.turns import conversation_out, history_of, start_turn
 from codegraph.config import Settings, get_settings
 from codegraph.retrieval.index import UpdateInProgressError, read_index_info
@@ -209,9 +209,33 @@ class AppContext:
             self.slots.release()
             self.metrics.run_ended(answer)
             if answer is not None and answer.cost_usd:
-                self.store.add_spend(answer.cost_usd)
+                self.background(self.store.add_spend, answer.cost_usd)
 
         return done
+
+    def background(self, fn: Callable[..., Any], *args: Any) -> None:
+        """Run a blocking store call off the event loop, tracked so shutdown waits for it
+        (12.2: with Postgres a store call is a network round trip)."""
+
+        async def call() -> None:
+            try:
+                await asyncio.to_thread(fn, *args)
+            except Exception:
+                logger.exception("a background store call failed: %s", getattr(fn, "__name__", fn))
+
+        task = asyncio.get_running_loop().create_task(call())
+        self.tasks.add(task)
+        task.add_done_callback(self.tasks.discard)
+
+    async def heartbeat(self) -> None:
+        """A small read of the store every APP_DB_HEARTBEAT_H hours (12.2): Supabase Free
+        pauses a project after about a week without database activity."""
+        while True:
+            await asyncio.sleep(self.settings.app_db_heartbeat_h * 3600)
+            try:
+                await asyncio.to_thread(self.store.ping)
+            except Exception:
+                logger.exception("the store heartbeat failed; it goes on")
 
     def start(
         self,
@@ -309,7 +333,7 @@ def create_app(
         ctx = AppContext(
             settings,
             loader=loader or (lambda: load_serving_state(settings, ctx.client, ctx.langfuse)),
-            store=store or AppStore(settings.cache_dir / "app.sqlite"),
+            store=store or await asyncio.to_thread(open_store, settings),
             client=client,
             langfuse=langfuse,
             condenser=condenser,
@@ -324,17 +348,21 @@ def create_app(
         telemetry.attach()
         await asyncio.to_thread(ctx.refresh)
         watcher = asyncio.create_task(ctx.watch(), name="index-watcher")
+        heartbeat = asyncio.create_task(ctx.heartbeat(), name="store-heartbeat")
         try:
             yield
         finally:
-            watcher.cancel()
-            with suppress(asyncio.CancelledError):
-                await watcher
+            for task in (watcher, heartbeat):
+                task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await task
             if ctx.tasks:  # conversation turns: let them save their answer
                 await asyncio.wait(set(ctx.tasks), timeout=settings.app_shutdown_grace_s)
             drained = await ctx.slots.drain(settings.app_shutdown_grace_s)
             if not drained:
                 logger.warning("%d run(s) still running at shutdown", ctx.slots.running)
+            if ctx.tasks:  # the spend of runs that ended while draining
+                await asyncio.wait(set(ctx.tasks), timeout=5)
             ctx.executor.shutdown(wait=drained)
             if ctx.langfuse is not None:
                 ctx.langfuse.flush()
@@ -424,7 +452,7 @@ def _routes(app: FastAPI) -> None:
             logger.exception("run failed (request %s)", request_id_var.get())
             raise ProblemError("internal", f"request {request_id_var.get()}") from exc
         if answer.trace_id:
-            ctx.store.record_trace(answer.trace_id, caller.owner)
+            await asyncio.to_thread(ctx.store.record_trace, answer.trace_id, caller.owner)
         log_run(request, body.question, answer)
         return answer_out(answer, state.served, request_id=request_id_var.get(), debug=body.debug)
 
@@ -452,7 +480,7 @@ def _routes(app: FastAPI) -> None:
                     yield ServerSentEvent(event="progress", data=progress_out(item), id=str(number))
                 elif isinstance(item, AgentAnswer):
                     if item.trace_id:
-                        ctx.store.record_trace(item.trace_id, caller.owner)
+                        await asyncio.to_thread(ctx.store.record_trace, item.trace_id, caller.owner)
                     log_run(run.request, body.question, item, events=number - 1)
                     out = answer_out(item, state.served, request_id=request_id, debug=body.debug)
                     yield ServerSentEvent(event="answer", data=out, id=str(number))
@@ -495,7 +523,7 @@ def _routes(app: FastAPI) -> None:
     ) -> ConversationOut:
         """A conversation and its turns (absent, expired and other keys' are 404)."""
         ctx = _context(request)
-        row = _own_conversation(ctx, conversation_id, caller)
+        row = await _own_conversation(ctx, conversation_id, caller)
         return conversation_out(row, await asyncio.to_thread(ctx.store.turns, conversation_id))
 
     @app.delete(
@@ -509,7 +537,7 @@ def _routes(app: FastAPI) -> None:
     ) -> Response:
         """Delete a conversation and its turns."""
         ctx = _context(request)
-        _own_conversation(ctx, conversation_id, caller)
+        await _own_conversation(ctx, conversation_id, caller)
         await asyncio.to_thread(ctx.store.delete_conversation, conversation_id)
         return Response(status_code=204)
 
@@ -690,7 +718,7 @@ def _routes(app: FastAPI) -> None:
     async def feedback(body: Feedback, request: Request, caller: CallerDep) -> Response:
         """Thumbs up or down on an answer: the Langfuse score `user_feedback` on its trace."""
         ctx = _context(request)
-        if ctx.store.trace_owner(body.trace_id) != caller.owner:
+        if await asyncio.to_thread(ctx.store.trace_owner, body.trace_id) != caller.owner:
             raise ProblemError("not-found", "no answer with that trace id was given to this key")
         if ctx.langfuse is not None:
             ctx.langfuse.create_score(
@@ -759,8 +787,8 @@ async def started_run(
     )
 
 
-def _own_conversation(ctx: AppContext, conversation_id: str, caller: Caller) -> Any:
-    row = ctx.store.conversation(conversation_id, caller.owner)
+async def _own_conversation(ctx: AppContext, conversation_id: str, caller: Caller) -> Any:
+    row = await asyncio.to_thread(ctx.store.conversation, conversation_id, caller.owner)
     if row is None:
         raise ProblemError("not-found", "no such conversation for this key (or it expired)")
     return row
@@ -786,7 +814,7 @@ async def started_turn(
     """A turn's checks, admission and start, as a dependency (refusals come before any
     response; once admitted the turn always runs to its end)."""
     ctx = _context(request)
-    _own_conversation(ctx, conversation_id, caller)
+    await _own_conversation(ctx, conversation_id, caller)
     turns = await asyncio.to_thread(ctx.store.turns, conversation_id)
     limit = ctx.settings.app_conversation_max_turns
     if len(turns) >= limit:

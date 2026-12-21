@@ -21,6 +21,23 @@ jobs:
   lint-and-test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # 12.2: a throwaway Postgres, so the app store's contract tests run on both backends
+    # (tests/test_store.py; each test makes and drops a schema of its own). Not a secret.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: codegraph_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      APP_TEST_DATABASE_URL: postgresql://postgres:test@localhost:5432/codegraph_test
     steps:
       - uses: actions/checkout@v7
 

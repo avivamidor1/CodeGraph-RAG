@@ -73,7 +73,20 @@ def test_every_default_check_is_guarded() -> None:
         "jev",
         "serve-index",
         "serve-api",
+        "app-store",
     ]
+
+
+def test_app_store_check_warns_before_the_store_exists_and_passes_after(tmp_path) -> None:
+    from codegraph.api.store import SqliteStore
+    from codegraph.doctor import check_app_store
+
+    settings = Settings(_env_file=None, data_dir=tmp_path)
+    assert check_app_store(settings).status == "warn"
+    assert not (tmp_path / "cache" / "app.sqlite").exists()  # the doctor writes nothing
+    SqliteStore(tmp_path / "cache" / "app.sqlite").close()
+    result = check_app_store(settings)
+    assert result.status == "pass" and "sqlite" in result.detail
 
 
 def test_report_and_exit_code() -> None:

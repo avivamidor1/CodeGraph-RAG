@@ -108,6 +108,14 @@ class Settings(BaseSettings):
     # 10.7: conversations (a time to live, a turn limit, the turns the condenser sees) and the
     # condenser (Haiku, low effort, thinking off: 8.7's rewrite settings; its prompt is
     # CONVERSATION_PROMPT_VERSION in codegraph.conversation.prompts)
+    # 12.2: the app's own state (spend, issued traces, conversations; 12.3 adds users). With
+    # APP_DATABASE_URL (best as the secret file app_database_url) it is Postgres, in the
+    # schema APP_DATABASE_SCHEMA, which must exist (the app never creates it); unset, SQLite
+    # in DATA_DIR/cache/app.sqlite. A cheap read every APP_DB_HEARTBEAT_H hours keeps a
+    # Supabase Free project from pausing for inactivity.
+    app_database_url: SecretStr | None = None
+    app_database_schema: str = Field(default="codegraph", pattern=r"^[a-z_][a-z0-9_]{0,62}$")
+    app_db_heartbeat_h: float = Field(default=24.0, gt=0)
     app_conversation_ttl_h: float = Field(default=24.0, gt=0)
     app_conversation_max_turns: int = Field(default=20, ge=1)
     app_conversation_window: int = Field(default=3, ge=1)

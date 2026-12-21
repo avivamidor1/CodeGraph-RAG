@@ -7,7 +7,7 @@ How to run, operate and troubleshoot the CodeGraph RAG service: the API (`codegr
 | Piece | Where | Port (host) | Reads | Writes |
 |---|---|---|---|---|
 | `qdrant` | container, `qdrant/qdrant:v1.20.3` | 127.0.0.1:6335 (HTTP), 6336 (gRPC) | volume `qdrant_storage` | the same volume |
-| `api` | container, target `api` | 127.0.0.1:8000 | `./data/serve` (read-only), `/run/secrets` | volume `api_data` at `/data/cache`: caches, `app.sqlite` (budget, conversations, issued traces) |
+| `api` | container, target `api` | 127.0.0.1:8000 | `./data/serve` (read-only), `/run/secrets` | volume `api_data` at `/data/cache`: caches, and `app.sqlite` (budget, conversations, issued traces) unless `APP_DATABASE_URL` points at Postgres (12.2) |
 | `ui` | container, target `ui` | 127.0.0.1:8080 | `/run/secrets` | `/tmp` (tmpfs): NiceGUI's per-tab storage |
 | Langfuse | on the host, its own setup | 3000 | | |
 

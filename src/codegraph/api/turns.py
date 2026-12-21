@@ -140,7 +140,7 @@ def start_turn(
                     )
                     out = _with_condensation(out, condensation, debug)
                     if item.trace_id:
-                        ctx.store.record_trace(item.trace_id, caller.owner)
+                        await asyncio.to_thread(ctx.store.record_trace, item.trace_id, caller.owner)
                     cited = tuple(
                         dict.fromkeys(c.qualified_name for c in out.citations if c.qualified_name)
                     )

@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from codegraph.api.app import create_app
 from codegraph.api.auth import hash_key
-from codegraph.api.store import AppStore
+from codegraph.api.store import SqliteStore
 from codegraph.config.settings import ApiKeyEntry
 from codegraph.conversation.condenser import Condensation
 from tests.test_api import (
@@ -71,7 +71,7 @@ def served(upstream, tmp_path_factory: pytest.TempPathFactory):
 def make(served, *, agent=None, condenser=None, store=None, **changes: Any):
     agent = agent or FakeAgent()
     condenser = condenser or FakeCondenser()
-    store = store or AppStore(":memory:")
+    store = store or SqliteStore(":memory:")
     app = create_app(
         api_settings(served[0], app_api_keys=KEYS, **changes),
         loader=_loader(served, agent),
@@ -218,7 +218,7 @@ def test_turns_count_toward_the_rate_limit(served) -> None:
 def test_a_turn_past_its_deadline_is_still_saved(served, tmp_path) -> None:
     agent = SlowAgent(sleep_s=0.6)
     client, _, _, store = make(
-        served, agent=agent, store=AppStore(tmp_path / "app.sqlite"), app_run_timeout_s=0.2
+        served, agent=agent, store=SqliteStore(tmp_path / "app.sqlite"), app_run_timeout_s=0.2
     )
     with client:
         conversation = new_conversation(client)

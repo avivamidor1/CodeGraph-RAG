@@ -18,7 +18,7 @@ from codegraph.api.observability import (
     TelemetryLogHandler,
     configure_logging,
 )
-from codegraph.api.store import AppStore
+from codegraph.api.store import SqliteStore
 from codegraph.config.settings import ApiKeyEntry
 from tests.test_api import (
     KEY,
@@ -187,7 +187,7 @@ def test_answers_are_served_while_langfuse_is_unreachable(served, tmp_path) -> N
         app = create_app(
             api_settings(served[0]),
             loader=_loader(served, agent),
-            store=AppStore(tmp_path / "app.sqlite"),
+            store=SqliteStore(tmp_path / "app.sqlite"),
             client=served[1],
             langfuse=langfuse,
         )
