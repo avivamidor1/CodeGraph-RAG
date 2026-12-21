@@ -84,6 +84,12 @@ Set in `.env` for a local `uv run codegraph serve api`. Under Compose, `docker-c
 | `APP_LOG_LEVEL` | `info` | Lower case: `debug`, `info`, `warning`, `error`. |
 | `APP_LOG_QUESTIONS` | false | Puts questions in the access log; off by default (questions may hold personal data). |
 | `APP_LANGFUSE_ENVIRONMENT` | `production` | The Langfuse environment the app's traces go to (the evaluation uses `development`). |
+| `APP_DATABASE_URL`, `APP_DATABASE_SCHEMA`, `APP_DB_HEARTBEAT_H` | unset, `codegraph`, 24 | 12.2: the API's store in Postgres (secret file `app_database_url`), its schema (must exist), and the hours between heartbeat reads. Unset: SQLite on the cache volume. |
+| `APP_USER_AUTH` | `off` | 12.3: `on` makes a `ui` key run and read only for a signed-in person (`X-User-Session`); `/v1/index` stays open to it. |
+| `APP_ADMIN_EMAIL`, `APP_PUBLIC_URL` | unset, `http://127.0.0.1:8080` | The admin (created approved at startup) and the UI's address, which links point at. |
+| `APP_MAX_USERS`, `APP_MAX_PENDING`, `APP_DEFAULT_BUDGET_USD` | 4, 50, 0.30 | Approved users (the admin not counted), waiting requests, and a new user's budget. |
+| `APP_APPROVAL_LINK_TTL_H`, `APP_SIGNIN_LINK_TTL_MIN`, `APP_SESSION_TTL_D` | 168, 30, 30 | Magic-link and session lifetimes. |
+| `APP_PUBLIC_PER_IP_HOUR`, `APP_PUBLIC_PER_EMAIL_DAY` | 5, 3 | Limits on the public routes, per visitor IP (`X-Client-IP` from a `ui` key) and per address. |
 | `APP_CONVERSATION_TTL_H` | 24 | How long a conversation lives. |
 | `APP_CONVERSATION_MAX_TURNS` | 20 | Turns per conversation (409 `conversation-full`). |
 | `APP_CONVERSATION_WINDOW` | 3 | Earlier turns the condenser sees. |

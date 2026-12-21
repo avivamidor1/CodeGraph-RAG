@@ -116,6 +116,22 @@ class Settings(BaseSettings):
     app_database_url: SecretStr | None = None
     app_database_schema: str = Field(default="codegraph", pattern=r"^[a-z_][a-z0-9_]{0,62}$")
     app_db_heartbeat_h: float = Field(default=24.0, gt=0)
+    # 12.3: people. APP_USER_AUTH=on makes a ui key's runs and reads need a signed-in user
+    # (X-User-Session); client keys are unchanged. The admin is APP_ADMIN_EMAIL (created
+    # approved at startup). Links point at APP_PUBLIC_URL (the UI). Caps: approved users (the
+    # admin not counted) and pending requests; public routes are limited per client IP an
+    # hour and per email a day. Links: approval 7 days, sign-in 30 minutes; sessions 30 days.
+    app_user_auth: Literal["on", "off"] = "off"
+    app_admin_email: str | None = None
+    app_public_url: str = "http://127.0.0.1:8080"
+    app_max_users: int = Field(default=4, ge=0)
+    app_max_pending: int = Field(default=50, ge=0)
+    app_default_budget_usd: float = Field(default=0.30, ge=0)
+    app_approval_link_ttl_h: float = Field(default=168.0, gt=0)
+    app_signin_link_ttl_min: float = Field(default=30.0, gt=0)
+    app_session_ttl_d: float = Field(default=30.0, gt=0)
+    app_public_per_ip_hour: int = Field(default=5, ge=1)
+    app_public_per_email_day: int = Field(default=3, ge=1)
     app_conversation_ttl_h: float = Field(default=24.0, gt=0)
     app_conversation_max_turns: int = Field(default=20, ge=1)
     app_conversation_window: int = Field(default=3, ge=1)

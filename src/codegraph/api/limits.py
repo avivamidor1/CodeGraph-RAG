@@ -14,6 +14,7 @@ All of it is per process: correct for one replica (the runbook says what more wo
 
 import asyncio
 import math
+import threading
 import time
 from datetime import UTC, datetime, timedelta
 
@@ -49,6 +50,43 @@ class RateLimiter:
             ]
             for key in full:
                 del self._buckets[key]
+
+
+class QuotaLimiter:
+    """At most ``count`` events per ``window_s`` for each key (a token bucket refilled
+    continuously): the public routes' limits per client IP and per email (12.3). Thread-safe,
+    because the accounts layer runs in threads."""
+
+    def __init__(self, count: int, window_s: float, *, clock=time.monotonic) -> None:
+        self.capacity = float(count)
+        self.rate = count / window_s
+        self.clock = clock
+        self._buckets: dict[str, tuple[float, float]] = {}
+        self._lock = threading.Lock()
+
+    def allow(self, key: str) -> bool:
+        with self._lock:
+            now = self.clock()
+            tokens, last = self._buckets.get(key, (self.capacity, now))
+            tokens = min(self.capacity, tokens + (now - last) * self.rate)
+            if tokens < 1.0:
+                self._buckets[key] = (tokens, now)
+                return False
+            self._buckets[key] = (tokens - 1.0, now)
+            if len(self._buckets) > 10_000:  # forget keys that are full again
+                for k in [
+                    k
+                    for k, (t, at) in self._buckets.items()
+                    if t + (now - at) * self.rate >= self.capacity
+                ]:
+                    del self._buckets[k]
+            return True
+
+    def retry_after(self, key: str) -> int:
+        with self._lock:
+            tokens, last = self._buckets.get(key, (self.capacity, self.clock()))
+            tokens = min(self.capacity, tokens + (self.clock() - last) * self.rate)
+            return max(1, math.ceil((1.0 - tokens) / self.rate)) if tokens < 1.0 else 1
 
 
 class RunSlots:

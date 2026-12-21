@@ -291,3 +291,64 @@ class Problem(BaseModel):
     detail: str | None = None
     request_id: str | None = None
     retry_after: int | None = None
+
+
+# --- People (12.3): access requests, magic links, sessions -------------------------------
+
+UserStatus = Literal["pending", "approved", "rejected", "revoked"]
+EMAIL_MAX = 254
+
+
+class AccessRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(max_length=EMAIL_MAX, description="The visitor's email address.")
+    website: str | None = Field(
+        default=None,
+        max_length=200,
+        description="Leave empty: a field people do not see (a bot that fills it is ignored).",
+    )
+
+
+class LinkRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(max_length=EMAIL_MAX, description="The address to send a sign-in link to.")
+
+
+class Accepted(BaseModel):
+    model_config = _OUT
+
+    status: Literal["received", "sent-if-allowed"] = Field(
+        description="The same for every address: nothing here says whether it is known."
+    )
+
+
+class RedeemRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    token: str = Field(
+        pattern=r"^[A-Za-z0-9_-]{20,100}$", description="The `t` parameter of the magic link."
+    )
+
+
+class Me(BaseModel):
+    model_config = _OUT
+
+    email: str
+    role: Literal["user", "admin"]
+    status: UserStatus
+    budget_usd: float
+    spent_usd: float
+    reserved_usd: float
+    remaining_usd: float
+
+
+class SessionOut(BaseModel):
+    model_config = _OUT
+
+    session_token: str = Field(
+        description="Send it as `X-User-Session`. Keep it server-side: it is the person's key."
+    )
+    expires_at: str
+    me: Me

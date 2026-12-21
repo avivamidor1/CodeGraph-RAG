@@ -261,6 +261,8 @@ class AccessLogMiddleware:
                 caller = state.get("caller")
                 if caller is not None:
                     fields["key_id"] = caller.key_id
+                    if caller.user is not None:
+                        fields["user"] = caller.user.owner  # an id, never the email
                 if problem:
                     fields["problem"] = problem
                 for key, value in (state.get("log") or {}).items():

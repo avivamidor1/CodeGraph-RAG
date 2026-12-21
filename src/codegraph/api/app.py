@@ -32,7 +32,15 @@ from fastapi.sse import EventSourceResponse, ServerSentEvent
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from codegraph.agent.models import AgentAnswer, NodeEvent
-from codegraph.api.auth import Caller, asker, check_auth_settings, metrics_reader
+from codegraph.api.accounts import Accounts, normalize_email
+from codegraph.api.auth import (
+    Caller,
+    asker,
+    check_auth_settings,
+    metrics_reader,
+    reader,
+    signed_in,
+)
 from codegraph.api.convert import answer_out, chunk_out, neighbors_subgraph, progress_out
 from codegraph.api.errors import (
     ProblemError,
@@ -42,6 +50,7 @@ from codegraph.api.errors import (
     request_id_var,
 )
 from codegraph.api.limits import RateLimiter, RunSlots, seconds_to_midnight
+from codegraph.api.mail import LogMailer, Mailer
 from codegraph.api.middleware import BodyLimitMiddleware, SecurityHeadersMiddleware
 from codegraph.api.observability import (
     AccessLogMiddleware,
@@ -51,6 +60,8 @@ from codegraph.api.observability import (
 )
 from codegraph.api.runs import RunExecutor, RunHandle, RunTimeout
 from codegraph.api.schemas import (
+    Accepted,
+    AccessRequest,
     Answer,
     AskRequest,
     ChunkOut,
@@ -61,17 +72,21 @@ from codegraph.api.schemas import (
     Feedback,
     Health,
     IndexInfoOut,
+    LinkRequest,
+    Me,
     Problem,
     ProgressEvent,
     Readiness,
+    RedeemRequest,
+    SessionOut,
     SourceLine,
     SourceSlice,
     Subgraph,
     TurnRequest,
 )
 from codegraph.api.state import ServingState, load_serving_state, probe
-from codegraph.api.store import AppStore, open_store
-from codegraph.api.turns import conversation_out, history_of, start_turn
+from codegraph.api.store import MICROS, AppStore, UserRow, open_store
+from codegraph.api.turns import conversation_out, history_of, iso, start_turn
 from codegraph.config import Settings, get_settings
 from codegraph.retrieval.index import UpdateInProgressError, read_index_info
 from codegraph.serving.bundle import BundleError
@@ -116,8 +131,11 @@ class AppContext:
         client: Any = None,
         langfuse: Any = None,
         condenser: Any = None,
+        mailer: Mailer | None = None,
     ) -> None:
         self.settings, self.loader, self.store = settings, loader, store
+        self.accounts = Accounts(settings, store)
+        self.mailer: Mailer = mailer or LogMailer()
         self.client, self.langfuse = client, langfuse
         self._condenser = condenser
         self.tasks: set[asyncio.Task] = set()  # conversation turns running in the background
@@ -290,7 +308,7 @@ def trace_attributes(
     if caller.end_user:
         metadata["end_user"] = caller.end_user
     tags = ["source:api", f"release:{state.served.release or commit[:7]}"]
-    attributes: dict[str, Any] = {"user_id": caller.key_id, "tags": tags, "metadata": metadata}
+    attributes: dict[str, Any] = {"user_id": caller.trace_user, "tags": tags, "metadata": metadata}
     if session_id:
         attributes["session_id"] = session_id
         tags.append("conversation")
@@ -313,6 +331,33 @@ def log_run(request: Request, question: str, answer: AgentAnswer | None = None, 
 
 StateDep = Annotated[ServingState, Depends(ready_state)]
 CallerDep = Annotated[Caller, Depends(asker)]
+ReaderDep = Annotated[Caller, Depends(reader)]
+SignedInDep = Annotated[Caller, Depends(signed_in)]
+
+
+def me_out(user: UserRow) -> Me:
+    return Me(
+        email=user.email,
+        role=user.role,
+        status=user.status,
+        budget_usd=user.budget_micros / MICROS,
+        spent_usd=user.spent_micros / MICROS,
+        reserved_usd=user.reserved_micros / MICROS,
+        remaining_usd=user.remaining_micros / MICROS,
+    )
+
+
+def _email_or_problem(raw: str) -> str:
+    email = normalize_email(raw)
+    if email is None:
+        raise ProblemError("invalid-request", "email: not a valid address")
+    return email
+
+
+def _client_ip(request: Request, caller: Caller) -> str:
+    if caller.client_ip:
+        return caller.client_ip
+    return request.client.host if request.client else "unknown"
 
 
 def create_app(
@@ -323,6 +368,7 @@ def create_app(
     client: Any = None,
     langfuse: Any = None,
     condenser: Any = None,
+    mailer: Mailer | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     own_client = client is None and loader is None
@@ -337,6 +383,7 @@ def create_app(
             client=client,
             langfuse=langfuse,
             condenser=condenser,
+            mailer=mailer,
         )
         if own_client:
             from qdrant_client import QdrantClient
@@ -344,6 +391,7 @@ def create_app(
             ctx.client = QdrantClient(url=settings.qdrant_url, timeout=30)
             ctx.langfuse = _optional_langfuse(settings)
         app.state.ctx = ctx
+        await asyncio.to_thread(ctx.accounts.ensure_admin)
         telemetry = TelemetryLogHandler(ctx.metrics)
         telemetry.attach()
         await asyncio.to_thread(ctx.refresh)
@@ -419,7 +467,7 @@ def _optional_langfuse(settings: Settings) -> Any:
 
 
 def _routes(app: FastAPI) -> None:
-    access = ("unauthorized", "forbidden")
+    access = ("unauthorized", "forbidden", "session-required", "access-revoked")
     read_problems = problem_responses(*access, "index-unavailable", "index-updating")
     run_problems = problem_responses(
         *access,
@@ -692,7 +740,7 @@ def _routes(app: FastAPI) -> None:
         )
 
     @app.get("/v1/index", tags=["service"], responses=problem_responses(*access))
-    async def index(request: Request, caller: CallerDep) -> IndexInfoOut:
+    async def index(request: Request, caller: ReaderDep) -> IndexInfoOut:
         """What is served: repo, release, commit, and whether it is ready."""
         ctx = _context(request)
         name, detail = ctx.status
@@ -708,6 +756,81 @@ def _routes(app: FastAPI) -> None:
             state=name,
             detail=detail,
         )
+
+    # --- People (12.3): access requests, magic links, sessions ---------------------------
+
+    public_problems = problem_responses(*access, "invalid-request", "rate-limited")
+
+    @app.post(
+        "/v1/access-requests",
+        tags=["people"],
+        status_code=202,
+        responses=public_problems,
+    )
+    async def request_access(body: AccessRequest, request: Request, caller: ReaderDep) -> Accepted:
+        """Ask for access with an email address. The answer is the same for every address; a
+        new one waits for the admin, who is told by email."""
+        ctx = _context(request)
+        if body.website:  # the hidden field: a bot
+            return Accepted(status="received")
+        email = _email_or_problem(body.email)
+        outcome = await asyncio.to_thread(
+            ctx.accounts.request_access, email, _client_ip(request, caller)
+        )
+        for message in outcome.emails:
+            ctx.background(ctx.mailer.send, message)
+        return Accepted(status="received")
+
+    @app.post("/v1/auth/links", tags=["people"], status_code=202, responses=public_problems)
+    async def request_link(body: LinkRequest, request: Request, caller: ReaderDep) -> Accepted:
+        """Email a sign-in link, if the address belongs to an approved user. The answer is the
+        same either way."""
+        ctx = _context(request)
+        email = _email_or_problem(body.email)
+        outcome = await asyncio.to_thread(
+            ctx.accounts.request_sign_in_link, email, _client_ip(request, caller)
+        )
+        for message in outcome.emails:
+            ctx.background(ctx.mailer.send, message)
+        return Accepted(status="sent-if-allowed")
+
+    @app.post(
+        "/v1/auth/sessions",
+        tags=["people"],
+        status_code=201,
+        responses=problem_responses(*access, "invalid-request", "link-invalid"),
+    )
+    async def redeem(body: RedeemRequest, request: Request, caller: ReaderDep) -> SessionOut:
+        """Use a magic link once: a session for its user. Call it from a button (POST), never
+        when the link's page loads, so mail scanners that open links do not use it up."""
+        redeemed = await asyncio.to_thread(_context(request).accounts.redeem, body.token)
+        return SessionOut(
+            session_token=redeemed.session_token,
+            expires_at=iso(redeemed.expires),
+            me=me_out(redeemed.user),
+        )
+
+    @app.delete(
+        "/v1/auth/sessions/current",
+        tags=["people"],
+        status_code=204,
+        responses=problem_responses(*access, "session-required"),
+    )
+    async def sign_out(request: Request, caller: SignedInDep) -> Response:
+        """End this session (the `X-User-Session` sent)."""
+        token = request.headers.get("x-user-session", "")
+        await asyncio.to_thread(_context(request).store.delete_session, token)
+        return Response(status_code=204)
+
+    @app.get(
+        "/v1/me",
+        tags=["people"],
+        responses=problem_responses(*access, "session-required", "access-revoked"),
+    )
+    async def me(caller: SignedInDep) -> Me:
+        """The signed-in person: role, status and budget."""
+        assert caller.user is not None
+        return me_out(caller.user)
 
     @app.post(
         "/v1/feedback",

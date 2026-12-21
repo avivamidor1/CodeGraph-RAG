@@ -31,6 +31,9 @@ request_id_var: contextvars.ContextVar[str] = contextvars.ContextVar("request_id
 TITLES = {
     "invalid-request": "The request is not valid",
     "unauthorized": "A valid API key is needed",
+    "session-required": "Sign in to continue",
+    "access-revoked": "Access was withdrawn",
+    "link-invalid": "This link is not valid",
     "forbidden": "This key may not do that",
     "not-found": "Not found",
     "conversation-full": "The conversation has reached its turn limit",
@@ -46,6 +49,9 @@ TITLES = {
 STATUS = {
     "invalid-request": 422,
     "unauthorized": 401,
+    "session-required": 401,
+    "access-revoked": 403,
+    "link-invalid": 400,
     "forbidden": 403,
     "not-found": 404,
     "conversation-full": 409,

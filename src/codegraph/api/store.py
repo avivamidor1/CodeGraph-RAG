@@ -25,6 +25,7 @@ replicas starting together do not race. A Stage 10 SQLite file (no ``schema_migr
 Every method blocks: call it from async code with ``asyncio.to_thread``.
 """
 
+import hashlib
 import json
 import logging
 import math
@@ -38,7 +39,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import TYPE_CHECKING, Any, Literal, Protocol
 
 from codegraph.api.limits import utc_day
 
@@ -83,6 +84,54 @@ class TurnRow:
     created: float
 
 
+UserStatus = Literal["pending", "approved", "rejected", "revoked"]
+_USER_COLUMNS = (
+    "id, email, status, role, budget_micros, spent_micros, reserved_micros,"
+    " created, decided, last_seen, email_error"
+)
+
+
+@dataclass(frozen=True)
+class UserRow:
+    id: int
+    email: str
+    status: UserStatus
+    role: Literal["user", "admin"]
+    budget_micros: int
+    spent_micros: int
+    reserved_micros: int
+    created: float
+    decided: float | None
+    last_seen: float | None
+    email_error: str | None
+
+    @property
+    def remaining_micros(self) -> int:
+        return self.budget_micros - self.spent_micros - self.reserved_micros
+
+    @property
+    def owner(self) -> str:
+        """Who owns this user's conversations and traces (12.3)."""
+        return f"user:{self.id}"
+
+
+@dataclass(frozen=True)
+class Redeemed:
+    session_token: str
+    expires: float
+    user: UserRow
+
+
+def new_token() -> str:
+    """A magic-link or session token: 256 random bits, URL-safe."""
+    return secrets.token_urlsafe(32)
+
+
+def token_digest(token: str) -> str:
+    """What the store keeps of a token: its SHA-256, so a stolen table opens nothing."""
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
 @dataclass(frozen=True)
 class StoreStatus:
     backend: str  # "sqlite" or "postgres"
@@ -117,6 +166,45 @@ class AppStore(Protocol):
         now: float | None = None,
     ) -> int | None: ...
     def turn_count(self, conversation_id: str) -> int: ...
+    def user(self, user_id: int) -> UserRow | None: ...
+    def user_by_email(self, email: str) -> UserRow | None: ...
+    def users(self, status: UserStatus | None = None) -> list[UserRow]: ...
+    def request_access(
+        self, email: str, *, budget_micros: int, max_pending: int, now: float | None = None
+    ) -> Literal["created", "exists", "full"]: ...
+    def create_user(
+        self,
+        email: str,
+        *,
+        status: UserStatus,
+        budget_micros: int,
+        actor: str,
+        role: Literal["user", "admin"] = "user",
+        now: float | None = None,
+    ) -> UserRow: ...
+    def ensure_admin(
+        self, email: str, *, budget_micros: int, now: float | None = None
+    ) -> UserRow: ...
+    def set_status(
+        self, user_id: int, status: UserStatus, *, actor: str, now: float | None = None
+    ) -> UserRow | None: ...
+    def issue_token(
+        self,
+        user_id: int,
+        purpose: Literal["approval", "sign-in"],
+        ttl_s: float,
+        *,
+        now: float | None = None,
+    ) -> str: ...
+    def redeem_token(
+        self, token: str, session_ttl_s: float, *, now: float | None = None
+    ) -> Redeemed | None: ...
+    def session_user(self, token: str, *, now: float | None = None) -> UserRow | None: ...
+    def delete_session(self, token: str) -> None: ...
+    def record_event(
+        self, user_id: int | None, actor: str, action: str, *, now: float | None = None
+    ) -> None: ...
+    def events(self, user_id: int | None = None) -> list[tuple[int | None, str, str, float]]: ...
     def ping(self) -> None: ...
     def status(self) -> StoreStatus: ...
     def close(self) -> None: ...
@@ -334,6 +422,261 @@ class _SqlStore:
                 self._q("SELECT COUNT(*) FROM {s}turns WHERE conversation_id = ?"),
                 (conversation_id,),
             ).fetchone()[0]
+
+    # --- users, magic links and sessions (12.3) ---------------------------------------------
+
+    def _user_row(self, row: Any) -> UserRow | None:
+        return UserRow(*row) if row else None
+
+    def user(self, user_id: int) -> UserRow | None:
+        with self._tx() as db:
+            return self._user_row(
+                db.execute(
+                    self._q(f"SELECT {_USER_COLUMNS} FROM {{s}}users WHERE id = ?"), (user_id,)
+                ).fetchone()
+            )
+
+    def user_by_email(self, email: str) -> UserRow | None:
+        with self._tx() as db:
+            return self._user_row(
+                db.execute(
+                    self._q(f"SELECT {_USER_COLUMNS} FROM {{s}}users WHERE email = ?"), (email,)
+                ).fetchone()
+            )
+
+    def users(self, status: UserStatus | None = None) -> list[UserRow]:
+        sql = f"SELECT {_USER_COLUMNS} FROM {{s}}users"
+        params: tuple[Any, ...] = ()
+        if status is not None:
+            sql, params = sql + " WHERE status = ?", (status,)
+        with self._tx() as db:
+            rows = db.execute(self._q(sql + " ORDER BY created, id"), params).fetchall()
+        return [UserRow(*r) for r in rows]
+
+    def _insert_user(
+        self, db: Any, email: str, status: str, role: str, budget_micros: int, now: float
+    ) -> int | None:
+        """Insert a user; None when the address is already there (even from a race)."""
+        row = db.execute(
+            self._q(
+                "INSERT INTO {s}users (email, status, role, budget_micros, created, decided)"
+                " VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (email) DO NOTHING RETURNING id"
+            ),
+            (email, status, role, budget_micros, now, None if status == "pending" else now),
+        ).fetchone()
+        return int(row[0]) if row else None
+
+    def _event(self, db: Any, user_id: int | None, actor: str, action: str, now: float) -> None:
+        db.execute(
+            self._q("INSERT INTO {s}events (user_id, actor, action, at) VALUES (?, ?, ?, ?)"),
+            (user_id, actor, action, now),
+        )
+
+    def request_access(
+        self, email: str, *, budget_micros: int, max_pending: int, now: float | None = None
+    ) -> Literal["created", "exists", "full"]:
+        """A visitor's request: a new pending user, unless the address is known (nothing
+        changes) or ``max_pending`` requests already wait (nothing is stored)."""
+        now = time.time() if now is None else now
+        with self._tx() as db:
+            known = db.execute(
+                self._q("SELECT 1 FROM {s}users WHERE email = ?"), (email,)
+            ).fetchone()
+            if known:
+                return "exists"
+            pending = db.execute(
+                self._q("SELECT COUNT(*) FROM {s}users WHERE status = 'pending'")
+            ).fetchone()[0]
+            if pending >= max_pending:
+                self._event(db, None, "visitor", "request-dropped:pending-cap", now)
+                return "full"
+            user_id = self._insert_user(db, email, "pending", "user", budget_micros, now)
+            if user_id is None:
+                return "exists"
+            self._event(db, user_id, "visitor", "requested", now)
+        return "created"
+
+    def create_user(
+        self,
+        email: str,
+        *,
+        status: UserStatus,
+        budget_micros: int,
+        actor: str,
+        role: Literal["user", "admin"] = "user",
+        now: float | None = None,
+    ) -> UserRow:
+        now = time.time() if now is None else now
+        with self._tx() as db:
+            user_id = self._insert_user(db, email, status, role, budget_micros, now)
+            if user_id is None:
+                raise StoreError("a user with that email already exists")
+            self._event(db, user_id, actor, f"created:{status}", now)
+        found = self.user(user_id)
+        assert found is not None
+        return found
+
+    def ensure_admin(self, email: str, *, budget_micros: int, now: float | None = None) -> UserRow:
+        """The admin (``APP_ADMIN_EMAIL``): created approved, or made admin and approved."""
+        now = time.time() if now is None else now
+        with self._tx() as db:
+            user_id = self._insert_user(db, email, "approved", "admin", budget_micros, now)
+            if user_id is not None:
+                self._event(db, user_id, "system", "created:admin", now)
+            else:
+                row = db.execute(
+                    self._q("SELECT id, role, status FROM {s}users WHERE email = ?"), (email,)
+                ).fetchone()
+                user_id = int(row[0])
+                if (row[1], row[2]) != ("admin", "approved"):
+                    db.execute(
+                        self._q(
+                            "UPDATE {s}users SET role = 'admin', status = 'approved',"
+                            " decided = ? WHERE id = ?"
+                        ),
+                        (now, user_id),
+                    )
+                    self._event(db, user_id, "system", "made-admin", now)
+        found = self.user(user_id)
+        assert found is not None
+        return found
+
+    def set_status(
+        self, user_id: int, status: UserStatus, *, actor: str, now: float | None = None
+    ) -> UserRow | None:
+        """Change a user's status. Anything but ``approved`` also removes their sessions and
+        unused links, in the same transaction, so access ends at once."""
+        now = time.time() if now is None else now
+        with self._tx() as db:
+            changed = db.execute(
+                self._q("UPDATE {s}users SET status = ?, decided = ? WHERE id = ?"),
+                (status, now, user_id),
+            ).rowcount
+            if not changed:
+                return None
+            if status != "approved":
+                db.execute(self._q("DELETE FROM {s}sessions WHERE user_id = ?"), (user_id,))
+                db.execute(
+                    self._q("DELETE FROM {s}login_tokens WHERE user_id = ? AND used IS NULL"),
+                    (user_id,),
+                )
+            self._event(db, user_id, actor, status, now)
+        return self.user(user_id)
+
+    def issue_token(
+        self,
+        user_id: int,
+        purpose: Literal["approval", "sign-in"],
+        ttl_s: float,
+        *,
+        now: float | None = None,
+    ) -> str:
+        """A new single-use link token; older unused ones of the same purpose stop working."""
+        now = time.time() if now is None else now
+        token = new_token()
+        with self._tx() as db:
+            db.execute(
+                self._q(
+                    "DELETE FROM {s}login_tokens WHERE user_id = ? AND purpose = ? AND used IS NULL"
+                ),
+                (user_id, purpose),
+            )
+            db.execute(
+                self._q(
+                    "INSERT INTO {s}login_tokens (token_sha256, user_id, purpose, created,"
+                    " expires) VALUES (?, ?, ?, ?, ?)"
+                ),
+                (token_digest(token), user_id, purpose, now, now + ttl_s),
+            )
+            self._event(db, user_id, "system", f"link:{purpose}", now)
+        return token
+
+    def redeem_token(
+        self, token: str, session_ttl_s: float, *, now: float | None = None
+    ) -> Redeemed | None:
+        """Use a link token once: a new session for its approved user, or None (unknown, used,
+        expired, or the user is no longer approved). The token is spent either way."""
+        now = time.time() if now is None else now
+        with self._tx() as db:
+            row = db.execute(
+                self._q(
+                    "UPDATE {s}login_tokens SET used = ?"
+                    " WHERE token_sha256 = ? AND used IS NULL AND expires > ? RETURNING user_id"
+                ),
+                (now, token_digest(token), now),
+            ).fetchone()
+            if row is None:
+                return None
+            user_id = int(row[0])
+            user = self._user_row(
+                db.execute(
+                    self._q(f"SELECT {_USER_COLUMNS} FROM {{s}}users WHERE id = ?"), (user_id,)
+                ).fetchone()
+            )
+            if user is None or user.status != "approved":
+                return None
+            session = new_token()
+            expires = now + session_ttl_s
+            db.execute(
+                self._q(
+                    "INSERT INTO {s}sessions (token_sha256, user_id, created, expires, last_seen)"
+                    " VALUES (?, ?, ?, ?, ?)"
+                ),
+                (token_digest(session), user_id, now, expires, now),
+            )
+            db.execute(self._q("UPDATE {s}users SET last_seen = ? WHERE id = ?"), (now, user_id))
+            self._event(db, user_id, f"user:{user_id}", "signed-in", now)
+        return Redeemed(session_token=session, expires=expires, user=user)
+
+    def session_user(self, token: str, *, now: float | None = None) -> UserRow | None:
+        """The user behind a live session (whatever their status; the caller decides), or
+        None. ``last_seen`` moves at most once a minute, to keep requests read-mostly."""
+        now = time.time() if now is None else now
+        digest = token_digest(token)
+        with self._tx() as db:
+            row = db.execute(
+                self._q(
+                    "SELECT user_id, last_seen FROM {s}sessions"
+                    " WHERE token_sha256 = ? AND expires > ?"
+                ),
+                (digest, now),
+            ).fetchone()
+            if row is None:
+                return None
+            user_id, seen = int(row[0]), float(row[1])
+            if now - seen >= 60:
+                db.execute(
+                    self._q("UPDATE {s}sessions SET last_seen = ? WHERE token_sha256 = ?"),
+                    (now, digest),
+                )
+                db.execute(
+                    self._q("UPDATE {s}users SET last_seen = ? WHERE id = ?"), (now, user_id)
+                )
+            return self._user_row(
+                db.execute(
+                    self._q(f"SELECT {_USER_COLUMNS} FROM {{s}}users WHERE id = ?"), (user_id,)
+                ).fetchone()
+            )
+
+    def delete_session(self, token: str) -> None:
+        with self._tx() as db:
+            db.execute(
+                self._q("DELETE FROM {s}sessions WHERE token_sha256 = ?"), (token_digest(token),)
+            )
+
+    def record_event(
+        self, user_id: int | None, actor: str, action: str, *, now: float | None = None
+    ) -> None:
+        with self._tx() as db:
+            self._event(db, user_id, actor, action, time.time() if now is None else now)
+
+    def events(self, user_id: int | None = None) -> list[tuple[int | None, str, str, float]]:
+        sql, params = "SELECT user_id, actor, action, at FROM {s}events", ()
+        if user_id is not None:
+            sql, params = sql + " WHERE user_id = ?", (user_id,)
+        with self._tx() as db:
+            rows = db.execute(self._q(sql + " ORDER BY id"), params).fetchall()
+        return [(r[0], r[1], r[2], r[3]) for r in rows]
 
     # --- upkeep -----------------------------------------------------------------------------
 

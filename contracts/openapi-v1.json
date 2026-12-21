@@ -1,6 +1,54 @@
 {
   "components": {
     "schemas": {
+      "Accepted": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "description": "The same for every address: nothing here says whether it is known.",
+            "enum": [
+              "received",
+              "sent-if-allowed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "Accepted",
+        "type": "object"
+      },
+      "AccessRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "description": "The visitor's email address.",
+            "maxLength": 254,
+            "title": "Email",
+            "type": "string"
+          },
+          "website": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Leave empty: a field people do not see (a bot that fills it is ignored).",
+            "title": "Website"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "AccessRequest",
+        "type": "object"
+      },
       "Answer": {
         "additionalProperties": false,
         "properties": {
@@ -679,6 +727,76 @@
         "title": "IndexRef",
         "type": "object"
       },
+      "LinkRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "description": "The address to send a sign-in link to.",
+            "maxLength": 254,
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "LinkRequest",
+        "type": "object"
+      },
+      "Me": {
+        "additionalProperties": false,
+        "properties": {
+          "budget_usd": {
+            "title": "Budget Usd",
+            "type": "number"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "remaining_usd": {
+            "title": "Remaining Usd",
+            "type": "number"
+          },
+          "reserved_usd": {
+            "title": "Reserved Usd",
+            "type": "number"
+          },
+          "role": {
+            "enum": [
+              "user",
+              "admin"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "spent_usd": {
+            "title": "Spent Usd",
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "revoked"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "role",
+          "status",
+          "budget_usd",
+          "spent_usd",
+          "reserved_usd",
+          "remaining_usd"
+        ],
+        "title": "Me",
+        "type": "object"
+      },
       "Problem": {
         "additionalProperties": false,
         "description": "`application/problem+json` (RFC 9457).",
@@ -820,6 +938,22 @@
         "title": "Readiness",
         "type": "object"
       },
+      "RedeemRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "description": "The `t` parameter of the magic link.",
+            "pattern": "^[A-Za-z0-9_-]{20,100}$",
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "RedeemRequest",
+        "type": "object"
+      },
       "RouteInfo": {
         "additionalProperties": false,
         "properties": {
@@ -866,6 +1000,30 @@
           "queries"
         ],
         "title": "RouteInfo",
+        "type": "object"
+      },
+      "SessionOut": {
+        "additionalProperties": false,
+        "properties": {
+          "expires_at": {
+            "title": "Expires At",
+            "type": "string"
+          },
+          "me": {
+            "$ref": "#/components/schemas/Me"
+          },
+          "session_token": {
+            "description": "Send it as `X-User-Session`. Keep it server-side: it is the person's key.",
+            "title": "Session Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_token",
+          "expires_at",
+          "me"
+        ],
+        "title": "SessionOut",
         "type": "object"
       },
       "SourceLine": {
@@ -1178,7 +1336,7 @@
                 }
               }
             },
-            "description": "unauthorized: A valid API key is needed"
+            "description": "unauthorized: A valid API key is needed; session-required: Sign in to continue"
           },
           "403": {
             "content": {
@@ -1188,7 +1346,7 @@
                 }
               }
             },
-            "description": "forbidden: This key may not do that"
+            "description": "forbidden: This key may not do that; access-revoked: Access was withdrawn"
           }
         },
         "security": [
@@ -1232,6 +1390,83 @@
         ]
       }
     },
+    "/v1/access-requests": {
+      "post": {
+        "description": "Ask for access with an email address. The answer is the same for every address; a\nnew one waits for the admin, who is told by email.",
+        "operationId": "request_access_v1_access_requests_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Accepted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: A valid API key is needed; session-required: Sign in to continue"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "forbidden: This key may not do that; access-revoked: Access was withdrawn"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "invalid-request: The request is not valid"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "rate-limited: Too many requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Request Access",
+        "tags": [
+          "people"
+        ]
+      }
+    },
     "/v1/ask": {
       "post": {
         "description": "Answer one question (the evaluated, stateless path).",
@@ -1265,7 +1500,7 @@
                 }
               }
             },
-            "description": "unauthorized: A valid API key is needed"
+            "description": "unauthorized: A valid API key is needed; session-required: Sign in to continue"
           },
           "403": {
             "content": {
@@ -1275,7 +1510,7 @@
                 }
               }
             },
-            "description": "forbidden: This key may not do that"
+            "description": "forbidden: This key may not do that; access-revoked: Access was withdrawn"
           },
           "413": {
             "content": {
@@ -1397,7 +1632,7 @@
                 }
               }
             },
-            "description": "unauthorized: A valid API key is needed"
+            "description": "unauthorized: A valid API key is needed; session-required: Sign in to continue"
           },
           "403": {
             "content": {
@@ -1407,7 +1642,7 @@
                 }
               }
             },
-            "description": "forbidden: This key may not do that"
+            "description": "forbidden: This key may not do that; access-revoked: Access was withdrawn"
           },
           "413": {
             "content": {
@@ -1486,6 +1721,200 @@
         }
       }
     },
+    "/v1/auth/links": {
+      "post": {
+        "description": "Email a sign-in link, if the address belongs to an approved user. The answer is the\nsame either way.",
+        "operationId": "request_link_v1_auth_links_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Accepted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: A valid API key is needed; session-required: Sign in to continue"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "forbidden: This key may not do that; access-revoked: Access was withdrawn"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "invalid-request: The request is not valid"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "rate-limited: Too many requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Request Link",
+        "tags": [
+          "people"
+        ]
+      }
+    },
+    "/v1/auth/sessions": {
+      "post": {
+        "description": "Use a magic link once: a session for its user. Call it from a button (POST), never\nwhen the link's page loads, so mail scanners that open links do not use it up.",
+        "operationId": "redeem_v1_auth_sessions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedeemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "link-invalid: This link is not valid"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: A valid API key is needed; session-required: Sign in to continue"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "forbidden: This key may not do that; access-revoked: Access was withdrawn"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "invalid-request: The request is not valid"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Redeem",
+        "tags": [
+          "people"
+        ]
+      }
+    },
+    "/v1/auth/sessions/current": {
+      "delete": {
+        "description": "End this session (the `X-User-Session` sent).",
+        "operationId": "sign_out_v1_auth_sessions_current_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: A valid API key is needed; session-required: Sign in to continue; session-required: Sign in to continue"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "forbidden: This key may not do that; access-revoked: Access was withdrawn"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Sign Out",
+        "tags": [
+          "people"
+        ]
+      }
+    },
     "/v1/chunks/{chunk_id}": {
       "get": {
         "description": "One indexed chunk of the served commit.",
@@ -1520,7 +1949,7 @@
                 }
               }
             },
-            "description": "unauthorized: A valid API key is needed"
+            "description": "unauthorized: A valid API key is needed; session-required: Sign in to continue"
           },
           "403": {
             "content": {
@@ -1530,7 +1959,7 @@
                 }
               }
             },
-            "description": "forbidden: This key may not do that"
+            "description": "forbidden: This key may not do that; access-revoked: Access was withdrawn"
           },
           "404": {
             "content": {
@@ -1597,7 +2026,7 @@
                 }
               }
             },
-            "description": "unauthorized: A valid API key is needed"
+            "description": "unauthorized: A valid API key is needed; session-required: Sign in to continue"
           },
           "403": {
             "content": {
@@ -1607,7 +2036,7 @@
                 }
               }
             },
-            "description": "forbidden: This key may not do that"
+            "description": "forbidden: This key may not do that; access-revoked: Access was withdrawn"
           }
         },
         "security": [
@@ -1648,7 +2077,7 @@
                 }
               }
             },
-            "description": "unauthorized: A valid API key is needed"
+            "description": "unauthorized: A valid API key is needed; session-required: Sign in to continue"
           },
           "403": {
             "content": {
@@ -1658,7 +2087,7 @@
                 }
               }
             },
-            "description": "forbidden: This key may not do that"
+            "description": "forbidden: This key may not do that; access-revoked: Access was withdrawn"
           },
           "404": {
             "content": {
@@ -1724,7 +2153,7 @@
                 }
               }
             },
-            "description": "unauthorized: A valid API key is needed"
+            "description": "unauthorized: A valid API key is needed; session-required: Sign in to continue"
           },
           "403": {
             "content": {
@@ -1734,7 +2163,7 @@
                 }
               }
             },
-            "description": "forbidden: This key may not do that"
+            "description": "forbidden: This key may not do that; access-revoked: Access was withdrawn"
           },
           "404": {
             "content": {
@@ -1812,7 +2241,7 @@
                 }
               }
             },
-            "description": "unauthorized: A valid API key is needed"
+            "description": "unauthorized: A valid API key is needed; session-required: Sign in to continue"
           },
           "403": {
             "content": {
@@ -1822,7 +2251,7 @@
                 }
               }
             },
-            "description": "forbidden: This key may not do that"
+            "description": "forbidden: This key may not do that; access-revoked: Access was withdrawn"
           },
           "404": {
             "content": {
@@ -1975,7 +2404,7 @@
                 }
               }
             },
-            "description": "unauthorized: A valid API key is needed"
+            "description": "unauthorized: A valid API key is needed; session-required: Sign in to continue"
           },
           "403": {
             "content": {
@@ -1985,7 +2414,7 @@
                 }
               }
             },
-            "description": "forbidden: This key may not do that"
+            "description": "forbidden: This key may not do that; access-revoked: Access was withdrawn"
           },
           "404": {
             "content": {
@@ -2116,7 +2545,7 @@
                 }
               }
             },
-            "description": "unauthorized: A valid API key is needed"
+            "description": "unauthorized: A valid API key is needed; session-required: Sign in to continue"
           },
           "403": {
             "content": {
@@ -2126,7 +2555,7 @@
                 }
               }
             },
-            "description": "forbidden: This key may not do that"
+            "description": "forbidden: This key may not do that; access-revoked: Access was withdrawn"
           },
           "404": {
             "content": {
@@ -2272,7 +2701,7 @@
                 }
               }
             },
-            "description": "unauthorized: A valid API key is needed"
+            "description": "unauthorized: A valid API key is needed; session-required: Sign in to continue"
           },
           "403": {
             "content": {
@@ -2282,7 +2711,7 @@
                 }
               }
             },
-            "description": "forbidden: This key may not do that"
+            "description": "forbidden: This key may not do that; access-revoked: Access was withdrawn"
           },
           "404": {
             "content": {
@@ -2349,7 +2778,7 @@
                 }
               }
             },
-            "description": "unauthorized: A valid API key is needed"
+            "description": "unauthorized: A valid API key is needed; session-required: Sign in to continue"
           },
           "403": {
             "content": {
@@ -2359,7 +2788,7 @@
                 }
               }
             },
-            "description": "forbidden: This key may not do that"
+            "description": "forbidden: This key may not do that; access-revoked: Access was withdrawn"
           }
         },
         "security": [
@@ -2370,6 +2799,53 @@
         "summary": "Index",
         "tags": [
           "service"
+        ]
+      }
+    },
+    "/v1/me": {
+      "get": {
+        "description": "The signed-in person: role, status and budget.",
+        "operationId": "me_v1_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: A valid API key is needed; session-required: Sign in to continue; session-required: Sign in to continue"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "forbidden: This key may not do that; access-revoked: Access was withdrawn; access-revoked: Access was withdrawn"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Me",
+        "tags": [
+          "people"
         ]
       }
     },
@@ -2441,7 +2917,7 @@
                 }
               }
             },
-            "description": "unauthorized: A valid API key is needed"
+            "description": "unauthorized: A valid API key is needed; session-required: Sign in to continue"
           },
           "403": {
             "content": {
@@ -2451,7 +2927,7 @@
                 }
               }
             },
-            "description": "forbidden: This key may not do that"
+            "description": "forbidden: This key may not do that; access-revoked: Access was withdrawn"
           },
           "404": {
             "content": {

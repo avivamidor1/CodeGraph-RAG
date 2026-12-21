@@ -291,3 +291,142 @@ def test_open_store_uses_postgres_with_a_database_url(pg_schema) -> None:
         assert pg_schema in store.status().where
     finally:
         store.close()
+
+
+# --- users, magic links and sessions (12.3) ---------------------------------------------
+
+
+def test_an_access_request_makes_one_pending_user(store) -> None:
+    assert store.request_access("a@x.io", budget_micros=300_000, max_pending=5) == "created"
+    assert store.request_access("a@x.io", budget_micros=300_000, max_pending=5) == "exists"
+    user = store.user_by_email("a@x.io")
+    assert user is not None and (user.status, user.role) == ("pending", "user")
+    assert (user.budget_micros, user.spent_micros, user.remaining_micros) == (300_000, 0, 300_000)
+    assert store.users("pending") == [user] and store.users("approved") == []
+    assert [e[2] for e in store.events(user.id)] == ["requested"]
+
+
+def test_requests_past_the_pending_cap_store_nothing(store) -> None:
+    for i in range(2):
+        assert store.request_access(f"u{i}@x.io", budget_micros=1, max_pending=2) == "created"
+    assert store.request_access("late@x.io", budget_micros=1, max_pending=2) == "full"
+    assert store.user_by_email("late@x.io") is None
+    assert "request-dropped:pending-cap" in [e[2] for e in store.events()]
+
+
+def test_parallel_requests_for_one_address_make_one_user(store) -> None:
+    results: list[str] = []
+    lock = threading.Lock()
+
+    def ask() -> None:
+        outcome = store.request_access("same@x.io", budget_micros=1, max_pending=50)
+        with lock:
+            results.append(outcome)
+
+    threads = [threading.Thread(target=ask) for _ in range(8)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert results.count("created") == 1 and results.count("exists") == 7
+    assert len(store.users()) == 1
+
+
+def test_the_admin_is_created_or_promoted(store) -> None:
+    admin = store.ensure_admin("boss@x.io", budget_micros=1_000_000)
+    assert (admin.role, admin.status) == ("admin", "approved")
+    assert store.ensure_admin("boss@x.io", budget_micros=5).id == admin.id  # idempotent
+    store.request_access("p@x.io", budget_micros=1, max_pending=5)
+    promoted = store.ensure_admin("p@x.io", budget_micros=1)
+    assert (promoted.role, promoted.status) == ("admin", "approved")
+
+
+def test_a_link_works_once_for_an_approved_user(store) -> None:
+    user = store.create_user("a@x.io", status="approved", budget_micros=1, actor="admin")
+    token = store.issue_token(user.id, "approval", ttl_s=60, now=1000.0)
+    assert len(token) >= 40
+    redeemed = store.redeem_token(token, session_ttl_s=3600, now=1010.0)
+    assert redeemed is not None and redeemed.user.id == user.id
+    assert redeemed.expires == 1010.0 + 3600
+    assert store.redeem_token(token, session_ttl_s=3600, now=1011.0) is None  # used
+    assert store.session_user(redeemed.session_token, now=1020.0).id == user.id
+    assert store.session_user(redeemed.session_token, now=1010.0 + 3601) is None  # expired
+    assert store.session_user("not-a-session") is None
+
+
+def test_links_expire_and_a_newer_one_cancels_the_older(store) -> None:
+    user = store.create_user("a@x.io", status="approved", budget_micros=1, actor="admin")
+    old = store.issue_token(user.id, "sign-in", ttl_s=60, now=1000.0)
+    new = store.issue_token(user.id, "sign-in", ttl_s=60, now=1001.0)
+    assert store.redeem_token(old, 3600, now=1002.0) is None  # cancelled by the newer
+    assert store.redeem_token(new, 3600, now=1062.0) is None  # expired
+    other = store.issue_token(user.id, "approval", ttl_s=60, now=1003.0)
+    store.issue_token(user.id, "sign-in", ttl_s=60, now=1004.0)  # another purpose
+    assert store.redeem_token(other, 3600, now=1005.0) is not None
+
+
+def test_only_digests_of_tokens_are_stored(store) -> None:
+    user = store.create_user("a@x.io", status="approved", budget_micros=1, actor="admin")
+    token = store.issue_token(user.id, "sign-in", ttl_s=60)
+    session = store.redeem_token(token, 3600).session_token
+    with store._tx() as db:
+        kept = [r[0] for r in db.execute(store._q("SELECT token_sha256 FROM {s}login_tokens"))] + [
+            r[0] for r in db.execute(store._q("SELECT token_sha256 FROM {s}sessions"))
+        ]
+    assert token not in kept and session not in kept
+    assert all(len(k) == 64 for k in kept)
+
+
+def test_a_link_of_a_user_no_longer_approved_opens_nothing(store) -> None:
+    user = store.create_user("a@x.io", status="approved", budget_micros=1, actor="admin")
+    token = store.issue_token(user.id, "approval", ttl_s=60)
+    with store._tx() as db:  # as if the status changed by hand, keeping the link
+        db.execute(store._q("UPDATE {s}users SET status = 'rejected' WHERE id = ?"), (user.id,))
+    assert store.redeem_token(token, 3600) is None
+
+
+def test_revoking_ends_sessions_and_links_at_once(store) -> None:
+    user = store.create_user("a@x.io", status="approved", budget_micros=1, actor="admin")
+    session = store.redeem_token(store.issue_token(user.id, "sign-in", 60), 3600).session_token
+    pending_link = store.issue_token(user.id, "approval", 60)
+    revoked = store.set_status(user.id, "revoked", actor="user:1")
+    assert revoked is not None and revoked.status == "revoked"
+    assert store.session_user(session) is None
+    assert store.redeem_token(pending_link, 3600) is None
+    assert store.set_status(999_999, "revoked", actor="x") is None
+    assert [e[2] for e in store.events(user.id)][-1] == "revoked"
+
+
+def test_parallel_redeems_of_one_link_make_one_session(store) -> None:
+    user = store.create_user("a@x.io", status="approved", budget_micros=1, actor="admin")
+    token = store.issue_token(user.id, "sign-in", 60)
+    results = []
+    lock = threading.Lock()
+
+    def redeem() -> None:
+        found = store.redeem_token(token, 3600)
+        with lock:
+            results.append(found)
+
+    threads = [threading.Thread(target=redeem) for _ in range(6)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert sum(r is not None for r in results) == 1
+
+
+def test_signing_out_deletes_the_session(store) -> None:
+    user = store.create_user("a@x.io", status="approved", budget_micros=1, actor="admin")
+    session = store.redeem_token(store.issue_token(user.id, "sign-in", 60), 3600).session_token
+    store.delete_session(session)
+    assert store.session_user(session) is None
+
+
+def test_deleting_a_user_deletes_their_links_sessions_and_events(store) -> None:
+    user = store.create_user("a@x.io", status="approved", budget_micros=1, actor="admin")
+    session = store.redeem_token(store.issue_token(user.id, "sign-in", 60), 3600).session_token
+    with store._tx() as db:
+        db.execute(store._q("DELETE FROM {s}users WHERE id = ?"), (user.id,))
+    assert store.session_user(session) is None
+    assert store.events(user.id) == []
