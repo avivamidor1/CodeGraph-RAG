@@ -20,12 +20,13 @@ Each ``make_*`` returns a node function ``fn(state, call) -> NodeOutcome`` for
   partial ones, each group by round and rank (the hybrid and graph lists interleaved). Fix 1:
   the round's new chunks are ordered by their rerank score for the round's query (graph-only
   chunks scored by the same reranker), and up to ``bridge_pins`` cut chunks that connect two
-  kept ones in the code graph are pinned in (``find_bridges``).
+  strong kept ones in the code graph (graded relevant, or in the first ``AGENT_HYBRID_TOP_K``)
+  are pinned in (``find_bridges``).
 """
 
 import json
 import threading
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -448,15 +449,19 @@ def find_bridges(
     graph: Any,
     chunks: Any,
     limit: int,
+    strong: Collection[str] | None = None,
 ) -> list[Bridge]:
     """Up to ``limit`` bridges among the cut chunks' nodes, earliest in the order first.
 
     A node N qualifies when a kept chunk A shows a call from A's node to N, and N calls the
     node of another kept chunk B. The pinned chunk is the part of N that holds the N->B call:
-    a part already in the pool, or else that part from the chunk store."""
-    kept: dict[str, list[Document]] = {}
+    a part already in the pool, or else that part from the chunk store. With ``strong``, both
+    A and B must be in it (the strict policy: see ``strong_chunks``)."""
+    in_context = {str(pool[cid].metadata.get("qualified_name")) for cid in keep}
+    kept: dict[str, list[Document]] = {}  # the chunks a bridge may connect, by node
     for cid in keep:
-        kept.setdefault(str(pool[cid].metadata.get("qualified_name")), []).append(pool[cid])
+        if strong is None or cid in strong:
+            kept.setdefault(str(pool[cid].metadata.get("qualified_name")), []).append(pool[cid])
     by_node: dict[str, list[Document]] = {}
     for cid in cut:
         by_node.setdefault(str(pool[cid].metadata.get("qualified_name")), []).append(pool[cid])
@@ -464,7 +469,7 @@ def find_bridges(
     for node in by_node:
         if len(bridges) >= limit:
             break
-        if node in kept or not graph.has_node(node):
+        if node in in_context or not graph.has_node(node):
             continue
         callers = []
         for edge in graph.in_edges(node, BRIDGE_EDGES, BRIDGE_MIN_CONFIDENCE):
@@ -502,6 +507,21 @@ def find_bridges(
             )
             break
     return bridges
+
+
+def strong_chunks(
+    state: AgentState, order: Sequence[str], depth: int | None
+) -> frozenset[str] | None:
+    """The chunks a bridge may connect under the strict policy: those the last grade called
+    ``relevant``, and the first ``depth`` of this merge's order (the depth at which the hybrid
+    search itself returns its results, ``AGENT_HYBRID_TOP_K``). None: any kept chunk."""
+    if depth is None:
+        return None
+    grades = state.get("grades") or []
+    relevant: set[str] = set()
+    if grades and grades[-1].grade is not None:
+        relevant = {g.chunk_id for g in grades[-1].grade.chunks if g.label == "relevant"}
+    return frozenset(order[:depth]) | frozenset(relevant)
 
 
 def pin_bridges(keep: Sequence[str], bridges: Sequence[Bridge], cap: int) -> list[str]:
@@ -549,10 +569,13 @@ def make_merge(
     graph: Any = None,
     chunks: Any = None,
     bridge_pins: int = 0,
+    strong_depth: int | None = None,
 ) -> Any:
     """``reranker`` (Fix 1, D1): order this round's new chunks by rerank score; None keeps the
     discovery order. ``graph`` and ``bridge_pins`` (D2): pin up to that many bridges; the
-    chunk store (``chunks``) gives a bridge's part when the pool lacks it."""
+    chunk store (``chunks``) gives a bridge's part when the pool lacks it. ``strong_depth``
+    (D9): a bridge's ends must be graded relevant or in the order's first ``strong_depth``
+    (the agent passes ``AGENT_HYBRID_TOP_K``); None lets any kept chunk be an end."""
 
     def merge(state: AgentState, call: NodeCall) -> NodeOutcome:
         pool = state.get("pool") or {}
@@ -574,7 +597,8 @@ def make_merge(
         keep, cut = order[:max_chunks], order[max_chunks:]
         bridges: list[Bridge] = []
         if graph is not None and bridge_pins > 0 and cut:
-            bridges = find_bridges(pool, keep, cut, graph, chunks, bridge_pins)
+            strong = strong_chunks(state, order, strong_depth)
+            bridges = find_bridges(pool, keep, cut, graph, chunks, bridge_pins, strong)
             keep = pin_bridges(keep, bridges, max_chunks)
             cut = [cid for cid in order if cid not in keep]
         added = []

@@ -225,7 +225,8 @@ class Settings(BaseSettings):
     agent_max_context_chunks: int = Field(default=20, ge=1)
     # Fix 1: the merge orders a round's new chunks by rerank score for the round's query (graph
     # chunks scored by RERANKER_MODEL), and pins up to AGENT_BRIDGE_PINS cut chunks that connect
-    # two kept ones in the code graph. False and 0 give the merge before the fix.
+    # two strong kept ones in the code graph (graded relevant, or in the merge's first
+    # AGENT_HYBRID_TOP_K). False and 0 give the merge before the fix.
     agent_merge_rerank: bool = True
     agent_bridge_pins: int = Field(default=2, ge=0)
     # Stage 8.8: one rewrite matched two at 2.5 s less a question; none lost 11 points.

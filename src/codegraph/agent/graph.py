@@ -77,6 +77,9 @@ class AgentConfig:
     max_context_chunks: int = 20
     merge_rerank: bool = True  # Fix 1 (D1): new chunks ordered by rerank score at the merge
     bridge_pins: int = 2  # Fix 1 (D2): cut chunks connecting kept ones, pinned in
+    # Fix 1 (D9): a bridge's two ends must be graded relevant or in the merge's first this many
+    # (the hybrid search's own depth, AGENT_HYBRID_TOP_K); None lets any kept chunk be an end
+    bridge_endpoint_depth: int | None = 10
     graph_max_tool_calls: int = 4
     graph_max_rounds: int = 2
     sufficient_thresholds: tuple[tuple[str, float], ...] = (("jev", 0.90), ("llm", 0.80))
@@ -94,6 +97,7 @@ class AgentConfig:
             max_context_chunks=settings.agent_max_context_chunks,
             merge_rerank=settings.agent_merge_rerank,
             bridge_pins=settings.agent_bridge_pins,
+            bridge_endpoint_depth=settings.agent_hybrid_top_k,
             graph_max_tool_calls=settings.agent_graph_max_tool_calls,
             graph_max_rounds=settings.agent_graph_max_rounds,
             sufficient_thresholds=tuple(sorted(settings.agent_sufficient_thresholds.items())),
@@ -137,6 +141,7 @@ def compile_workflow(
             graph=getattr(c.toolkit, "store", None) if config.bridge_pins else None,
             chunks=getattr(c.toolkit, "chunks", None),
             bridge_pins=config.bridge_pins,
+            strong_depth=config.bridge_endpoint_depth,
         ),
         "grade_context": make_grade_context(c.decider, thresholds),
         "rewrite_query": make_rewrite_query(c.rewriter or c.writer),

@@ -16,7 +16,14 @@ from langchain_core.documents import Document
 
 from codegraph.agent.models import AgentOptions, GradeRecord
 from codegraph.agent.node import NodeCall
-from codegraph.agent.retrieve import Bridge, find_bridges, make_merge, pin_bridges, pool_order
+from codegraph.agent.retrieve import (
+    Bridge,
+    find_bridges,
+    make_merge,
+    pin_bridges,
+    pool_order,
+    strong_chunks,
+)
 from codegraph.agent.state import AgentState, PoolUpdate, initial_state, merge_pool
 from codegraph.agent.usage import NodeUsage
 from codegraph.config.settings import Settings
@@ -200,7 +207,8 @@ def round_state(run: str, number: int) -> tuple[AgentState, str]:
     return state, query
 
 
-def fixed_merge(reranker: Any = None) -> Any:
+def fixed_merge(reranker: Any = None, strong_depth: int | None = 10) -> Any:
+    """The merge as the agent builds it: rerank on, 2 pins, ends in the first 10 or relevant."""
     info = FIXTURE["chunks"]
     edges = [
         edge(e["source"], e["target"], *[s[0] for s in e["sites"]], confidence=e["sites"][0][1])
@@ -213,6 +221,7 @@ def fixed_merge(reranker: Any = None) -> Any:
         graph=graph,
         chunks=FakeChunks(info),
         bridge_pins=2,
+        strong_depth=strong_depth,
     )
 
 
@@ -416,3 +425,58 @@ def test_find_bridges_stops_at_the_limit() -> None:
     assert find_bridges(pool, ["A", "B"], ["X", "S#part1"], graph, chunks, 0) == []
     (bridge,) = find_bridges(pool, ["A", "B"], ["X", "S#part1"], graph, chunks, 1)
     assert bridge.chunk_id == "S#part1"
+
+
+# --- the strict ends (D9) ---------------------------------------------------------------------
+
+
+def test_strong_chunks_are_the_first_k_and_the_relevant() -> None:
+    state = {**initial_state("Q"), "grades": [grade({"deep": "relevant", "p": "partial"})]}
+    order = ["a", "b", "c", "p", "deep"]
+    assert strong_chunks(state, order, 2) == {"a", "b", "deep"}
+    assert strong_chunks(state, order, None) is None
+
+
+def deep_end_case() -> tuple[Any, ...]:
+    """A (1st) calls S, S calls B; B is kept but 4th, past a depth of 2 (as the weak pins seen on
+    the verified set and the v1 test run had one end at the 12th to 18th place of 20)."""
+    state, graph, chunks = bridge_case()
+    info = {"qualified_name": "m.Y", "kind": "function", "source_kind": "library",
+            "file_path": "y.py", "start_line": 1, "end_line": 5}  # fmt: skip
+    pool = dict(state["pool"])
+    b = pool.pop("B")
+    pool = {"A": pool["A"], "X": pool["X"], "Y": chunk_doc("Y", info, "hybrid", 3)}
+    pool["B"] = Document(id="B", page_content="B", metadata={**b.metadata, "rank": 4})
+    pool["S#part1"] = state["pool"]["S#part1"]
+    return {**state, "pool": pool}, graph, chunks
+
+
+def test_a_bridge_to_a_deep_end_is_not_pinned() -> None:
+    state, graph, chunks = deep_end_case()
+    loose = make_merge(4, graph=graph, chunks=chunks, bridge_pins=2)(state, node_call())
+    assert [b["chunk_id"] for b in loose.decision["bridges"]] == ["S#part1"]
+    strict = make_merge(4, graph=graph, chunks=chunks, bridge_pins=2, strong_depth=2)
+    outcome = strict(state, node_call())
+    assert outcome.decision["bridges"] == [] and "S#part1" not in outcome.chunk_ids
+
+
+def test_a_deep_end_graded_relevant_still_counts() -> None:
+    state, graph, chunks = deep_end_case()
+    state = {**state, "grades": [grade({"B": "relevant"})]}
+    # B (4th by rank, past the depth of 2) is strong because the grader called it relevant
+    assert strong_chunks(state, ["A", "X", "Y", "B"], 2) == {"A", "X", "B"}
+    strict = make_merge(4, graph=graph, chunks=chunks, bridge_pins=2, strong_depth=2)
+    outcome = strict(state, node_call(1))
+    assert [b["chunk_id"] for b in outcome.decision["bridges"]] == ["S#part1"]
+
+
+def test_the_original_bridge_passes_the_strict_rule_with_its_ends_1st_and_4th() -> None:
+    state, _ = round_state("run1", 0)
+    outcome = fixed_merge()(state, node_call(0))
+    (bridge,) = outcome.decision["bridges"]
+    assert bridge["chunk_id"] == SOLVE
+    assert outcome.chunk_ids.index(bridge["to"]) + 1 == 1  # request_body_to_args
+    assert outcome.chunk_ids.index(bridge["from"]) + 1 == 4  # get_request_handler's app
+    # without any bridge, the ranking alone cuts it in this round
+    rerank_only = make_merge(20, reranker=FakeReranker(FIXTURE["scores"]))(state, node_call(0))
+    assert SOLVE not in rerank_only.chunk_ids
