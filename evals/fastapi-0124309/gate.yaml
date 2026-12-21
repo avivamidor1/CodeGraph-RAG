@@ -9,28 +9,46 @@
 # runs (8.12), so quality bounds sit about 5 to 7 points under the measured values.
 format: 1
 runs:
-  - name: agent-v2-test-dstar-haiku
+  # Fix 1: D* with the relevance-ranked merge and bridge pinning. The thresholds stay 8.12's
+  # (measured on agent-v2-test-dstar-haiku); the fixed run's values follow each one.
+  - name: agent-v2-test-dstar-fix1
     split: test
-    why: D*, the default agent (Haiku 5.5 answering), on the 50 held-out questions (8.12)
+    why: D*, the default agent (Haiku 5.5 answering), on the 50 held-out questions (8.12; Fix 1)
     thresholds:
-      correctness: {min: 0.86}       # measured 0.916
-      faithfulness: {min: 0.82}      # 0.874 (a mean, as 8.3 advises)
-      pool_recall: {min: 0.80}       # essential groups in context, 0.865
-      essential_cited: {min: 0.80}   # 0.865
-      route_correct: {min: 0.80}     # 0.86
+      correctness: {min: 0.86}       # 8.12 measured 0.916; Fix 1 0.915
+      faithfulness: {min: 0.82}      # 0.874 (a mean, as 8.3 advises); Fix 1 0.849
+      pool_recall: {min: 0.80}       # essential groups in context, 0.865; Fix 1 0.894
+      essential_cited: {min: 0.80}   # 0.865; Fix 1 0.894
+      route_correct: {min: 0.80}     # 0.86; Fix 1 0.86
       trace_ok: {min: 1.0}           # every trace met the trace contract
-      per_1000_usd: {max: 5.00}      # $3.31 per 1,000 questions
+      per_1000_usd: {max: 5.00}      # $3.31 per 1,000 questions; Fix 1 $2.96 (more cache hits)
   # Stage 10.8: follow-up questions, the condenser (condense-v3) in front of the same agent, on the
   # frozen dev conversation set (33 dialogues). The run must be of this agent, this condenser
   # (prompt version and settings), this window and this set. Thresholds are the measured values
   # minus a noise margin; the stage's own end-to-end target (a gap of at most 5 points) was not
   # met and is recorded as such in the Stage 10 file: with 22 follow-ups its interval is +-10.
-  - name: conversation-v1-dev-condense-v3
+  - name: conversation-v1-dev-fix1
     kind: conversation
     split: dev
     why: condense-v3, the condenser the app runs, on the dev conversation set (10.8)
     thresholds:
-      pass_through: {min: 0.9}             # measured 10/11 = 0.909
-      entities_kept: {min: 0.85}           # 20/22 = 0.909
-      follow_up_correctness: {min: 0.80}   # 0.867
-      gap_points: {max: 12.0}              # +6.3 against the same targets asked alone
+      pass_through: {min: 0.9}             # measured 10/11 = 0.909; Fix 1 10/11
+      entities_kept: {min: 0.85}           # 20/22 = 0.909; Fix 1 19/22 = 0.864
+      follow_up_correctness: {min: 0.80}   # 0.867; Fix 1 0.868
+      gap_points: {max: 12.0}              # +6.3 against the same targets asked alone; Fix 1 +6.1
+  # Fix 1: the verified set (verified/, 20 questions written and checked outside the project; its
+  # run files are in verified/results/). Thresholds are the fixed agent's values minus a noise
+  # margin: on this set a repeat with identical contexts moved correctness by 25 to 33 points on
+  # 5 of 16 questions. Route accuracy is not gated (its gold route is derived from the category).
+  - name: agent-v2-test-verified-fix1
+    dataset: verified
+    split: test
+    why: D* with Fix 1 on the verified set (library evidence only, partial answers allowed)
+    thresholds:
+      correctness: {min: 0.78}         # measured 0.858 (baseline before the fix 0.904)
+      faithfulness: {min: 0.82}        # 0.882
+      pool_recall: {min: 0.66}         # source symbols in context, 0.732 (baseline 0.720)
+      essential_cited: {min: 0.66}     # source symbols cited, 0.732 (baseline 0.678)
+      citations_library: {min: 0.60}   # citations into library code, 0.687 (baseline 0.697)
+      trace_ok: {min: 1.0}
+      per_1000_usd: {max: 8.00}        # $3.75 per 1,000 questions (baseline $6.20, fewer cache hits)

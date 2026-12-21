@@ -1,6 +1,6 @@
 # Fix 1: graph chunks lost at the merge, and the verified evaluation set
 
-**Status:** in progress on branch `fix-graph-merge` (from `main` after Stage 10). Approved by the user on 2026-12-21: the two fixes (relevance-ranked merge, bridge pinning) and the verified FastAPI evaluation set. Stage 11 is skipped for now (the user's decision, 2026-12-21). This is not a stage: it fixes a defect found after Stage 10, so its sub-tasks are numbered F1.1, F1.2, ...
+**Status:** done (2026-12-21) on branch `fix-graph-merge` (from `main` after Stage 10), not merged: the user reviews it. Done-when 1, 2 and 4 are met; 3 is met on pool recall and the v1 gate but **not on verified-set correctness as written** (85.8 against 90.4; the drop sits on questions whose context did not change, see Results). Approved by the user on 2026-12-21: the two fixes (relevance-ranked merge, bridge pinning) and the verified FastAPI evaluation set. Stage 11 is skipped for now (the user's decision, 2026-12-21). This is not a stage: it fixes a defect found after Stage 10, so its sub-tasks are numbered F1.1, F1.2, ...
 
 ## Goal
 Graph search finds the functions that connect a question's pieces of code, but the agent's merge can cut them before the grader or the answer model sees them. The goal is to stop losing those chunks, measured on a new, independently verified evaluation set, without other changes to the agent.
@@ -42,11 +42,14 @@ In the committed runs the defect is rare: the gated v1 test run lost no essentia
 | Run | Estimate | Actual |
 |---|---|---|
 | Verified set, baseline (D\* before the fix, F1.3), agent and judge | $0.09 | $0.157 ($0.124 + $0.033): the set's questions rewrite more and carry longer contexts than v1's |
-| Verified set, fixed, agent and judge | $0.09 | |
-| Verified set, rerank only (ablation), agent and judge | $0.09 | |
-| v1 test split, fixed (the gate's run), agent and judge | $0.25 | |
-| Conversation set, fixed (the gate's run), agent and judge | $0.20 | |
-| Reserve | $0.28 | |
+| Replay fixture: rerank-3 scores for the two traces' chunks (F1.5) | – | $0.0004 |
+| Verified set, fixed, agent and judge | $0.09 (re-estimated $0.17 after F1.3) | $0.107 ($0.075 + $0.032; more cache hits than the baseline) |
+| Verified set, rerank only (ablation), agent and judge | $0.09 (cut to the 4 graph-route questions, $0.04) | $0.032 ($0.025 + $0.007) |
+| v1 test split, fixed (the gate's run), agent and judge | $0.25 | $0.206 ($0.148 + $0.058) |
+| Conversation set, fixed (the gate's run), agent, condenser and judge | $0.20 (dry run: $0.216, at most $0.336) | $0.236 ($0.196 + $0.004 + $0.036) |
+| **Total** | **$1.00** | **$0.738** |
+
+The investigation before this fix spent $0.0009 (one rerank of run 1's pools), outside this budget.
 
 ## Sub-tasks
 | # | Sub-task | Details | Effort |
@@ -56,16 +59,55 @@ In the committed runs the defect is rare: the gated v1 test run lost no essentia
 | F1.3 ✅ | **Baseline on the verified set** | Upload it to Langfuse; run the current agent (D\*) on it, judge it, commit the run file. | medium |
 | F1.4 ✅ | **Relevance-ranked merge** (D1, D3) | `make_merge` gets the reranker; graph-only new chunks scored for the round's query; the order inside the new group by score; Voyage cost counted on the merge node; fallback on error. Settings and `AgentConfig`. Tests: a relevant graph chunk found late is kept; groups `relevant` and `partial` unchanged; off equals the old merge; reranker failure falls back. | high |
 | F1.5 ✅ | **Bridge pinning** (D2) | Find and pin bridges after ordering, with the code graph and the chunk store; record them in the merge's decision. Tests: A→S→B pinned; the part holding the S→B site chosen, added from the chunk store when the pool lacks it; no pin without both endpoints kept or below medium confidence; the cap respected; endpoints never displaced; the replay of the two traces keeps both chunks. | high |
-| F1.6 | **Evaluation** | Price, then run: the verified set fixed and rerank-only, compared with F1.3 (`eval agent-compare`); the v1 test split and the conversation set with the fix, judged; `gate.yaml` names the new runs and the verified run. Ledger filled. | medium |
-| F1.7 | **Close** | Results here, `docs/HLevelP.md`, `CLAUDE.md`, `evals/README.md`. Push the branch; the user reviews (no merge). | medium |
+| F1.6 ✅ | **Evaluation** | Price, then run: the verified set fixed and rerank-only, compared with F1.3 (`eval agent-compare`); the v1 test split and the conversation set with the fix, judged; `gate.yaml` names the new runs and the verified run. Ledger filled. | medium |
+| F1.7 ✅ | **Close** | Results here, `docs/HLevelP.md`, `CLAUDE.md`, `evals/README.md`. The branch is left for the user's review (no push or merge without the user). | medium |
 
 ## Results
-**F1.3, the baseline** (`verified/results/agent/agent-v2-test-dstar-baseline.json`, D\* as on `main`, Haiku answering, judged): correctness 90.4, correct 14 of 20, faithfulness 89.4, pool recall of the source symbols 72.0, symbols cited 67.8, citations into library code 69.7, inside the source symbols 48.3; statuses 4 answered and 16 partial; $0.124 for the 20 questions. Only 4 questions took a graph route (F01, F04, F09, F11); the fix can change only questions whose merge cuts chunks, which in practice means those.
+**F1.3, the baseline** (`verified/results/agent/agent-v2-test-verified-baseline.json`, D\* as on `main`, Haiku answering, judged): correctness 90.4, correct 14 of 20, faithfulness 89.4, pool recall of the source symbols 72.0, symbols cited 67.8, citations into library code 69.7, inside the source symbols 48.3; statuses 4 answered and 16 partial; $0.124 for the 20 questions. Only 4 questions took a graph route (F01, F04, F09, F11); the fix can change only questions whose merge cuts chunks, which in practice means those.
 
 **F1.4 and F1.5** (one commit: both change the same merge function, `make_merge` in `codegraph.agent.retrieve`). `pool_order` takes the round's scores; `new_chunk_scores` reranks the graph-only new chunks for the round's query (the merge records `reranked` and pays the Voyage cost); `find_bridges` and `pin_bridges` add up to `AGENT_BRIDGE_PINS` bridges (recorded as `bridges`, each with its two call lines). Settings `AGENT_MERGE_RERANK` (true) and `AGENT_BRIDGE_PINS` (2), fields of `AgentConfig`. Tests in `tests/test_agent_merge.py`, including a replay of every merge in the two traces (`tests/fixtures/agent/merge-body-validation.json`: the recorded lists and grades, rerank-3 scores from the cache, the code graph's edges among the chunks). With both fixes off the replay gives each recorded merge exactly. With them on, run 1 keeps `solve_dependencies#part1` (the bridge from `app`'s call at `routing.py:529` to `request_body_to_args` at `utils.py:797`) and `ModelField.validate` (by score) in both rounds, and run 2 keeps `ModelField.validate` in its first round. Run 2 never found `solve_dependencies`, and no merge can keep a chunk that no search found. As intended (D3), the committed gate now fails until the fresh runs of F1.6. Building the fixture cost $0.0004 (rerank).
+
+**F1.6, the evaluation.** Run files: `verified/results/agent/agent-v2-test-verified-fix1.json` and `-rerank-only.json` (the 4 graph-route questions with `AGENT_BRIDGE_PINS=0`), `results/agent/agent-v2-test-dstar-fix1.json` (v1 test), `results/conversation/conversation-v1-dev-fix1.json`. `gate.yaml` names the three fixed runs (v1 test and conversation with their 8.12 and 10.8 thresholds; the verified run with thresholds at its values minus a noise margin) and the gate passes. Run files are renamed `agent-v2-test-verified-*` so that a name is gated once (the gate now refuses a repeated name).
+
+*v1 test split (50 questions), fixed against 8.12's D\* (`eval agent-compare`, paired bootstrap):*
+
+| | D\* (8.12) | D\* + Fix 1 | Difference [95% interval] |
+|---|---|---|---|
+| Correctness | 91.6 | 91.5 | −0.1 [−4.5, +4.1] |
+| Correct | 76.0 | 76.0 | 0 |
+| Essential evidence in context (pool recall) | 86.5 | 89.4 | **+2.9 [0.0, +6.3]** |
+| Essential groups cited | 86.5 | 89.4 | **+2.9 [0.0, +6.3]** |
+| Faithfulness (mean) | 87.4 | 84.9 | −2.5 [−5.6, +0.4] |
+| Multi-hop pool recall (n = 12) | 63.2 | 77.1 | **+13.9 [+4.9, +24.3]** |
+| Multi-hop correctness | 78.6 | 83.1 | +4.4 [−8.3, +17.2] |
+| Structural correctness (n = 11) | 88.2 | 84.5 | −3.6 [−10.9, 0.0] |
+| Cost per 1,000 questions | $3.31 | $2.96 | lower because more decisions came from the cache, not because of the fix |
+
+Five multi-hop questions gained an essential group (001, 002, 005, 012, 015; correctness +33, 0, 0, +20, +50 points). One question lost one: structural-006 lost `get_dependant` (correctness 100 to 60). Its trace shows the planner made a broader second call (16 chunks against 11), so this round's new chunks filled the cap and `get_dependant`, graded `partial` in round 0, was cut by the existing rule that ranks new chunks before partial ones (follow-up 1). No bridge was pinned there, and the scores only reorder the new group, so the old merge would have cut it on the same inputs. The other changes in correctness are on lookup-route questions whose contexts were the same in both runs.
+
+*Verified set (20 questions):*
+
+| | Baseline (F1.3) | Fix 1 | Rerank only (4 graph-route questions) |
+|---|---|---|---|
+| Correctness | 90.4 | 85.8 | – |
+| Correct | 14 of 20 | 12 of 20 | – |
+| Source symbols in context | 72.0 | 73.2 | – |
+| Source symbols cited | 67.8 | 73.2 | – |
+| Grounded | 90.0 | 100.0 | – |
+| Faithfulness | 89.4 | 88.2 | – |
+| Citations into library code | 69.7 | 68.7 | – |
+| The 4 graph-route questions: correctness / pool recall | 87.5 / 87.5 | 87.5 / 93.8 | 93.8 / 93.8 |
+
+The correctness drop is not the fix's: the 16 lookup-route questions had **the same final context** in both runs (the merge never cut on them), yet five of them moved by 25 to 33 points (F03, F08, F12, F15, F16): the answer model and the judge vary on identical input. On the 4 questions where the fix changed the context, correctness was the same (F01 75, F04 75, F09 100, F11 100) and F01 now holds `solve_dependencies#part1` (pool recall 50 to 75). With 20 questions and this much noise, the set cannot show a correctness effect of this size either way.
+
+*The bridges in practice.* On the verified set the fixed run pinned 6 bridges over 4 merges. The grader called them `partial` 4 times, `relevant` once and `irrelevant` once. Every weak pin had an endpoint near the bottom of the kept list (15th to 18th of 20), while in the original trace both endpoints were near the top (1st and 4th). The rerank-only ablation scored at least as well on those 4 questions. The bridge rule is kept as approved (the verified set is held out and is not tuned on); tightening it is follow-up 5.
+
+*Conversation set:* every gate threshold holds (pass-through 10/11, entities kept 19/22 against 20/22 before, follow-up correctness 86.8 against 86.7, gap +6.1 against +6.3). The condenser did not change; its entity retention moves by one dialogue between runs.
 
 ## Follow-ups (not in this fix)
 - Chunks graded `partial` lose their place to new, ungraded chunks; chunks pruned as irrelevant come back when found again.
 - Repeated graph calls are detected by the text of their arguments, not the node they resolve to.
 - The graph planner is not cached, so the tools it picks, and what is found, vary between runs.
 - A callee becomes its first part only (`graph/context.py`); bridge pinning covers the case where the next call is in a later part, the tools do not.
+- **Tighten bridge pinning** (measure on v1 dev, not on the verified set): pin only when both endpoints are graded `relevant` or among the top half of the kept list. On the verified run every weak pin had an endpoint in the bottom quarter, and the original trace's endpoints were 1st and 4th. Or turn it off (`AGENT_BRIDGE_PINS=0`) if dev shows no gain over rerank-only.
+- The verified set's 20 questions are too few to measure correctness effects of a few points (5 of 16 unchanged-context questions moved by 25 to 33 points between two runs). Repeats, or a larger verified set, would be needed for that.

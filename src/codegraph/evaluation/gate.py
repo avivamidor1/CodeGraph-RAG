@@ -67,6 +67,9 @@ class GateFile(BaseModel):
     def _format(self) -> "GateFile":
         if self.format != GATE_FORMAT:
             raise ValueError(f"gate format {self.format}, expected {GATE_FORMAT}")
+        names = [run.name for run in self.runs]
+        if len(set(names)) != len(names):
+            raise ValueError(f"a run is gated twice (names must be unique): {names}")
         return self
 
 

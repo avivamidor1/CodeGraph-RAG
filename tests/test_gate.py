@@ -254,3 +254,9 @@ def test_a_conversation_run_below_its_thresholds_fails(settings: Settings) -> No
     result = check_run(run, CONV_GATED, conversation_expected(settings))
     assert "gap_points 7.5 above the maximum 5" in result.failures
     assert "entities_kept 0 below the minimum 0.9" in result.failures
+
+
+def test_a_run_name_is_gated_once() -> None:
+    twice = GatedRun(name="r", dataset="verified", split="test", thresholds=GATED.thresholds)
+    with pytest.raises(ValueError, match="gated twice"):
+        GateFile(format=1, runs=[GATED, twice])
