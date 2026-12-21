@@ -1,0 +1,3691 @@
+{
+ "format": 1,
+ "system": "agent",
+ "split": "test",
+ "agent_prompt_version": "v2",
+ "decider_prompt_version": "v3",
+ "config": {
+  "agent_prompt_version": "v2",
+  "decider_prompt_version": "v3",
+  "config": {
+   "top_k": 10,
+   "max_context_chunks": 20,
+   "merge_rerank": true,
+   "bridge_pins": 0,
+   "graph_max_tool_calls": 4,
+   "graph_max_rounds": 2,
+   "sufficient_thresholds": [
+    [
+     "jev",
+     0.9
+    ],
+    [
+     "llm",
+     0.8
+    ]
+   ],
+   "supported_threshold": 0.5,
+   "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+   "answer_model": "claude-haiku-5-5",
+   "planner_model": "claude-haiku-5-5",
+   "planner_cache": true,
+   "context_trim": {
+    "test_max_lines": 30,
+    "test_window": 3,
+    "outline_max_entries": 12
+   }
+  },
+  "options": {
+   "max_rewrites": 1,
+   "apply_test_policy": false,
+   "route_fallback_confidence": null,
+   "extract_entities": true,
+   "test_weight": null,
+   "rerank_depth": null,
+   "force_route": null,
+   "grade": true,
+   "revise": true
+  },
+  "settings": {
+   "decider_backend": "jev",
+   "jev_model": "jev-latest",
+   "fast_llm_model": "claude-haiku-5-5",
+   "decider_llm_effort": "medium",
+   "decider_llm_thinking": "adaptive",
+   "writer_rewrite_effort": "low",
+   "writer_rewrite_thinking": "disabled",
+   "agent_planner_effort": "low",
+   "answer_llm_effort": "medium",
+   "answer_llm_thinking": "adaptive",
+   "answer_llm_max_tokens": 16000,
+   "answer_llm_fallbacks": "none",
+   "embedding_model": "voyage-code-4",
+   "reranker_model": "rerank-3",
+   "retrieval": {
+    "mode": "hybrid",
+    "header": true,
+    "prefetch_limit": 100,
+    "rrf_k": 60,
+    "top_k": 20,
+    "rerank": true,
+    "rerank_depth": 50,
+    "test_weight": 1.0,
+    "test_quota": null
+   }
+  }
+ },
+ "dataset": {
+  "name": "fastapi-0124309-verified-v1",
+  "version": "v1",
+  "sha256": "7cbd99aab0b4bb4d164d348178c8dee854ef60810cb87d600cc16a9ae30aeb14"
+ },
+ "created_at": "2026-12-20T23:52:05+00:00",
+ "wall_seconds": 23.9,
+ "langfuse": {
+  "run_name": "agent v2 test 2026-12-20T23:52:05Z",
+  "experiment_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/experiments/results?baseline=da65901e13cc9e0c"
+ },
+ "questions": [
+  {
+   "id": "F01",
+   "category": "end_to_end_flow",
+   "split": "test",
+   "answerable": true,
+   "gold_route": "both",
+   "plan_recall": null,
+   "metrics": {
+    "route_correct": 1.0,
+    "grounded": 1.0,
+    "refused_correct": null,
+    "not_refused": 1.0,
+    "pool_recall": 0.75,
+    "essential_cited": 0.75,
+    "citations_in_gold": 0.8125,
+    "citations_library": 0.8125,
+    "graph_recall": null,
+    "cost_usd": 0.006924546,
+    "elapsed_s": 19.81,
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 0.96875,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.9375,
+    "citation_gold_overlap": null
+   },
+   "answer": {
+    "question": "How is an incoming JSON request body parsed and validated before the endpoint runs?",
+    "answer": "The request handler reads the raw body first. If the body is non-empty and the `Content-Type` is `application/json` or ends in `+json`, it is decoded with `request.json()` (fastapi/routing.py:472-489). If there is no `Content-Type` header, it is decoded as JSON only when strict content-type checking is off (fastapi/routing.py:475-478). Otherwise the raw bytes are passed on unparsed (fastapi/routing.py:488-489). The docs describe this default: FastAPI parses the body as JSON only when the header indicates JSON (docs/en/docs/advanced/strict-content-type.md:3). A malformed JSON body raises a `RequestValidationError` with type `json_invalid` (fastapi/routing.py:490-505), which the test confirms returns a 422 (tests/test_tutorial/test_body/test_tutorial001.py:145-155). Other parsing failures become a 400 `HTTPException` unless they are body-limit errors (fastapi/routing.py:509-517).\n\nThe parsed or raw body is then passed to `solve_dependencies` (fastapi/routing.py:529-536). When the endpoint has body parameters, `solve_dependencies` calls `request_body_to_args` (fastapi/dependencies/utils.py:793-803). If there is a single body field that is not embedded, the whole body is validated against that field's model (fastapi/dependencies/utils.py:1234-1242). Otherwise each field is looked up by its alias in the decoded dictionary (fastapi/dependencies/utils.py:1243-1266). A body that is not an object produces a missing-field error for that field (fastapi/dependencies/utils.py:1264-1266). Each value is validated with `_validate_value_with_model_field`, and its errors are collected (fastapi/dependencies/utils.py:1267-1273). The endpoint runs only when no errors were collected (fastapi/routing.py:540-542). Otherwise a `RequestValidationError` carrying the body is raised (fastapi/routing.py:809-816). The test with a `text/plain` body shows that the raw bytes reach model validation and fail with `model_attributes_type` (tests/test_tutorial/test_body/test_tutorial001.py:200-215).\n\nNot found in the context: the internals of `_validate_value_with_model_field` and `ModelField.validate`, so how the Pydantic validation itself converts and checks the values is not shown.",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "fastapi/routing.py:472-489",
+      "file_path": "fastapi/routing.py",
+      "start_line": 472,
+      "end_line": 489,
+      "chunk_id": "fastapi.routing.get_request_handler.<locals>.app#part1"
+     },
+     {
+      "text": "fastapi/routing.py:475-478",
+      "file_path": "fastapi/routing.py",
+      "start_line": 475,
+      "end_line": 478,
+      "chunk_id": "fastapi.routing.get_request_handler.<locals>.app#part1"
+     },
+     {
+      "text": "fastapi/routing.py:488-489",
+      "file_path": "fastapi/routing.py",
+      "start_line": 488,
+      "end_line": 489,
+      "chunk_id": "fastapi.routing.get_request_handler.<locals>.app#part1"
+     },
+     {
+      "text": "docs/en/docs/advanced/strict-content-type.md:3",
+      "file_path": "docs/en/docs/advanced/strict-content-type.md",
+      "start_line": 3,
+      "end_line": 3,
+      "chunk_id": "docs/en/docs/advanced/strict-content-type.md#strict-content-type-checking"
+     },
+     {
+      "text": "fastapi/routing.py:490-505",
+      "file_path": "fastapi/routing.py",
+      "start_line": 490,
+      "end_line": 505,
+      "chunk_id": "fastapi.routing.get_request_handler.<locals>.app#part1"
+     },
+     {
+      "text": "tests/test_tutorial/test_body/test_tutorial001.py:145-155",
+      "file_path": "tests/test_tutorial/test_body/test_tutorial001.py",
+      "start_line": 145,
+      "end_line": 155,
+      "chunk_id": "tests.test_tutorial.test_body.test_tutorial001.test_post_broken_body"
+     },
+     {
+      "text": "fastapi/routing.py:509-517",
+      "file_path": "fastapi/routing.py",
+      "start_line": 509,
+      "end_line": 517,
+      "chunk_id": "fastapi.routing.get_request_handler.<locals>.app#part1"
+     },
+     {
+      "text": "fastapi/routing.py:529-536",
+      "file_path": "fastapi/routing.py",
+      "start_line": 529,
+      "end_line": 536,
+      "chunk_id": "fastapi.routing.get_request_handler.<locals>.app#part1"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:793-803",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 793,
+      "end_line": 803,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:1234-1242",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 1234,
+      "end_line": 1242,
+      "chunk_id": "fastapi.dependencies.utils.request_body_to_args"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:1243-1266",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 1243,
+      "end_line": 1266,
+      "chunk_id": "fastapi.dependencies.utils.request_body_to_args"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:1264-1266",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 1264,
+      "end_line": 1266,
+      "chunk_id": "fastapi.dependencies.utils.request_body_to_args"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:1267-1273",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 1267,
+      "end_line": 1273,
+      "chunk_id": "fastapi.dependencies.utils.request_body_to_args"
+     },
+     {
+      "text": "fastapi/routing.py:540-542",
+      "file_path": "fastapi/routing.py",
+      "start_line": 540,
+      "end_line": 542,
+      "chunk_id": "fastapi.routing.get_request_handler.<locals>.app#part1"
+     },
+     {
+      "text": "fastapi/routing.py:809-816",
+      "file_path": "fastapi/routing.py",
+      "start_line": 809,
+      "end_line": 816,
+      "chunk_id": "fastapi.routing.get_request_handler#part4"
+     },
+     {
+      "text": "tests/test_tutorial/test_body/test_tutorial001.py:200-215",
+      "file_path": "tests/test_tutorial/test_body/test_tutorial001.py",
+      "start_line": 200,
+      "end_line": 215,
+      "chunk_id": "tests.test_tutorial.test_body.test_tutorial001.test_wrong_headers"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "both",
+    "route_reason": "decided",
+    "route_confidence": 0.26,
+    "test_policy": "exclude",
+    "nodes": [
+     "route",
+     "graph_search",
+     "hybrid_search",
+     "merge",
+     "grade_context",
+     "rewrite_query",
+     "graph_search",
+     "hybrid_search",
+     "merge",
+     "grade_context",
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 1,
+    "queries": [
+     "How is an incoming JSON request body parsed and validated before the endpoint runs?",
+     "request body JSON decoding Content-Type validation RequestValidationError body field parsing"
+    ],
+    "tool_calls": [
+     {
+      "round": 0,
+      "tool": "find_entity",
+      "arguments": {
+       "name": "get_request_handler"
+      },
+      "chunk_ids": [],
+      "outline": "find_entity('get_request_handler'): best match first.\n  1. fastapi.routing.get_request_handler (function, fastapi/routing.py:407-822)",
+      "error": null
+     },
+     {
+      "round": 0,
+      "tool": "find_entity",
+      "arguments": {
+       "name": "request_body_to_args"
+      },
+      "chunk_ids": [],
+      "outline": "find_entity('request_body_to_args'): best match first.\n  1. fastapi.dependencies.utils.request_body_to_args (function, fastapi/dependencies/utils.py:1201-1274)",
+      "error": null
+     },
+     {
+      "round": 0,
+      "tool": "find_entity",
+      "arguments": {
+       "name": "solve_dependencies"
+      },
+      "chunk_ids": [],
+      "outline": "find_entity('solve_dependencies'): best match first.\n  1. fastapi.dependencies.utils.solve_dependencies (function, fastapi/dependencies/utils.py:668-826)",
+      "error": null
+     },
+     {
+      "round": 0,
+      "tool": "get_callees",
+      "arguments": {
+       "name": "get_request_handler",
+       "depth": 2,
+       "limit": 40
+      },
+      "chunk_ids": [
+       "fastapi.routing.get_request_handler#part1",
+       "fastapi._compat.shared.lenient_issubclass",
+       "fastapi.dependencies.models._is_coroutine_callable",
+       "fastapi.dependencies.models._CallIdentity",
+       "fastapi.dependencies.models._is_coroutine_callable_cached"
+      ],
+      "outline": "get_callees('get_request_handler')\n  start → fastapi.routing.get_request_handler (function, fastapi/routing.py:407-822), by short name\n  depth 2; min_confidence=medium, limit=40. 4 callees.\n  fastapi._compat.shared.lenient_issubclass  fastapi/routing.py:433  called [high, scope]: is_sse_stream = lenient_issubclass(actual_response_class, EventSourceResponse)\n  fastapi.dependencies.models._is_coroutine_callable  fastapi/routing.py:427  called [high, scope]: is_coroutine = _is_coroutine_callable(dependant.call)\n    fastapi.dependencies.models._CallIdentity  fastapi/dependencies/models.py:237  called [high, scope] (via fastapi.dependencies.models._is_coroutine_callable): return _is_coroutine_callable_cached(_CallIdentity(call))\n    fastapi.dependencies.models._is_coroutine_callable_cached  fastapi/dependencies/models.py:237  called [high, scope] (via fastapi.dependencies.models._is_coroutine_callable): return _is_coroutine_callable_cached(_CallIdentity(call))",
+      "error": null
+     },
+     {
+      "round": 1,
+      "tool": "get_callees",
+      "arguments": {
+       "name": "request_body_to_args",
+       "depth": 2
+      },
+      "chunk_ids": [
+       "fastapi.dependencies.utils.request_body_to_args",
+       "fastapi._compat.v2.get_missing_field_error",
+       "fastapi.dependencies.utils._extract_form_body",
+       "fastapi.dependencies.utils._extract_form_model",
+       "fastapi.dependencies.utils._get_form_models",
+       "fastapi.dependencies.utils._get_param_aliases",
+       "fastapi.dependencies.utils._should_embed_body_fields",
+       "fastapi.dependencies.utils._validate_value_with_model_field",
+       "fastapi._compat.shared.is_bytes_or_nonable_bytes_annotation",
+       "fastapi._compat.shared.is_bytes_sequence_annotation",
+       "fastapi._compat.shared.lenient_issubclass",
+       "fastapi._compat.shared.value_is_sequence",
+       "fastapi._compat.v2.ModelField.validate",
+       "fastapi._compat.v2.get_cached_model_fields",
+       "fastapi._compat.v2.serialize_sequence_value",
+       "fastapi.dependencies.utils._extract_form_items",
+       "fastapi.dependencies.utils._get_form_union_models",
+       "fastapi.dependencies.utils._get_model_type",
+       "fastapi.dependencies.utils._is_form_model_supplied",
+       "fastapi.dependencies.utils._is_json_field",
+       "fastapi.dependencies.utils._read_file_bytes",
+       "fastapi.dependencies.utils.get_validation_alias"
+      ],
+      "outline": "get_callees('request_body_to_args')\n  start → fastapi.dependencies.utils.request_body_to_args (function, fastapi/dependencies/utils.py:1201-1274), by short name\n  depth 2; min_confidence=medium. 25 callees.\n  fastapi._compat.v2.get_missing_field_error  fastapi/dependencies/utils.py:1265  called [high, scope]: errors.append(get_missing_field_error(loc))\n  fastapi.dependencies.utils._extract_form_body  fastapi/dependencies/utils.py:1225  called [high, scope]: async for alias, value, field in _extract_form_body(\n  fastapi.dependencies.utils._extract_form_model  fastapi/dependencies/utils.py:1249  called [high, scope]: value = await _extract_form_model(field, models, received_body)\n  fastapi.dependencies.utils._get_form_models  fastapi/dependencies/utils.py:1213, 1221, 1247  called [high, scope]: and not _get_form_models(body_fields[0])\n  fastapi.dependencies.utils._get_param_aliases  fastapi/dependencies/utils.py:1244  called [high, scope]: aliases = [alias for alias, _ in _get_param_aliases(field)]\n  fastapi.dependencies.utils._should_embed_body_fields  fastapi/dependencies/utils.py:1212  called [high, scope]: and not _should_embed_body_fields(body_fields)\n  fastapi.dependencies.utils._validate_value_with_model_field  fastapi/dependencies/utils.py:1236, 1267  called [high, scope]: v_, errors_ = _validate_value_with_model_field(\n    fastapi._compat.shared.is_bytes_or_nonable_bytes_annotation  fastapi/dependencies/utils.py:1150  called [high, scope] (via fastapi.dependencies.utils._extract_form_body): if is_bytes_or_nonable_bytes_annotation(\n    fastapi._compat.shared.is_bytes_sequence_annotation  fastapi/dependencies/utils.py:1154  called [high, scope] (via fastapi.dependencies.utils._extract_form_body): elif is_bytes_sequence_annotation(\n    fastapi._compat.shared.lenient_issubclass  fastapi/dependencies/utils.py:1110  called [high, scope] (via fastapi.dependencies.utils._should_embed_body_fields): and not lenient_issubclass(first_field.field_info.annotation, BaseModel)\n    fastapi._compat.shared.value_is_sequence  fastapi/dependencies/utils.py:1156  called [high, scope] (via fastapi.dependencies.utils._extract_form_body): ) and value_is_sequence(value):\n    fastapi._compat.v2.ModelField.validate  fastapi/dependencies/utils.py:838  called [medium, annotation_type] (via fastapi.dependencies.utils._validate_value_with_model_field): return field.validate(value, values, loc=loc)\n    fastapi._compat.v2.get_cached_model_fields  fastapi/dependencies/utils.py:1194  called [high, scope] (via fastapi.dependencies.utils._extract_form_model): model_fields = get_cached_model_fields(models[0]) if len(models) == 1 else []\n    fastapi._compat.v2.serialize_sequence_value  fastapi/dependencies/utils.py:1164  called [high, scope] (via fastapi.dependencies.utils._extract_form_body): value = serialize_sequence_value(field=field, value=results)\n    fastapi.dependencies.utils._extract_form_items  fastapi/dependencies/utils.py:1148  called [high, scope] (via fastapi.dependencies.utils._extract_form_body): for alias, value, field in _extract_form_items(body_fields, received_body):\n    fastapi.dependencies.utils._get_form_union_models  fastapi/dependencies/utils.py:1078  called [high, scope] (via fastapi.dependencies.utils._get_form_models): return _get_form_union_models(field.field_info.annotation)\n    fastapi.dependencies.utils._get_model_type  fastapi/dependencies/utils.py:1075  called [high, scope] (via fastapi.dependencies.utils._get_form_models): model = _get_model_type(field.field_info.annotation)\n    fastapi.dependencies.utils._is_form_model_supplied  fastapi/dependencies/utils.py:1190  called [high, scope] (via fastapi.dependencies.utils._extract_form_model): _is_form_model_supplied(model, received_body) for model in models\n    fastapi.dependencies.utils._is_json_field  fastapi/dependencies/utils.py:1072  called [high, scope] (via fastapi.dependencies.utils._get_form_models): or _is_json_field(field)\n    fastapi.dependencies.utils._read_file_bytes  fastapi/dependencies/utils.py:1153, 1161  called [high, scope] (via fastapi.dependencies.utils._extract_form_body): value = await _read_file_bytes(value)\n    fastapi.dependencies.utils.get_validation_alias  fastapi/dependencies/utils.py:1482  called [high, scope] (via fastapi.dependencies.utils._get_param_aliases): alias = get_validation_alias(field)\n    copy.deepcopy  fastapi/dependencies/utils.py:835  called [high, scope] (via fastapi.dependencies.utils._validate_value_with_model_field)  (outside the repo): value = deepcopy(field.default)\n    pydantic.ValidationError.from_exception_data  fastapi/_compat/v2.py:407  called [high, module_attribute] (via fastapi._compat.v2.get_missing_field_error)  (outside the repo): error = ValidationError.from_exception_data(\n    typing.cast  fastapi/dependencies/utils.py:1497  called [high, scope] (via fastapi.dependencies.utils._get_param_aliases)  (outside the repo): (choice, choice) for choice in cast(list[str], validation_alias.choices)\n    typing.get_args  fastapi/dependencies/utils.py:1189  called [high, scope] (via fastapi.dependencies.utils._extract_form_model)  (outside the repo): if type(None) in get_args(field.field_info.annotation) and not any(",
+      "error": null
+     },
+     {
+      "round": 1,
+      "tool": "find_entity",
+      "arguments": {
+       "name": "request body JSON decoding Content-Type validation RequestValidationError body field parsing"
+      },
+      "chunk_ids": [],
+      "outline": "find_entity('request body JSON decoding Content-Type validation RequestValidationError body field parsing'): best match first.\n  1. fastapi.routing.get_request_handler.<locals>.app (function, fastapi/routing.py:439-820)\n  2. fastapi.routing.get_request_handler (function, fastapi/routing.py:407-822)\n  3. tests.test_tutorial.test_body.test_tutorial001.test_wrong_headers (function, tests/test_tutorial/test_body/test_tutorial001.py:200-245)",
+      "error": null
+     },
+     {
+      "round": 1,
+      "tool": "get_callees",
+      "arguments": {
+       "name": "fastapi.routing.get_request_handler.<locals>.app",
+       "depth": 1
+      },
+      "chunk_ids": [
+       "fastapi.routing.get_request_handler.<locals>.app#part1",
+       "fastapi.routing.get_request_handler.<locals>.app#part2",
+       "fastapi.routing.get_request_handler.<locals>.app#part3",
+       "fastapi.routing.get_request_handler.<locals>.app#part4",
+       "fastapi._body_limit.get_body_limit_error",
+       "fastapi.dependencies.models._is_async_gen_callable",
+       "fastapi.dependencies.models._is_gen_callable",
+       "fastapi.dependencies.utils.solve_dependencies#part1",
+       "fastapi.exceptions.EndpointContext",
+       "fastapi.exceptions.RequestValidationError",
+       "fastapi.routing._build_response_args",
+       "fastapi.routing._extract_endpoint_context",
+       "fastapi.routing._resolve_form_limits",
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._async_stream_jsonl",
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._async_stream_raw",
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_producer_cm",
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_with_checkpoints",
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._sync_stream_jsonl",
+       "fastapi.routing.run_endpoint_function",
+       "fastapi.routing.serialize_response",
+       "fastapi.telemetry._api._operation",
+       "fastapi.telemetry._api._validation_failed",
+       "fastapi.telemetry._api.get_telemetry_data",
+       "fastapi.utils.is_body_allowed_for_status_code"
+      ],
+      "outline": "get_callees('fastapi.routing.get_request_handler.<locals>.app')\n  start → fastapi.routing.get_request_handler.<locals>.app (function, fastapi/routing.py:439-820), by exact name\n  depth 1; min_confidence=medium. 30 callees; 1 more at low confidence.\n  fastapi._body_limit.get_body_limit_error  fastapi/routing.py:511  called [high, scope]: error := get_body_limit_error(e)\n  fastapi.dependencies.models._is_async_gen_callable  fastapi/routing.py:610, 711, 740 (+1)  called [high, scope]: if _is_async_gen_callable(dependant.call):\n  fastapi.dependencies.models._is_gen_callable  fastapi/routing.py:740  called [high, scope]: elif _is_async_gen_callable(dependant.call) or _is_gen_callable(\n  fastapi.dependencies.utils.solve_dependencies  fastapi/routing.py:529  called [high, scope]: solved_result = await solve_dependencies(\n  fastapi.exceptions.EndpointContext  fastapi/routing.py:453  called [high, scope]: else EndpointContext()\n  fastapi.exceptions.RequestValidationError  fastapi/routing.py:491, 810  called [high, scope]: validation_error = RequestValidationError(\n  fastapi.routing._build_response_args  fastapi/routing.py:692, 731, 757 (+1)  called [high, scope]: response_args = _build_response_args(\n  fastapi.routing._extract_endpoint_context  fastapi/routing.py:451  called [high, scope]: _extract_endpoint_context(dependant.call)\n  fastapi.routing._resolve_form_limits  fastapi/routing.py:466  called [high, scope]: limits = _resolve_form_limits(\n  fastapi.routing.get_request_handler.<locals>.app.<locals>._async_stream_jsonl  fastapi/routing.py:721  called [high, scope]: _async_stream_jsonl()\n  fastapi.routing.get_request_handler.<locals>.app.<locals>._async_stream_raw  fastapi/routing.py:756  called [high, scope]: gen = _async_stream_raw(gen)\n  fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_producer_cm  fastapi/routing.py:672  called [high, scope]: _sse_producer_cm()\n  fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_with_checkpoints  fastapi/routing.py:689  called [high, scope]: _sse_with_checkpoints(sse_receive_stream)\n  fastapi.routing.get_request_handler.<locals>.app.<locals>._sync_stream_jsonl  fastapi/routing.py:729  called [high, scope]: jsonl_stream_content = _sync_stream_jsonl()\n  fastapi.routing.run_endpoint_function  fastapi/routing.py:763  called [high, scope]: raw_response = await run_endpoint_function(\n  fastapi.routing.serialize_response  fastapi/routing.py:785  called [high, scope]: content = await serialize_response(\n  fastapi.telemetry._api._operation  fastapi/routing.py:528, 784  called [high, scope]: with _operation(name=\"dependencies\", function=dependant.call):\n  fastapi.telemetry._api._validation_failed  fastapi/routing.py:504, 815  called [high, scope]: _validation_failed(validation_error)\n  fastapi.telemetry._api.get_telemetry_data  fastapi/routing.py:440  called [high, scope]: telemetry_data = get_telemetry_data()\n  fastapi.utils.is_body_allowed_for_status_code  fastapi/routing.py:806  called [high, scope]: if not is_body_allowed_for_status_code(response.status_code):\n  email.message.Message  fastapi/routing.py:480  called [high, module_attribute]  (outside the repo): message = email.message.Message()\n  email.message.Message.get_content_maintype  fastapi/routing.py:482  called [medium, constructor_type]  (outside the repo): if message.get_content_maintype() == \"application\":\n  email.message.Message.get_content_subtype  fastapi/routing.py:483  called [medium, constructor_type]  (outside the repo): subtype = message.get_content_subtype()\n  starlette.concurrency.iterate_in_threadpool  fastapi/routing.py:613  called [high, scope]  (outside the repo): sse_aiter = iterate_in_threadpool(gen)\n  starlette.exceptions.HTTPException  fastapi/routing.py:514  called [high, scope]  (outside the repo): http_error = HTTPException(\n  starlette.requests.Request.body  fastapi/routing.py:472  called [medium, annotation_type]  (outside the repo): body_bytes = await request.body()\n  starlette.requests.Request.form  fastapi/routing.py:469  called [medium, annotation_type]  (outside the repo): body = await request.form(**limits)\n  starlette.requests.Request.json  fastapi/routing.py:478, 485  called [medium, annotation_type]  (outside the repo): json_body = await request.json()\n  starlette.responses.Response  fastapi/routing.py:799  called [high, scope]  (outside the repo): response = Response(\n  starlette.responses.StreamingResponse  fastapi/routing.py:695, 734  called [high, scope]  (outside the repo): response = StreamingResponse(",
+      "error": null
+     }
+    ],
+    "chunk_ids": [
+     "fastapi.routing.get_request_handler.<locals>.app#part1",
+     "fastapi.routing.get_request_handler#part1",
+     "fastapi.dependencies.utils.request_body_to_args",
+     "docs/en/docs/advanced/strict-content-type.md#strict-content-type-checking",
+     "tests.test_tutorial.test_body.test_tutorial001.test_wrong_headers",
+     "tests.test_request_params.test_body.test_nullable_and_defaults.test_validation_error_body_for_missing_and_null",
+     "docs/en/docs/tutorial/handling-errors.md#use-the-requestvalidationerror-body",
+     "tests.test_tutorial.test_body.test_tutorial001.test_post_broken_body",
+     "docs_src.handling_errors.tutorial005.validation_exception_handler",
+     "fastapi.routing.get_request_handler#part4",
+     "fastapi.exceptions.RequestValidationError",
+     "fastapi.dependencies.utils._extract_form_body",
+     "fastapi.dependencies.utils.solve_dependencies#part1",
+     "fastapi.dependencies.utils._should_embed_body_fields"
+    ],
+    "context_tokens": 12178,
+    "usage": {
+     "input": 92843,
+     "output": 4158,
+     "cache_read_input_tokens": 24365
+    },
+    "cost_usd": 0.006924546,
+    "elapsed_ms": 19808.8,
+    "errors": [],
+    "steps": [
+     {
+      "node": "route",
+      "round": 0,
+      "elapsed_ms": 5.4,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {},
+        "cost_usd": 0.0,
+        "cached": true
+       },
+       {
+        "source": "decider",
+        "model": "claude-haiku-5-5",
+        "usage": {},
+        "cost_usd": 0.0,
+        "cached": true
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "graph_search",
+      "round": 0,
+      "elapsed_ms": 2978.2,
+      "usage": {
+       "input": 771,
+       "output": 394,
+       "cache_read_input_tokens": 11916
+      },
+      "cost_usd": 0.00039326,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 115,
+         "output": 232,
+         "cache_read_input_tokens": 5958
+        },
+        "cost_usd": 0.00018708,
+        "cached": false
+       },
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 656,
+         "output": 162,
+         "cache_read_input_tokens": 5958
+        },
+        "cost_usd": 0.00020618,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "hybrid_search",
+      "round": 0,
+      "elapsed_ms": 80.8,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [],
+      "error": false
+     },
+     {
+      "node": "merge",
+      "round": 0,
+      "elapsed_ms": 0.9,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [],
+      "error": false
+     },
+     {
+      "node": "grade_context",
+      "round": 0,
+      "elapsed_ms": 298.5,
+      "usage": {
+       "input": 9506,
+       "output": 617
+      },
+      "cost_usd": 0.000399252,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 9506,
+         "output": 617
+        },
+        "cost_usd": 0.000399252,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "rewrite_query",
+      "round": 0,
+      "elapsed_ms": 1119.8,
+      "usage": {
+       "input": 620,
+       "output": 48,
+       "cache_read_input_tokens": 533
+      },
+      "cost_usd": 9.133000000000001e-05,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 620,
+         "output": 48,
+         "cache_read_input_tokens": 533
+        },
+        "cost_usd": 9.133000000000001e-05,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "graph_search",
+      "round": 1,
+      "elapsed_ms": 5531.8,
+      "usage": {
+       "input": 2989,
+       "output": 308,
+       "cache_read_input_tokens": 11916
+      },
+      "cost_usd": 0.00057206,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 185,
+         "output": 147,
+         "cache_read_input_tokens": 5958
+        },
+        "cost_usd": 0.00015157999999999998,
+        "cached": false
+       },
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 2804,
+         "output": 161,
+         "cache_read_input_tokens": 5958
+        },
+        "cost_usd": 0.00042048000000000004,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "hybrid_search",
+      "round": 1,
+      "elapsed_ms": 4923.6,
+      "usage": {
+       "input": 24190
+      },
+      "cost_usd": 0.0012095,
+      "calls": [
+       {
+        "source": "voyage",
+        "model": "rerank-3",
+        "usage": {
+         "input": 24190
+        },
+        "cost_usd": 0.0012095,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "merge",
+      "round": 1,
+      "elapsed_ms": 901.7,
+      "usage": {
+       "input": 9176
+      },
+      "cost_usd": 0.0004588000000000001,
+      "calls": [
+       {
+        "source": "voyage",
+        "model": "rerank-3",
+        "usage": {
+         "input": 9176
+        },
+        "cost_usd": 0.0004588000000000001,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grade_context",
+      "round": 1,
+      "elapsed_ms": 345.9,
+      "usage": {
+       "input": 15211,
+       "output": 879
+      },
+      "cost_usd": 0.0006388620000000001,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 15211,
+         "output": 879
+        },
+        "cost_usd": 0.0006388620000000001,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "generate",
+      "round": 1,
+      "elapsed_ms": 8296.3,
+      "usage": {
+       "input": 18759,
+       "output": 1595
+      },
+      "cost_usd": 0.0026734000000000003,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 18759,
+         "output": 1595
+        },
+        "cost_usd": 0.0026734000000000003,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 1,
+      "elapsed_ms": 302.3,
+      "usage": {
+       "input": 11621,
+       "output": 317
+      },
+      "cost_usd": 0.00048808200000000003,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 11621,
+         "output": 317
+        },
+        "cost_usd": 0.00048808200000000003,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [
+     {
+      "round": 0,
+      "p_sufficient": 0.58,
+      "threshold": 0.9,
+      "sufficient": false,
+      "backend": "jev",
+      "chunks": 14,
+      "relevant": 4,
+      "partial": 6,
+      "irrelevant": 4,
+      "empty": false,
+      "failed": false,
+      "pool": [
+       "fastapi.routing.get_request_handler.<locals>.app#part1",
+       "fastapi.routing.get_request_handler#part1",
+       "fastapi.dependencies.utils.request_body_to_args",
+       "docs/en/docs/advanced/strict-content-type.md#strict-content-type-checking",
+       "docs_src.path_operation_advanced_configuration.tutorial007.create_item",
+       "docs_src.path_operation_advanced_configuration.tutorial006.create_item",
+       "fastapi.dependencies.utils._get_body_field",
+       "docs/en/docs/alternatives.md#webargs",
+       "docs/en/docs/release-notes.md#01510-2026-10-20",
+       "fastapi.telemetry._api.TelemetryData",
+       "fastapi._compat.shared.lenient_issubclass",
+       "fastapi.dependencies.models._is_coroutine_callable_cached",
+       "fastapi.dependencies.models._is_coroutine_callable",
+       "fastapi.dependencies.models._CallIdentity"
+      ],
+      "labels": {
+       "fastapi.routing.get_request_handler.<locals>.app#part1": "relevant",
+       "fastapi.routing.get_request_handler#part1": "relevant",
+       "fastapi.dependencies.utils.request_body_to_args": "relevant",
+       "docs/en/docs/advanced/strict-content-type.md#strict-content-type-checking": "relevant",
+       "docs_src.path_operation_advanced_configuration.tutorial007.create_item": "partial",
+       "docs_src.path_operation_advanced_configuration.tutorial006.create_item": "partial",
+       "fastapi.dependencies.utils._get_body_field": "partial",
+       "docs/en/docs/alternatives.md#webargs": "partial",
+       "docs/en/docs/release-notes.md#01510-2026-10-20": "partial",
+       "fastapi.telemetry._api.TelemetryData": "partial",
+       "fastapi._compat.shared.lenient_issubclass": "irrelevant",
+       "fastapi.dependencies.models._is_coroutine_callable_cached": "irrelevant",
+       "fastapi.dependencies.models._is_coroutine_callable": "irrelevant",
+       "fastapi.dependencies.models._CallIdentity": "irrelevant"
+      }
+     },
+     {
+      "round": 1,
+      "p_sufficient": 0.73,
+      "threshold": 0.9,
+      "sufficient": false,
+      "backend": "jev",
+      "chunks": 20,
+      "relevant": 7,
+      "partial": 7,
+      "irrelevant": 6,
+      "empty": false,
+      "failed": false,
+      "pool": [
+       "fastapi.routing.get_request_handler.<locals>.app#part1",
+       "fastapi.routing.get_request_handler#part1",
+       "fastapi.dependencies.utils.request_body_to_args",
+       "docs/en/docs/advanced/strict-content-type.md#strict-content-type-checking",
+       "tests.test_tutorial.test_body.test_tutorial001.test_wrong_headers",
+       "tests.test_request_params.test_body.test_nullable_and_defaults.test_validation_error_body_for_missing_and_null",
+       "docs/en/docs/tutorial/handling-errors.md#use-the-requestvalidationerror-body",
+       "tests.test_tutorial.test_body.test_tutorial001.test_post_broken_body",
+       "docs_src.handling_errors.tutorial005.validation_exception_handler",
+       "fastapi.routing.get_request_handler#part4",
+       "fastapi.routing.get_request_handler.<locals>.app#part4",
+       "fastapi.telemetry._api._validation_failed",
+       "fastapi.exceptions.RequestValidationError",
+       "fastapi.routing.get_request_handler.<locals>.app#part2",
+       "fastapi.dependencies.utils._extract_form_body",
+       "fastapi.dependencies.utils._extract_form_items",
+       "fastapi.dependencies.utils.solve_dependencies#part1",
+       "fastapi.routing.serialize_response",
+       "fastapi.dependencies.utils._extract_form_model",
+       "fastapi.dependencies.utils._should_embed_body_fields"
+      ],
+      "labels": {
+       "fastapi.routing.get_request_handler.<locals>.app#part1": "relevant",
+       "fastapi.routing.get_request_handler#part1": "relevant",
+       "fastapi.dependencies.utils.request_body_to_args": "relevant",
+       "docs/en/docs/advanced/strict-content-type.md#strict-content-type-checking": "relevant",
+       "tests.test_tutorial.test_body.test_tutorial001.test_wrong_headers": "relevant",
+       "tests.test_request_params.test_body.test_nullable_and_defaults.test_validation_error_body_for_missing_and_null": "partial",
+       "docs/en/docs/tutorial/handling-errors.md#use-the-requestvalidationerror-body": "partial",
+       "tests.test_tutorial.test_body.test_tutorial001.test_post_broken_body": "relevant",
+       "docs_src.handling_errors.tutorial005.validation_exception_handler": "partial",
+       "fastapi.routing.get_request_handler#part4": "partial",
+       "fastapi.routing.get_request_handler.<locals>.app#part4": "irrelevant",
+       "fastapi.telemetry._api._validation_failed": "irrelevant",
+       "fastapi.exceptions.RequestValidationError": "partial",
+       "fastapi.routing.get_request_handler.<locals>.app#part2": "irrelevant",
+       "fastapi.dependencies.utils._extract_form_body": "partial",
+       "fastapi.dependencies.utils._extract_form_items": "irrelevant",
+       "fastapi.dependencies.utils.solve_dependencies#part1": "relevant",
+       "fastapi.routing.serialize_response": "irrelevant",
+       "fastapi.dependencies.utils._extract_form_model": "irrelevant",
+       "fastapi.dependencies.utils._should_embed_body_fields": "partial"
+      }
+     }
+    ],
+    "trace_id": "693221107d5615bcfd183fb8ac0393d1",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/693221107d5615bcfd183fb8ac0393d1"
+   },
+   "trace_id": "693221107d5615bcfd183fb8ac0393d1",
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 1.0,
+     "label": "correct",
+     "completeness": 1.0,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "The request handler reads the raw body first. If the body is non-empty and the `Content-Type` is `application/json`"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "When the endpoint has body parameters, `solve_dependencies` calls `request_body_to_args`"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "Each value is validated with `_validate_value_with_model_field`, and its errors are collected"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "The endpoint runs only when no errors were collected"
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.96875,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.9375,
+     "claims": 16,
+     "unsupported": [
+      "The test with a `text/plain` body shows that the raw bytes reach model validation and fail with `model_attributes_type` (tests/test_tutorial/test_body/test_tutorial001.py:200-215)."
+     ],
+     "sentences": [
+      {
+       "text": "The request handler reads the raw body first.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "If the body is non-empty and the `Content-Type` is `application/json` or ends in `+json`, it is decoded with `request.json()` (fastapi/routing.py:472-489).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:472-489"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "If there is no `Content-Type` header, it is decoded as JSON only when strict content-type checking is off (fastapi/routing.py:475-478).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:475-478"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "Otherwise the raw bytes are passed on unparsed (fastapi/routing.py:488-489).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:488-489"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The docs describe this default: FastAPI parses the body as JSON only when the header indicates JSON (docs/en/docs/advanced/strict-content-type.md:3).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs/en/docs/advanced/strict-content-type.md:3"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "A malformed JSON body raises a `RequestValidationError` with type `json_invalid` (fastapi/routing.py:490-505), which the test confirms returns a 422 (tests/test_tutorial/test_body/test_tutorial001.py:145-155).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:490-505",
+        "tests/test_tutorial/test_body/test_tutorial001.py:145-155"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "Other parsing failures become a 400 `HTTPException` unless they are body-limit errors (fastapi/routing.py:509-517).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:509-517"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The parsed or raw body is then passed to `solve_dependencies` (fastapi/routing.py:529-536).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:529-536"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "When the endpoint has body parameters, `solve_dependencies` calls `request_body_to_args` (fastapi/dependencies/utils.py:793-803).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:793-803"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "If there is a single body field that is not embedded, the whole body is validated against that field's model (fastapi/dependencies/utils.py:1234-1242).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:1234-1242"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "Otherwise each field is looked up by its alias in the decoded dictionary (fastapi/dependencies/utils.py:1243-1266).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:1243-1266"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "A body that is not an object produces a missing-field error for that field (fastapi/dependencies/utils.py:1264-1266).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:1264-1266"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "Each value is validated with `_validate_value_with_model_field`, and its errors are collected (fastapi/dependencies/utils.py:1267-1273).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:1267-1273"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The endpoint runs only when no errors were collected (fastapi/routing.py:540-542).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:540-542"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "Otherwise a `RequestValidationError` carrying the body is raised (fastapi/routing.py:809-816).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:809-816"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The test with a `text/plain` body shows that the raw bytes reach model validation and fail with `model_attributes_type` (tests/test_tutorial/test_body/test_tutorial001.py:200-215).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "tests/test_tutorial/test_body/test_tutorial001.py:200-215"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": "raw bytes path into model validation not shown in cited lines"
+      }
+     ],
+     "absences": [
+      "Not found in the context: the internals of `_validate_value_with_model_field` and `ModelField.validate`, so how the Pydantic validation itself converts and checks the values is not shown."
+     ]
+    },
+    "citations": {
+     "gold_overlap": null,
+     "width_p50": 8.5,
+     "count": 16
+    },
+    "errors": []
+   }
+  },
+  {
+   "id": "F04",
+   "category": "cross_file_flow",
+   "split": "test",
+   "answerable": true,
+   "gold_route": "both",
+   "plan_recall": null,
+   "metrics": {
+    "route_correct": 1.0,
+    "grounded": 1.0,
+    "refused_correct": null,
+    "not_refused": 1.0,
+    "pool_recall": 1.0,
+    "essential_cited": 1.0,
+    "citations_in_gold": 1.0,
+    "citations_library": 1.0,
+    "graph_recall": null,
+    "cost_usd": 0.003019208,
+    "elapsed_s": 7.64,
+    "trace_ok": 1.0,
+    "correctness": 0.75,
+    "correct": 0.0,
+    "faithfulness": 1.0,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.7142857142857143,
+    "citation_gold_overlap": null
+   },
+   "answer": {
+    "question": "How does the parsed request body reach request_body_to_args?",
+    "answer": "The request handler reads the body first. If the endpoint has a form body, it awaits `request.form(...)` and stores the result as `body` (fastapi/routing.py:464-470). Otherwise it reads the raw bytes, and parses them as JSON only when the content type is JSON (or when no content type is sent and strict content-type checking is off). The result is either the parsed JSON or the raw bytes (fastapi/routing.py:471-489).\n\nThat `body` value is then passed to `solve_dependencies` as the `body` argument (fastapi/routing.py:528-533; fastapi/dependencies/utils.py:672). When the dependant has body parameters, `solve_dependencies` passes it on as `received_body` to `request_body_to_args` (fastapi/dependencies/utils.py:793-800). Inside `request_body_to_args`, the value is handled according to its type: form data is extracted field by field, while a dict-like JSON value is looked up by each field's alias (fastapi/dependencies/utils.py:1219-1232; fastapi/dependencies/utils.py:1243-1267).",
+    "status": "answered",
+    "citations": [
+     {
+      "text": "fastapi/routing.py:464-470",
+      "file_path": "fastapi/routing.py",
+      "start_line": 464,
+      "end_line": 470,
+      "chunk_id": "fastapi.routing.get_request_handler.<locals>.app#part1"
+     },
+     {
+      "text": "fastapi/routing.py:471-489",
+      "file_path": "fastapi/routing.py",
+      "start_line": 471,
+      "end_line": 489,
+      "chunk_id": "fastapi.routing.get_request_handler.<locals>.app#part1"
+     },
+     {
+      "text": "fastapi/routing.py:528-533",
+      "file_path": "fastapi/routing.py",
+      "start_line": 528,
+      "end_line": 533,
+      "chunk_id": "fastapi.routing.get_request_handler.<locals>.app#part1"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:672",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 672,
+      "end_line": 672,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:793-800",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 793,
+      "end_line": 800,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:1219-1232",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 1219,
+      "end_line": 1232,
+      "chunk_id": "fastapi.dependencies.utils.request_body_to_args"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:1243-1267",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 1243,
+      "end_line": 1267,
+      "chunk_id": "fastapi.dependencies.utils.request_body_to_args"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "both",
+    "route_reason": "decided",
+    "route_confidence": 0.96,
+    "test_policy": "exclude",
+    "nodes": [
+     "route",
+     "graph_search",
+     "hybrid_search",
+     "merge",
+     "grade_context",
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "How does the parsed request body reach request_body_to_args?"
+    ],
+    "tool_calls": [
+     {
+      "round": 0,
+      "tool": "get_callers",
+      "arguments": {
+       "name": "fastapi.dependencies.utils.request_body_to_args",
+       "contexts": [
+        "body",
+        "module",
+        "signature"
+       ],
+       "depth": 2
+      },
+      "chunk_ids": [
+       "fastapi.dependencies.utils.request_body_to_args",
+       "fastapi.dependencies.utils.solve_dependencies#part1",
+       "tests.test_parameter_extraction.test_form_extraction_has_linear_scan_cost",
+       "tests.test_parameter_extraction.test_form_union_normalization_has_linear_scan_cost",
+       "tests.test_parameter_extraction.test_model_before_validator_receives_ignored_extras",
+       "fastapi.routing._FrontendRouteGroup._solve_dependencies",
+       "fastapi.routing.get_request_handler.<locals>.app#part1",
+       "fastapi.routing.get_websocket_app.<locals>.app"
+      ],
+      "outline": "get_callers('fastapi.dependencies.utils.request_body_to_args')\n  start → fastapi.dependencies.utils.request_body_to_args (function, fastapi/dependencies/utils.py:1201-1274), by exact name\n  depth 2; min_confidence=medium, contexts=['body', 'module', 'signature']. 7 callers.\n  fastapi.dependencies.utils.solve_dependencies  fastapi/dependencies/utils.py:797  calls it [high, scope]: ) = await request_body_to_args(  # body_params checked above\n  tests.test_parameter_extraction.test_form_extraction_has_linear_scan_cost  tests/test_parameter_extraction.py:110  calls it [high, scope]: values, errors = await request_body_to_args(\n  tests.test_parameter_extraction.test_form_union_normalization_has_linear_scan_cost  tests/test_parameter_extraction.py:290  calls it [high, scope]: values, errors = await request_body_to_args(\n  tests.test_parameter_extraction.test_model_before_validator_receives_ignored_extras  tests/test_parameter_extraction.py:159  calls it [high, scope]: values, errors = await request_body_to_args(\n    fastapi.routing._FrontendRouteGroup._solve_dependencies  fastapi/routing.py:2392  calls it [high, scope] (via fastapi.dependencies.utils.solve_dependencies): solved_result = await solve_dependencies(\n    fastapi.routing.get_request_handler.<locals>.app  fastapi/routing.py:529  calls it [high, scope] (via fastapi.dependencies.utils.solve_dependencies): solved_result = await solve_dependencies(\n    fastapi.routing.get_websocket_app.<locals>.app  fastapi/routing.py:848  calls it [high, scope] (via fastapi.dependencies.utils.solve_dependencies): solved_result = await solve_dependencies(",
+      "error": null
+     },
+     {
+      "round": 0,
+      "tool": "get_callees",
+      "arguments": {
+       "name": "fastapi.dependencies.utils.solve_dependencies",
+       "depth": 1
+      },
+      "chunk_ids": [
+       "fastapi.dependencies.utils.solve_dependencies#part1",
+       "fastapi.dependencies.utils.solve_dependencies#part2",
+       "fastapi.background.BackgroundTasks",
+       "fastapi.dependencies.models._get_cache_key",
+       "fastapi.dependencies.models._get_oauth_scopes",
+       "fastapi.dependencies.models._is_async_gen_callable",
+       "fastapi.dependencies.models._is_coroutine_callable",
+       "fastapi.dependencies.models._is_gen_callable",
+       "fastapi.dependencies.utils.SolvedDependency",
+       "fastapi.dependencies.utils._solve_generator",
+       "fastapi.dependencies.utils.get_dependant",
+       "fastapi.dependencies.utils.request_body_to_args",
+       "fastapi.dependencies.utils.request_params_to_args",
+       "fastapi.security.oauth2.SecurityScopes"
+      ],
+      "outline": "get_callees('fastapi.dependencies.utils.solve_dependencies')\n  start → fastapi.dependencies.utils.solve_dependencies (function, fastapi/dependencies/utils.py:668-826), by exact name\n  depth 1; min_confidence=medium. 16 callees; 1 more at low confidence.\n  fastapi.background.BackgroundTasks  fastapi/dependencies/utils.py:812  called [high, scope]: background_tasks = BackgroundTasks()\n  fastapi.dependencies.models._get_cache_key  fastapi/dependencies/utils.py:739  called [high, scope]: sub_dependant_cache_key = _get_cache_key(\n  fastapi.dependencies.models._get_oauth_scopes  fastapi/dependencies/utils.py:718, 818  called [high, scope]: parent_oauth_scopes=_get_oauth_scopes(dependant=sub_dependant),\n  fastapi.dependencies.models._is_async_gen_callable  fastapi/dependencies/utils.py:745  called [high, scope]: elif _is_gen_callable(use_sub_dependant.call) or _is_async_gen_callable(\n  fastapi.dependencies.models._is_coroutine_callable  fastapi/dependencies/utils.py:757  called [high, scope]: elif _is_coroutine_callable(use_sub_dependant.call):\n  fastapi.dependencies.models._is_gen_callable  fastapi/dependencies/utils.py:745  called [high, scope]: elif _is_gen_callable(use_sub_dependant.call) or _is_async_gen_callable(\n  fastapi.dependencies.utils.SolvedDependency  fastapi/dependencies/utils.py:820  called [high, scope]: return SolvedDependency(\n  fastapi.dependencies.utils._solve_generator  fastapi/dependencies/utils.py:751  called [high, scope]: solved = await _solve_generator(\n  fastapi.dependencies.utils.get_dependant  fastapi/dependencies/utils.py:714  called [high, scope]: use_sub_dependant = get_dependant(\n  fastapi.dependencies.utils.request_body_to_args  fastapi/dependencies/utils.py:797  called [high, scope]: ) = await request_body_to_args(  # body_params checked above\n  fastapi.dependencies.utils.request_params_to_args  fastapi/dependencies/utils.py:773, 776, 780 (+1)  called [high, scope]: path_values, path_errors = request_params_to_args(\n  fastapi.dependencies.utils.solve_dependencies  fastapi/dependencies/utils.py:723  calls itself [high, scope]: solved_result = await solve_dependencies(\n  fastapi.security.oauth2.SecurityScopes  fastapi/dependencies/utils.py:817  called [high, scope]: values[dependant.security_scopes_param_name] = SecurityScopes(\n  starlette.concurrency.run_in_threadpool  fastapi/dependencies/utils.py:765, 768  called [high, scope]  (outside the repo): solved = await run_in_threadpool(call, **solved_result.values)\n  starlette.responses.Response  fastapi/dependencies/utils.py:694  called [high, scope]  (outside the repo): response = Response()\n  typing.cast  fastapi/dependencies/utils.py:702  called [high, scope]  (outside the repo): sub_dependant.call = cast(Callable[..., Any], sub_dependant.call)",
+      "error": null
+     },
+     {
+      "round": 0,
+      "tool": "get_callees",
+      "arguments": {
+       "name": "fastapi.routing.get_request_handler.<locals>.app",
+       "depth": 1
+      },
+      "chunk_ids": [
+       "fastapi.routing.get_request_handler.<locals>.app#part1",
+       "fastapi.routing.get_request_handler.<locals>.app#part2",
+       "fastapi.routing.get_request_handler.<locals>.app#part3",
+       "fastapi.routing.get_request_handler.<locals>.app#part4",
+       "fastapi._body_limit.get_body_limit_error",
+       "fastapi.dependencies.models._is_async_gen_callable",
+       "fastapi.dependencies.models._is_gen_callable",
+       "fastapi.dependencies.utils.solve_dependencies#part1",
+       "fastapi.exceptions.EndpointContext",
+       "fastapi.exceptions.RequestValidationError",
+       "fastapi.routing._build_response_args",
+       "fastapi.routing._extract_endpoint_context",
+       "fastapi.routing._resolve_form_limits",
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._async_stream_jsonl",
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._async_stream_raw",
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_producer_cm",
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_with_checkpoints",
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._sync_stream_jsonl",
+       "fastapi.routing.run_endpoint_function",
+       "fastapi.routing.serialize_response",
+       "fastapi.telemetry._api._operation",
+       "fastapi.telemetry._api._validation_failed",
+       "fastapi.telemetry._api.get_telemetry_data",
+       "fastapi.utils.is_body_allowed_for_status_code"
+      ],
+      "outline": "get_callees('fastapi.routing.get_request_handler.<locals>.app')\n  start → fastapi.routing.get_request_handler.<locals>.app (function, fastapi/routing.py:439-820), by exact name\n  depth 1; min_confidence=medium. 30 callees; 1 more at low confidence.\n  fastapi._body_limit.get_body_limit_error  fastapi/routing.py:511  called [high, scope]: error := get_body_limit_error(e)\n  fastapi.dependencies.models._is_async_gen_callable  fastapi/routing.py:610, 711, 740 (+1)  called [high, scope]: if _is_async_gen_callable(dependant.call):\n  fastapi.dependencies.models._is_gen_callable  fastapi/routing.py:740  called [high, scope]: elif _is_async_gen_callable(dependant.call) or _is_gen_callable(\n  fastapi.dependencies.utils.solve_dependencies  fastapi/routing.py:529  called [high, scope]: solved_result = await solve_dependencies(\n  fastapi.exceptions.EndpointContext  fastapi/routing.py:453  called [high, scope]: else EndpointContext()\n  fastapi.exceptions.RequestValidationError  fastapi/routing.py:491, 810  called [high, scope]: validation_error = RequestValidationError(\n  fastapi.routing._build_response_args  fastapi/routing.py:692, 731, 757 (+1)  called [high, scope]: response_args = _build_response_args(\n  fastapi.routing._extract_endpoint_context  fastapi/routing.py:451  called [high, scope]: _extract_endpoint_context(dependant.call)\n  fastapi.routing._resolve_form_limits  fastapi/routing.py:466  called [high, scope]: limits = _resolve_form_limits(\n  fastapi.routing.get_request_handler.<locals>.app.<locals>._async_stream_jsonl  fastapi/routing.py:721  called [high, scope]: _async_stream_jsonl()\n  fastapi.routing.get_request_handler.<locals>.app.<locals>._async_stream_raw  fastapi/routing.py:756  called [high, scope]: gen = _async_stream_raw(gen)\n  fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_producer_cm  fastapi/routing.py:672  called [high, scope]: _sse_producer_cm()\n  fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_with_checkpoints  fastapi/routing.py:689  called [high, scope]: _sse_with_checkpoints(sse_receive_stream)\n  fastapi.routing.get_request_handler.<locals>.app.<locals>._sync_stream_jsonl  fastapi/routing.py:729  called [high, scope]: jsonl_stream_content = _sync_stream_jsonl()\n  fastapi.routing.run_endpoint_function  fastapi/routing.py:763  called [high, scope]: raw_response = await run_endpoint_function(\n  fastapi.routing.serialize_response  fastapi/routing.py:785  called [high, scope]: content = await serialize_response(\n  fastapi.telemetry._api._operation  fastapi/routing.py:528, 784  called [high, scope]: with _operation(name=\"dependencies\", function=dependant.call):\n  fastapi.telemetry._api._validation_failed  fastapi/routing.py:504, 815  called [high, scope]: _validation_failed(validation_error)\n  fastapi.telemetry._api.get_telemetry_data  fastapi/routing.py:440  called [high, scope]: telemetry_data = get_telemetry_data()\n  fastapi.utils.is_body_allowed_for_status_code  fastapi/routing.py:806  called [high, scope]: if not is_body_allowed_for_status_code(response.status_code):\n  email.message.Message  fastapi/routing.py:480  called [high, module_attribute]  (outside the repo): message = email.message.Message()\n  email.message.Message.get_content_maintype  fastapi/routing.py:482  called [medium, constructor_type]  (outside the repo): if message.get_content_maintype() == \"application\":\n  email.message.Message.get_content_subtype  fastapi/routing.py:483  called [medium, constructor_type]  (outside the repo): subtype = message.get_content_subtype()\n  starlette.concurrency.iterate_in_threadpool  fastapi/routing.py:613  called [high, scope]  (outside the repo): sse_aiter = iterate_in_threadpool(gen)\n  starlette.exceptions.HTTPException  fastapi/routing.py:514  called [high, scope]  (outside the repo): http_error = HTTPException(\n  starlette.requests.Request.body  fastapi/routing.py:472  called [medium, annotation_type]  (outside the repo): body_bytes = await request.body()\n  starlette.requests.Request.form  fastapi/routing.py:469  called [medium, annotation_type]  (outside the repo): body = await request.form(**limits)\n  starlette.requests.Request.json  fastapi/routing.py:478, 485  called [medium, annotation_type]  (outside the repo): json_body = await request.json()\n  starlette.responses.Response  fastapi/routing.py:799  called [high, scope]  (outside the repo): response = Response(\n  starlette.responses.StreamingResponse  fastapi/routing.py:695, 734  called [high, scope]  (outside the repo): response = StreamingResponse(",
+      "error": null
+     }
+    ],
+    "chunk_ids": [
+     "fastapi.dependencies.utils.request_body_to_args",
+     "fastapi.dependencies.utils.solve_dependencies#part1",
+     "tests.test_parameter_extraction.test_model_before_validator_receives_ignored_extras",
+     "tests.test_parameter_extraction.test_form_extraction_has_linear_scan_cost",
+     "fastapi.dependencies.utils.request_params_to_args",
+     "tests.test_parameter_extraction.test_form_union_normalization_has_linear_scan_cost",
+     "fastapi.routing.get_request_handler.<locals>.app#part1",
+     "fastapi.routing.get_request_handler#part1",
+     "fastapi.dependencies.utils.get_dependant",
+     "fastapi.routing._FrontendRouteGroup._solve_dependencies",
+     "fastapi.routing.get_websocket_app.<locals>.app"
+    ],
+    "context_tokens": 10609,
+    "usage": {
+     "input": 28673,
+     "output": 1320,
+     "cache_read_input_tokens": 11916
+    },
+    "cost_usd": 0.003019208,
+    "elapsed_ms": 7641.5,
+    "errors": [],
+    "steps": [
+     {
+      "node": "route",
+      "round": 0,
+      "elapsed_ms": 6.8,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {},
+        "cost_usd": 0.0,
+        "cached": true
+       },
+       {
+        "source": "decider",
+        "model": "claude-haiku-5-5",
+        "usage": {},
+        "cost_usd": 0.0,
+        "cached": true
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "graph_search",
+      "round": 0,
+      "elapsed_ms": 3141.4,
+      "usage": {
+       "input": 2477,
+       "output": 395,
+       "cache_read_input_tokens": 11916
+      },
+      "cost_usd": 0.00056436,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 147,
+         "output": 208,
+         "cache_read_input_tokens": 5958
+        },
+        "cost_usd": 0.00017827999999999998,
+        "cached": false
+       },
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 2330,
+         "output": 187,
+         "cache_read_input_tokens": 5958
+        },
+        "cost_usd": 0.00038608,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "hybrid_search",
+      "round": 0,
+      "elapsed_ms": 112.0,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [],
+      "error": false
+     },
+     {
+      "node": "merge",
+      "round": 0,
+      "elapsed_ms": 3.9,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [],
+      "error": false
+     },
+     {
+      "node": "grade_context",
+      "round": 0,
+      "elapsed_ms": 4.8,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {},
+        "cost_usd": 0.0,
+        "cached": true
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 3947.5,
+      "usage": {
+       "input": 16502,
+       "output": 795
+      },
+      "cost_usd": 0.0020477,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 16502,
+         "output": 795
+        },
+        "cost_usd": 0.0020477,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 521.4,
+      "usage": {
+       "input": 9694,
+       "output": 130
+      },
+      "cost_usd": 0.000407148,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 9694,
+         "output": 130
+        },
+        "cost_usd": 0.000407148,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [
+     {
+      "round": 0,
+      "p_sufficient": 0.9,
+      "threshold": 0.9,
+      "sufficient": true,
+      "backend": "jev",
+      "chunks": 20,
+      "relevant": 4,
+      "partial": 7,
+      "irrelevant": 9,
+      "empty": false,
+      "failed": false,
+      "pool": [
+       "fastapi.dependencies.utils.request_body_to_args",
+       "fastapi.dependencies.utils.solve_dependencies#part1",
+       "fastapi.dependencies.utils#part2",
+       "tests.test_parameter_extraction.test_model_before_validator_receives_ignored_extras",
+       "tests.test_parameter_extraction.test_form_extraction_has_linear_scan_cost",
+       "fastapi.dependencies.utils.request_params_to_args",
+       "tests.test_parameter_extraction.test_form_union_normalization_has_linear_scan_cost",
+       "fastapi.dependencies.utils._request_param_model_to_args",
+       "fastapi.routing.get_request_handler.<locals>.app#part1",
+       "fastapi.routing.get_request_handler#part1",
+       "fastapi.dependencies.utils.get_dependant",
+       "fastapi.routing._FrontendRouteGroup._solve_dependencies",
+       "fastapi.routing.get_request_handler.<locals>.app#part4",
+       "fastapi.routing.run_endpoint_function",
+       "fastapi.dependencies.utils.solve_dependencies#part2",
+       "fastapi.routing.get_websocket_app.<locals>.app",
+       "fastapi.routing.get_request_handler.<locals>.app#part2",
+       "fastapi.routing.serialize_response",
+       "fastapi.routing._build_response_args",
+       "fastapi.telemetry._api._validation_failed"
+      ],
+      "labels": {
+       "fastapi.dependencies.utils.request_body_to_args": "relevant",
+       "fastapi.dependencies.utils.solve_dependencies#part1": "relevant",
+       "fastapi.dependencies.utils#part2": "irrelevant",
+       "tests.test_parameter_extraction.test_model_before_validator_receives_ignored_extras": "partial",
+       "tests.test_parameter_extraction.test_form_extraction_has_linear_scan_cost": "partial",
+       "fastapi.dependencies.utils.request_params_to_args": "partial",
+       "tests.test_parameter_extraction.test_form_union_normalization_has_linear_scan_cost": "partial",
+       "fastapi.dependencies.utils._request_param_model_to_args": "irrelevant",
+       "fastapi.routing.get_request_handler.<locals>.app#part1": "relevant",
+       "fastapi.routing.get_request_handler#part1": "relevant",
+       "fastapi.dependencies.utils.get_dependant": "partial",
+       "fastapi.routing._FrontendRouteGroup._solve_dependencies": "partial",
+       "fastapi.routing.get_request_handler.<locals>.app#part4": "irrelevant",
+       "fastapi.routing.run_endpoint_function": "irrelevant",
+       "fastapi.dependencies.utils.solve_dependencies#part2": "irrelevant",
+       "fastapi.routing.get_websocket_app.<locals>.app": "partial",
+       "fastapi.routing.get_request_handler.<locals>.app#part2": "irrelevant",
+       "fastapi.routing.serialize_response": "irrelevant",
+       "fastapi.routing._build_response_args": "irrelevant",
+       "fastapi.telemetry._api._validation_failed": "irrelevant"
+      }
+     }
+    ],
+    "trace_id": "a39aa85a5a3307f2f009727b94469a38",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/a39aa85a5a3307f2f009727b94469a38"
+   },
+   "trace_id": "a39aa85a5a3307f2f009727b94469a38",
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 0.75,
+     "label": "partly_correct",
+     "completeness": 0.75,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "passed to `solve_dependencies` as the `body` argument (fastapi/routing.py:528-533"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "When the dependant has body parameters, `solve_dependencies` passes it on"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "passes it on as `received_body` to `request_body_to_args`"
+      },
+      {
+       "verdict": "missing",
+       "evidence": ""
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 1.0,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.7142857142857143,
+     "claims": 7,
+     "unsupported": [],
+     "sentences": [
+      {
+       "text": "The request handler reads the body first.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "If the endpoint has a form body, it awaits `request.form(...)` and stores the result as `body` (fastapi/routing.py:464-470).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:464-470"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "Otherwise it reads the raw bytes, and parses them as JSON only when the content type is JSON (or when no content type is sent and strict content-type checking is off).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "The result is either the parsed JSON or the raw bytes (fastapi/routing.py:471-489).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:471-489"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "That `body` value is then passed to `solve_dependencies` as the `body` argument (fastapi/routing.py:528-533; fastapi/dependencies/utils.py:672).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:528-533",
+        "fastapi/dependencies/utils.py:672"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "When the dependant has body parameters, `solve_dependencies` passes it on as `received_body` to `request_body_to_args` (fastapi/dependencies/utils.py:793-800).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:793-800"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "Inside `request_body_to_args`, the value is handled according to its type: form data is extracted field by field, while a dict-like JSON value is looked up by each field's alias (fastapi/dependencies/utils.py:1219-1232; fastapi/dependencies/utils.py:1243-1267).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:1219-1232",
+        "fastapi/dependencies/utils.py:1243-1267"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": ""
+      }
+     ],
+     "absences": []
+    },
+    "citations": {
+     "gold_overlap": null,
+     "width_p50": 8,
+     "count": 7
+    },
+    "errors": []
+   }
+  },
+  {
+   "id": "F09",
+   "category": "cross_file_flow",
+   "split": "test",
+   "answerable": true,
+   "gold_route": "both",
+   "plan_recall": null,
+   "metrics": {
+    "route_correct": 1.0,
+    "grounded": 1.0,
+    "refused_correct": null,
+    "not_refused": 1.0,
+    "pool_recall": 1.0,
+    "essential_cited": 1.0,
+    "citations_in_gold": 0.36363636363636365,
+    "citations_library": 0.9090909090909091,
+    "graph_recall": null,
+    "cost_usd": 0.007692702,
+    "elapsed_s": 23.49,
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 0.9230769230769231,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.8461538461538461,
+    "citation_gold_overlap": null
+   },
+   "answer": {
+    "question": "How does a Depends declaration become part of FastAPI's dependency tree?",
+    "answer": "A `Depends` declaration becomes a child node when `get_dependant` processes an endpoint or dependency's parameters. `analyze_param` recognizes a `params.Depends` either inside `Annotated` or as a default value (fastapi/dependencies/utils.py:436-440, 478-479, 481-490). If the `Depends` has no explicit callable, the parameter's type annotation becomes the dependency (fastapi/dependencies/utils.py:502-505). Back in `get_dependant`, a parameter with a `depends` is checked for scope conflicts, then `get_dependant` is called recursively on the dependency and the result is appended to `dependant.dependencies` (fastapi/dependencies/utils.py:334-364). The `Dependant` dataclass holds that `dependencies` list, so each level of nesting is a `Dependant` inside its parent's list (fastapi/dependencies/models.py:42).\n\nDependencies declared only in the decorator's `dependencies=` argument take a separate route. `_build_dependant_with_parameterless_dependencies` builds the endpoint's `Dependant` and inserts a parameterless sub-dependant for each entry at position 0, in reverse order (fastapi/routing.py:933-938). Each of those is built by `get_parameterless_sub_dependant`, which calls `get_dependant` with the dependency's callable and scope (fastapi/dependencies/utils.py:152-158). `_FrontendRouteGroup` uses the same builder (fastapi/routing.py:2271-2275).\n\nAt request time, `solve_dependencies` walks `dependant.dependencies` and recurses into each sub-dependant before calling it (fastapi/dependencies/utils.py:701-734). It caches the result by a cache key, calls the dependency (using the exit stack for generators), and stores the value under the parameter name (fastapi/dependencies/utils.py:739-772). OpenAPI generation walks the same tree with a stack, collecting parameters and security dependencies from each node (fastapi/openapi/utils.py:103-128). The docs describe a dependency that itself declares a dependency as both a \"dependable\" and a \"dependant\" (docs/en/docs/tutorial/dependencies/sub-dependencies.md:19-21).\n\nNot found in the context: the definition of `params.Depends` itself and how an `APIRoute` attaches the endpoint's own `Dependant` during construction, so I could not confirm those steps.",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "fastapi/dependencies/utils.py:436-440",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 436,
+      "end_line": 440,
+      "chunk_id": "fastapi.dependencies.utils.analyze_param#part1"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:502-505",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 502,
+      "end_line": 505,
+      "chunk_id": "fastapi.dependencies.utils.analyze_param#part1"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:334-364",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 334,
+      "end_line": 364,
+      "chunk_id": "fastapi.dependencies.utils.get_dependant"
+     },
+     {
+      "text": "fastapi/dependencies/models.py:42",
+      "file_path": "fastapi/dependencies/models.py",
+      "start_line": 42,
+      "end_line": 42,
+      "chunk_id": "fastapi.dependencies.models.Dependant"
+     },
+     {
+      "text": "fastapi/routing.py:933-938",
+      "file_path": "fastapi/routing.py",
+      "start_line": 933,
+      "end_line": 938,
+      "chunk_id": "fastapi.routing._build_dependant_with_parameterless_dependencies"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:152-158",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 152,
+      "end_line": 158,
+      "chunk_id": "fastapi.dependencies.utils.get_parameterless_sub_dependant"
+     },
+     {
+      "text": "fastapi/routing.py:2271-2275",
+      "file_path": "fastapi/routing.py",
+      "start_line": 2271,
+      "end_line": 2275,
+      "chunk_id": "fastapi.routing._FrontendRouteGroup.__init__"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:701-734",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 701,
+      "end_line": 734,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:739-772",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 739,
+      "end_line": 772,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "fastapi/openapi/utils.py:103-128",
+      "file_path": "fastapi/openapi/utils.py",
+      "start_line": 103,
+      "end_line": 128,
+      "chunk_id": "fastapi.openapi.utils._get_openapi_dependency_data"
+     },
+     {
+      "text": "docs/en/docs/tutorial/dependencies/sub-dependencies.md:19-21",
+      "file_path": "docs/en/docs/tutorial/dependencies/sub-dependencies.md",
+      "start_line": 19,
+      "end_line": 21,
+      "chunk_id": "docs/en/docs/tutorial/dependencies/sub-dependencies.md#second-dependency-dependable-and-dependant"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "both",
+    "route_reason": "decided",
+    "route_confidence": 0.61,
+    "test_policy": "exclude",
+    "nodes": [
+     "route",
+     "graph_search",
+     "hybrid_search",
+     "merge",
+     "grade_context",
+     "rewrite_query",
+     "graph_search",
+     "hybrid_search",
+     "merge",
+     "grade_context",
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 1,
+    "queries": [
+     "How does a Depends declaration become part of FastAPI's dependency tree?",
+     "get_sub_dependant Dependant dependencies list sub-dependant created from Depends parameter in dependency tree"
+    ],
+    "tool_calls": [
+     {
+      "round": 0,
+      "tool": "get_callers",
+      "arguments": {
+       "name": "fastapi.param_functions.Depends",
+       "contexts": [
+        "signature",
+        "body"
+       ],
+       "limit": 20
+      },
+      "chunk_ids": [
+       "fastapi.param_functions.Depends",
+       "docs_src.background_tasks.tutorial002.send_notification",
+       "docs_src.background_tasks.tutorial002_non_an.send_notification",
+       "docs_src.dependencies.tutorial001.read_items",
+       "docs_src.dependencies.tutorial001.read_users",
+       "docs_src.dependencies.tutorial001_non_an.read_items",
+       "docs_src.dependencies.tutorial001_non_an.read_users",
+       "docs_src.dependencies.tutorial002.read_items",
+       "docs_src.dependencies.tutorial002_non_an.read_items",
+       "docs_src.dependencies.tutorial003.read_items",
+       "docs_src.dependencies.tutorial003_non_an.read_items",
+       "docs_src.dependencies.tutorial004.read_items",
+       "docs_src.dependencies.tutorial004_non_an.read_items",
+       "docs_src.dependencies.tutorial005.query_or_cookie_extractor",
+       "docs_src.dependencies.tutorial005.read_query",
+       "docs_src.dependencies.tutorial005_non_an.query_or_cookie_extractor",
+       "docs_src.dependencies.tutorial005_non_an.read_query",
+       "docs_src.dependencies.tutorial008.dependency_b",
+       "docs_src.dependencies.tutorial008.dependency_c",
+       "docs_src.dependencies.tutorial008_non_an.dependency_b",
+       "docs_src.dependencies.tutorial008_non_an.dependency_c"
+      ],
+      "outline": "get_callers('fastapi.param_functions.Depends')\n  start → fastapi.param_functions.Depends (function, fastapi/param_functions.py:2391-2514), by exact name\n  depth 1; min_confidence=medium, contexts=['signature', 'body'], limit=20. 347 callers, 20 shown (limit).\n  docs_src.background_tasks.tutorial002.send_notification  docs_src/background_tasks/tutorial002.py:22  calls it in its signature [high, scope]: email: str, background_tasks: BackgroundTasks, q: Annotated[str, Depends(get_query)]\n  docs_src.background_tasks.tutorial002_non_an.send_notification  docs_src/background_tasks/tutorial002_non_an.py:20  calls it in its signature [high, scope]: email: str, background_tasks: BackgroundTasks, q: str = Depends(get_query)\n  docs_src.dependencies.tutorial001.read_items  docs_src/dependencies/tutorial001.py:13  calls it in its signature [high, scope]: async def read_items(commons: Annotated[dict, Depends(common_parameters)]):\n  docs_src.dependencies.tutorial001.read_users  docs_src/dependencies/tutorial001.py:18  calls it in its signature [high, scope]: async def read_users(commons: Annotated[dict, Depends(common_parameters)]):\n  docs_src.dependencies.tutorial001_non_an.read_items  docs_src/dependencies/tutorial001_non_an.py:11  calls it in its signature [high, scope]: async def read_items(commons: dict = Depends(common_parameters)):\n  docs_src.dependencies.tutorial001_non_an.read_users  docs_src/dependencies/tutorial001_non_an.py:16  calls it in its signature [high, scope]: async def read_users(commons: dict = Depends(common_parameters)):\n  docs_src.dependencies.tutorial002.read_items  docs_src/dependencies/tutorial002.py:19  calls it in its signature [high, scope]: async def read_items(commons: Annotated[CommonQueryParams, Depends(CommonQueryParams)]):\n  docs_src.dependencies.tutorial002_non_an.read_items  docs_src/dependencies/tutorial002_non_an.py:17  calls it in its signature [high, scope]: async def read_items(commons: CommonQueryParams = Depends(CommonQueryParams)):\n  docs_src.dependencies.tutorial003.read_items  docs_src/dependencies/tutorial003.py:19  calls it in its signature [high, scope]: async def read_items(commons: Annotated[Any, Depends(CommonQueryParams)]):\n  docs_src.dependencies.tutorial003_non_an.read_items  docs_src/dependencies/tutorial003_non_an.py:17  calls it in its signature [high, scope]: async def read_items(commons=Depends(CommonQueryParams)):\n  docs_src.dependencies.tutorial004.read_items  docs_src/dependencies/tutorial004.py:19  calls it in its signature [high, scope]: async def read_items(commons: Annotated[CommonQueryParams, Depends()]):\n  docs_src.dependencies.tutorial004_non_an.read_items  docs_src/dependencies/tutorial004_non_an.py:17  calls it in its signature [high, scope]: async def read_items(commons: CommonQueryParams = Depends()):\n  docs_src.dependencies.tutorial005.query_or_cookie_extractor  docs_src/dependencies/tutorial005.py:13  calls it in its signature [high, scope]: q: Annotated[str, Depends(query_extractor)],\n  docs_src.dependencies.tutorial005.read_query  docs_src/dependencies/tutorial005.py:23  calls it in its signature [high, scope]: query_or_default: Annotated[str, Depends(query_or_cookie_extractor)],\n  docs_src.dependencies.tutorial005_non_an.query_or_cookie_extractor  docs_src/dependencies/tutorial005_non_an.py:11  calls it in its signature [high, scope]: q: str = Depends(query_extractor), last_query: str | None = Cookie(default=None)\n  docs_src.dependencies.tutorial005_non_an.read_query  docs_src/dependencies/tutorial005_non_an.py:19  calls it in its signature [high, scope]: async def read_query(query_or_default: str = Depends(query_or_cookie_extractor)):\n  docs_src.dependencies.tutorial008.dependency_b  docs_src/dependencies/tutorial008.py:14  calls it in its signature [high, scope]: async def dependency_b(dep_a: Annotated[DepA, Depends(dependency_a)]):\n  docs_src.dependencies.tutorial008.dependency_c  docs_src/dependencies/tutorial008.py:22  calls it in its signature [high, scope]: async def dependency_c(dep_b: Annotated[DepB, Depends(dependency_b)]):\n  docs_src.dependencies.tutorial008_non_an.dependency_b  docs_src/dependencies/tutorial008_non_an.py:12  calls it in its signature [high, scope]: async def dependency_b(dep_a=Depends(dependency_a)):\n  docs_src.dependencies.tutorial008_non_an.dependency_c  docs_src/dependencies/tutorial008_non_an.py:20  calls it in its signature [high, scope]: async def dependency_c(dep_b=Depends(dependency_b)):",
+      "error": null
+     },
+     {
+      "round": 0,
+      "tool": "get_path",
+      "arguments": {
+       "source": "fastapi.param_functions.Depends",
+       "target": "solve_dependencies",
+       "contexts": [
+        "signature",
+        "body",
+        "decorator"
+       ],
+       "max_hops": 6
+      },
+      "chunk_ids": [],
+      "outline": "get_path('fastapi.param_functions.Depends' → 'solve_dependencies')\n  source → fastapi.param_functions.Depends (function, fastapi/param_functions.py:2391-2514), by exact name\n  target → fastapi.dependencies.utils.solve_dependencies (function, fastapi/dependencies/utils.py:668-826), by short name\n  at most 6 hops; min_confidence=medium, contexts=['signature', 'body', 'decorator']. 0 shortest paths.\n  No path within 6 hops at these filters.\n  None exists at any length or confidence in the code graph.",
+      "error": null
+     },
+     {
+      "round": 0,
+      "tool": "get_path",
+      "arguments": {
+       "source": "fastapi.dependencies.utils.get_dependant",
+       "target": "solve_dependencies",
+       "max_hops": 4
+      },
+      "chunk_ids": [],
+      "outline": "get_path('fastapi.dependencies.utils.get_dependant' → 'solve_dependencies')\n  source → fastapi.dependencies.utils.get_dependant (function, fastapi/dependencies/utils.py:302-380), by exact name\n  target → fastapi.dependencies.utils.solve_dependencies (function, fastapi/dependencies/utils.py:668-826), by short name\n  at most 4 hops; min_confidence=medium. 0 shortest paths.\n  No path within 4 hops at these filters.\n  None exists at any length or confidence in the code graph.",
+      "error": null
+     },
+     {
+      "round": 0,
+      "tool": "get_callees",
+      "arguments": {
+       "name": "fastapi.dependencies.utils.get_sub_dependant",
+       "depth": 1
+      },
+      "chunk_ids": [],
+      "outline": "get_callees: name 'fastapi.dependencies.utils.get_sub_dependant' is not in the graph. Closest by search (call again with one of these if it is meant):\n  1. fastapi.dependencies.utils.get_dependant (function, fastapi/dependencies/utils.py:302-380)\n  2. fastapi.dependencies.utils.get_parameterless_sub_dependant (function, fastapi/dependencies/utils.py:145-158)\n  3. fastapi.dependencies.utils (module, fastapi/dependencies/utils.py:1-1510)",
+      "error": null
+     },
+     {
+      "round": 1,
+      "tool": "get_callees",
+      "arguments": {
+       "name": "get_dependant",
+       "depth": 2
+      },
+      "chunk_ids": [
+       "fastapi.dependencies.utils.get_dependant",
+       "fastapi.dependencies.models.Dependant",
+       "fastapi.dependencies.models._get_computed_scope",
+       "fastapi.dependencies.models._is_async_gen_callable",
+       "fastapi.dependencies.models._is_gen_callable",
+       "fastapi.dependencies.utils.add_non_field_param_to_dependency",
+       "fastapi.dependencies.utils.add_param_to_fields",
+       "fastapi.dependencies.utils.analyze_param#part1",
+       "fastapi.dependencies.utils.get_typed_signature",
+       "fastapi.exceptions.DependencyScopeError",
+       "fastapi.utils.get_path_param_names",
+       "fastapi._compat.shared.field_annotation_is_scalar",
+       "fastapi._compat.shared.field_annotation_is_scalar_sequence",
+       "fastapi._compat.shared.is_uploadfile_or_nonable_uploadfile_annotation",
+       "fastapi._compat.shared.is_uploadfile_sequence_annotation",
+       "fastapi._compat.shared.lenient_issubclass",
+       "fastapi._compat.v2.copy_field_info",
+       "fastapi._compat.v2.is_scalar_field",
+       "fastapi.dependencies.models._CallIdentity",
+       "fastapi.dependencies.models._is_async_gen_callable_cached",
+       "fastapi.dependencies.models._is_gen_callable_cached",
+       "fastapi.dependencies.utils.ParamDetails",
+       "fastapi.dependencies.utils._add_form_union_validators",
+       "fastapi.dependencies.utils._get_form_union_models",
+       "fastapi.dependencies.utils._get_model_type",
+       "fastapi.dependencies.utils._get_signature",
+       "fastapi.dependencies.utils.ensure_multipart_is_installed",
+       "fastapi.dependencies.utils.get_typed_annotation",
+       "fastapi.params.Body",
+       "fastapi.params.File",
+       "fastapi.params.Path",
+       "fastapi.params.Query",
+       "fastapi.utils.create_model_field"
+      ],
+      "outline": "get_callees('get_dependant')\n  start → fastapi.dependencies.utils.get_dependant (function, fastapi/dependencies/utils.py:302-380), by short name\n  depth 2; min_confidence=medium. 44 callees.\n  fastapi.dependencies.models.Dependant  fastapi/dependencies/utils.py:313  called [high, scope]: dependant = Dependant(\n  fastapi.dependencies.models._get_computed_scope  fastapi/dependencies/utils.py:341  called [high, scope]: and _get_computed_scope(dependant=dependant) == \"request\"\n  fastapi.dependencies.models._is_async_gen_callable  fastapi/dependencies/utils.py:339  called [high, scope]: or _is_async_gen_callable(dependant.call)\n  fastapi.dependencies.models._is_gen_callable  fastapi/dependencies/utils.py:338  called [high, scope]: _is_gen_callable(dependant.call)\n  fastapi.dependencies.utils.add_non_field_param_to_dependency  fastapi/dependencies/utils.py:366  called [high, scope]: if add_non_field_param_to_dependency(\n  fastapi.dependencies.utils.add_param_to_fields  fastapi/dependencies/utils.py:379  called [high, scope]: add_param_to_fields(field=param_details.field, dependant=dependant)\n  fastapi.dependencies.utils.analyze_param  fastapi/dependencies/utils.py:328  called [high, scope]: param_details = analyze_param(\n  fastapi.dependencies.utils.get_dependant  fastapi/dependencies/utils.py:354  calls itself [high, scope]: sub_dependant = get_dependant(\n  fastapi.dependencies.utils.get_typed_signature  fastapi/dependencies/utils.py:325  called [high, scope]: endpoint_signature = get_typed_signature(call)\n  fastapi.exceptions.DependencyScopeError  fastapi/dependencies/utils.py:346  called [high, scope]: raise DependencyScopeError(\n  fastapi.utils.get_path_param_names  fastapi/dependencies/utils.py:324  called [high, scope]: path_param_names = get_path_param_names(path)\n    fastapi._compat.shared.field_annotation_is_scalar  fastapi/dependencies/utils.py:536  called [high, scope] (via fastapi.dependencies.utils.analyze_param): elif not field_annotation_is_scalar(annotation=type_annotation):\n    fastapi._compat.shared.field_annotation_is_scalar_sequence  fastapi/dependencies/utils.py:605  called [high, scope] (via fastapi.dependencies.utils.analyze_param): or field_annotation_is_scalar_sequence(field.field_info.annotation)\n    fastapi._compat.shared.is_uploadfile_or_nonable_uploadfile_annotation  fastapi/dependencies/utils.py:532  called [high, scope] (via fastapi.dependencies.utils.analyze_param): elif is_uploadfile_or_nonable_uploadfile_annotation(\n    fastapi._compat.shared.is_uploadfile_sequence_annotation  fastapi/dependencies/utils.py:534  called [high, scope] (via fastapi.dependencies.utils.analyze_param): ) or is_uploadfile_sequence_annotation(type_annotation):\n    fastapi._compat.shared.lenient_issubclass  fastapi/dependencies/utils.py:386, 389, 392 (+3)  called [high, scope] (via fastapi.dependencies.utils.add_non_field_param_to_dependency): if lenient_issubclass(type_annotation, Request):\n    fastapi._compat.v2.copy_field_info  fastapi/dependencies/utils.py:462, 542  called [high, scope] (via fastapi.dependencies.utils.analyze_param): field_info = copy_field_info(\n    fastapi._compat.v2.is_scalar_field  fastapi/dependencies/utils.py:599, 604  called [high, scope] (via fastapi.dependencies.utils.analyze_param): assert is_scalar_field(field=field), (\n    fastapi.dependencies.models._CallIdentity  fastapi/dependencies/models.py:199  called [high, scope] (via fastapi.dependencies.models._is_async_gen_callable): return _is_async_gen_callable_cached(_CallIdentity(call))\n    fastapi.dependencies.models._is_async_gen_callable_cached  fastapi/dependencies/models.py:199  called [high, scope] (via fastapi.dependencies.models._is_async_gen_callable): return _is_async_gen_callable_cached(_CallIdentity(call))\n    fastapi.dependencies.models._is_gen_callable_cached  fastapi/dependencies/models.py:169  called [high, scope] (via fastapi.dependencies.models._is_gen_callable): return _is_gen_callable_cached(_CallIdentity(call))\n    fastapi.dependencies.utils.ParamDetails  fastapi/dependencies/utils.py:609  called [high, scope] (via fastapi.dependencies.utils.analyze_param): return ParamDetails(type_annotation=type_annotation, depends=depends, field=field)\n    fastapi.dependencies.utils._add_form_union_validators  fastapi/dependencies/utils.py:570  called [high, scope] (via fastapi.dependencies.utils.analyze_param): field_info.annotation = _add_form_union_validators(\n    fastapi.dependencies.utils._get_form_union_models  fastapi/dependencies/utils.py:569  called [high, scope] (via fastapi.dependencies.utils.analyze_param): if _get_form_union_models(field_info.annotation):\n    fastapi.dependencies.utils._get_model_type  fastapi/dependencies/utils.py:606  called [high, scope] (via fastapi.dependencies.utils.analyze_param): or _get_model_type(field.field_info.annotation) is not None\n    fastapi.dependencies.utils._get_signature  fastapi/dependencies/utils.py:245  called [high, scope] (via fastapi.dependencies.utils.get_typed_signature): signature = _get_signature(call)\n    fastapi.dependencies.utils.ensure_multipart_is_installed  fastapi/dependencies/utils.py:568  called [high, scope] (via fastapi.dependencies.utils.analyze_param): ensure_multipart_is_installed()\n    fastapi.dependencies.utils.get_typed_annotation  fastapi/dependencies/utils.py:253  called [high, scope] (via fastapi.dependencies.utils.get_typed_signature): annotation=get_typed_annotation(param.annotation, globalns),\n    fastapi.params.Body  fastapi/dependencies/utils.py:537  called [high, module_attribute] (via fastapi.dependencies.utils.analyze_param): field_info = params.Body(annotation=use_annotation, default=default_value)\n    fastapi.params.File  fastapi/dependencies/utils.py:535  called [high, module_attribute] (via fastapi.dependencies.utils.analyze_param): field_info = params.File(annotation=use_annotation, default=default_value)\n  ... 14 more lines not shown (outline cap)",
+      "error": null
+     },
+     {
+      "round": 1,
+      "tool": "get_callers",
+      "arguments": {
+       "name": "fastapi.param_functions.Depends",
+       "contexts": [
+        "signature"
+       ]
+      },
+      "chunk_ids": [
+       "fastapi.param_functions.Depends",
+       "docs_src.background_tasks.tutorial002.send_notification",
+       "docs_src.background_tasks.tutorial002_non_an.send_notification",
+       "docs_src.dependencies.tutorial001.read_items",
+       "docs_src.dependencies.tutorial001.read_users",
+       "docs_src.dependencies.tutorial001_non_an.read_items",
+       "docs_src.dependencies.tutorial001_non_an.read_users",
+       "docs_src.dependencies.tutorial002.read_items",
+       "docs_src.dependencies.tutorial002_non_an.read_items",
+       "docs_src.dependencies.tutorial003.read_items",
+       "docs_src.dependencies.tutorial003_non_an.read_items",
+       "docs_src.dependencies.tutorial004.read_items",
+       "docs_src.dependencies.tutorial004_non_an.read_items",
+       "docs_src.dependencies.tutorial005.query_or_cookie_extractor",
+       "docs_src.dependencies.tutorial005.read_query",
+       "docs_src.dependencies.tutorial005_non_an.query_or_cookie_extractor",
+       "docs_src.dependencies.tutorial005_non_an.read_query",
+       "docs_src.dependencies.tutorial008.dependency_b",
+       "docs_src.dependencies.tutorial008.dependency_c",
+       "docs_src.dependencies.tutorial008_non_an.dependency_b",
+       "docs_src.dependencies.tutorial008_non_an.dependency_c",
+       "docs_src.dependencies.tutorial008b.get_item",
+       "docs_src.dependencies.tutorial008b_non_an.get_item",
+       "docs_src.dependencies.tutorial008c.get_item",
+       "docs_src.dependencies.tutorial008c_non_an.get_item",
+       "docs_src.dependencies.tutorial008d.get_item",
+       "docs_src.dependencies.tutorial008d_non_an.get_item",
+       "docs_src.dependencies.tutorial008e.get_user_me",
+       "docs_src.dependencies.tutorial008e_non_an.get_user_me",
+       "docs_src.dependencies.tutorial011.read_query_check",
+       "docs_src.dependencies.tutorial011_non_an.read_query_check",
+       "docs_src.dependencies.tutorial013.get_user",
+       "docs_src.dependencies.tutorial014.get_user",
+       "docs_src.dependency_testing.tutorial001.read_items",
+       "docs_src.dependency_testing.tutorial001.read_users",
+       "docs_src.dependency_testing.tutorial001_non_an.read_items",
+       "docs_src.dependency_testing.tutorial001_non_an.read_users",
+       "docs_src.security.tutorial001.read_items",
+       "docs_src.security.tutorial001_non_an.read_items",
+       "docs_src.security.tutorial002.get_current_user",
+       "docs_src.security.tutorial002.read_users_me",
+       "docs_src.security.tutorial002_non_an.get_current_user",
+       "docs_src.security.tutorial002_non_an.read_users_me",
+       "docs_src.security.tutorial003.get_current_active_user",
+       "docs_src.security.tutorial003.get_current_user",
+       "docs_src.security.tutorial003.login",
+       "docs_src.security.tutorial003.read_users_me",
+       "docs_src.security.tutorial003_non_an.get_current_active_user",
+       "docs_src.security.tutorial003_non_an.get_current_user",
+       "docs_src.security.tutorial003_non_an.login",
+       "docs_src.security.tutorial003_non_an.read_users_me"
+      ],
+      "outline": "get_callers('fastapi.param_functions.Depends')\n  start → fastapi.param_functions.Depends (function, fastapi/param_functions.py:2391-2514), by exact name\n  depth 1; min_confidence=medium, contexts=['signature']. 303 callers, 50 shown (limit).\n  docs_src.background_tasks.tutorial002.send_notification  docs_src/background_tasks/tutorial002.py:22  calls it in its signature [high, scope]: email: str, background_tasks: BackgroundTasks, q: Annotated[str, Depends(get_query)]\n  docs_src.background_tasks.tutorial002_non_an.send_notification  docs_src/background_tasks/tutorial002_non_an.py:20  calls it in its signature [high, scope]: email: str, background_tasks: BackgroundTasks, q: str = Depends(get_query)\n  docs_src.dependencies.tutorial001.read_items  docs_src/dependencies/tutorial001.py:13  calls it in its signature [high, scope]: async def read_items(commons: Annotated[dict, Depends(common_parameters)]):\n  docs_src.dependencies.tutorial001.read_users  docs_src/dependencies/tutorial001.py:18  calls it in its signature [high, scope]: async def read_users(commons: Annotated[dict, Depends(common_parameters)]):\n  docs_src.dependencies.tutorial001_non_an.read_items  docs_src/dependencies/tutorial001_non_an.py:11  calls it in its signature [high, scope]: async def read_items(commons: dict = Depends(common_parameters)):\n  docs_src.dependencies.tutorial001_non_an.read_users  docs_src/dependencies/tutorial001_non_an.py:16  calls it in its signature [high, scope]: async def read_users(commons: dict = Depends(common_parameters)):\n  docs_src.dependencies.tutorial002.read_items  docs_src/dependencies/tutorial002.py:19  calls it in its signature [high, scope]: async def read_items(commons: Annotated[CommonQueryParams, Depends(CommonQueryParams)]):\n  docs_src.dependencies.tutorial002_non_an.read_items  docs_src/dependencies/tutorial002_non_an.py:17  calls it in its signature [high, scope]: async def read_items(commons: CommonQueryParams = Depends(CommonQueryParams)):\n  docs_src.dependencies.tutorial003.read_items  docs_src/dependencies/tutorial003.py:19  calls it in its signature [high, scope]: async def read_items(commons: Annotated[Any, Depends(CommonQueryParams)]):\n  docs_src.dependencies.tutorial003_non_an.read_items  docs_src/dependencies/tutorial003_non_an.py:17  calls it in its signature [high, scope]: async def read_items(commons=Depends(CommonQueryParams)):\n  docs_src.dependencies.tutorial004.read_items  docs_src/dependencies/tutorial004.py:19  calls it in its signature [high, scope]: async def read_items(commons: Annotated[CommonQueryParams, Depends()]):\n  docs_src.dependencies.tutorial004_non_an.read_items  docs_src/dependencies/tutorial004_non_an.py:17  calls it in its signature [high, scope]: async def read_items(commons: CommonQueryParams = Depends()):\n  docs_src.dependencies.tutorial005.query_or_cookie_extractor  docs_src/dependencies/tutorial005.py:13  calls it in its signature [high, scope]: q: Annotated[str, Depends(query_extractor)],\n  docs_src.dependencies.tutorial005.read_query  docs_src/dependencies/tutorial005.py:23  calls it in its signature [high, scope]: query_or_default: Annotated[str, Depends(query_or_cookie_extractor)],\n  docs_src.dependencies.tutorial005_non_an.query_or_cookie_extractor  docs_src/dependencies/tutorial005_non_an.py:11  calls it in its signature [high, scope]: q: str = Depends(query_extractor), last_query: str | None = Cookie(default=None)\n  docs_src.dependencies.tutorial005_non_an.read_query  docs_src/dependencies/tutorial005_non_an.py:19  calls it in its signature [high, scope]: async def read_query(query_or_default: str = Depends(query_or_cookie_extractor)):\n  docs_src.dependencies.tutorial008.dependency_b  docs_src/dependencies/tutorial008.py:14  calls it in its signature [high, scope]: async def dependency_b(dep_a: Annotated[DepA, Depends(dependency_a)]):\n  docs_src.dependencies.tutorial008.dependency_c  docs_src/dependencies/tutorial008.py:22  calls it in its signature [high, scope]: async def dependency_c(dep_b: Annotated[DepB, Depends(dependency_b)]):\n  docs_src.dependencies.tutorial008_non_an.dependency_b  docs_src/dependencies/tutorial008_non_an.py:12  calls it in its signature [high, scope]: async def dependency_b(dep_a=Depends(dependency_a)):\n  docs_src.dependencies.tutorial008_non_an.dependency_c  docs_src/dependencies/tutorial008_non_an.py:20  calls it in its signature [high, scope]: async def dependency_c(dep_b=Depends(dependency_b)):\n  docs_src.dependencies.tutorial008b.get_item  docs_src/dependencies/tutorial008b.py:26  calls it in its signature [high, scope]: def get_item(item_id: str, username: Annotated[str, Depends(get_username)]):\n  docs_src.dependencies.tutorial008b_non_an.get_item  docs_src/dependencies/tutorial008b_non_an.py:24  calls it in its signature [high, scope]: def get_item(item_id: str, username: str = Depends(get_username)):\n  docs_src.dependencies.tutorial008c.get_item  docs_src/dependencies/tutorial008c.py:20  calls it in its signature [high, scope]: def get_item(item_id: str, username: Annotated[str, Depends(get_username)]):\n  docs_src.dependencies.tutorial008c_non_an.get_item  docs_src/dependencies/tutorial008c_non_an.py:18  calls it in its signature [high, scope]: def get_item(item_id: str, username: str = Depends(get_username)):\n  docs_src.dependencies.tutorial008d.get_item  docs_src/dependencies/tutorial008d.py:21  calls it in its signature [high, scope]: def get_item(item_id: str, username: Annotated[str, Depends(get_username)]):\n  docs_src.dependencies.tutorial008d_non_an.get_item  docs_src/dependencies/tutorial008d_non_an.py:19  calls it in its signature [high, scope]: def get_item(item_id: str, username: str = Depends(get_username)):\n  docs_src.dependencies.tutorial008e.get_user_me  docs_src/dependencies/tutorial008e.py:16  calls it in its signature [high, scope]: def get_user_me(username: Annotated[str, Depends(get_username, scope=\"function\")]):\n  ... 23 more lines not shown (outline cap)",
+      "error": null
+     },
+     {
+      "round": 1,
+      "tool": "find_entity",
+      "arguments": {
+       "name": "get_sub_dependant"
+      },
+      "chunk_ids": [],
+      "outline": "find_entity('get_sub_dependant'): not in the graph as written; closest by search.\n  1. fastapi.dependencies.utils.get_dependant (function, fastapi/dependencies/utils.py:302-380)\n  2. fastapi.dependencies.utils.get_parameterless_sub_dependant (function, fastapi/dependencies/utils.py:145-158)\n  3. tests.test_dependency_yield_scope.get_sub (function, tests/test_dependency_yield_scope.py:107-114)",
+      "error": null
+     },
+     {
+      "round": 1,
+      "tool": "get_callees",
+      "arguments": {
+       "name": "fastapi.dependencies.utils.analyze_param",
+       "depth": 1
+      },
+      "chunk_ids": [
+       "fastapi.dependencies.utils.analyze_param#part1",
+       "fastapi.dependencies.utils.analyze_param#part2",
+       "fastapi._compat.shared.field_annotation_is_scalar",
+       "fastapi._compat.shared.field_annotation_is_scalar_sequence",
+       "fastapi._compat.shared.is_uploadfile_or_nonable_uploadfile_annotation",
+       "fastapi._compat.shared.is_uploadfile_sequence_annotation",
+       "fastapi._compat.shared.lenient_issubclass",
+       "fastapi._compat.v2.copy_field_info",
+       "fastapi._compat.v2.is_scalar_field",
+       "fastapi.dependencies.utils.ParamDetails",
+       "fastapi.dependencies.utils._add_form_union_validators",
+       "fastapi.dependencies.utils._get_form_union_models",
+       "fastapi.dependencies.utils._get_model_type",
+       "fastapi.dependencies.utils.ensure_multipart_is_installed",
+       "fastapi.params.Body",
+       "fastapi.params.File",
+       "fastapi.params.Path",
+       "fastapi.params.Query",
+       "fastapi.utils.create_model_field"
+      ],
+      "outline": "get_callees('fastapi.dependencies.utils.analyze_param')\n  start → fastapi.dependencies.utils.analyze_param (function, fastapi/dependencies/utils.py:414-609), by exact name\n  depth 1; min_confidence=medium. 23 callees.\n  fastapi._compat.shared.field_annotation_is_scalar  fastapi/dependencies/utils.py:536  called [high, scope]: elif not field_annotation_is_scalar(annotation=type_annotation):\n  fastapi._compat.shared.field_annotation_is_scalar_sequence  fastapi/dependencies/utils.py:605  called [high, scope]: or field_annotation_is_scalar_sequence(field.field_info.annotation)\n  fastapi._compat.shared.is_uploadfile_or_nonable_uploadfile_annotation  fastapi/dependencies/utils.py:532  called [high, scope]: elif is_uploadfile_or_nonable_uploadfile_annotation(\n  fastapi._compat.shared.is_uploadfile_sequence_annotation  fastapi/dependencies/utils.py:534  called [high, scope]: ) or is_uploadfile_sequence_annotation(type_annotation):\n  fastapi._compat.shared.lenient_issubclass  fastapi/dependencies/utils.py:510  called [high, scope]: if depends is None and lenient_issubclass(\n  fastapi._compat.v2.copy_field_info  fastapi/dependencies/utils.py:462, 542  called [high, scope]: field_info = copy_field_info(\n  fastapi._compat.v2.is_scalar_field  fastapi/dependencies/utils.py:599, 604  called [high, scope]: assert is_scalar_field(field=field), (\n  fastapi.dependencies.utils.ParamDetails  fastapi/dependencies/utils.py:609  called [high, scope]: return ParamDetails(type_annotation=type_annotation, depends=depends, field=field)\n  fastapi.dependencies.utils._add_form_union_validators  fastapi/dependencies/utils.py:570  called [high, scope]: field_info.annotation = _add_form_union_validators(\n  fastapi.dependencies.utils._get_form_union_models  fastapi/dependencies/utils.py:569  called [high, scope]: if _get_form_union_models(field_info.annotation):\n  fastapi.dependencies.utils._get_model_type  fastapi/dependencies/utils.py:606  called [high, scope]: or _get_model_type(field.field_info.annotation) is not None\n  fastapi.dependencies.utils.ensure_multipart_is_installed  fastapi/dependencies/utils.py:568  called [high, scope]: ensure_multipart_is_installed()\n  fastapi.params.Body  fastapi/dependencies/utils.py:537  called [high, module_attribute]: field_info = params.Body(annotation=use_annotation, default=default_value)\n  fastapi.params.File  fastapi/dependencies/utils.py:535  called [high, module_attribute]: field_info = params.File(annotation=use_annotation, default=default_value)\n  fastapi.params.Path  fastapi/dependencies/utils.py:531  called [high, module_attribute]: field_info = params.Path(annotation=use_annotation)\n  fastapi.params.Query  fastapi/dependencies/utils.py:539  called [high, module_attribute]: field_info = params.Query(annotation=use_annotation, default=default_value)\n  fastapi.utils.create_model_field  fastapi/dependencies/utils.py:591  called [high, scope]: field = create_model_field(\n  copy.copy  fastapi/dependencies/utils.py:504, 583  called [high, scope]  (outside the repo): depends = copy(depends)\n  dataclasses.replace  fastapi/dependencies/utils.py:505  called [high, module_attribute]  (outside the repo): depends = dataclasses.replace(depends, dependency=type_annotation)\n  typing.cast  fastapi/dependencies/utils.py:579  called [high, scope]  (outside the repo): for choice in cast(list[str], validation_alias.choices):\n  typing.get_args  fastapi/dependencies/utils.py:434  called [high, scope]  (outside the repo): annotated_args = get_args(annotation)\n  typing.get_origin  fastapi/dependencies/utils.py:433, 540  called [high, scope]  (outside the repo): if get_origin(use_annotation) is Annotated:\n  typing_inspection.typing_objects.is_typealiastype  fastapi/dependencies/utils.py:426  called [high, scope]  (outside the repo): if is_typealiastype(annotation):",
+      "error": null
+     }
+    ],
+    "chunk_ids": [
+     "fastapi.dependencies.utils.get_dependant",
+     "fastapi.routing._build_dependant_with_parameterless_dependencies",
+     "fastapi.dependencies.utils.analyze_param#part1",
+     "fastapi.routing._FrontendRouteGroup.__init__",
+     "fastapi.dependencies.utils.get_parameterless_sub_dependant",
+     "fastapi.dependencies.utils.solve_dependencies#part1",
+     "fastapi.openapi.utils._get_openapi_dependency_data",
+     "docs/en/docs/tutorial/dependencies/sub-dependencies.md#second-dependency-dependable-and-dependant",
+     "tests.memory_benchmarks.test_dependency_graph._create_app.<locals>.create_dependency",
+     "fastapi.dependencies.utils#part1",
+     "fastapi.dependencies.models.Dependant",
+     "docs_src.dependencies.tutorial008_non_an.dependency_b",
+     "docs_src.dependencies.tutorial008_non_an.dependency_c",
+     "docs_src.dependencies.tutorial008e.get_user_me",
+     "docs_src.dependencies.tutorial008e_non_an.get_user_me",
+     "docs_src.dependencies.tutorial013.get_user",
+     "docs_src.dependencies.tutorial008d.get_item",
+     "docs_src.dependencies.tutorial008c.get_item",
+     "docs_src.dependencies.tutorial014.get_user",
+     "docs_src.security.tutorial002.read_users_me"
+    ],
+    "context_tokens": 12923,
+    "usage": {
+     "input": 94483,
+     "output": 4880,
+     "cache_read_input_tokens": 24365
+    },
+    "cost_usd": 0.007692702,
+    "elapsed_ms": 23492.2,
+    "errors": [],
+    "steps": [
+     {
+      "node": "route",
+      "round": 0,
+      "elapsed_ms": 11.1,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {},
+        "cost_usd": 0.0,
+        "cached": true
+       },
+       {
+        "source": "decider",
+        "model": "claude-haiku-5-5",
+        "usage": {},
+        "cost_usd": 0.0,
+        "cached": true
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "graph_search",
+      "round": 0,
+      "elapsed_ms": 9330.1,
+      "usage": {
+       "input": 2877,
+       "output": 769,
+       "cache_read_input_tokens": 11916
+      },
+      "cost_usd": 0.00079136,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 142,
+         "output": 376,
+         "cache_read_input_tokens": 5958
+        },
+        "cost_usd": 0.00026178,
+        "cached": false
+       },
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 2735,
+         "output": 393,
+         "cache_read_input_tokens": 5958
+        },
+        "cost_usd": 0.00052958,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "hybrid_search",
+      "round": 0,
+      "elapsed_ms": 140.8,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [],
+      "error": false
+     },
+     {
+      "node": "merge",
+      "round": 0,
+      "elapsed_ms": 1088.4,
+      "usage": {
+       "input": 2147
+      },
+      "cost_usd": 0.00010734999999999998,
+      "calls": [
+       {
+        "source": "voyage",
+        "model": "rerank-3",
+        "usage": {
+         "input": 2147
+        },
+        "cost_usd": 0.00010734999999999998,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grade_context",
+      "round": 0,
+      "elapsed_ms": 251.4,
+      "usage": {
+       "input": 11542,
+       "output": 861
+      },
+      "cost_usd": 0.000484764,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 11542,
+         "output": 861
+        },
+        "cost_usd": 0.000484764,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "rewrite_query",
+      "round": 0,
+      "elapsed_ms": 1039.3,
+      "usage": {
+       "input": 857,
+       "output": 56,
+       "cache_read_input_tokens": 533
+      },
+      "cost_usd": 0.00011903,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 857,
+         "output": 56,
+         "cache_read_input_tokens": 533
+        },
+        "cost_usd": 0.00011903,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "graph_search",
+      "round": 1,
+      "elapsed_ms": 4321.6,
+      "usage": {
+       "input": 6032,
+       "output": 680,
+       "cache_read_input_tokens": 11916
+      },
+      "cost_usd": 0.00106236,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 220,
+         "output": 210,
+         "cache_read_input_tokens": 5958
+        },
+        "cost_usd": 0.00018658,
+        "cached": false
+       },
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 5812,
+         "output": 470,
+         "cache_read_input_tokens": 5958
+        },
+        "cost_usd": 0.00087578,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "hybrid_search",
+      "round": 1,
+      "elapsed_ms": 1156.7,
+      "usage": {
+       "input": 15488
+      },
+      "cost_usd": 0.00077559,
+      "calls": [
+       {
+        "source": "voyage",
+        "model": "voyage-code-4",
+        "usage": {
+         "input": 17
+        },
+        "cost_usd": 2.04e-06,
+        "cached": false
+       },
+       {
+        "source": "voyage",
+        "model": "rerank-3",
+        "usage": {
+         "input": 15471
+        },
+        "cost_usd": 0.00077355,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "merge",
+      "round": 1,
+      "elapsed_ms": 328.4,
+      "usage": {
+       "input": 10025
+      },
+      "cost_usd": 0.00050125,
+      "calls": [
+       {
+        "source": "voyage",
+        "model": "rerank-3",
+        "usage": {
+         "input": 10025
+        },
+        "cost_usd": 0.00050125,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grade_context",
+      "round": 1,
+      "elapsed_ms": 248.0,
+      "usage": {
+       "input": 12463,
+       "output": 863
+      },
+      "cost_usd": 0.000523446,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 12463,
+         "output": 863
+        },
+        "cost_usd": 0.000523446,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "generate",
+      "round": 1,
+      "elapsed_ms": 6612.7,
+      "usage": {
+       "input": 21446,
+       "output": 1391
+      },
+      "cost_usd": 0.0028401,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 21446,
+         "output": 1391
+        },
+        "cost_usd": 0.0028401,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 1,
+      "elapsed_ms": 237.6,
+      "usage": {
+       "input": 11606,
+       "output": 260
+      },
+      "cost_usd": 0.00048745200000000004,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 11606,
+         "output": 260
+        },
+        "cost_usd": 0.00048745200000000004,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [
+     {
+      "round": 0,
+      "p_sufficient": 0.78,
+      "threshold": 0.9,
+      "sufficient": false,
+      "backend": "jev",
+      "chunks": 20,
+      "relevant": 4,
+      "partial": 16,
+      "irrelevant": 0,
+      "empty": false,
+      "failed": false,
+      "pool": [
+       "fastapi.param_functions.Depends",
+       "fastapi.dependencies.utils.get_dependant",
+       "docs/en/docs/tutorial/dependencies/index.md#declare-the-dependency-in-the-dependant",
+       "docs/en/docs/tutorial/dependencies/classes-as-dependencies.md#type-annotation-vs-depends",
+       "fastapi.dependencies.utils.analyze_param#part1",
+       "fastapi.routing._build_dependant_with_parameterless_dependencies",
+       "tests.memory_benchmarks.test_dependency_graph._create_app",
+       "tests.memory_benchmarks.test_route_dependency_graph._create_app",
+       "tests.test_dependency_concurrency.test_declaration_survives_parameterless_and_inferred_dependencies",
+       "fastapi.routing._FrontendRouteGroup.__init__",
+       "docs_src.dependencies.tutorial001.read_users",
+       "docs_src.dependencies.tutorial001.read_items",
+       "docs_src.dependencies.tutorial001_non_an.read_users",
+       "docs_src.dependencies.tutorial002.read_items",
+       "docs_src.dependencies.tutorial001_non_an.read_items",
+       "docs_src.dependencies.tutorial008.dependency_b",
+       "docs_src.dependencies.tutorial003.read_items",
+       "docs_src.dependencies.tutorial004.read_items",
+       "docs_src.dependencies.tutorial005.read_query",
+       "docs_src.dependencies.tutorial008.dependency_c"
+      ],
+      "labels": {
+       "fastapi.param_functions.Depends": "partial",
+       "fastapi.dependencies.utils.get_dependant": "relevant",
+       "docs/en/docs/tutorial/dependencies/index.md#declare-the-dependency-in-the-dependant": "partial",
+       "docs/en/docs/tutorial/dependencies/classes-as-dependencies.md#type-annotation-vs-depends": "partial",
+       "fastapi.dependencies.utils.analyze_param#part1": "relevant",
+       "fastapi.routing._build_dependant_with_parameterless_dependencies": "relevant",
+       "tests.memory_benchmarks.test_dependency_graph._create_app": "partial",
+       "tests.memory_benchmarks.test_route_dependency_graph._create_app": "partial",
+       "tests.test_dependency_concurrency.test_declaration_survives_parameterless_and_inferred_dependencies": "partial",
+       "fastapi.routing._FrontendRouteGroup.__init__": "relevant",
+       "docs_src.dependencies.tutorial001.read_users": "partial",
+       "docs_src.dependencies.tutorial001.read_items": "partial",
+       "docs_src.dependencies.tutorial001_non_an.read_users": "partial",
+       "docs_src.dependencies.tutorial002.read_items": "partial",
+       "docs_src.dependencies.tutorial001_non_an.read_items": "partial",
+       "docs_src.dependencies.tutorial008.dependency_b": "partial",
+       "docs_src.dependencies.tutorial003.read_items": "partial",
+       "docs_src.dependencies.tutorial004.read_items": "partial",
+       "docs_src.dependencies.tutorial005.read_query": "partial",
+       "docs_src.dependencies.tutorial008.dependency_c": "partial"
+      }
+     },
+     {
+      "round": 1,
+      "p_sufficient": 0.81,
+      "threshold": 0.9,
+      "sufficient": false,
+      "backend": "jev",
+      "chunks": 20,
+      "relevant": 5,
+      "partial": 15,
+      "irrelevant": 0,
+      "empty": false,
+      "failed": false,
+      "pool": [
+       "fastapi.dependencies.utils.get_dependant",
+       "fastapi.routing._build_dependant_with_parameterless_dependencies",
+       "fastapi.dependencies.utils.analyze_param#part1",
+       "fastapi.routing._FrontendRouteGroup.__init__",
+       "fastapi.dependencies.utils.get_parameterless_sub_dependant",
+       "fastapi.dependencies.utils.solve_dependencies#part1",
+       "fastapi.openapi.utils._get_openapi_dependency_data",
+       "docs/en/docs/tutorial/dependencies/sub-dependencies.md#second-dependency-dependable-and-dependant",
+       "tests.memory_benchmarks.test_dependency_graph._create_app.<locals>.create_dependency",
+       "fastapi.dependencies.utils#part1",
+       "fastapi.dependencies.models.Dependant",
+       "docs_src.dependencies.tutorial008_non_an.dependency_b",
+       "docs_src.dependencies.tutorial008_non_an.dependency_c",
+       "docs_src.dependencies.tutorial008e.get_user_me",
+       "docs_src.dependencies.tutorial008e_non_an.get_user_me",
+       "docs_src.dependencies.tutorial013.get_user",
+       "docs_src.dependencies.tutorial008d.get_item",
+       "docs_src.dependencies.tutorial008c.get_item",
+       "docs_src.dependencies.tutorial014.get_user",
+       "docs_src.security.tutorial002.read_users_me"
+      ],
+      "labels": {
+       "fastapi.dependencies.utils.get_dependant": "relevant",
+       "fastapi.routing._build_dependant_with_parameterless_dependencies": "relevant",
+       "fastapi.dependencies.utils.analyze_param#part1": "relevant",
+       "fastapi.routing._FrontendRouteGroup.__init__": "relevant",
+       "fastapi.dependencies.utils.get_parameterless_sub_dependant": "relevant",
+       "fastapi.dependencies.utils.solve_dependencies#part1": "partial",
+       "fastapi.openapi.utils._get_openapi_dependency_data": "partial",
+       "docs/en/docs/tutorial/dependencies/sub-dependencies.md#second-dependency-dependable-and-dependant": "partial",
+       "tests.memory_benchmarks.test_dependency_graph._create_app.<locals>.create_dependency": "partial",
+       "fastapi.dependencies.utils#part1": "partial",
+       "fastapi.dependencies.models.Dependant": "partial",
+       "docs_src.dependencies.tutorial008_non_an.dependency_b": "partial",
+       "docs_src.dependencies.tutorial008_non_an.dependency_c": "partial",
+       "docs_src.dependencies.tutorial008e.get_user_me": "partial",
+       "docs_src.dependencies.tutorial008e_non_an.get_user_me": "partial",
+       "docs_src.dependencies.tutorial013.get_user": "partial",
+       "docs_src.dependencies.tutorial008d.get_item": "partial",
+       "docs_src.dependencies.tutorial008c.get_item": "partial",
+       "docs_src.dependencies.tutorial014.get_user": "partial",
+       "docs_src.security.tutorial002.read_users_me": "partial"
+      }
+     }
+    ],
+    "trace_id": "b73b40c08f8881586c24c81e2590de68",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/b73b40c08f8881586c24c81e2590de68"
+   },
+   "trace_id": "b73b40c08f8881586c24c81e2590de68",
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 1.0,
+     "label": "correct",
+     "completeness": 1.0,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "`analyze_param` recognizes a `params.Depends` either inside `Annotated` or as a default value"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "then `get_dependant` is called recursively on the dependency and the result is appended"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "the result is appended to `dependant.dependencies`"
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.9230769230769231,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.8461538461538461,
+     "claims": 13,
+     "unsupported": [
+      "`analyze_param` recognizes a `params.Depends` either inside `Annotated` or as a default value (fastapi/dependencies/utils.py:436-440, 478-479, 481-490).",
+      "`_FrontendRouteGroup` uses the same builder (fastapi/routing.py:2271-2275)."
+     ],
+     "sentences": [
+      {
+       "text": "A `Depends` declaration becomes a child node when `get_dependant` processes an endpoint or dependency's parameters.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "`analyze_param` recognizes a `params.Depends` either inside `Annotated` or as a default value (fastapi/dependencies/utils.py:436-440, 478-479, 481-490).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "fastapi/dependencies/utils.py:436-440"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": "default-value case and analyze_param name not shown"
+      },
+      {
+       "text": "If the `Depends` has no explicit callable, the parameter's type annotation becomes the dependency (fastapi/dependencies/utils.py:502-505).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:502-505"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "Back in `get_dependant`, a parameter with a `depends` is checked for scope conflicts, then `get_dependant` is called recursively on the dependency and the result is appended to `dependant.dependencies` (fastapi/dependencies/utils.py:334-364).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:334-364"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The `Dependant` dataclass holds that `dependencies` list, so each level of nesting is a `Dependant` inside its parent's list (fastapi/dependencies/models.py:42).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/models.py:42"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "Dependencies declared only in the decorator's `dependencies=` argument take a separate route.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "`_build_dependant_with_parameterless_dependencies` builds the endpoint's `Dependant` and inserts a parameterless sub-dependant for each entry at position 0, in reverse order (fastapi/routing.py:933-938).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:933-938"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "Each of those is built by `get_parameterless_sub_dependant`, which calls `get_dependant` with the dependency's callable and scope (fastapi/dependencies/utils.py:152-158).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:152-158"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "`_FrontendRouteGroup` uses the same builder (fastapi/routing.py:2271-2275).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "fastapi/routing.py:2271-2275"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": "class name _FrontendRouteGroup not shown"
+      },
+      {
+       "text": "At request time, `solve_dependencies` walks `dependant.dependencies` and recurses into each sub-dependant before calling it (fastapi/dependencies/utils.py:701-734).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:701-734"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "It caches the result by a cache key, calls the dependency (using the exit stack for generators), and stores the value under the parameter name (fastapi/dependencies/utils.py:739-772).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:739-772"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "OpenAPI generation walks the same tree with a stack, collecting parameters and security dependencies from each node (fastapi/openapi/utils.py:103-128).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/openapi/utils.py:103-128"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The docs describe a dependency that itself declares a dependency as both a \"dependable\" and a \"dependant\" (docs/en/docs/tutorial/dependencies/sub-dependencies.md:19-21).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "docs/en/docs/tutorial/dependencies/sub-dependencies.md:19-21"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      }
+     ],
+     "absences": [
+      "Not found in the context: the definition of `params.Depends` itself and how an `APIRoute` attaches the endpoint's own `Dependant` during construction, so I could not confirm those steps."
+     ]
+    },
+    "citations": {
+     "gold_overlap": null,
+     "width_p50": 6,
+     "count": 11
+    },
+    "errors": []
+   }
+  },
+  {
+   "id": "F11",
+   "category": "cross_file_flow",
+   "split": "test",
+   "answerable": true,
+   "gold_route": "both",
+   "plan_recall": null,
+   "metrics": {
+    "route_correct": 1.0,
+    "grounded": 1.0,
+    "refused_correct": null,
+    "not_refused": 1.0,
+    "pool_recall": 1.0,
+    "essential_cited": 1.0,
+    "citations_in_gold": 0.625,
+    "citations_library": 0.9375,
+    "graph_recall": null,
+    "cost_usd": 0.007166416000000001,
+    "elapsed_s": 18.98,
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 0.9642857142857143,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.8571428571428571,
+    "citation_gold_overlap": null
+   },
+   "answer": {
+    "question": "How does FastAPI resolve and execute nested dependencies for a request?",
+    "answer": "FastAPI builds the nested structure first. `get_dependant` checks each parameter, and when a parameter is a `Depends`, it recursively builds a sub-dependant and appends it to `dependant.dependencies` (fastapi/dependencies/utils.py:327-365). It also rejects a request-scoped dependency that depends on a function-scoped one (fastapi/dependencies/utils.py:336-349).\n\nAt request time, `solve_dependencies` loops over those sub-dependants in order (fastapi/dependencies/utils.py:701). Each one is solved by calling `solve_dependencies` recursively (fastapi/dependencies/utils.py:723-734). If the sub-dependency reports errors, they are collected and that dependency is skipped (fastapi/dependencies/utils.py:736-738). Results are cached under a key built from the callable, its OAuth scopes, and its scope (fastapi/dependencies/utils.py:739-742; fastapi/dependencies/models.py:97-101). A cached value is reused when `use_cache` is set (fastapi/dependencies/utils.py:743-744), and the docs describe the same per-request reuse (docs/en/docs/tutorial/dependencies/sub-dependencies.md:59-63).\n\nExecution depends on the kind of callable. Generator dependencies go through `_solve_generator`, which enters them on the request or function exit stack depending on `scope` (fastapi/dependencies/utils.py:745-756; fastapi/dependencies/utils.py:748-750; fastapi/dependencies/utils.py:628-656). Coroutines are awaited directly, and sync callables run in a threadpool, with a semaphore when concurrency is set (fastapi/dependencies/utils.py:757-768). Each result is stored under its parameter name and cached (fastapi/dependencies/utils.py:769-772).\n\nAfter the sub-dependencies, the function resolves the endpoint's own path, query, header, cookie, and body parameters, then the special request, background task, response, and security-scopes values, and returns a `SolvedDependency` (fastapi/dependencies/utils.py:773-826). The request handler calls this function and then uses the result (fastapi/routing.py:529-540).\n\nNot found in the context: the context does not show how the sub-dependant tree is cached or built when a route is registered, how the `_uses_scopes` check decides whether scopes enter the cache key, or the body of the test file that exercises caching.",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "fastapi/dependencies/utils.py:327-365",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 327,
+      "end_line": 365,
+      "chunk_id": "fastapi.dependencies.utils.get_dependant"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:336-349",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 336,
+      "end_line": 349,
+      "chunk_id": "fastapi.dependencies.utils.get_dependant"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:701",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 701,
+      "end_line": 701,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:723-734",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 723,
+      "end_line": 734,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:736-738",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 736,
+      "end_line": 738,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:739-742",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 739,
+      "end_line": 742,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "fastapi/dependencies/models.py:97-101",
+      "file_path": "fastapi/dependencies/models.py",
+      "start_line": 97,
+      "end_line": 101,
+      "chunk_id": "fastapi.dependencies.models._get_cache_key"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:743-744",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 743,
+      "end_line": 744,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "docs/en/docs/tutorial/dependencies/sub-dependencies.md:59-63",
+      "file_path": "docs/en/docs/tutorial/dependencies/sub-dependencies.md",
+      "start_line": 59,
+      "end_line": 63,
+      "chunk_id": "docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:745-756",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 745,
+      "end_line": 756,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:748-750",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 748,
+      "end_line": 750,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:628-656",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 628,
+      "end_line": 656,
+      "chunk_id": "fastapi.dependencies.utils._solve_generator"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:757-768",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 757,
+      "end_line": 768,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:769-772",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 769,
+      "end_line": 772,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:773-826",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 773,
+      "end_line": 826,
+      "chunk_id": "fastapi.dependencies.utils#part1"
+     },
+     {
+      "text": "fastapi/routing.py:529-540",
+      "file_path": "fastapi/routing.py",
+      "start_line": 529,
+      "end_line": 540,
+      "chunk_id": "fastapi.routing.get_request_handler.<locals>.app#part1"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "both",
+    "route_reason": "decided",
+    "route_confidence": 0.7,
+    "test_policy": "exclude",
+    "nodes": [
+     "route",
+     "graph_search",
+     "hybrid_search",
+     "merge",
+     "grade_context",
+     "rewrite_query",
+     "graph_search",
+     "hybrid_search",
+     "merge",
+     "grade_context",
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 1,
+    "queries": [
+     "How does FastAPI resolve and execute nested dependencies for a request?",
+     "FastAPI solve_dependencies sub-dependency cache use_cache dependency_overrides_provider resolution order"
+    ],
+    "tool_calls": [
+     {
+      "round": 0,
+      "tool": "find_entity",
+      "arguments": {
+       "name": "solve_dependencies"
+      },
+      "chunk_ids": [],
+      "outline": "find_entity('solve_dependencies'): best match first.\n  1. fastapi.dependencies.utils.solve_dependencies (function, fastapi/dependencies/utils.py:668-826)",
+      "error": null
+     },
+     {
+      "round": 0,
+      "tool": "get_callees",
+      "arguments": {
+       "name": "solve_dependencies",
+       "depth": 2,
+       "source_kinds": [
+        "library"
+       ]
+      },
+      "chunk_ids": [
+       "fastapi.dependencies.utils.solve_dependencies#part1",
+       "fastapi.dependencies.utils.solve_dependencies#part2",
+       "fastapi.background.BackgroundTasks",
+       "fastapi.dependencies.models._get_cache_key",
+       "fastapi.dependencies.models._get_oauth_scopes",
+       "fastapi.dependencies.models._is_async_gen_callable",
+       "fastapi.dependencies.models._is_coroutine_callable",
+       "fastapi.dependencies.models._is_gen_callable",
+       "fastapi.dependencies.utils.SolvedDependency",
+       "fastapi.dependencies.utils._solve_generator",
+       "fastapi.dependencies.utils.get_dependant",
+       "fastapi.dependencies.utils.request_body_to_args",
+       "fastapi.dependencies.utils.request_params_to_args",
+       "fastapi.security.oauth2.SecurityScopes",
+       "fastapi._compat.v2.get_missing_field_error",
+       "fastapi.concurrency._asynccontextmanager_with_shielded_exit",
+       "fastapi.concurrency._contextmanager_with_concurrency_limit",
+       "fastapi.concurrency.contextmanager_in_threadpool",
+       "fastapi.dependencies.models.Dependant",
+       "fastapi.dependencies.models._CallIdentity",
+       "fastapi.dependencies.models._get_computed_scope",
+       "fastapi.dependencies.models._is_async_gen_callable_cached",
+       "fastapi.dependencies.models._is_coroutine_callable_cached",
+       "fastapi.dependencies.models._is_gen_callable_cached",
+       "fastapi.dependencies.models._uses_scopes",
+       "fastapi.dependencies.utils._extract_form_body",
+       "fastapi.dependencies.utils._extract_form_model",
+       "fastapi.dependencies.utils._get_form_models",
+       "fastapi.dependencies.utils._get_multidict_value",
+       "fastapi.dependencies.utils._get_param_aliases",
+       "fastapi.dependencies.utils._get_param_model",
+       "fastapi.dependencies.utils._request_param_model_to_args",
+       "fastapi.dependencies.utils._should_embed_body_fields",
+       "fastapi.dependencies.utils._validate_value_with_model_field",
+       "fastapi.dependencies.utils.add_non_field_param_to_dependency",
+       "fastapi.dependencies.utils.add_param_to_fields",
+       "fastapi.dependencies.utils.analyze_param#part1",
+       "fastapi.dependencies.utils.get_typed_signature",
+       "fastapi.exceptions.DependencyScopeError",
+       "fastapi.utils.get_path_param_names"
+      ],
+      "outline": "get_callees('solve_dependencies')\n  start → fastapi.dependencies.utils.solve_dependencies (function, fastapi/dependencies/utils.py:668-826), by short name\n  depth 2; min_confidence=medium, source_kinds=['library']. 46 callees; 6 more at low confidence.\n  fastapi.background.BackgroundTasks  fastapi/dependencies/utils.py:812  called [high, scope]: background_tasks = BackgroundTasks()\n  fastapi.dependencies.models._get_cache_key  fastapi/dependencies/utils.py:739  called [high, scope]: sub_dependant_cache_key = _get_cache_key(\n  fastapi.dependencies.models._get_oauth_scopes  fastapi/dependencies/utils.py:718, 818  called [high, scope]: parent_oauth_scopes=_get_oauth_scopes(dependant=sub_dependant),\n  fastapi.dependencies.models._is_async_gen_callable  fastapi/dependencies/utils.py:745  called [high, scope]: elif _is_gen_callable(use_sub_dependant.call) or _is_async_gen_callable(\n  fastapi.dependencies.models._is_coroutine_callable  fastapi/dependencies/utils.py:757  called [high, scope]: elif _is_coroutine_callable(use_sub_dependant.call):\n  fastapi.dependencies.models._is_gen_callable  fastapi/dependencies/utils.py:745  called [high, scope]: elif _is_gen_callable(use_sub_dependant.call) or _is_async_gen_callable(\n  fastapi.dependencies.utils.SolvedDependency  fastapi/dependencies/utils.py:820  called [high, scope]: return SolvedDependency(\n  fastapi.dependencies.utils._solve_generator  fastapi/dependencies/utils.py:751  called [high, scope]: solved = await _solve_generator(\n  fastapi.dependencies.utils.get_dependant  fastapi/dependencies/utils.py:714  called [high, scope]: use_sub_dependant = get_dependant(\n  fastapi.dependencies.utils.request_body_to_args  fastapi/dependencies/utils.py:797  called [high, scope]: ) = await request_body_to_args(  # body_params checked above\n  fastapi.dependencies.utils.request_params_to_args  fastapi/dependencies/utils.py:773, 776, 780 (+1)  called [high, scope]: path_values, path_errors = request_params_to_args(\n  fastapi.dependencies.utils.solve_dependencies  fastapi/dependencies/utils.py:723  calls itself [high, scope]: solved_result = await solve_dependencies(\n  fastapi.security.oauth2.SecurityScopes  fastapi/dependencies/utils.py:817  called [high, scope]: values[dependant.security_scopes_param_name] = SecurityScopes(\n  starlette.concurrency.run_in_threadpool  fastapi/dependencies/utils.py:765, 768  called [high, scope]  (outside the repo): solved = await run_in_threadpool(call, **solved_result.values)\n  starlette.responses.Response  fastapi/dependencies/utils.py:694  called [high, scope]  (outside the repo): response = Response()\n  typing.cast  fastapi/dependencies/utils.py:702  called [high, scope]  (outside the repo): sub_dependant.call = cast(Callable[..., Any], sub_dependant.call)\n    fastapi._compat.v2.get_missing_field_error  fastapi/dependencies/utils.py:1265  called [high, scope] (via fastapi.dependencies.utils.request_body_to_args): errors.append(get_missing_field_error(loc))\n    fastapi.concurrency._asynccontextmanager_with_shielded_exit  fastapi/dependencies/utils.py:649  called [high, scope] (via fastapi.dependencies.utils._solve_generator): cm = _asynccontextmanager_with_shielded_exit(cm, cleanup_scope)\n    fastapi.concurrency._contextmanager_with_concurrency_limit  fastapi/dependencies/utils.py:653  called [high, scope] (via fastapi.dependencies.utils._solve_generator): cm = _contextmanager_with_concurrency_limit(\n    fastapi.concurrency.contextmanager_in_threadpool  fastapi/dependencies/utils.py:651  called [high, scope] (via fastapi.dependencies.utils._solve_generator): cm = contextmanager_in_threadpool(contextmanager(dependant.call)(**sub_values))\n    fastapi.dependencies.models.Dependant  fastapi/dependencies/utils.py:313  called [high, scope] (via fastapi.dependencies.utils.get_dependant): dependant = Dependant(\n    fastapi.dependencies.models._CallIdentity  fastapi/dependencies/models.py:199  called [high, scope] (via fastapi.dependencies.models._is_async_gen_callable): return _is_async_gen_callable_cached(_CallIdentity(call))\n    fastapi.dependencies.models._get_computed_scope  fastapi/dependencies/models.py:100  called [high, scope] (via fastapi.dependencies.models._get_cache_key): _get_computed_scope(dependant=dependant) or \"\",\n    fastapi.dependencies.models._is_async_gen_callable_cached  fastapi/dependencies/models.py:199  called [high, scope] (via fastapi.dependencies.models._is_async_gen_callable): return _is_async_gen_callable_cached(_CallIdentity(call))\n    fastapi.dependencies.models._is_coroutine_callable_cached  fastapi/dependencies/models.py:237  called [high, scope] (via fastapi.dependencies.models._is_coroutine_callable): return _is_coroutine_callable_cached(_CallIdentity(call))\n    fastapi.dependencies.models._is_gen_callable_cached  fastapi/dependencies/models.py:169  called [high, scope] (via fastapi.dependencies.models._is_gen_callable): return _is_gen_callable_cached(_CallIdentity(call))\n    fastapi.dependencies.models._uses_scopes  fastapi/dependencies/models.py:94  called [high, scope] (via fastapi.dependencies.models._get_cache_key): if _uses_scopes(dependant=dependant, cache=uses_scopes_cache)\n    fastapi.dependencies.utils._extract_form_body  fastapi/dependencies/utils.py:1225  called [high, scope] (via fastapi.dependencies.utils.request_body_to_args): async for alias, value, field in _extract_form_body(\n    fastapi.dependencies.utils._extract_form_model  fastapi/dependencies/utils.py:1249  called [high, scope] (via fastapi.dependencies.utils.request_body_to_args): value = await _extract_form_model(field, models, received_body)\n    fastapi.dependencies.utils._get_form_models  fastapi/dependencies/utils.py:1213, 1221, 1247  called [high, scope] (via fastapi.dependencies.utils.request_body_to_args): and not _get_form_models(body_fields[0])\n  ... 16 more lines not shown (outline cap)",
+      "error": null
+     },
+     {
+      "round": 0,
+      "tool": "get_callers",
+      "arguments": {
+       "name": "solve_dependencies",
+       "source_kinds": [
+        "library"
+       ],
+       "depth": 2
+      },
+      "chunk_ids": [
+       "fastapi.dependencies.utils.solve_dependencies#part1",
+       "fastapi.routing._FrontendRouteGroup._solve_dependencies",
+       "fastapi.routing.get_request_handler.<locals>.app#part1",
+       "fastapi.routing.get_websocket_app.<locals>.app",
+       "fastapi.routing._FrontendRouteGroup.handle"
+      ],
+      "outline": "get_callers('solve_dependencies')\n  start → fastapi.dependencies.utils.solve_dependencies (function, fastapi/dependencies/utils.py:668-826), by short name\n  depth 2; min_confidence=medium, source_kinds=['library']. 5 callers.\n  fastapi.dependencies.utils.solve_dependencies  fastapi/dependencies/utils.py:723  calls itself [high, scope]: solved_result = await solve_dependencies(\n  fastapi.routing._FrontendRouteGroup._solve_dependencies  fastapi/routing.py:2392  calls it [high, scope]: solved_result = await solve_dependencies(\n  fastapi.routing.get_request_handler.<locals>.app  fastapi/routing.py:529  calls it [high, scope]: solved_result = await solve_dependencies(\n  fastapi.routing.get_websocket_app.<locals>.app  fastapi/routing.py:848  calls it [high, scope]: solved_result = await solve_dependencies(\n    fastapi.routing._FrontendRouteGroup.handle  fastapi/routing.py:2351  calls it [high, self_mro] (via fastapi.routing._FrontendRouteGroup._solve_dependencies): async with self._solve_dependencies(",
+      "error": null
+     },
+     {
+      "round": 1,
+      "tool": "get_callees",
+      "arguments": {
+       "name": "solve_dependencies",
+       "depth": 2,
+       "source_kinds": [
+        "library"
+       ]
+      },
+      "chunk_ids": [],
+      "outline": "",
+      "error": "repeated"
+     },
+     {
+      "round": 1,
+      "tool": "get_callers",
+      "arguments": {
+       "name": "solve_dependencies",
+       "source_kinds": [
+        "library"
+       ]
+      },
+      "chunk_ids": [
+       "fastapi.dependencies.utils.solve_dependencies#part1",
+       "fastapi.routing._FrontendRouteGroup._solve_dependencies",
+       "fastapi.routing.get_request_handler.<locals>.app#part1",
+       "fastapi.routing.get_websocket_app.<locals>.app"
+      ],
+      "outline": "get_callers('solve_dependencies')\n  start → fastapi.dependencies.utils.solve_dependencies (function, fastapi/dependencies/utils.py:668-826), by short name\n  depth 1; min_confidence=medium, source_kinds=['library']. 4 callers.\n  fastapi.dependencies.utils.solve_dependencies  fastapi/dependencies/utils.py:723  calls itself [high, scope]: solved_result = await solve_dependencies(\n  fastapi.routing._FrontendRouteGroup._solve_dependencies  fastapi/routing.py:2392  calls it [high, scope]: solved_result = await solve_dependencies(\n  fastapi.routing.get_request_handler.<locals>.app  fastapi/routing.py:529  calls it [high, scope]: solved_result = await solve_dependencies(\n  fastapi.routing.get_websocket_app.<locals>.app  fastapi/routing.py:848  calls it [high, scope]: solved_result = await solve_dependencies(",
+      "error": null
+     },
+     {
+      "round": 1,
+      "tool": "get_callees",
+      "arguments": {
+       "name": "fastapi.dependencies.utils.solve_dependencies",
+       "depth": 1,
+       "contexts": [
+        "body"
+       ],
+       "source_kinds": [
+        "library"
+       ]
+      },
+      "chunk_ids": [
+       "fastapi.dependencies.utils.solve_dependencies#part1",
+       "fastapi.dependencies.utils.solve_dependencies#part2",
+       "fastapi.background.BackgroundTasks",
+       "fastapi.dependencies.models._get_cache_key",
+       "fastapi.dependencies.models._get_oauth_scopes",
+       "fastapi.dependencies.models._is_async_gen_callable",
+       "fastapi.dependencies.models._is_coroutine_callable",
+       "fastapi.dependencies.models._is_gen_callable",
+       "fastapi.dependencies.utils.SolvedDependency",
+       "fastapi.dependencies.utils._solve_generator",
+       "fastapi.dependencies.utils.get_dependant",
+       "fastapi.dependencies.utils.request_body_to_args",
+       "fastapi.dependencies.utils.request_params_to_args",
+       "fastapi.security.oauth2.SecurityScopes"
+      ],
+      "outline": "get_callees('fastapi.dependencies.utils.solve_dependencies')\n  start → fastapi.dependencies.utils.solve_dependencies (function, fastapi/dependencies/utils.py:668-826), by exact name\n  depth 1; min_confidence=medium, contexts=['body'], source_kinds=['library']. 16 callees; 1 more at low confidence.\n  fastapi.background.BackgroundTasks  fastapi/dependencies/utils.py:812  called [high, scope]: background_tasks = BackgroundTasks()\n  fastapi.dependencies.models._get_cache_key  fastapi/dependencies/utils.py:739  called [high, scope]: sub_dependant_cache_key = _get_cache_key(\n  fastapi.dependencies.models._get_oauth_scopes  fastapi/dependencies/utils.py:718, 818  called [high, scope]: parent_oauth_scopes=_get_oauth_scopes(dependant=sub_dependant),\n  fastapi.dependencies.models._is_async_gen_callable  fastapi/dependencies/utils.py:745  called [high, scope]: elif _is_gen_callable(use_sub_dependant.call) or _is_async_gen_callable(\n  fastapi.dependencies.models._is_coroutine_callable  fastapi/dependencies/utils.py:757  called [high, scope]: elif _is_coroutine_callable(use_sub_dependant.call):\n  fastapi.dependencies.models._is_gen_callable  fastapi/dependencies/utils.py:745  called [high, scope]: elif _is_gen_callable(use_sub_dependant.call) or _is_async_gen_callable(\n  fastapi.dependencies.utils.SolvedDependency  fastapi/dependencies/utils.py:820  called [high, scope]: return SolvedDependency(\n  fastapi.dependencies.utils._solve_generator  fastapi/dependencies/utils.py:751  called [high, scope]: solved = await _solve_generator(\n  fastapi.dependencies.utils.get_dependant  fastapi/dependencies/utils.py:714  called [high, scope]: use_sub_dependant = get_dependant(\n  fastapi.dependencies.utils.request_body_to_args  fastapi/dependencies/utils.py:797  called [high, scope]: ) = await request_body_to_args(  # body_params checked above\n  fastapi.dependencies.utils.request_params_to_args  fastapi/dependencies/utils.py:773, 776, 780 (+1)  called [high, scope]: path_values, path_errors = request_params_to_args(\n  fastapi.dependencies.utils.solve_dependencies  fastapi/dependencies/utils.py:723  calls itself [high, scope]: solved_result = await solve_dependencies(\n  fastapi.security.oauth2.SecurityScopes  fastapi/dependencies/utils.py:817  called [high, scope]: values[dependant.security_scopes_param_name] = SecurityScopes(\n  starlette.concurrency.run_in_threadpool  fastapi/dependencies/utils.py:765, 768  called [high, scope]  (outside the repo): solved = await run_in_threadpool(call, **solved_result.values)\n  starlette.responses.Response  fastapi/dependencies/utils.py:694  called [high, scope]  (outside the repo): response = Response()\n  typing.cast  fastapi/dependencies/utils.py:702  called [high, scope]  (outside the repo): sub_dependant.call = cast(Callable[..., Any], sub_dependant.call)",
+      "error": null
+     }
+    ],
+    "chunk_ids": [
+     "fastapi.dependencies.utils.solve_dependencies#part1",
+     "fastapi.routing._FrontendRouteGroup._solve_dependencies",
+     "fastapi.routing.get_request_handler.<locals>.app#part1",
+     "fastapi.dependencies.utils.get_dependant",
+     "fastapi.dependencies.utils._solve_generator",
+     "docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times",
+     "docs/en/docs/release-notes.md#0280-2019-06-05",
+     "fastapi.param_functions.Depends",
+     "tests.test_dependency_cache",
+     "fastapi.dependencies.utils#part1",
+     "fastapi.dependencies.models._get_cache_key",
+     "fastapi.dependencies.models._get_oauth_scopes",
+     "fastapi.dependencies.models._is_gen_callable",
+     "fastapi.dependencies.models._is_coroutine_callable",
+     "fastapi.dependencies.models._is_async_gen_callable",
+     "fastapi.security.oauth2.SecurityScopes",
+     "fastapi.dependencies.utils.solve_dependencies#part2",
+     "fastapi.routing.get_websocket_app.<locals>.app",
+     "fastapi.routing._FrontendRouteGroup.handle"
+    ],
+    "context_tokens": 13608,
+    "usage": {
+     "input": 92435,
+     "output": 4601,
+     "cache_read_input_tokens": 24365
+    },
+    "cost_usd": 0.007166416000000001,
+    "elapsed_ms": 18977.1,
+    "errors": [],
+    "steps": [
+     {
+      "node": "route",
+      "round": 0,
+      "elapsed_ms": 16.9,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {},
+        "cost_usd": 0.0,
+        "cached": true
+       },
+       {
+        "source": "decider",
+        "model": "claude-haiku-5-5",
+        "usage": {},
+        "cost_usd": 0.0,
+        "cached": true
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "graph_search",
+      "round": 0,
+      "elapsed_ms": 2880.9,
+      "usage": {
+       "input": 3130,
+       "output": 321,
+       "cache_read_input_tokens": 11916
+      },
+      "cost_usd": 0.0005926600000000001,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 144,
+         "output": 155,
+         "cache_read_input_tokens": 5958
+        },
+        "cost_usd": 0.00015148,
+        "cached": false
+       },
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 2986,
+         "output": 166,
+         "cache_read_input_tokens": 5958
+        },
+        "cost_usd": 0.00044118000000000006,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "hybrid_search",
+      "round": 0,
+      "elapsed_ms": 166.6,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [],
+      "error": false
+     },
+     {
+      "node": "merge",
+      "round": 0,
+      "elapsed_ms": 5.2,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [],
+      "error": false
+     },
+     {
+      "node": "grade_context",
+      "round": 0,
+      "elapsed_ms": 319.6,
+      "usage": {
+       "input": 15378,
+       "output": 863
+      },
+      "cost_usd": 0.0006458760000000001,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 15378,
+         "output": 863
+        },
+        "cost_usd": 0.0006458760000000001,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "rewrite_query",
+      "round": 0,
+      "elapsed_ms": 1168.7,
+      "usage": {
+       "input": 819,
+       "output": 59,
+       "cache_read_input_tokens": 533
+      },
+      "cost_usd": 0.00011673000000000002,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 819,
+         "output": 59,
+         "cache_read_input_tokens": 533
+        },
+        "cost_usd": 0.00011673000000000002,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "graph_search",
+      "round": 1,
+      "elapsed_ms": 3805.3,
+      "usage": {
+       "input": 1112,
+       "output": 543,
+       "cache_read_input_tokens": 11916
+      },
+      "cost_usd": 0.00050186,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 225,
+         "output": 183,
+         "cache_read_input_tokens": 5958
+        },
+        "cost_usd": 0.00017358,
+        "cached": false
+       },
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 887,
+         "output": 360,
+         "cache_read_input_tokens": 5958
+        },
+        "cost_usd": 0.00032828,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "hybrid_search",
+      "round": 1,
+      "elapsed_ms": 3839.0,
+      "usage": {
+       "input": 21148
+      },
+      "cost_usd": 0.00105845,
+      "calls": [
+       {
+        "source": "voyage",
+        "model": "voyage-code-4",
+        "usage": {
+         "input": 15
+        },
+        "cost_usd": 1.8e-06,
+        "cached": false
+       },
+       {
+        "source": "voyage",
+        "model": "rerank-3",
+        "usage": {
+         "input": 21133
+        },
+        "cost_usd": 0.0010566500000000001,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "merge",
+      "round": 1,
+      "elapsed_ms": 1861.5,
+      "usage": {
+       "input": 971
+      },
+      "cost_usd": 4.855000000000007e-05,
+      "calls": [
+       {
+        "source": "voyage",
+        "model": "rerank-3",
+        "usage": {
+         "input": 971
+        },
+        "cost_usd": 4.855000000000007e-05,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grade_context",
+      "round": 1,
+      "elapsed_ms": 263.6,
+      "usage": {
+       "input": 14502,
+       "output": 871
+      },
+      "cost_usd": 0.0006090840000000001,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 14502,
+         "output": 871
+        },
+        "cost_usd": 0.0006090840000000001,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "generate",
+      "round": 1,
+      "elapsed_ms": 8294.6,
+      "usage": {
+       "input": 21982,
+       "output": 1665
+      },
+      "cost_usd": 0.0030307000000000003,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 21982,
+         "output": 1665
+        },
+        "cost_usd": 0.0030307000000000003,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 1,
+      "elapsed_ms": 304.4,
+      "usage": {
+       "input": 13393,
+       "output": 279
+      },
+      "cost_usd": 0.000562506,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 13393,
+         "output": 279
+        },
+        "cost_usd": 0.000562506,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [
+     {
+      "round": 0,
+      "p_sufficient": 0.72,
+      "threshold": 0.9,
+      "sufficient": false,
+      "backend": "jev",
+      "chunks": 20,
+      "relevant": 5,
+      "partial": 15,
+      "irrelevant": 0,
+      "empty": false,
+      "failed": false,
+      "pool": [
+       "fastapi.dependencies.utils.solve_dependencies#part1",
+       "fastapi.routing._FrontendRouteGroup._solve_dependencies",
+       "fastapi.routing.get_request_handler.<locals>.app#part1",
+       "fastapi.dependencies.utils.get_dependant",
+       "fastapi.routing._FrontendRouteGroup.handle",
+       "fastapi.routing.get_request_handler#part2",
+       "docs/en/docs/tutorial/dependencies/dependencies-with-yield.md#sub-dependencies-with-yield",
+       "fastapi.routing.get_websocket_app.<locals>.app",
+       "fastapi.dependencies.utils._solve_generator",
+       "fastapi.routing.get_websocket_app",
+       "fastapi.dependencies.utils.solve_dependencies#part2",
+       "fastapi.dependencies.utils.analyze_param#part1",
+       "fastapi.dependencies.models.Dependant",
+       "fastapi.dependencies.models._uses_scopes",
+       "fastapi.dependencies.utils.SolvedDependency",
+       "fastapi.dependencies.utils.request_params_to_args",
+       "fastapi.dependencies.models._get_computed_scope",
+       "fastapi.dependencies.utils._request_param_model_to_args",
+       "fastapi.dependencies.utils.add_non_field_param_to_dependency",
+       "fastapi.dependencies.utils.request_body_to_args"
+      ],
+      "labels": {
+       "fastapi.dependencies.utils.solve_dependencies#part1": "relevant",
+       "fastapi.routing._FrontendRouteGroup._solve_dependencies": "relevant",
+       "fastapi.routing.get_request_handler.<locals>.app#part1": "relevant",
+       "fastapi.dependencies.utils.get_dependant": "relevant",
+       "fastapi.routing._FrontendRouteGroup.handle": "partial",
+       "fastapi.routing.get_request_handler#part2": "partial",
+       "docs/en/docs/tutorial/dependencies/dependencies-with-yield.md#sub-dependencies-with-yield": "partial",
+       "fastapi.routing.get_websocket_app.<locals>.app": "partial",
+       "fastapi.dependencies.utils._solve_generator": "relevant",
+       "fastapi.routing.get_websocket_app": "partial",
+       "fastapi.dependencies.utils.solve_dependencies#part2": "partial",
+       "fastapi.dependencies.utils.analyze_param#part1": "partial",
+       "fastapi.dependencies.models.Dependant": "partial",
+       "fastapi.dependencies.models._uses_scopes": "partial",
+       "fastapi.dependencies.utils.SolvedDependency": "partial",
+       "fastapi.dependencies.utils.request_params_to_args": "partial",
+       "fastapi.dependencies.models._get_computed_scope": "partial",
+       "fastapi.dependencies.utils._request_param_model_to_args": "partial",
+       "fastapi.dependencies.utils.add_non_field_param_to_dependency": "partial",
+       "fastapi.dependencies.utils.request_body_to_args": "partial"
+      }
+     },
+     {
+      "round": 1,
+      "p_sufficient": 0.78,
+      "threshold": 0.9,
+      "sufficient": false,
+      "backend": "jev",
+      "chunks": 20,
+      "relevant": 8,
+      "partial": 11,
+      "irrelevant": 1,
+      "empty": false,
+      "failed": false,
+      "pool": [
+       "fastapi.dependencies.utils.solve_dependencies#part1",
+       "fastapi.routing._FrontendRouteGroup._solve_dependencies",
+       "fastapi.routing.get_request_handler.<locals>.app#part1",
+       "fastapi.dependencies.utils.get_dependant",
+       "fastapi.dependencies.utils._solve_generator",
+       "docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times",
+       "docs/en/docs/release-notes.md#0280-2019-06-05",
+       "fastapi.param_functions.Depends",
+       "tests.test_dependency_cache",
+       "fastapi.dependencies.utils#part1",
+       "fastapi.dependencies.models._get_cache_key",
+       "fastapi.dependencies.models._get_oauth_scopes",
+       "fastapi.dependencies.models._is_gen_callable",
+       "fastapi.dependencies.models._is_coroutine_callable",
+       "fastapi.dependencies.models._is_async_gen_callable",
+       "fastapi.security.oauth2.SecurityScopes",
+       "fastapi.background.BackgroundTasks",
+       "fastapi.dependencies.utils.solve_dependencies#part2",
+       "fastapi.routing.get_websocket_app.<locals>.app",
+       "fastapi.routing._FrontendRouteGroup.handle"
+      ],
+      "labels": {
+       "fastapi.dependencies.utils.solve_dependencies#part1": "relevant",
+       "fastapi.routing._FrontendRouteGroup._solve_dependencies": "relevant",
+       "fastapi.routing.get_request_handler.<locals>.app#part1": "relevant",
+       "fastapi.dependencies.utils.get_dependant": "relevant",
+       "fastapi.dependencies.utils._solve_generator": "relevant",
+       "docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times": "relevant",
+       "docs/en/docs/release-notes.md#0280-2019-06-05": "partial",
+       "fastapi.param_functions.Depends": "partial",
+       "tests.test_dependency_cache": "partial",
+       "fastapi.dependencies.utils#part1": "partial",
+       "fastapi.dependencies.models._get_cache_key": "relevant",
+       "fastapi.dependencies.models._get_oauth_scopes": "partial",
+       "fastapi.dependencies.models._is_gen_callable": "partial",
+       "fastapi.dependencies.models._is_coroutine_callable": "partial",
+       "fastapi.dependencies.models._is_async_gen_callable": "partial",
+       "fastapi.security.oauth2.SecurityScopes": "partial",
+       "fastapi.background.BackgroundTasks": "irrelevant",
+       "fastapi.dependencies.utils.solve_dependencies#part2": "relevant",
+       "fastapi.routing.get_websocket_app.<locals>.app": "partial",
+       "fastapi.routing._FrontendRouteGroup.handle": "partial"
+      }
+     }
+    ],
+    "trace_id": "f96bc1ebb8abe9f8de721c509a46fe55",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/f96bc1ebb8abe9f8de721c509a46fe55"
+   },
+   "trace_id": "f96bc1ebb8abe9f8de721c509a46fe55",
+   "trace_problems": [],
+   "judge": {
+    "correctness": {
+     "score": 1.0,
+     "label": "correct",
+     "completeness": 1.0,
+     "contradicted": [],
+     "errors": [],
+     "by": "judge",
+     "points": [
+      {
+       "verdict": "covered",
+       "evidence": "Each one is solved by calling `solve_dependencies` recursively"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "Coroutines are awaited directly"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "sync callables run in a threadpool"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "Generator dependencies go through `_solve_generator`, which enters them on the request or function exit stack"
+      },
+      {
+       "verdict": "covered",
+       "evidence": "Each result is stored under its parameter name and cached"
+      }
+     ]
+    },
+    "faithfulness": {
+     "score": 0.9642857142857143,
+     "faithful": 1.0,
+     "citation_support": 1.0,
+     "claims_cited": 0.8571428571428571,
+     "claims": 14,
+     "unsupported": [
+      "At request time, `solve_dependencies` loops over those sub-dependants in order (fastapi/dependencies/utils.py:701)."
+     ],
+     "sentences": [
+      {
+       "text": "FastAPI builds the nested structure first.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "`get_dependant` checks each parameter, and when a parameter is a `Depends`, it recursively builds a sub-dependant and appends it to `dependant.dependencies` (fastapi/dependencies/utils.py:327-365).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:327-365"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "It also rejects a request-scoped dependency that depends on a function-scoped one (fastapi/dependencies/utils.py:336-349).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:336-349"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "At request time, `solve_dependencies` loops over those sub-dependants in order (fastapi/dependencies/utils.py:701).",
+       "claim": true,
+       "verdict": "partly",
+       "citations": [
+        "fastapi/dependencies/utils.py:701"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": "enclosing function name solve_dependencies not shown"
+      },
+      {
+       "text": "Each one is solved by calling `solve_dependencies` recursively (fastapi/dependencies/utils.py:723-734).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:723-734"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "If the sub-dependency reports errors, they are collected and that dependency is skipped (fastapi/dependencies/utils.py:736-738).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:736-738"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "Results are cached under a key built from the callable, its OAuth scopes, and its scope (fastapi/dependencies/utils.py:739-742; fastapi/dependencies/models.py:97-101).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:739-742",
+        "fastapi/dependencies/models.py:97-101"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "A cached value is reused when `use_cache` is set (fastapi/dependencies/utils.py:743-744), and the docs describe the same per-request reuse (docs/en/docs/tutorial/dependencies/sub-dependencies.md:59-63).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:743-744",
+        "docs/en/docs/tutorial/dependencies/sub-dependencies.md:59-63"
+       ],
+       "shows": [
+        true,
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "Execution depends on the kind of callable.",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [],
+       "shows": [],
+       "reason": ""
+      },
+      {
+       "text": "Generator dependencies go through `_solve_generator`, which enters them on the request or function exit stack depending on `scope` (fastapi/dependencies/utils.py:745-756; fastapi/dependencies/utils.py:748-750; fastapi/dependencies/utils.py:628-656).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:745-756",
+        "fastapi/dependencies/utils.py:748-750",
+        "fastapi/dependencies/utils.py:628-656"
+       ],
+       "shows": [
+        true,
+        true,
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "Coroutines are awaited directly, and sync callables run in a threadpool, with a semaphore when concurrency is set (fastapi/dependencies/utils.py:757-768).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:757-768"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "Each result is stored under its parameter name and cached (fastapi/dependencies/utils.py:769-772).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:769-772"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "After the sub-dependencies, the function resolves the endpoint's own path, query, header, cookie, and body parameters, then the special request, background task, response, and security-scopes values, and returns a `SolvedDependency` (fastapi/dependencies/utils.py:773-826).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/dependencies/utils.py:773-826"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      },
+      {
+       "text": "The request handler calls this function and then uses the result (fastapi/routing.py:529-540).",
+       "claim": true,
+       "verdict": "supported",
+       "citations": [
+        "fastapi/routing.py:529-540"
+       ],
+       "shows": [
+        true
+       ],
+       "reason": ""
+      }
+     ],
+     "absences": [
+      "Not found in the context: the context does not show how the sub-dependant tree is cached or built when a route is registered, how the `_uses_scopes` check decides whether scopes enter the cache key, or the body of the test file that exercises caching."
+     ]
+    },
+    "citations": {
+     "gold_overlap": null,
+     "width_p50": 8.5,
+     "count": 16
+    },
+    "errors": []
+   }
+  }
+ ],
+ "cache": true,
+ "summary": {
+  "n": 4,
+  "statuses": {
+   "answered": 1,
+   "partial": 3,
+   "refused": 0
+  },
+  "route_correct": 1.0,
+  "pool_recall": 0.9375,
+  "essential_cited": 0.9375,
+  "citations_in_gold": 0.7002840909090909,
+  "citations_library": 0.9147727272727273,
+  "grounded": 1.0,
+  "refused_correct": null,
+  "not_refused": 1.0,
+  "graph_recall": null,
+  "cost_usd": 0.006200718,
+  "elapsed_s": 17.48,
+  "trace_ok": 1.0,
+  "correctness": 0.9375,
+  "correct": 0.75,
+  "faithfulness": 0.9640281593406593,
+  "faithful": 1.0,
+  "citation_support": 1.0,
+  "claims_cited": 0.8387706043956044,
+  "citation_gold_overlap": null,
+  "rewrites_mean": 0.75,
+  "rewrites_hist": {
+   "0": 1,
+   "1": 3,
+   "2": 0
+  },
+  "revised": 0,
+  "tool_calls_mean": 6.0,
+  "tool_calls_repeated": 1,
+  "outside_context": 0,
+  "citations": 50,
+  "handled_errors": 0,
+  "elapsed_s_p50": 19.808799999999998,
+  "elapsed_s_p95": 23.4922,
+  "cost_usd_total": 0.024802872,
+  "cost_usd_p50": 0.007045481000000001,
+  "graph_vs_plans": {
+   "n": 0,
+   "agent": null,
+   "plans": null,
+   "route_used_graph": 0
+  },
+  "by_category": {
+   "cross_file_flow": {
+    "n": 3,
+    "route_correct": 1.0,
+    "pool_recall": 1.0,
+    "essential_cited": 1.0,
+    "citations_in_gold": 0.662878787878788,
+    "citations_library": 0.9488636363636364,
+    "grounded": 1.0,
+    "refused_correct": null,
+    "not_refused": 1.0,
+    "graph_recall": null,
+    "trace_ok": 1.0,
+    "correctness": 0.9166666666666666,
+    "correct": 0.6666666666666666,
+    "faithfulness": 0.9624542124542125,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.8058608058608058,
+    "citation_gold_overlap": null,
+    "cost_usd": 0.005959442,
+    "rewrites": 0.6666666666666666
+   },
+   "end_to_end_flow": {
+    "n": 1,
+    "route_correct": 1.0,
+    "pool_recall": 0.75,
+    "essential_cited": 0.75,
+    "citations_in_gold": 0.8125,
+    "citations_library": 0.8125,
+    "grounded": 1.0,
+    "refused_correct": null,
+    "not_refused": 1.0,
+    "graph_recall": null,
+    "trace_ok": 1.0,
+    "correctness": 1.0,
+    "correct": 1.0,
+    "faithfulness": 0.96875,
+    "faithful": 1.0,
+    "citation_support": 1.0,
+    "claims_cited": 0.9375,
+    "citation_gold_overlap": null,
+    "cost_usd": 0.006924546,
+    "rewrites": 1.0
+   }
+  }
+ },
+ "judge": {
+  "prompt_version": "judge-v1",
+  "model": "claude-haiku-5-5",
+  "settings": "claude-haiku-5-5|effort=medium|thinking=adaptive|max=8192",
+  "points_sha256": "36efb6e81f970dba4b3b0ece53af65baa6083e60a6dcc4ecbbfe53b5cf0805c5",
+  "judged_at": "2026-12-21T01:53:18+02:00",
+  "failed": [],
+  "scores_sent": 28,
+  "cost_usd": 0.007418,
+  "calls": 8,
+  "cached": 0,
+  "unpriced": 0,
+  "elapsed_s": 41.7,
+  "models": [
+   "claude-haiku-5-5"
+  ]
+ }
+}

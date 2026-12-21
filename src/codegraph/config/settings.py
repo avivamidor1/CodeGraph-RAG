@@ -223,6 +223,12 @@ class Settings(BaseSettings):
     agent_hybrid_top_k: int = Field(default=10, ge=1, le=50)  # chunks per hybrid search
     # The pool the grader sees: C's top 20 fits the decider's state budget (measured in 7.1).
     agent_max_context_chunks: int = Field(default=20, ge=1)
+    # Fix 1: the merge orders a round's new chunks by rerank score for the round's query (graph
+    # chunks scored by RERANKER_MODEL), and pins up to AGENT_BRIDGE_PINS cut chunks that connect
+    # two strong kept ones in the code graph (graded relevant, or in the merge's first
+    # AGENT_HYBRID_TOP_K). False and 0 give the merge before the fix.
+    agent_merge_rerank: bool = True
+    agent_bridge_pins: int = Field(default=2, ge=0)
     # Stage 8.8: one rewrite matched two at 2.5 s less a question; none lost 11 points.
     agent_max_rewrites: int = Field(default=1, ge=0)
     agent_graph_max_tool_calls: int = Field(default=4, ge=1)  # per graph search, all rounds

@@ -1,0 +1,335 @@
+{
+  "name": "FastAPI Code RAG Evaluation Set",
+  "version": 1,
+  "repository": "https://github.com/fastapi/fastapi",
+  "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+  "scope": "FastAPI Python implementation under fastapi/; documentation and tests are not required as evidence.",
+  "usage_note": "Ask each question as written. Compare the answer with expected_answer and key_points; wording need not match exactly. Require citations to the relevant source symbols. An answer may be partial when the source does not establish a detail.",
+  "items": [
+    {
+      "id": "F01",
+      "category": "end_to_end_flow",
+      "question": "How is an incoming JSON request body parsed and validated before the endpoint runs?",
+      "expected_answer": "The request handler reads the body and parses it as JSON when the Content-Type is a JSON media type (or when the header is absent and strict checking is disabled). It passes the parsed body to solve_dependencies, which calls request_body_to_args for declared body fields. Those values are validated through the ModelField/Pydantic adapter; validation errors are collected and prevent the normal endpoint call.",
+      "key_points": [
+        "get_request_handler reads and optionally parses the request body",
+        "solve_dependencies passes the body to request_body_to_args",
+        "body values are validated through ModelField.validate",
+        "request/dependency validation errors prevent normal endpoint execution"
+      ],
+      "sources": [
+        "fastapi/routing.py::get_request_handler",
+        "fastapi/dependencies/utils.py::solve_dependencies",
+        "fastapi/dependencies/utils.py::request_body_to_args",
+        "fastapi/_compat/v2.py::ModelField.validate"
+      ]
+    },
+    {
+      "id": "F02",
+      "category": "lookup",
+      "question": "When does FastAPI parse a request body as JSON, and what happens if Content-Type is missing?",
+      "expected_answer": "For a non-form body, FastAPI reads the bytes and checks Content-Type. It parses JSON for application/json and application subtypes ending in +json. If the header is missing, it parses JSON only when strict_content_type is false; the handler's default is true. Otherwise it keeps the body as bytes.",
+      "key_points": [
+        "JSON media type is application/json or application/*+json",
+        "missing Content-Type is accepted as JSON only when strict_content_type is false",
+        "strict_content_type defaults to true in get_request_handler"
+      ],
+      "sources": [
+        "fastapi/routing.py::get_request_handler"
+      ]
+    },
+    {
+      "id": "F03",
+      "category": "error_handling",
+      "question": "What happens when a request contains malformed JSON?",
+      "expected_answer": "A JSONDecodeError is caught by the request handler and converted into a RequestValidationError containing a json_invalid error entry and the request body context. Other parsing exceptions are handled separately and normally become an HTTPException with status 400 (with a special body-size-limit check).",
+      "key_points": [
+        "JSONDecodeError is caught explicitly",
+        "the error type is json_invalid inside RequestValidationError",
+        "other parsing exceptions follow a separate HTTPException 400 path"
+      ],
+      "sources": [
+        "fastapi/routing.py::get_request_handler",
+        "fastapi/exceptions.py::RequestValidationError"
+      ]
+    },
+    {
+      "id": "F04",
+      "category": "cross_file_flow",
+      "question": "How does the parsed request body reach request_body_to_args?",
+      "expected_answer": "get_request_handler passes the parsed body as the body argument to solve_dependencies. Inside solve_dependencies, if the Dependant has body_params, FastAPI calls request_body_to_args with those fields, the received body, and the embed_body_fields setting. It then merges the returned body values into the dependency values and appends body validation errors.",
+      "key_points": [
+        "get_request_handler calls solve_dependencies(body=body)",
+        "solve_dependencies checks dependant.body_params",
+        "solve_dependencies calls request_body_to_args",
+        "returned values and errors are merged"
+      ],
+      "sources": [
+        "fastapi/routing.py::get_request_handler",
+        "fastapi/dependencies/utils.py::solve_dependencies",
+        "fastapi/dependencies/utils.py::request_body_to_args"
+      ]
+    },
+    {
+      "id": "F05",
+      "category": "lookup",
+      "question": "How does request_body_to_args handle one body field versus multiple body fields?",
+      "expected_answer": "When there is exactly one body field and it is not embedded, FastAPI validates the entire received body as that field's value. Otherwise it treats the body as an object, looks up each field by its accepted alias, validates each value separately, and collects missing-field or validation errors.",
+      "key_points": [
+        "single, non-embedded field receives the whole body",
+        "multiple or embedded fields are extracted separately by alias",
+        "errors are accumulated rather than silently ignored"
+      ],
+      "sources": [
+        "fastapi/dependencies/utils.py::request_body_to_args",
+        "fastapi/dependencies/utils.py::_should_embed_body_fields"
+      ]
+    },
+    {
+      "id": "F06",
+      "category": "lookup",
+      "question": "How does FastAPI handle a missing required body field versus an optional field with a default?",
+      "expected_answer": "_validate_value_with_model_field checks whether the extracted value is Undefined. If the field is required, it returns a missing-field error. Otherwise it copies the field's default; it validates that default only when validate_default is enabled, and then delegates supplied values to field.validate.",
+      "key_points": [
+        "Undefined plus required field produces get_missing_field_error",
+        "optional fields receive a copied default",
+        "validate_default controls whether the default itself is validated",
+        "non-missing values are passed to field.validate"
+      ],
+      "sources": [
+        "fastapi/dependencies/utils.py::_validate_value_with_model_field",
+        "fastapi/_compat/v2.py::get_missing_field_error"
+      ]
+    },
+    {
+      "id": "F07",
+      "category": "cross_file_flow",
+      "question": "How does FastAPI use Pydantic to validate a request field?",
+      "expected_answer": "FastAPI's ModelField.validate delegates to its Pydantic TypeAdapter by calling validate_python with from_attributes=True. If Pydantic raises ValidationError, FastAPI converts the Pydantic errors into FastAPI-style error dictionaries with the requested location prefix.",
+      "key_points": [
+        "ModelField owns a TypeAdapter",
+        "validate calls TypeAdapter.validate_python",
+        "from_attributes=True is passed",
+        "Pydantic ValidationError is converted to structured errors"
+      ],
+      "sources": [
+        "fastapi/_compat/v2.py::ModelField.__post_init__",
+        "fastapi/_compat/v2.py::ModelField.validate"
+      ]
+    },
+    {
+      "id": "F08",
+      "category": "cross_file_flow",
+      "question": "How does FastAPI infer whether an endpoint parameter is a path, query, body, or dependency parameter?",
+      "expected_answer": "get_dependant inspects the endpoint signature and passes each parameter to analyze_param. A name present in the route path is treated as a path parameter; an explicit Depends becomes a dependency; otherwise FastAPI uses the annotation and field metadata, inferring non-scalar values as body fields and scalar values as query fields. Explicit FastAPI annotations can specify the source.",
+      "key_points": [
+        "get_dependant inspects the typed endpoint signature",
+        "analyze_param checks path parameter names and Depends/FieldInfo annotations",
+        "Depends is stored as a dependency rather than a request field",
+        "default inference distinguishes path, non-scalar body, and scalar query"
+      ],
+      "sources": [
+        "fastapi/dependencies/utils.py::get_dependant",
+        "fastapi/dependencies/utils.py::analyze_param",
+        "fastapi/dependencies/utils.py::add_param_to_fields"
+      ]
+    },
+    {
+      "id": "F09",
+      "category": "cross_file_flow",
+      "question": "How does a Depends declaration become part of FastAPI's dependency tree?",
+      "expected_answer": "analyze_param detects Depends either in Annotated metadata or as the parameter's default. get_dependant then recursively calls itself for the dependency callable, creates a sub-Dependant, and appends it to the parent Dependant's dependencies. This also discovers nested dependencies recursively.",
+      "key_points": [
+        "Depends may be found in Annotated or as a default value",
+        "get_dependant recursively processes the dependency callable",
+        "the child Dependant is appended to parent.dependencies"
+      ],
+      "sources": [
+        "fastapi/dependencies/utils.py::analyze_param",
+        "fastapi/dependencies/utils.py::get_dependant",
+        "fastapi/dependencies/models.py::Dependant"
+      ]
+    },
+    {
+      "id": "F10",
+      "category": "lookup",
+      "question": "What information is stored in a Dependant object?",
+      "expected_answer": "Dependant stores the callable and separate lists of path, query, header, cookie, and body fields, plus child dependencies. It also records special injected parameter names such as Request, Response, BackgroundTasks, WebSocket, and SecurityScopes, along with dependency settings such as use_cache, scope, and concurrency.",
+      "key_points": [
+        "callable and child dependencies",
+        "separate parameter lists for path/query/header/cookie/body",
+        "special injected parameter names",
+        "use_cache, scope, and concurrency settings"
+      ],
+      "sources": [
+        "fastapi/dependencies/models.py::Dependant"
+      ]
+    },
+    {
+      "id": "F11",
+      "category": "cross_file_flow",
+      "question": "How does FastAPI resolve and execute nested dependencies for a request?",
+      "expected_answer": "solve_dependencies iterates over a Dependant's child dependencies and recursively solves each child's own dependencies first. It then obtains the dependency result: async callables are awaited, synchronous callables run in a thread pool, and generator dependencies are entered through the appropriate exit stack. Successful results are placed in the values dictionary under the dependency parameter name.",
+      "key_points": [
+        "dependencies are solved recursively before the parent callable",
+        "async callables are awaited",
+        "sync callables run in a thread pool",
+        "generator dependencies use _solve_generator and an exit stack",
+        "result is stored under the dependency parameter name"
+      ],
+      "sources": [
+        "fastapi/dependencies/utils.py::solve_dependencies",
+        "fastapi/dependencies/utils.py::_solve_generator"
+      ]
+    },
+    {
+      "id": "F12",
+      "category": "lookup",
+      "question": "How do dependency overrides change which dependency FastAPI executes?",
+      "expected_answer": "When a dependency_overrides_provider has an override for the original callable, solve_dependencies substitutes the override callable. It builds a new Dependant for that replacement and recursively solves the replacement's own dependencies before executing it.",
+      "key_points": [
+        "lookup uses the original dependency callable as the key",
+        "the override callable replaces the original",
+        "a new Dependant is built for the override",
+        "the override's own dependencies are resolved recursively"
+      ],
+      "sources": [
+        "fastapi/dependencies/utils.py::solve_dependencies"
+      ]
+    },
+    {
+      "id": "F13",
+      "category": "lookup",
+      "question": "How does FastAPI cache dependency results within a request?",
+      "expected_answer": "FastAPI creates a dependency cache key from the dependency callable, relevant OAuth scopes, and computed scope. During solving, if use_cache is true and that key already exists, the cached result is reused. Otherwise the dependency runs, and its result is stored in the cache for later use in the same dependency-solving operation.",
+      "key_points": [
+        "cache key includes callable and relevant scope information",
+        "use_cache controls whether an existing result is reused",
+        "newly computed results are added to dependency_cache"
+      ],
+      "sources": [
+        "fastapi/dependencies/models.py::_get_cache_key",
+        "fastapi/dependencies/utils.py::solve_dependencies"
+      ]
+    },
+    {
+      "id": "F14",
+      "category": "cross_file_flow",
+      "question": "How does FastAPI manage cleanup for dependencies that use yield?",
+      "expected_answer": "FastAPI treats generator dependencies as context managers in _solve_generator and enters them through an AsyncExitStack. solve_dependencies chooses the request-level stack by default, or the function-level stack when the dependency scope is function. Cleanup runs when the selected stack exits.",
+      "key_points": [
+        "generator dependencies are wrapped as context managers",
+        "_solve_generator enters them through AsyncExitStack",
+        "request and function scopes use different exit stacks",
+        "cleanup occurs when the corresponding stack exits"
+      ],
+      "sources": [
+        "fastapi/dependencies/utils.py::_solve_generator",
+        "fastapi/dependencies/utils.py::solve_dependencies",
+        "fastapi/routing.py::request_response"
+      ]
+    },
+    {
+      "id": "F15",
+      "category": "cross_file_flow",
+      "question": "How are path, query, header, and cookie parameters extracted and validated?",
+      "expected_answer": "solve_dependencies calls request_params_to_args separately for path parameters, query parameters, headers, and cookies. request_params_to_args resolves accepted aliases, extracts each value, validates it with _validate_value_with_model_field, stores successful values by parameter name, and collects validation errors.",
+      "key_points": [
+        "solve_dependencies calls request_params_to_args for each parameter source",
+        "aliases are resolved before extraction",
+        "values are validated through _validate_value_with_model_field",
+        "successful values and errors are collected separately"
+      ],
+      "sources": [
+        "fastapi/dependencies/utils.py::solve_dependencies",
+        "fastapi/dependencies/utils.py::request_params_to_args",
+        "fastapi/dependencies/utils.py::_get_multidict_value",
+        "fastapi/dependencies/utils.py::_validate_value_with_model_field"
+      ]
+    },
+    {
+      "id": "F16",
+      "category": "lookup",
+      "question": "How does FastAPI handle repeated query values for a list parameter?",
+      "expected_answer": "When the field annotation is a sequence and the received source is a MultiDict or Headers, _get_multidict_value calls getlist(alias) so repeated values are preserved. For non-sequence fields it uses get(alias) instead, after which the value is validated normally.",
+      "key_points": [
+        "sequence-typed fields use getlist for MultiDict/Headers inputs",
+        "scalar fields use get",
+        "the extracted value is subsequently validated"
+      ],
+      "sources": [
+        "fastapi/dependencies/utils.py::_get_multidict_value",
+        "fastapi/dependencies/utils.py::request_params_to_args"
+      ]
+    },
+    {
+      "id": "F17",
+      "category": "error_handling",
+      "question": "What happens when dependency or request-parameter validation fails?",
+      "expected_answer": "solve_dependencies returns collected errors alongside the resolved values. In the normal request-handler path, FastAPI runs the endpoint only when there are no errors; otherwise it raises a RequestValidationError containing the collected errors and request body context.",
+      "key_points": [
+        "solve_dependencies returns errors in SolvedDependency",
+        "normal endpoint execution is guarded by an empty-errors check",
+        "errors are raised as RequestValidationError"
+      ],
+      "sources": [
+        "fastapi/dependencies/utils.py::SolvedDependency",
+        "fastapi/dependencies/utils.py::solve_dependencies",
+        "fastapi/routing.py::get_request_handler"
+      ]
+    },
+    {
+      "id": "F18",
+      "category": "cross_file_flow",
+      "question": "How does FastAPI create the response field for a response_model?",
+      "expected_answer": "While populating APIRoute state, FastAPI uses an explicitly supplied response_model or infers one from the endpoint's return annotation when the setting is left at its default. If a response model is present, it creates a ModelField in serialization mode; otherwise response_field is None. Response types and supported streaming cases have special handling.",
+      "key_points": [
+        "response_model can be explicit or inferred from the return annotation",
+        "a present model creates a ModelField with mode=serialization",
+        "without a response model, response_field is None",
+        "Response and streaming return types have special handling"
+      ],
+      "sources": [
+        "fastapi/routing.py::_populate_api_route_state",
+        "fastapi/routing.py::APIRoute.__init__"
+      ]
+    },
+    {
+      "id": "F19",
+      "category": "cross_file_flow",
+      "question": "How does FastAPI validate and serialize an endpoint's return value?",
+      "expected_answer": "If a response field exists, serialize_response validates the returned value with that field and raises ResponseValidationError on failure. On success it serializes through ModelField.serialize or serialize_json. If no response field exists, it falls back to jsonable_encoder.",
+      "key_points": [
+        "response field triggers response validation",
+        "invalid output raises ResponseValidationError",
+        "valid output is serialized through ModelField",
+        "without a response field FastAPI uses jsonable_encoder"
+      ],
+      "sources": [
+        "fastapi/routing.py::serialize_response",
+        "fastapi/_compat/v2.py::ModelField.validate",
+        "fastapi/_compat/v2.py::ModelField.serialize",
+        "fastapi/_compat/v2.py::ModelField.serialize_json",
+        "fastapi/encoders.py::jsonable_encoder"
+      ]
+    },
+    {
+      "id": "F20",
+      "category": "cross_file_flow",
+      "question": "How does an APIRoute turn an endpoint function into a request handler?",
+      "expected_answer": "APIRoute.__init__ calls _populate_api_route_state to store route settings and build the endpoint's Dependant tree, body field, and response field. It then wraps request_response(self.get_route_handler()) with the body-size-limit wrapper. get_route_handler passes the route's dependency and response configuration to get_request_handler, which creates the per-request ASGI handler.",
+      "key_points": [
+        "APIRoute.__init__ initializes route state",
+        "_populate_api_route_state builds the Dependant and body/response fields",
+        "the route wraps request_response(self.get_route_handler())",
+        "get_route_handler delegates to get_request_handler"
+      ],
+      "sources": [
+        "fastapi/routing.py::APIRoute.__init__",
+        "fastapi/routing.py::_populate_api_route_state",
+        "fastapi/routing.py::APIRoute.get_route_handler",
+        "fastapi/routing.py::get_request_handler"
+      ]
+    }
+  ]
+}

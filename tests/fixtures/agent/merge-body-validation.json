@@ -1,0 +1,2530 @@
+{
+ "question": "How does FastAPI parse and validate an incoming JSON request body against a Pydantic model before passing it to an endpoint?",
+ "runs": {
+  "run1": {
+   "trace_id": "af1cbfe7f712dc551b030caf30f60ea0",
+   "rounds": [
+    {
+     "graph_calls": [
+      [],
+      [
+       "fastapi.routing.get_request_handler#part1",
+       "fastapi._compat.shared.lenient_issubclass",
+       "fastapi.dependencies.models._is_coroutine_callable",
+       "fastapi.dependencies.models._CallIdentity",
+       "fastapi.dependencies.models._is_coroutine_callable_cached"
+      ],
+      [
+       "fastapi.routing.get_request_handler.<locals>.app#part1",
+       "fastapi.routing.get_request_handler.<locals>.app#part2",
+       "fastapi.routing.get_request_handler.<locals>.app#part3",
+       "fastapi.routing.get_request_handler.<locals>.app#part4",
+       "fastapi._body_limit.get_body_limit_error",
+       "fastapi.dependencies.models._is_async_gen_callable",
+       "fastapi.dependencies.models._is_gen_callable",
+       "fastapi.dependencies.utils.solve_dependencies#part1",
+       "fastapi.exceptions.EndpointContext",
+       "fastapi.exceptions.RequestValidationError",
+       "fastapi.routing._build_response_args",
+       "fastapi.routing._extract_endpoint_context",
+       "fastapi.routing._resolve_form_limits",
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._async_stream_jsonl",
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._async_stream_raw",
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_producer_cm",
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_with_checkpoints",
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._sync_stream_jsonl",
+       "fastapi.routing.run_endpoint_function",
+       "fastapi.routing.serialize_response",
+       "fastapi.telemetry._api._operation",
+       "fastapi.telemetry._api._validation_failed",
+       "fastapi.telemetry._api.get_telemetry_data",
+       "fastapi.utils.is_body_allowed_for_status_code",
+       "fastapi._compat.v2.ModelField.validate",
+       "fastapi.background.BackgroundTasks",
+       "fastapi.dependencies.models._CallIdentity",
+       "fastapi.dependencies.models._get_cache_key",
+       "fastapi.dependencies.models._get_oauth_scopes",
+       "fastapi.dependencies.models._is_async_gen_callable_cached",
+       "fastapi.dependencies.models._is_coroutine_callable",
+       "fastapi.dependencies.models._is_gen_callable_cached",
+       "fastapi.dependencies.utils.SolvedDependency",
+       "fastapi.dependencies.utils._solve_generator",
+       "fastapi.dependencies.utils.get_dependant",
+       "fastapi.dependencies.utils.request_body_to_args",
+       "fastapi.dependencies.utils.request_params_to_args",
+       "fastapi.encoders.jsonable_encoder#part1",
+       "fastapi.exceptions.ResponseValidationError",
+       "fastapi.routing.get_request_handler.<locals>.app.<locals>._serialize_item",
+       "fastapi.security.oauth2.SecurityScopes",
+       "fastapi.telemetry._api._get_request_telemetry",
+       "fastapi.telemetry._api._traced_operation"
+      ],
+      [
+       "fastapi.dependencies.utils.request_body_to_args",
+       "fastapi._compat.v2.get_missing_field_error",
+       "fastapi.dependencies.utils._extract_form_body",
+       "fastapi.dependencies.utils._extract_form_model",
+       "fastapi.dependencies.utils._get_form_models",
+       "fastapi.dependencies.utils._get_param_aliases",
+       "fastapi.dependencies.utils._should_embed_body_fields",
+       "fastapi.dependencies.utils._validate_value_with_model_field",
+       "fastapi._compat.shared.is_bytes_or_nonable_bytes_annotation",
+       "fastapi._compat.shared.is_bytes_sequence_annotation",
+       "fastapi._compat.shared.lenient_issubclass",
+       "fastapi._compat.shared.value_is_sequence",
+       "fastapi._compat.v2.ModelField.validate",
+       "fastapi._compat.v2.get_cached_model_fields",
+       "fastapi._compat.v2.serialize_sequence_value",
+       "fastapi.dependencies.utils._extract_form_items",
+       "fastapi.dependencies.utils._get_form_union_models",
+       "fastapi.dependencies.utils._get_model_type",
+       "fastapi.dependencies.utils._is_form_model_supplied",
+       "fastapi.dependencies.utils._is_json_field",
+       "fastapi.dependencies.utils._read_file_bytes",
+       "fastapi.dependencies.utils.get_validation_alias"
+      ]
+     ],
+     "query": "How does FastAPI parse and validate an incoming JSON request body against a Pydantic model before passing it to an endpoint?",
+     "hybrid": [
+      "fastapi.dependencies.utils.request_body_to_args",
+      "docs/en/docs/tutorial/body.md#results",
+      "fastapi.routing.get_request_handler#part1",
+      "fastapi.routing.get_request_handler.<locals>.app#part1",
+      "fastapi.dependencies.utils._request_param_model_to_args",
+      "docs/en/docs/advanced/strict-content-type.md#strict-content-type-checking",
+      "fastapi.dependencies.utils._get_body_field",
+      "docs/en/docs/features.md#pydantic-features",
+      "docs/en/docs/tutorial/body-multiple-params.md#multiple-body-parameters",
+      "docs/en/docs/advanced/path-operation-advanced-configuration.md#custom-openapi-content-type"
+     ],
+     "recorded_keep": [
+      "fastapi.routing.get_request_handler#part1",
+      "fastapi.dependencies.utils.request_body_to_args",
+      "fastapi._compat.shared.lenient_issubclass",
+      "docs/en/docs/tutorial/body.md#results",
+      "fastapi.dependencies.models._is_coroutine_callable",
+      "fastapi.dependencies.models._CallIdentity",
+      "fastapi.routing.get_request_handler.<locals>.app#part1",
+      "fastapi.dependencies.models._is_coroutine_callable_cached",
+      "fastapi.dependencies.utils._request_param_model_to_args",
+      "docs/en/docs/advanced/strict-content-type.md#strict-content-type-checking",
+      "fastapi.routing.get_request_handler.<locals>.app#part2",
+      "fastapi.dependencies.utils._get_body_field",
+      "fastapi.routing.get_request_handler.<locals>.app#part3",
+      "docs/en/docs/features.md#pydantic-features",
+      "fastapi.routing.get_request_handler.<locals>.app#part4",
+      "docs/en/docs/tutorial/body-multiple-params.md#multiple-body-parameters",
+      "fastapi._body_limit.get_body_limit_error",
+      "docs/en/docs/advanced/path-operation-advanced-configuration.md#custom-openapi-content-type",
+      "fastapi.dependencies.models._is_async_gen_callable",
+      "fastapi.dependencies.models._is_gen_callable"
+     ],
+     "grades": {
+      "fastapi.routing.get_request_handler#part1": "relevant",
+      "fastapi.dependencies.utils.request_body_to_args": "relevant",
+      "fastapi._compat.shared.lenient_issubclass": "irrelevant",
+      "docs/en/docs/tutorial/body.md#results": "partial",
+      "fastapi.dependencies.models._is_coroutine_callable": "irrelevant",
+      "fastapi.dependencies.models._CallIdentity": "irrelevant",
+      "fastapi.routing.get_request_handler.<locals>.app#part1": "relevant",
+      "fastapi.dependencies.models._is_coroutine_callable_cached": "irrelevant",
+      "fastapi.dependencies.utils._request_param_model_to_args": "partial",
+      "docs/en/docs/advanced/strict-content-type.md#strict-content-type-checking": "relevant",
+      "fastapi.routing.get_request_handler.<locals>.app#part2": "irrelevant",
+      "fastapi.dependencies.utils._get_body_field": "partial",
+      "fastapi.routing.get_request_handler.<locals>.app#part3": "irrelevant",
+      "docs/en/docs/features.md#pydantic-features": "partial",
+      "fastapi.routing.get_request_handler.<locals>.app#part4": "partial",
+      "docs/en/docs/tutorial/body-multiple-params.md#multiple-body-parameters": "partial",
+      "fastapi._body_limit.get_body_limit_error": "irrelevant",
+      "docs/en/docs/advanced/path-operation-advanced-configuration.md#custom-openapi-content-type": "partial",
+      "fastapi.dependencies.models._is_async_gen_callable": "irrelevant",
+      "fastapi.dependencies.models._is_gen_callable": "irrelevant"
+     }
+    },
+    {
+     "graph_calls": [
+      [
+       "fastapi.dependencies.utils.request_body_to_args",
+       "fastapi._compat.v2.get_missing_field_error",
+       "fastapi.dependencies.utils._extract_form_body",
+       "fastapi.dependencies.utils._extract_form_model",
+       "fastapi.dependencies.utils._get_form_models",
+       "fastapi.dependencies.utils._get_param_aliases",
+       "fastapi.dependencies.utils._should_embed_body_fields",
+       "fastapi.dependencies.utils._validate_value_with_model_field",
+       "fastapi._compat.shared.is_bytes_or_nonable_bytes_annotation",
+       "fastapi._compat.shared.is_bytes_sequence_annotation",
+       "fastapi._compat.shared.lenient_issubclass",
+       "fastapi._compat.shared.value_is_sequence",
+       "fastapi._compat.v2.ModelField.validate",
+       "fastapi._compat.v2.get_cached_model_fields",
+       "fastapi._compat.v2.serialize_sequence_value",
+       "fastapi.dependencies.utils._extract_form_items",
+       "fastapi.dependencies.utils._get_form_union_models",
+       "fastapi.dependencies.utils._get_model_type",
+       "fastapi.dependencies.utils._is_form_model_supplied",
+       "fastapi.dependencies.utils._is_json_field",
+       "fastapi.dependencies.utils._read_file_bytes",
+       "fastapi.dependencies.utils.get_validation_alias"
+      ],
+      [
+       "fastapi.dependencies.utils.request_body_to_args",
+       "fastapi.dependencies.utils.solve_dependencies#part1",
+       "tests.test_parameter_extraction.test_form_extraction_has_linear_scan_cost",
+       "tests.test_parameter_extraction.test_form_union_normalization_has_linear_scan_cost",
+       "tests.test_parameter_extraction.test_model_before_validator_receives_ignored_extras"
+      ],
+      [
+       "fastapi.routing.get_request_handler#part1",
+       "fastapi._compat.shared.lenient_issubclass",
+       "fastapi.dependencies.models._is_coroutine_callable",
+       "fastapi.dependencies.models._CallIdentity",
+       "fastapi.dependencies.models._is_coroutine_callable_cached"
+      ],
+      []
+     ],
+     "query": "request_body_to_args validate body field pydantic ModelField errors RequestValidationError JSON decode get_request_handler",
+     "hybrid": [
+      "fastapi.routing.get_request_handler#part1",
+      "fastapi.dependencies.utils.request_body_to_args",
+      "fastapi.routing.get_request_handler.<locals>.app#part1",
+      "fastapi.routing.get_request_handler#part4",
+      "docs_src.custom_request_and_route.tutorial002.ValidationErrorLoggingRoute.get_route_handler",
+      "docs_src.custom_request_and_route.tutorial002_non_an.ValidationErrorLoggingRoute.get_route_handler",
+      "fastapi.dependencies.utils#part2",
+      "fastapi.routing.get_request_handler#part2",
+      "docs_src.custom_request_and_route.tutorial002.ValidationErrorLoggingRoute.get_route_handler.<locals>.custom_route_handler",
+      "docs_src.custom_request_and_route.tutorial002_non_an.ValidationErrorLoggingRoute.get_route_handler.<locals>.custom_route_handler"
+     ],
+     "recorded_keep": [
+      "fastapi.routing.get_request_handler#part1",
+      "fastapi.dependencies.utils.request_body_to_args",
+      "fastapi.routing.get_request_handler.<locals>.app#part1",
+      "docs/en/docs/advanced/strict-content-type.md#strict-content-type-checking",
+      "fastapi._compat.v2.get_missing_field_error",
+      "fastapi.dependencies.utils._extract_form_body",
+      "fastapi.dependencies.utils._extract_form_model",
+      "fastapi.routing.get_request_handler#part4",
+      "fastapi.dependencies.utils._get_form_models",
+      "docs_src.custom_request_and_route.tutorial002.ValidationErrorLoggingRoute.get_route_handler",
+      "fastapi.dependencies.utils._get_param_aliases",
+      "docs_src.custom_request_and_route.tutorial002_non_an.ValidationErrorLoggingRoute.get_route_handler",
+      "fastapi.dependencies.utils._should_embed_body_fields",
+      "fastapi.dependencies.utils#part2",
+      "fastapi.dependencies.utils._validate_value_with_model_field",
+      "fastapi.routing.get_request_handler#part2",
+      "fastapi._compat.shared.is_bytes_or_nonable_bytes_annotation",
+      "docs_src.custom_request_and_route.tutorial002.ValidationErrorLoggingRoute.get_route_handler.<locals>.custom_route_handler",
+      "fastapi._compat.shared.is_bytes_sequence_annotation",
+      "docs_src.custom_request_and_route.tutorial002_non_an.ValidationErrorLoggingRoute.get_route_handler.<locals>.custom_route_handler"
+     ],
+     "grades": {
+      "fastapi.routing.get_request_handler#part1": "relevant",
+      "fastapi.dependencies.utils.request_body_to_args": "relevant",
+      "fastapi.routing.get_request_handler.<locals>.app#part1": "relevant",
+      "docs/en/docs/advanced/strict-content-type.md#strict-content-type-checking": "partial",
+      "fastapi._compat.v2.get_missing_field_error": "partial",
+      "fastapi.dependencies.utils._extract_form_body": "irrelevant",
+      "fastapi.dependencies.utils._extract_form_model": "partial",
+      "fastapi.routing.get_request_handler#part4": "partial",
+      "fastapi.dependencies.utils._get_form_models": "partial",
+      "docs_src.custom_request_and_route.tutorial002.ValidationErrorLoggingRoute.get_route_handler": "irrelevant",
+      "fastapi.dependencies.utils._get_param_aliases": "relevant",
+      "docs_src.custom_request_and_route.tutorial002_non_an.ValidationErrorLoggingRoute.get_route_handler": "irrelevant",
+      "fastapi.dependencies.utils._should_embed_body_fields": "partial",
+      "fastapi.dependencies.utils#part2": "partial",
+      "fastapi.dependencies.utils._validate_value_with_model_field": "relevant",
+      "fastapi.routing.get_request_handler#part2": "partial",
+      "fastapi._compat.shared.is_bytes_or_nonable_bytes_annotation": "irrelevant",
+      "docs_src.custom_request_and_route.tutorial002.ValidationErrorLoggingRoute.get_route_handler.<locals>.custom_route_handler": "irrelevant",
+      "fastapi._compat.shared.is_bytes_sequence_annotation": "irrelevant",
+      "docs_src.custom_request_and_route.tutorial002_non_an.ValidationErrorLoggingRoute.get_route_handler.<locals>.custom_route_handler": "irrelevant"
+     }
+    }
+   ]
+  },
+  "run2": {
+   "trace_id": "a331989bb61f21a5b8d3e40ee2112d0d",
+   "rounds": [
+    {
+     "graph_calls": [
+      [],
+      [
+       "fastapi.dependencies.utils.request_body_to_args",
+       "fastapi._compat.v2.get_missing_field_error",
+       "fastapi.dependencies.utils._extract_form_body",
+       "fastapi.dependencies.utils._extract_form_model",
+       "fastapi.dependencies.utils._get_form_models",
+       "fastapi.dependencies.utils._get_param_aliases",
+       "fastapi.dependencies.utils._should_embed_body_fields",
+       "fastapi.dependencies.utils._validate_value_with_model_field",
+       "fastapi._compat.shared.is_bytes_or_nonable_bytes_annotation",
+       "fastapi._compat.shared.is_bytes_sequence_annotation",
+       "fastapi._compat.shared.lenient_issubclass",
+       "fastapi._compat.shared.value_is_sequence",
+       "fastapi._compat.v2.ModelField.validate",
+       "fastapi._compat.v2.get_cached_model_fields",
+       "fastapi._compat.v2.serialize_sequence_value",
+       "fastapi.dependencies.utils._extract_form_items",
+       "fastapi.dependencies.utils._get_form_union_models",
+       "fastapi.dependencies.utils._get_model_type",
+       "fastapi.dependencies.utils._is_form_model_supplied",
+       "fastapi.dependencies.utils._is_json_field",
+       "fastapi.dependencies.utils._read_file_bytes",
+       "fastapi.dependencies.utils.get_validation_alias"
+      ],
+      [
+       "fastapi.routing.get_request_handler#part1",
+       "fastapi._compat.shared.lenient_issubclass",
+       "fastapi.dependencies.models._is_coroutine_callable"
+      ]
+     ],
+     "query": "How does FastAPI parse and validate an incoming JSON request body against a Pydantic model before passing it to an endpoint?",
+     "hybrid": [
+      "fastapi.dependencies.utils.request_body_to_args",
+      "docs/en/docs/tutorial/body.md#results",
+      "fastapi.routing.get_request_handler#part1",
+      "fastapi.routing.get_request_handler.<locals>.app#part1",
+      "fastapi.dependencies.utils._request_param_model_to_args",
+      "docs/en/docs/advanced/strict-content-type.md#strict-content-type-checking",
+      "fastapi.dependencies.utils._get_body_field",
+      "docs/en/docs/features.md#pydantic-features",
+      "docs/en/docs/tutorial/body-multiple-params.md#multiple-body-parameters",
+      "docs/en/docs/advanced/path-operation-advanced-configuration.md#custom-openapi-content-type"
+     ],
+     "recorded_keep": [
+      "fastapi.dependencies.utils.request_body_to_args",
+      "fastapi._compat.v2.get_missing_field_error",
+      "docs/en/docs/tutorial/body.md#results",
+      "fastapi.dependencies.utils._extract_form_body",
+      "fastapi.routing.get_request_handler#part1",
+      "fastapi.dependencies.utils._extract_form_model",
+      "fastapi.routing.get_request_handler.<locals>.app#part1",
+      "fastapi.dependencies.utils._get_form_models",
+      "fastapi.dependencies.utils._request_param_model_to_args",
+      "fastapi.dependencies.utils._get_param_aliases",
+      "docs/en/docs/advanced/strict-content-type.md#strict-content-type-checking",
+      "fastapi.dependencies.utils._should_embed_body_fields",
+      "fastapi.dependencies.utils._get_body_field",
+      "fastapi.dependencies.utils._validate_value_with_model_field",
+      "docs/en/docs/features.md#pydantic-features",
+      "fastapi._compat.shared.is_bytes_or_nonable_bytes_annotation",
+      "docs/en/docs/tutorial/body-multiple-params.md#multiple-body-parameters",
+      "fastapi._compat.shared.is_bytes_sequence_annotation",
+      "docs/en/docs/advanced/path-operation-advanced-configuration.md#custom-openapi-content-type",
+      "fastapi._compat.shared.lenient_issubclass"
+     ],
+     "grades": {
+      "fastapi.dependencies.utils.request_body_to_args": "relevant",
+      "fastapi._compat.v2.get_missing_field_error": "relevant",
+      "docs/en/docs/tutorial/body.md#results": "partial",
+      "fastapi.dependencies.utils._extract_form_body": "irrelevant",
+      "fastapi.routing.get_request_handler#part1": "relevant",
+      "fastapi.dependencies.utils._extract_form_model": "partial",
+      "fastapi.routing.get_request_handler.<locals>.app#part1": "relevant",
+      "fastapi.dependencies.utils._get_form_models": "partial",
+      "fastapi.dependencies.utils._request_param_model_to_args": "partial",
+      "fastapi.dependencies.utils._get_param_aliases": "partial",
+      "docs/en/docs/advanced/strict-content-type.md#strict-content-type-checking": "partial",
+      "fastapi.dependencies.utils._should_embed_body_fields": "partial",
+      "fastapi.dependencies.utils._get_body_field": "partial",
+      "fastapi.dependencies.utils._validate_value_with_model_field": "relevant",
+      "docs/en/docs/features.md#pydantic-features": "partial",
+      "fastapi._compat.shared.is_bytes_or_nonable_bytes_annotation": "irrelevant",
+      "docs/en/docs/tutorial/body-multiple-params.md#multiple-body-parameters": "partial",
+      "fastapi._compat.shared.is_bytes_sequence_annotation": "irrelevant",
+      "docs/en/docs/advanced/path-operation-advanced-configuration.md#custom-openapi-content-type": "partial",
+      "fastapi._compat.shared.lenient_issubclass": "irrelevant"
+     }
+    },
+    {
+     "graph_calls": [
+      [],
+      [
+       "fastapi.dependencies.utils.request_body_to_args",
+       "fastapi._compat.v2.get_missing_field_error",
+       "fastapi.dependencies.utils._extract_form_body",
+       "fastapi.dependencies.utils._extract_form_model",
+       "fastapi.dependencies.utils._get_form_models",
+       "fastapi.dependencies.utils._get_param_aliases",
+       "fastapi.dependencies.utils._should_embed_body_fields",
+       "fastapi.dependencies.utils._validate_value_with_model_field"
+      ],
+      [
+       "fastapi.routing.get_request_handler#part1"
+      ],
+      [
+       "fastapi.dependencies.utils._validate_value_with_model_field",
+       "fastapi._compat.v2.ModelField.validate",
+       "fastapi._compat.v2.get_missing_field_error"
+      ]
+     ],
+     "query": "JSON body decoding in get_request_handler: request.json() parsing, JSONDecodeError handling, and RequestValidationError for body validation with ModelField.validate",
+     "hybrid": [
+      "fastapi.routing.get_request_handler#part1",
+      "fastapi.routing.get_request_handler.<locals>.app#part1",
+      "docs_src.custom_request_and_route.tutorial002.ValidationErrorLoggingRoute.get_route_handler",
+      "fastapi.routing.get_request_handler#part4",
+      "docs_src.custom_request_and_route.tutorial002_non_an.ValidationErrorLoggingRoute.get_route_handler",
+      "docs_src.custom_request_and_route.tutorial002.ValidationErrorLoggingRoute.get_route_handler.<locals>.custom_route_handler",
+      "docs_src.custom_request_and_route.tutorial002_non_an.ValidationErrorLoggingRoute.get_route_handler.<locals>.custom_route_handler",
+      "docs/en/docs/tutorial/handling-errors.md#use-the-requestvalidationerror-body",
+      "fastapi.dependencies.utils.request_body_to_args",
+      "fastapi.routing.get_request_handler#part2"
+     ],
+     "recorded_keep": [
+      "fastapi.dependencies.utils.request_body_to_args",
+      "fastapi.routing.get_request_handler#part1",
+      "fastapi._compat.v2.get_missing_field_error",
+      "fastapi.routing.get_request_handler.<locals>.app#part1",
+      "fastapi.dependencies.utils._validate_value_with_model_field",
+      "fastapi.dependencies.utils._extract_form_body",
+      "docs_src.custom_request_and_route.tutorial002.ValidationErrorLoggingRoute.get_route_handler",
+      "fastapi.routing.get_request_handler#part4",
+      "docs_src.custom_request_and_route.tutorial002_non_an.ValidationErrorLoggingRoute.get_route_handler",
+      "docs_src.custom_request_and_route.tutorial002.ValidationErrorLoggingRoute.get_route_handler.<locals>.custom_route_handler",
+      "docs_src.custom_request_and_route.tutorial002_non_an.ValidationErrorLoggingRoute.get_route_handler.<locals>.custom_route_handler",
+      "docs/en/docs/tutorial/handling-errors.md#use-the-requestvalidationerror-body",
+      "fastapi._compat.v2.ModelField.validate",
+      "fastapi.routing.get_request_handler#part2",
+      "docs/en/docs/tutorial/body.md#results",
+      "fastapi.dependencies.utils._extract_form_model",
+      "fastapi.dependencies.utils._get_form_models",
+      "fastapi.dependencies.utils._request_param_model_to_args",
+      "fastapi.dependencies.utils._get_param_aliases",
+      "docs/en/docs/advanced/strict-content-type.md#strict-content-type-checking"
+     ],
+     "grades": {
+      "fastapi.dependencies.utils.request_body_to_args": "relevant",
+      "fastapi.routing.get_request_handler#part1": "relevant",
+      "fastapi._compat.v2.get_missing_field_error": "relevant",
+      "fastapi.routing.get_request_handler.<locals>.app#part1": "relevant",
+      "fastapi.dependencies.utils._validate_value_with_model_field": "relevant",
+      "fastapi.dependencies.utils._extract_form_body": "irrelevant",
+      "docs_src.custom_request_and_route.tutorial002.ValidationErrorLoggingRoute.get_route_handler": "partial",
+      "fastapi.routing.get_request_handler#part4": "partial",
+      "docs_src.custom_request_and_route.tutorial002_non_an.ValidationErrorLoggingRoute.get_route_handler": "irrelevant",
+      "docs_src.custom_request_and_route.tutorial002.ValidationErrorLoggingRoute.get_route_handler.<locals>.custom_route_handler": "partial",
+      "docs_src.custom_request_and_route.tutorial002_non_an.ValidationErrorLoggingRoute.get_route_handler.<locals>.custom_route_handler": "irrelevant",
+      "docs/en/docs/tutorial/handling-errors.md#use-the-requestvalidationerror-body": "partial",
+      "fastapi._compat.v2.ModelField.validate": "relevant",
+      "fastapi.routing.get_request_handler#part2": "irrelevant",
+      "docs/en/docs/tutorial/body.md#results": "partial",
+      "fastapi.dependencies.utils._extract_form_model": "partial",
+      "fastapi.dependencies.utils._get_form_models": "partial",
+      "fastapi.dependencies.utils._request_param_model_to_args": "partial",
+      "fastapi.dependencies.utils._get_param_aliases": "partial",
+      "docs/en/docs/advanced/strict-content-type.md#strict-content-type-checking": "partial"
+     }
+    }
+   ]
+  }
+ },
+ "chunks": {
+  "docs/en/docs/advanced/path-operation-advanced-configuration.md#custom-openapi-content-type": {
+   "qualified_name": "docs/en/docs/advanced/path-operation-advanced-configuration.md#custom-openapi-content-type",
+   "kind": "doc_section",
+   "source_kind": "doc",
+   "file_path": "docs/en/docs/advanced/path-operation-advanced-configuration.md",
+   "start_line": 142,
+   "end_line": 166
+  },
+  "docs/en/docs/advanced/strict-content-type.md#strict-content-type-checking": {
+   "qualified_name": "docs/en/docs/advanced/strict-content-type.md#strict-content-type-checking",
+   "kind": "doc_section",
+   "source_kind": "doc",
+   "file_path": "docs/en/docs/advanced/strict-content-type.md",
+   "start_line": 1,
+   "end_line": 16
+  },
+  "docs/en/docs/features.md#pydantic-features": {
+   "qualified_name": "docs/en/docs/features.md#pydantic-features",
+   "kind": "doc_section",
+   "source_kind": "doc",
+   "file_path": "docs/en/docs/features.md",
+   "start_line": 179,
+   "end_line": 202
+  },
+  "docs/en/docs/tutorial/body-multiple-params.md#multiple-body-parameters": {
+   "qualified_name": "docs/en/docs/tutorial/body-multiple-params.md#multiple-body-parameters",
+   "kind": "doc_section",
+   "source_kind": "doc",
+   "file_path": "docs/en/docs/tutorial/body-multiple-params.md",
+   "start_line": 19,
+   "end_line": 65
+  },
+  "docs/en/docs/tutorial/body.md#results": {
+   "qualified_name": "docs/en/docs/tutorial/body.md#results",
+   "kind": "doc_section",
+   "source_kind": "doc",
+   "file_path": "docs/en/docs/tutorial/body.md",
+   "start_line": 66,
+   "end_line": 78
+  },
+  "docs/en/docs/tutorial/handling-errors.md#use-the-requestvalidationerror-body": {
+   "qualified_name": "docs/en/docs/tutorial/handling-errors.md#use-the-requestvalidationerror-body",
+   "kind": "doc_section",
+   "source_kind": "doc",
+   "file_path": "docs/en/docs/tutorial/handling-errors.md",
+   "start_line": 180,
+   "end_line": 237
+  },
+  "docs_src.custom_request_and_route.tutorial002.ValidationErrorLoggingRoute.get_route_handler": {
+   "qualified_name": "docs_src.custom_request_and_route.tutorial002.ValidationErrorLoggingRoute.get_route_handler",
+   "kind": "method",
+   "source_kind": "example",
+   "file_path": "docs_src/custom_request_and_route/tutorial002.py",
+   "start_line": 10,
+   "end_line": 21
+  },
+  "docs_src.custom_request_and_route.tutorial002.ValidationErrorLoggingRoute.get_route_handler.<locals>.custom_route_handler": {
+   "qualified_name": "docs_src.custom_request_and_route.tutorial002.ValidationErrorLoggingRoute.get_route_handler.<locals>.custom_route_handler",
+   "kind": "function",
+   "source_kind": "example",
+   "file_path": "docs_src/custom_request_and_route/tutorial002.py",
+   "start_line": 13,
+   "end_line": 19
+  },
+  "docs_src.custom_request_and_route.tutorial002_non_an.ValidationErrorLoggingRoute.get_route_handler": {
+   "qualified_name": "docs_src.custom_request_and_route.tutorial002_non_an.ValidationErrorLoggingRoute.get_route_handler",
+   "kind": "method",
+   "source_kind": "example",
+   "file_path": "docs_src/custom_request_and_route/tutorial002_non_an.py",
+   "start_line": 9,
+   "end_line": 20
+  },
+  "docs_src.custom_request_and_route.tutorial002_non_an.ValidationErrorLoggingRoute.get_route_handler.<locals>.custom_route_handler": {
+   "qualified_name": "docs_src.custom_request_and_route.tutorial002_non_an.ValidationErrorLoggingRoute.get_route_handler.<locals>.custom_route_handler",
+   "kind": "function",
+   "source_kind": "example",
+   "file_path": "docs_src/custom_request_and_route/tutorial002_non_an.py",
+   "start_line": 12,
+   "end_line": 18
+  },
+  "fastapi._body_limit.get_body_limit_error": {
+   "qualified_name": "fastapi._body_limit.get_body_limit_error",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/_body_limit.py",
+   "start_line": 39,
+   "end_line": 50
+  },
+  "fastapi._compat.shared.is_bytes_or_nonable_bytes_annotation": {
+   "qualified_name": "fastapi._compat.shared.is_bytes_or_nonable_bytes_annotation",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/_compat/shared.py",
+   "start_line": 134,
+   "end_line": 142
+  },
+  "fastapi._compat.shared.is_bytes_sequence_annotation": {
+   "qualified_name": "fastapi._compat.shared.is_bytes_sequence_annotation",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/_compat/shared.py",
+   "start_line": 156,
+   "end_line": 168
+  },
+  "fastapi._compat.shared.lenient_issubclass": {
+   "qualified_name": "fastapi._compat.shared.lenient_issubclass",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/_compat/shared.py",
+   "start_line": 47,
+   "end_line": 55
+  },
+  "fastapi._compat.shared.value_is_sequence": {
+   "qualified_name": "fastapi._compat.shared.value_is_sequence",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/_compat/shared.py",
+   "start_line": 80,
+   "end_line": 81
+  },
+  "fastapi._compat.v2.ModelField.validate": {
+   "qualified_name": "fastapi._compat.v2.ModelField.validate",
+   "kind": "method",
+   "source_kind": "library",
+   "file_path": "fastapi/_compat/v2.py",
+   "start_line": 173,
+   "end_line": 188
+  },
+  "fastapi._compat.v2.get_cached_model_fields": {
+   "qualified_name": "fastapi._compat.v2.get_cached_model_fields",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/_compat/v2.py",
+   "start_line": 473,
+   "end_line": 475
+  },
+  "fastapi._compat.v2.get_missing_field_error": {
+   "qualified_name": "fastapi._compat.v2.get_missing_field_error",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/_compat/v2.py",
+   "start_line": 406,
+   "end_line": 411
+  },
+  "fastapi._compat.v2.serialize_sequence_value": {
+   "qualified_name": "fastapi._compat.v2.serialize_sequence_value",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/_compat/v2.py",
+   "start_line": 393,
+   "end_line": 403
+  },
+  "fastapi.background.BackgroundTasks": {
+   "qualified_name": "fastapi.background.BackgroundTasks",
+   "kind": "class",
+   "source_kind": "library",
+   "file_path": "fastapi/background.py",
+   "start_line": 12,
+   "end_line": 67
+  },
+  "fastapi.dependencies.models._CallIdentity": {
+   "qualified_name": "fastapi.dependencies.models._CallIdentity",
+   "kind": "class",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/models.py",
+   "start_line": 63,
+   "end_line": 73
+  },
+  "fastapi.dependencies.models._get_cache_key": {
+   "qualified_name": "fastapi.dependencies.models._get_cache_key",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/models.py",
+   "start_line": 87,
+   "end_line": 101
+  },
+  "fastapi.dependencies.models._get_oauth_scopes": {
+   "qualified_name": "fastapi.dependencies.models._get_oauth_scopes",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/models.py",
+   "start_line": 76,
+   "end_line": 84
+  },
+  "fastapi.dependencies.models._is_async_gen_callable": {
+   "qualified_name": "fastapi.dependencies.models._is_async_gen_callable",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/models.py",
+   "start_line": 196,
+   "end_line": 199
+  },
+  "fastapi.dependencies.models._is_async_gen_callable_cached": {
+   "qualified_name": "fastapi.dependencies.models._is_async_gen_callable_cached",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/models.py",
+   "start_line": 172,
+   "end_line": 193
+  },
+  "fastapi.dependencies.models._is_coroutine_callable": {
+   "qualified_name": "fastapi.dependencies.models._is_coroutine_callable",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/models.py",
+   "start_line": 234,
+   "end_line": 237
+  },
+  "fastapi.dependencies.models._is_coroutine_callable_cached": {
+   "qualified_name": "fastapi.dependencies.models._is_coroutine_callable_cached",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/models.py",
+   "start_line": 202,
+   "end_line": 231
+  },
+  "fastapi.dependencies.models._is_gen_callable": {
+   "qualified_name": "fastapi.dependencies.models._is_gen_callable",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/models.py",
+   "start_line": 166,
+   "end_line": 169
+  },
+  "fastapi.dependencies.models._is_gen_callable_cached": {
+   "qualified_name": "fastapi.dependencies.models._is_gen_callable_cached",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/models.py",
+   "start_line": 142,
+   "end_line": 163
+  },
+  "fastapi.dependencies.utils#part1": {
+   "qualified_name": "fastapi.dependencies.utils",
+   "kind": "module",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/utils.py",
+   "start_line": 1,
+   "end_line": 1023
+  },
+  "fastapi.dependencies.utils#part2": {
+   "qualified_name": "fastapi.dependencies.utils",
+   "kind": "module",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/utils.py",
+   "start_line": 1024,
+   "end_line": 1510
+  },
+  "fastapi.dependencies.utils.SolvedDependency": {
+   "qualified_name": "fastapi.dependencies.utils.SolvedDependency",
+   "kind": "class",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/utils.py",
+   "start_line": 659,
+   "end_line": 665
+  },
+  "fastapi.dependencies.utils._extract_form_body": {
+   "qualified_name": "fastapi.dependencies.utils._extract_form_body",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/utils.py",
+   "start_line": 1144,
+   "end_line": 1165
+  },
+  "fastapi.dependencies.utils._extract_form_items": {
+   "qualified_name": "fastapi.dependencies.utils._extract_form_items",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/utils.py",
+   "start_line": 1117,
+   "end_line": 1132
+  },
+  "fastapi.dependencies.utils._extract_form_model": {
+   "qualified_name": "fastapi.dependencies.utils._extract_form_model",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/utils.py",
+   "start_line": 1184,
+   "end_line": 1198
+  },
+  "fastapi.dependencies.utils._get_body_field": {
+   "qualified_name": "fastapi.dependencies.utils._get_body_field",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/utils.py",
+   "start_line": 1381,
+   "end_line": 1470
+  },
+  "fastapi.dependencies.utils._get_form_models": {
+   "qualified_name": "fastapi.dependencies.utils._get_form_models",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/utils.py",
+   "start_line": 1068,
+   "end_line": 1078
+  },
+  "fastapi.dependencies.utils._get_form_union_models": {
+   "qualified_name": "fastapi.dependencies.utils._get_form_union_models",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/utils.py",
+   "start_line": 1008,
+   "end_line": 1021
+  },
+  "fastapi.dependencies.utils._get_model_type": {
+   "qualified_name": "fastapi.dependencies.utils._get_model_type",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/utils.py",
+   "start_line": 171,
+   "end_line": 178
+  },
+  "fastapi.dependencies.utils._get_param_aliases": {
+   "qualified_name": "fastapi.dependencies.utils._get_param_aliases",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/utils.py",
+   "start_line": 1478,
+   "end_line": 1510
+  },
+  "fastapi.dependencies.utils._is_form_model_supplied": {
+   "qualified_name": "fastapi.dependencies.utils._is_form_model_supplied",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/utils.py",
+   "start_line": 1168,
+   "end_line": 1181
+  },
+  "fastapi.dependencies.utils._is_json_field": {
+   "qualified_name": "fastapi.dependencies.utils._is_json_field",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/utils.py",
+   "start_line": 841,
+   "end_line": 842
+  },
+  "fastapi.dependencies.utils._read_file_bytes": {
+   "qualified_name": "fastapi.dependencies.utils._read_file_bytes",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/utils.py",
+   "start_line": 1135,
+   "end_line": 1141
+  },
+  "fastapi.dependencies.utils._request_param_model_to_args": {
+   "qualified_name": "fastapi.dependencies.utils._request_param_model_to_args",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/utils.py",
+   "start_line": 905,
+   "end_line": 973
+  },
+  "fastapi.dependencies.utils._should_embed_body_fields": {
+   "qualified_name": "fastapi.dependencies.utils._should_embed_body_fields",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/utils.py",
+   "start_line": 1086,
+   "end_line": 1114
+  },
+  "fastapi.dependencies.utils._solve_generator": {
+   "qualified_name": "fastapi.dependencies.utils._solve_generator",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/utils.py",
+   "start_line": 628,
+   "end_line": 656
+  },
+  "fastapi.dependencies.utils._validate_value_with_model_field": {
+   "qualified_name": "fastapi.dependencies.utils._validate_value_with_model_field",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/utils.py",
+   "start_line": 829,
+   "end_line": 838
+  },
+  "fastapi.dependencies.utils.get_dependant": {
+   "qualified_name": "fastapi.dependencies.utils.get_dependant",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/utils.py",
+   "start_line": 302,
+   "end_line": 380
+  },
+  "fastapi.dependencies.utils.get_validation_alias": {
+   "qualified_name": "fastapi.dependencies.utils.get_validation_alias",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/utils.py",
+   "start_line": 1473,
+   "end_line": 1475
+  },
+  "fastapi.dependencies.utils.request_body_to_args": {
+   "qualified_name": "fastapi.dependencies.utils.request_body_to_args",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/utils.py",
+   "start_line": 1201,
+   "end_line": 1274
+  },
+  "fastapi.dependencies.utils.request_params_to_args": {
+   "qualified_name": "fastapi.dependencies.utils.request_params_to_args",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/utils.py",
+   "start_line": 976,
+   "end_line": 1005
+  },
+  "fastapi.dependencies.utils.solve_dependencies#part1": {
+   "qualified_name": "fastapi.dependencies.utils.solve_dependencies",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/utils.py",
+   "start_line": 668,
+   "end_line": 805
+  },
+  "fastapi.dependencies.utils.solve_dependencies#part2": {
+   "qualified_name": "fastapi.dependencies.utils.solve_dependencies",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/dependencies/utils.py",
+   "start_line": 806,
+   "end_line": 826
+  },
+  "fastapi.encoders.jsonable_encoder#part1": {
+   "qualified_name": "fastapi.encoders.jsonable_encoder",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/encoders.py",
+   "start_line": 129,
+   "end_line": 218
+  },
+  "fastapi.encoders.jsonable_encoder#part2": {
+   "qualified_name": "fastapi.encoders.jsonable_encoder",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/encoders.py",
+   "start_line": 219,
+   "end_line": 366
+  },
+  "fastapi.exceptions.EndpointContext": {
+   "qualified_name": "fastapi.exceptions.EndpointContext",
+   "kind": "class",
+   "source_kind": "library",
+   "file_path": "fastapi/exceptions.py",
+   "start_line": 10,
+   "end_line": 14
+  },
+  "fastapi.exceptions.RequestValidationError": {
+   "qualified_name": "fastapi.exceptions.RequestValidationError",
+   "kind": "class",
+   "source_kind": "library",
+   "file_path": "fastapi/exceptions.py",
+   "start_line": 212,
+   "end_line": 221
+  },
+  "fastapi.exceptions.ResponseValidationError": {
+   "qualified_name": "fastapi.exceptions.ResponseValidationError",
+   "kind": "class",
+   "source_kind": "library",
+   "file_path": "fastapi/exceptions.py",
+   "start_line": 234,
+   "end_line": 243
+  },
+  "fastapi.routing._build_response_args": {
+   "qualified_name": "fastapi.routing._build_response_args",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/routing.py",
+   "start_line": 389,
+   "end_line": 404
+  },
+  "fastapi.routing._extract_endpoint_context": {
+   "qualified_name": "fastapi.routing._extract_endpoint_context",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/routing.py",
+   "start_line": 296,
+   "end_line": 316
+  },
+  "fastapi.routing._resolve_form_limits": {
+   "qualified_name": "fastapi.routing._resolve_form_limits",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/routing.py",
+   "start_line": 954,
+   "end_line": 958
+  },
+  "fastapi.routing.get_request_handler#part1": {
+   "qualified_name": "fastapi.routing.get_request_handler",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/routing.py",
+   "start_line": 407,
+   "end_line": 527
+  },
+  "fastapi.routing.get_request_handler#part2": {
+   "qualified_name": "fastapi.routing.get_request_handler",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/routing.py",
+   "start_line": 528,
+   "end_line": 614
+  },
+  "fastapi.routing.get_request_handler#part3": {
+   "qualified_name": "fastapi.routing.get_request_handler",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/routing.py",
+   "start_line": 615,
+   "end_line": 703
+  },
+  "fastapi.routing.get_request_handler#part4": {
+   "qualified_name": "fastapi.routing.get_request_handler",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/routing.py",
+   "start_line": 704,
+   "end_line": 822
+  },
+  "fastapi.routing.get_request_handler.<locals>.app#part1": {
+   "qualified_name": "fastapi.routing.get_request_handler.<locals>.app",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/routing.py",
+   "start_line": 439,
+   "end_line": 545
+  },
+  "fastapi.routing.get_request_handler.<locals>.app#part2": {
+   "qualified_name": "fastapi.routing.get_request_handler.<locals>.app",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/routing.py",
+   "start_line": 546,
+   "end_line": 614
+  },
+  "fastapi.routing.get_request_handler.<locals>.app#part3": {
+   "qualified_name": "fastapi.routing.get_request_handler.<locals>.app",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/routing.py",
+   "start_line": 615,
+   "end_line": 703
+  },
+  "fastapi.routing.get_request_handler.<locals>.app#part4": {
+   "qualified_name": "fastapi.routing.get_request_handler.<locals>.app",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/routing.py",
+   "start_line": 704,
+   "end_line": 820
+  },
+  "fastapi.routing.get_request_handler.<locals>.app.<locals>._async_stream_jsonl": {
+   "qualified_name": "fastapi.routing.get_request_handler.<locals>.app.<locals>._async_stream_jsonl",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/routing.py",
+   "start_line": 713,
+   "end_line": 718
+  },
+  "fastapi.routing.get_request_handler.<locals>.app.<locals>._async_stream_raw": {
+   "qualified_name": "fastapi.routing.get_request_handler.<locals>.app.<locals>._async_stream_raw",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/routing.py",
+   "start_line": 747,
+   "end_line": 754
+  },
+  "fastapi.routing.get_request_handler.<locals>.app.<locals>._serialize_item": {
+   "qualified_name": "fastapi.routing.get_request_handler.<locals>.app.<locals>._serialize_item",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/routing.py",
+   "start_line": 708,
+   "end_line": 709
+  },
+  "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_producer_cm": {
+   "qualified_name": "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_producer_cm",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/routing.py",
+   "start_line": 615,
+   "end_line": 665
+  },
+  "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_with_checkpoints": {
+   "qualified_name": "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_with_checkpoints",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/routing.py",
+   "start_line": 678,
+   "end_line": 686
+  },
+  "fastapi.routing.get_request_handler.<locals>.app.<locals>._sync_stream_jsonl": {
+   "qualified_name": "fastapi.routing.get_request_handler.<locals>.app.<locals>._sync_stream_jsonl",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/routing.py",
+   "start_line": 725,
+   "end_line": 727
+  },
+  "fastapi.routing.run_endpoint_function": {
+   "qualified_name": "fastapi.routing.run_endpoint_function",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/routing.py",
+   "start_line": 373,
+   "end_line": 386
+  },
+  "fastapi.routing.serialize_response": {
+   "qualified_name": "fastapi.routing.serialize_response",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/routing.py",
+   "start_line": 330,
+   "end_line": 370
+  },
+  "fastapi.security.oauth2.SecurityScopes": {
+   "qualified_name": "fastapi.security.oauth2.SecurityScopes",
+   "kind": "class",
+   "source_kind": "library",
+   "file_path": "fastapi/security/oauth2.py",
+   "start_line": 653,
+   "end_line": 693
+  },
+  "fastapi.telemetry._api._get_request_telemetry": {
+   "qualified_name": "fastapi.telemetry._api._get_request_telemetry",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/telemetry/_api.py",
+   "start_line": 141,
+   "end_line": 143
+  },
+  "fastapi.telemetry._api._operation": {
+   "qualified_name": "fastapi.telemetry._api._operation",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/telemetry/_api.py",
+   "start_line": 197,
+   "end_line": 205
+  },
+  "fastapi.telemetry._api._traced_operation": {
+   "qualified_name": "fastapi.telemetry._api._traced_operation",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/telemetry/_api.py",
+   "start_line": 208,
+   "end_line": 244
+  },
+  "fastapi.telemetry._api._validation_failed": {
+   "qualified_name": "fastapi.telemetry._api._validation_failed",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/telemetry/_api.py",
+   "start_line": 158,
+   "end_line": 181
+  },
+  "fastapi.telemetry._api.get_telemetry_data": {
+   "qualified_name": "fastapi.telemetry._api.get_telemetry_data",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/telemetry/_api.py",
+   "start_line": 146,
+   "end_line": 155
+  },
+  "fastapi.utils.is_body_allowed_for_status_code": {
+   "qualified_name": "fastapi.utils.is_body_allowed_for_status_code",
+   "kind": "function",
+   "source_kind": "library",
+   "file_path": "fastapi/utils.py",
+   "start_line": 26,
+   "end_line": 40
+  },
+  "tests.test_parameter_extraction.test_form_extraction_has_linear_scan_cost": {
+   "qualified_name": "tests.test_parameter_extraction.test_form_extraction_has_linear_scan_cost",
+   "kind": "function",
+   "source_kind": "test",
+   "file_path": "tests/test_parameter_extraction.py",
+   "start_line": 77,
+   "end_line": 125
+  },
+  "tests.test_parameter_extraction.test_form_union_normalization_has_linear_scan_cost": {
+   "qualified_name": "tests.test_parameter_extraction.test_form_union_normalization_has_linear_scan_cost",
+   "kind": "function",
+   "source_kind": "test",
+   "file_path": "tests/test_parameter_extraction.py",
+   "start_line": 259,
+   "end_line": 302
+  },
+  "tests.test_parameter_extraction.test_model_before_validator_receives_ignored_extras": {
+   "qualified_name": "tests.test_parameter_extraction.test_model_before_validator_receives_ignored_extras",
+   "kind": "function",
+   "source_kind": "test",
+   "file_path": "tests/test_parameter_extraction.py",
+   "start_line": 128,
+   "end_line": 179
+  }
+ },
+ "scores": {
+  "How does FastAPI parse and validate an incoming JSON request body against a Pydantic model before passing it to an endpoint?": {
+   "docs/en/docs/advanced/path-operation-advanced-configuration.md#custom-openapi-content-type": 0.650236,
+   "docs/en/docs/advanced/strict-content-type.md#strict-content-type-checking": 0.726771,
+   "docs/en/docs/features.md#pydantic-features": 0.693301,
+   "docs/en/docs/tutorial/body-multiple-params.md#multiple-body-parameters": 0.665499,
+   "docs/en/docs/tutorial/body.md#results": 0.825198,
+   "fastapi._body_limit.get_body_limit_error": 0.393801,
+   "fastapi._compat.shared.is_bytes_or_nonable_bytes_annotation": 0.395232,
+   "fastapi._compat.shared.is_bytes_sequence_annotation": 0.416856,
+   "fastapi._compat.shared.lenient_issubclass": 0.388801,
+   "fastapi._compat.shared.value_is_sequence": 0.383021,
+   "fastapi._compat.v2.ModelField.validate": 0.633906,
+   "fastapi._compat.v2.get_cached_model_fields": 0.401122,
+   "fastapi._compat.v2.get_missing_field_error": 0.482358,
+   "fastapi._compat.v2.serialize_sequence_value": 0.446057,
+   "fastapi.background.BackgroundTasks": 0.349037,
+   "fastapi.dependencies.models._CallIdentity": 0.346228,
+   "fastapi.dependencies.models._get_cache_key": 0.345571,
+   "fastapi.dependencies.models._get_oauth_scopes": 0.359473,
+   "fastapi.dependencies.models._is_async_gen_callable": 0.352323,
+   "fastapi.dependencies.models._is_async_gen_callable_cached": 0.356842,
+   "fastapi.dependencies.models._is_coroutine_callable": 0.349881,
+   "fastapi.dependencies.models._is_coroutine_callable_cached": 0.353174,
+   "fastapi.dependencies.models._is_gen_callable": 0.365357,
+   "fastapi.dependencies.models._is_gen_callable_cached": 0.363374,
+   "fastapi.dependencies.utils.SolvedDependency": 0.337709,
+   "fastapi.dependencies.utils._extract_form_body": 0.591743,
+   "fastapi.dependencies.utils._extract_form_items": 0.617574,
+   "fastapi.dependencies.utils._extract_form_model": 0.607333,
+   "fastapi.dependencies.utils._get_body_field": 0.710118,
+   "fastapi.dependencies.utils._get_form_models": 0.486971,
+   "fastapi.dependencies.utils._get_form_union_models": 0.452899,
+   "fastapi.dependencies.utils._get_model_type": 0.453621,
+   "fastapi.dependencies.utils._get_param_aliases": 0.519284,
+   "fastapi.dependencies.utils._is_form_model_supplied": 0.602002,
+   "fastapi.dependencies.utils._is_json_field": 0.466988,
+   "fastapi.dependencies.utils._read_file_bytes": 0.348538,
+   "fastapi.dependencies.utils._request_param_model_to_args": 0.769457,
+   "fastapi.dependencies.utils._should_embed_body_fields": 0.501192,
+   "fastapi.dependencies.utils._solve_generator": 0.372692,
+   "fastapi.dependencies.utils._validate_value_with_model_field": 0.639923,
+   "fastapi.dependencies.utils.get_dependant": 0.459111,
+   "fastapi.dependencies.utils.get_validation_alias": 0.447877,
+   "fastapi.dependencies.utils.request_body_to_args": 0.828033,
+   "fastapi.dependencies.utils.request_params_to_args": 0.726414,
+   "fastapi.dependencies.utils.solve_dependencies#part1": 0.548266,
+   "fastapi.encoders.jsonable_encoder#part1": 0.526622,
+   "fastapi.exceptions.EndpointContext": 0.352521,
+   "fastapi.exceptions.RequestValidationError": 0.490659,
+   "fastapi.exceptions.ResponseValidationError": 0.427407,
+   "fastapi.routing._build_response_args": 0.372272,
+   "fastapi.routing._extract_endpoint_context": 0.387532,
+   "fastapi.routing._resolve_form_limits": 0.402478,
+   "fastapi.routing.get_request_handler#part1": 0.801812,
+   "fastapi.routing.get_request_handler.<locals>.app#part1": 0.77905,
+   "fastapi.routing.get_request_handler.<locals>.app#part2": 0.58795,
+   "fastapi.routing.get_request_handler.<locals>.app#part3": 0.368854,
+   "fastapi.routing.get_request_handler.<locals>.app#part4": 0.613421,
+   "fastapi.routing.get_request_handler.<locals>.app.<locals>._async_stream_jsonl": 0.362679,
+   "fastapi.routing.get_request_handler.<locals>.app.<locals>._async_stream_raw": 0.351352,
+   "fastapi.routing.get_request_handler.<locals>.app.<locals>._serialize_item": 0.373741,
+   "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_producer_cm": 0.358856,
+   "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_with_checkpoints": 0.340546,
+   "fastapi.routing.get_request_handler.<locals>.app.<locals>._sync_stream_jsonl": 0.357837,
+   "fastapi.routing.run_endpoint_function": 0.431018,
+   "fastapi.routing.serialize_response": 0.624756,
+   "fastapi.security.oauth2.SecurityScopes": 0.34385,
+   "fastapi.telemetry._api._get_request_telemetry": 0.343836,
+   "fastapi.telemetry._api._operation": 0.350563,
+   "fastapi.telemetry._api._traced_operation": 0.397171,
+   "fastapi.telemetry._api._validation_failed": 0.508582,
+   "fastapi.telemetry._api.get_telemetry_data": 0.341985,
+   "fastapi.utils.is_body_allowed_for_status_code": 0.410946
+  },
+  "request_body_to_args validate body field pydantic ModelField errors RequestValidationError JSON decode get_request_handler": {
+   "docs_src.custom_request_and_route.tutorial002.ValidationErrorLoggingRoute.get_route_handler": 0.689363,
+   "docs_src.custom_request_and_route.tutorial002.ValidationErrorLoggingRoute.get_route_handler.<locals>.custom_route_handler": 0.664427,
+   "docs_src.custom_request_and_route.tutorial002_non_an.ValidationErrorLoggingRoute.get_route_handler": 0.675361,
+   "docs_src.custom_request_and_route.tutorial002_non_an.ValidationErrorLoggingRoute.get_route_handler.<locals>.custom_route_handler": 0.661116,
+   "fastapi._compat.shared.is_bytes_or_nonable_bytes_annotation": 0.286891,
+   "fastapi._compat.shared.is_bytes_sequence_annotation": 0.299623,
+   "fastapi._compat.shared.lenient_issubclass": 0.289348,
+   "fastapi._compat.shared.value_is_sequence": 0.290462,
+   "fastapi._compat.v2.ModelField.validate": 0.537788,
+   "fastapi._compat.v2.get_cached_model_fields": 0.321819,
+   "fastapi._compat.v2.get_missing_field_error": 0.36511,
+   "fastapi._compat.v2.serialize_sequence_value": 0.340588,
+   "fastapi.dependencies.models._CallIdentity": 0.251539,
+   "fastapi.dependencies.models._is_coroutine_callable": 0.259946,
+   "fastapi.dependencies.models._is_coroutine_callable_cached": 0.274374,
+   "fastapi.dependencies.utils#part2": 0.668158,
+   "fastapi.dependencies.utils._extract_form_body": 0.441788,
+   "fastapi.dependencies.utils._extract_form_items": 0.451577,
+   "fastapi.dependencies.utils._extract_form_model": 0.449619,
+   "fastapi.dependencies.utils._get_form_models": 0.377122,
+   "fastapi.dependencies.utils._get_form_union_models": 0.311981,
+   "fastapi.dependencies.utils._get_model_type": 0.316134,
+   "fastapi.dependencies.utils._get_param_aliases": 0.414675,
+   "fastapi.dependencies.utils._is_form_model_supplied": 0.385869,
+   "fastapi.dependencies.utils._is_json_field": 0.398473,
+   "fastapi.dependencies.utils._read_file_bytes": 0.270778,
+   "fastapi.dependencies.utils._should_embed_body_fields": 0.419688,
+   "fastapi.dependencies.utils._validate_value_with_model_field": 0.510423,
+   "fastapi.dependencies.utils.get_validation_alias": 0.359723,
+   "fastapi.dependencies.utils.request_body_to_args": 0.845808,
+   "fastapi.dependencies.utils.solve_dependencies#part1": 0.540503,
+   "fastapi.routing.get_request_handler#part1": 0.853915,
+   "fastapi.routing.get_request_handler#part2": 0.666296,
+   "fastapi.routing.get_request_handler#part4": 0.724014,
+   "fastapi.routing.get_request_handler.<locals>.app#part1": 0.795129,
+   "tests.test_parameter_extraction.test_form_extraction_has_linear_scan_cost": 0.542512,
+   "tests.test_parameter_extraction.test_form_union_normalization_has_linear_scan_cost": 0.525901,
+   "tests.test_parameter_extraction.test_model_before_validator_receives_ignored_extras": 0.541983
+  },
+  "JSON body decoding in get_request_handler: request.json() parsing, JSONDecodeError handling, and RequestValidationError for body validation with ModelField.validate": {
+   "docs/en/docs/tutorial/handling-errors.md#use-the-requestvalidationerror-body": 0.599434,
+   "docs_src.custom_request_and_route.tutorial002.ValidationErrorLoggingRoute.get_route_handler": 0.632076,
+   "docs_src.custom_request_and_route.tutorial002.ValidationErrorLoggingRoute.get_route_handler.<locals>.custom_route_handler": 0.624102,
+   "docs_src.custom_request_and_route.tutorial002_non_an.ValidationErrorLoggingRoute.get_route_handler": 0.624776,
+   "docs_src.custom_request_and_route.tutorial002_non_an.ValidationErrorLoggingRoute.get_route_handler.<locals>.custom_route_handler": 0.610011,
+   "fastapi._compat.v2.ModelField.validate": 0.545711,
+   "fastapi._compat.v2.get_missing_field_error": 0.33545,
+   "fastapi.dependencies.utils._extract_form_body": 0.411695,
+   "fastapi.dependencies.utils._extract_form_model": 0.40471,
+   "fastapi.dependencies.utils._get_form_models": 0.351741,
+   "fastapi.dependencies.utils._get_param_aliases": 0.375133,
+   "fastapi.dependencies.utils._should_embed_body_fields": 0.367121,
+   "fastapi.dependencies.utils._validate_value_with_model_field": 0.500481,
+   "fastapi.dependencies.utils.request_body_to_args": 0.597853,
+   "fastapi.routing.get_request_handler#part1": 0.900282,
+   "fastapi.routing.get_request_handler#part2": 0.597234,
+   "fastapi.routing.get_request_handler#part4": 0.63199,
+   "fastapi.routing.get_request_handler.<locals>.app#part1": 0.866761
+  }
+ },
+ "edges": [
+  {
+   "source": "fastapi._compat.shared.is_bytes_or_nonable_bytes_annotation",
+   "target": "fastapi._compat.shared.lenient_issubclass",
+   "type": "CALLS",
+   "sites": [
+    [
+     135,
+     "high"
+    ],
+    [
+     140,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi._compat.shared.is_bytes_sequence_annotation",
+   "target": "fastapi._compat.shared.is_bytes_or_nonable_bytes_annotation",
+   "type": "CALLS",
+   "sites": [
+    [
+     166,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi._compat.shared.is_bytes_sequence_annotation",
+   "target": "fastapi._compat.shared.is_bytes_sequence_annotation",
+   "type": "CALLS",
+   "sites": [
+    [
+     161,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.models._get_cache_key",
+   "target": "fastapi.dependencies.models._get_oauth_scopes",
+   "type": "CALLS",
+   "sites": [
+    [
+     93,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.models._is_async_gen_callable",
+   "target": "fastapi.dependencies.models._CallIdentity",
+   "type": "CALLS",
+   "sites": [
+    [
+     199,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.models._is_async_gen_callable",
+   "target": "fastapi.dependencies.models._is_async_gen_callable_cached",
+   "type": "CALLS",
+   "sites": [
+    [
+     199,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.models._is_coroutine_callable",
+   "target": "fastapi.dependencies.models._CallIdentity",
+   "type": "CALLS",
+   "sites": [
+    [
+     237,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.models._is_coroutine_callable",
+   "target": "fastapi.dependencies.models._is_coroutine_callable_cached",
+   "type": "CALLS",
+   "sites": [
+    [
+     237,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.models._is_gen_callable",
+   "target": "fastapi.dependencies.models._CallIdentity",
+   "type": "CALLS",
+   "sites": [
+    [
+     169,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.models._is_gen_callable",
+   "target": "fastapi.dependencies.models._is_gen_callable_cached",
+   "type": "CALLS",
+   "sites": [
+    [
+     169,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils._extract_form_body",
+   "target": "fastapi._compat.shared.is_bytes_or_nonable_bytes_annotation",
+   "type": "CALLS",
+   "sites": [
+    [
+     1150,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils._extract_form_body",
+   "target": "fastapi._compat.shared.is_bytes_sequence_annotation",
+   "type": "CALLS",
+   "sites": [
+    [
+     1154,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils._extract_form_body",
+   "target": "fastapi._compat.shared.value_is_sequence",
+   "type": "CALLS",
+   "sites": [
+    [
+     1156,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils._extract_form_body",
+   "target": "fastapi._compat.v2.serialize_sequence_value",
+   "type": "CALLS",
+   "sites": [
+    [
+     1164,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils._extract_form_body",
+   "target": "fastapi.dependencies.utils._extract_form_items",
+   "type": "CALLS",
+   "sites": [
+    [
+     1148,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils._extract_form_body",
+   "target": "fastapi.dependencies.utils._read_file_bytes",
+   "type": "CALLS",
+   "sites": [
+    [
+     1153,
+     "high"
+    ],
+    [
+     1161,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils._extract_form_items",
+   "target": "fastapi.dependencies.utils._get_param_aliases",
+   "type": "CALLS",
+   "sites": [
+    [
+     1124,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils._extract_form_model",
+   "target": "fastapi._compat.v2.get_cached_model_fields",
+   "type": "CALLS",
+   "sites": [
+    [
+     1194,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils._extract_form_model",
+   "target": "fastapi.dependencies.utils._extract_form_body",
+   "type": "CALLS",
+   "sites": [
+    [
+     1197,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils._extract_form_model",
+   "target": "fastapi.dependencies.utils._is_form_model_supplied",
+   "type": "CALLS",
+   "sites": [
+    [
+     1190,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils._get_body_field",
+   "target": "fastapi.dependencies.utils._get_form_models",
+   "type": "CALLS",
+   "sites": [
+    [
+     1398,
+     "high"
+    ],
+    [
+     1406,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils._get_form_models",
+   "target": "fastapi.dependencies.utils._get_form_union_models",
+   "type": "CALLS",
+   "sites": [
+    [
+     1078,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils._get_form_models",
+   "target": "fastapi.dependencies.utils._get_model_type",
+   "type": "CALLS",
+   "sites": [
+    [
+     1075,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils._get_form_models",
+   "target": "fastapi.dependencies.utils._is_json_field",
+   "type": "CALLS",
+   "sites": [
+    [
+     1072,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils._get_form_union_models",
+   "target": "fastapi._compat.shared.lenient_issubclass",
+   "type": "CALLS",
+   "sites": [
+    [
+     1017,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils._get_model_type",
+   "target": "fastapi._compat.shared.lenient_issubclass",
+   "type": "CALLS",
+   "sites": [
+    [
+     176,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils._get_param_aliases",
+   "target": "fastapi.dependencies.utils.get_validation_alias",
+   "type": "CALLS",
+   "sites": [
+    [
+     1482,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils._is_form_model_supplied",
+   "target": "fastapi._compat.v2.get_cached_model_fields",
+   "type": "CALLS",
+   "sites": [
+    [
+     1175,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils._is_form_model_supplied",
+   "target": "fastapi.dependencies.utils._get_param_aliases",
+   "type": "CALLS",
+   "sites": [
+    [
+     1176,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils._request_param_model_to_args",
+   "target": "fastapi._compat.v2.get_cached_model_fields",
+   "type": "CALLS",
+   "sites": [
+    [
+     910,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils._request_param_model_to_args",
+   "target": "fastapi.dependencies.utils._get_param_aliases",
+   "type": "CALLS",
+   "sites": [
+    [
+     924,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils._request_param_model_to_args",
+   "target": "fastapi.dependencies.utils._validate_value_with_model_field",
+   "type": "CALLS",
+   "sites": [
+    [
+     960,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils._should_embed_body_fields",
+   "target": "fastapi._compat.shared.lenient_issubclass",
+   "type": "CALLS",
+   "sites": [
+    [
+     1110,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils._should_embed_body_fields",
+   "target": "fastapi.dependencies.utils._get_form_models",
+   "type": "CALLS",
+   "sites": [
+    [
+     1097,
+     "high"
+    ],
+    [
+     1098,
+     "high"
+    ],
+    [
+     1111,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils._solve_generator",
+   "target": "fastapi.dependencies.models._is_async_gen_callable",
+   "type": "CALLS",
+   "sites": [
+    [
+     636,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils._solve_generator",
+   "target": "fastapi.dependencies.models._is_gen_callable",
+   "type": "CALLS",
+   "sites": [
+    [
+     650,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils._validate_value_with_model_field",
+   "target": "fastapi._compat.v2.ModelField.validate",
+   "type": "CALLS",
+   "sites": [
+    [
+     838,
+     "medium"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils._validate_value_with_model_field",
+   "target": "fastapi._compat.v2.get_missing_field_error",
+   "type": "CALLS",
+   "sites": [
+    [
+     834,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils.get_dependant",
+   "target": "fastapi.dependencies.models._is_async_gen_callable",
+   "type": "CALLS",
+   "sites": [
+    [
+     339,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils.get_dependant",
+   "target": "fastapi.dependencies.models._is_gen_callable",
+   "type": "CALLS",
+   "sites": [
+    [
+     338,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils.get_dependant",
+   "target": "fastapi.dependencies.utils.get_dependant",
+   "type": "CALLS",
+   "sites": [
+    [
+     354,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils.request_body_to_args",
+   "target": "fastapi._compat.v2.get_missing_field_error",
+   "type": "CALLS",
+   "sites": [
+    [
+     1265,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils.request_body_to_args",
+   "target": "fastapi.dependencies.utils._extract_form_body",
+   "type": "CALLS",
+   "sites": [
+    [
+     1225,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils.request_body_to_args",
+   "target": "fastapi.dependencies.utils._extract_form_model",
+   "type": "CALLS",
+   "sites": [
+    [
+     1249,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils.request_body_to_args",
+   "target": "fastapi.dependencies.utils._get_form_models",
+   "type": "CALLS",
+   "sites": [
+    [
+     1213,
+     "high"
+    ],
+    [
+     1221,
+     "high"
+    ],
+    [
+     1247,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils.request_body_to_args",
+   "target": "fastapi.dependencies.utils._get_param_aliases",
+   "type": "CALLS",
+   "sites": [
+    [
+     1244,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils.request_body_to_args",
+   "target": "fastapi.dependencies.utils._should_embed_body_fields",
+   "type": "CALLS",
+   "sites": [
+    [
+     1212,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils.request_body_to_args",
+   "target": "fastapi.dependencies.utils._validate_value_with_model_field",
+   "type": "CALLS",
+   "sites": [
+    [
+     1236,
+     "high"
+    ],
+    [
+     1267,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils.request_params_to_args",
+   "target": "fastapi.dependencies.utils._get_param_aliases",
+   "type": "CALLS",
+   "sites": [
+    [
+     988,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils.request_params_to_args",
+   "target": "fastapi.dependencies.utils._request_param_model_to_args",
+   "type": "CALLS",
+   "sites": [
+    [
+     986,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils.request_params_to_args",
+   "target": "fastapi.dependencies.utils._validate_value_with_model_field",
+   "type": "CALLS",
+   "sites": [
+    [
+     998,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils.solve_dependencies",
+   "target": "fastapi.background.BackgroundTasks",
+   "type": "CALLS",
+   "sites": [
+    [
+     812,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils.solve_dependencies",
+   "target": "fastapi.dependencies.models._get_cache_key",
+   "type": "CALLS",
+   "sites": [
+    [
+     739,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils.solve_dependencies",
+   "target": "fastapi.dependencies.models._get_oauth_scopes",
+   "type": "CALLS",
+   "sites": [
+    [
+     718,
+     "high"
+    ],
+    [
+     818,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils.solve_dependencies",
+   "target": "fastapi.dependencies.models._is_async_gen_callable",
+   "type": "CALLS",
+   "sites": [
+    [
+     745,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils.solve_dependencies",
+   "target": "fastapi.dependencies.models._is_coroutine_callable",
+   "type": "CALLS",
+   "sites": [
+    [
+     757,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils.solve_dependencies",
+   "target": "fastapi.dependencies.models._is_gen_callable",
+   "type": "CALLS",
+   "sites": [
+    [
+     745,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils.solve_dependencies",
+   "target": "fastapi.dependencies.utils.SolvedDependency",
+   "type": "CALLS",
+   "sites": [
+    [
+     820,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils.solve_dependencies",
+   "target": "fastapi.dependencies.utils._solve_generator",
+   "type": "CALLS",
+   "sites": [
+    [
+     751,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils.solve_dependencies",
+   "target": "fastapi.dependencies.utils.get_dependant",
+   "type": "CALLS",
+   "sites": [
+    [
+     714,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils.solve_dependencies",
+   "target": "fastapi.dependencies.utils.request_body_to_args",
+   "type": "CALLS",
+   "sites": [
+    [
+     797,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils.solve_dependencies",
+   "target": "fastapi.dependencies.utils.request_params_to_args",
+   "type": "CALLS",
+   "sites": [
+    [
+     773,
+     "high"
+    ],
+    [
+     776,
+     "high"
+    ],
+    [
+     780,
+     "high"
+    ],
+    [
+     784,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils.solve_dependencies",
+   "target": "fastapi.dependencies.utils.solve_dependencies",
+   "type": "CALLS",
+   "sites": [
+    [
+     723,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.dependencies.utils.solve_dependencies",
+   "target": "fastapi.security.oauth2.SecurityScopes",
+   "type": "CALLS",
+   "sites": [
+    [
+     817,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.encoders.jsonable_encoder",
+   "target": "fastapi.encoders.jsonable_encoder",
+   "type": "CALLS",
+   "sites": [
+    [
+     253,
+     "high"
+    ],
+    [
+     262,
+     "high"
+    ],
+    [
+     298,
+     "high"
+    ],
+    [
+     307,
+     "high"
+    ],
+    [
+     322,
+     "high"
+    ],
+    [
+     356,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.routing._extract_endpoint_context",
+   "target": "fastapi.exceptions.EndpointContext",
+   "type": "CALLS",
+   "sites": [
+    [
+     313,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.routing.get_request_handler",
+   "target": "fastapi._compat.shared.lenient_issubclass",
+   "type": "CALLS",
+   "sites": [
+    [
+     433,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.routing.get_request_handler",
+   "target": "fastapi.dependencies.models._is_coroutine_callable",
+   "type": "CALLS",
+   "sites": [
+    [
+     427,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.routing.get_request_handler.<locals>.app",
+   "target": "fastapi._body_limit.get_body_limit_error",
+   "type": "CALLS",
+   "sites": [
+    [
+     511,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.routing.get_request_handler.<locals>.app",
+   "target": "fastapi.dependencies.models._is_async_gen_callable",
+   "type": "CALLS",
+   "sites": [
+    [
+     610,
+     "high"
+    ],
+    [
+     711,
+     "high"
+    ],
+    [
+     740,
+     "high"
+    ],
+    [
+     745,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.routing.get_request_handler.<locals>.app",
+   "target": "fastapi.dependencies.models._is_gen_callable",
+   "type": "CALLS",
+   "sites": [
+    [
+     740,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.routing.get_request_handler.<locals>.app",
+   "target": "fastapi.dependencies.utils.solve_dependencies",
+   "type": "CALLS",
+   "sites": [
+    [
+     529,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.routing.get_request_handler.<locals>.app",
+   "target": "fastapi.exceptions.EndpointContext",
+   "type": "CALLS",
+   "sites": [
+    [
+     453,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.routing.get_request_handler.<locals>.app",
+   "target": "fastapi.exceptions.RequestValidationError",
+   "type": "CALLS",
+   "sites": [
+    [
+     491,
+     "high"
+    ],
+    [
+     810,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.routing.get_request_handler.<locals>.app",
+   "target": "fastapi.routing._build_response_args",
+   "type": "CALLS",
+   "sites": [
+    [
+     692,
+     "high"
+    ],
+    [
+     731,
+     "high"
+    ],
+    [
+     757,
+     "high"
+    ],
+    [
+     773,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.routing.get_request_handler.<locals>.app",
+   "target": "fastapi.routing._extract_endpoint_context",
+   "type": "CALLS",
+   "sites": [
+    [
+     451,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.routing.get_request_handler.<locals>.app",
+   "target": "fastapi.routing._resolve_form_limits",
+   "type": "CALLS",
+   "sites": [
+    [
+     466,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.routing.get_request_handler.<locals>.app",
+   "target": "fastapi.routing.get_request_handler.<locals>.app.<locals>._async_stream_jsonl",
+   "type": "CALLS",
+   "sites": [
+    [
+     721,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.routing.get_request_handler.<locals>.app",
+   "target": "fastapi.routing.get_request_handler.<locals>.app.<locals>._async_stream_raw",
+   "type": "CALLS",
+   "sites": [
+    [
+     756,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.routing.get_request_handler.<locals>.app",
+   "target": "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_producer_cm",
+   "type": "CALLS",
+   "sites": [
+    [
+     672,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.routing.get_request_handler.<locals>.app",
+   "target": "fastapi.routing.get_request_handler.<locals>.app.<locals>._sse_with_checkpoints",
+   "type": "CALLS",
+   "sites": [
+    [
+     689,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.routing.get_request_handler.<locals>.app",
+   "target": "fastapi.routing.get_request_handler.<locals>.app.<locals>._sync_stream_jsonl",
+   "type": "CALLS",
+   "sites": [
+    [
+     729,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.routing.get_request_handler.<locals>.app",
+   "target": "fastapi.routing.run_endpoint_function",
+   "type": "CALLS",
+   "sites": [
+    [
+     763,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.routing.get_request_handler.<locals>.app",
+   "target": "fastapi.routing.serialize_response",
+   "type": "CALLS",
+   "sites": [
+    [
+     785,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.routing.get_request_handler.<locals>.app",
+   "target": "fastapi.telemetry._api._operation",
+   "type": "CALLS",
+   "sites": [
+    [
+     528,
+     "high"
+    ],
+    [
+     784,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.routing.get_request_handler.<locals>.app",
+   "target": "fastapi.telemetry._api._validation_failed",
+   "type": "CALLS",
+   "sites": [
+    [
+     504,
+     "high"
+    ],
+    [
+     815,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.routing.get_request_handler.<locals>.app",
+   "target": "fastapi.telemetry._api.get_telemetry_data",
+   "type": "CALLS",
+   "sites": [
+    [
+     440,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.routing.get_request_handler.<locals>.app",
+   "target": "fastapi.utils.is_body_allowed_for_status_code",
+   "type": "CALLS",
+   "sites": [
+    [
+     806,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.routing.get_request_handler.<locals>.app.<locals>._async_stream_jsonl",
+   "target": "fastapi.routing.get_request_handler.<locals>.app.<locals>._serialize_item",
+   "type": "CALLS",
+   "sites": [
+    [
+     715,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.routing.get_request_handler.<locals>.app.<locals>._sync_stream_jsonl",
+   "target": "fastapi.routing.get_request_handler.<locals>.app.<locals>._serialize_item",
+   "type": "CALLS",
+   "sites": [
+    [
+     727,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.routing.run_endpoint_function",
+   "target": "fastapi.telemetry._api._operation",
+   "type": "CALLS",
+   "sites": [
+    [
+     381,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.routing.serialize_response",
+   "target": "fastapi._compat.v2.ModelField.validate",
+   "type": "CALLS",
+   "sites": [
+    [
+     346,
+     "medium"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.routing.serialize_response",
+   "target": "fastapi.encoders.jsonable_encoder",
+   "type": "CALLS",
+   "sites": [
+    [
+     370,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.routing.serialize_response",
+   "target": "fastapi.exceptions.EndpointContext",
+   "type": "CALLS",
+   "sites": [
+    [
+     352,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.routing.serialize_response",
+   "target": "fastapi.exceptions.ResponseValidationError",
+   "type": "CALLS",
+   "sites": [
+    [
+     353,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.telemetry._api._operation",
+   "target": "fastapi.telemetry._api._get_request_telemetry",
+   "type": "CALLS",
+   "sites": [
+    [
+     200,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.telemetry._api._operation",
+   "target": "fastapi.telemetry._api._traced_operation",
+   "type": "CALLS",
+   "sites": [
+    [
+     203,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.telemetry._api._validation_failed",
+   "target": "fastapi.telemetry._api._get_request_telemetry",
+   "type": "CALLS",
+   "sites": [
+    [
+     161,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "fastapi.telemetry._api.get_telemetry_data",
+   "target": "fastapi.telemetry._api._get_request_telemetry",
+   "type": "CALLS",
+   "sites": [
+    [
+     154,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "tests.test_parameter_extraction.test_form_extraction_has_linear_scan_cost",
+   "target": "fastapi.dependencies.utils.get_dependant",
+   "type": "CALLS",
+   "sites": [
+    [
+     100,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "tests.test_parameter_extraction.test_form_extraction_has_linear_scan_cost",
+   "target": "fastapi.dependencies.utils.request_body_to_args",
+   "type": "CALLS",
+   "sites": [
+    [
+     110,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "tests.test_parameter_extraction.test_form_union_normalization_has_linear_scan_cost",
+   "target": "fastapi.dependencies.utils.get_dependant",
+   "type": "CALLS",
+   "sites": [
+    [
+     285,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "tests.test_parameter_extraction.test_form_union_normalization_has_linear_scan_cost",
+   "target": "fastapi.dependencies.utils.request_body_to_args",
+   "type": "CALLS",
+   "sites": [
+    [
+     290,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "tests.test_parameter_extraction.test_model_before_validator_receives_ignored_extras",
+   "target": "fastapi.dependencies.utils.get_dependant",
+   "type": "CALLS",
+   "sites": [
+    [
+     157,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "tests.test_parameter_extraction.test_model_before_validator_receives_ignored_extras",
+   "target": "fastapi.dependencies.utils.request_body_to_args",
+   "type": "CALLS",
+   "sites": [
+    [
+     159,
+     "high"
+    ]
+   ]
+  },
+  {
+   "source": "tests.test_parameter_extraction.test_model_before_validator_receives_ignored_extras",
+   "target": "fastapi.dependencies.utils.request_params_to_args",
+   "type": "CALLS",
+   "sites": [
+    [
+     170,
+     "high"
+    ]
+   ]
+  }
+ ]
+}

@@ -11,6 +11,8 @@ and scored on its path, not on the answer's correctness (Stage 8's judges). Per 
                          lines fall inside one of the group's chunks
     citations_in_gold    the share of the answer's citations that fall inside a gold chunk
                          (essential or supporting)
+    citations_library    the share of the answer's citations into library code (Fix 1: the
+                         verified set takes only library code as evidence, not docs or tests)
     outside_context      citations no context chunk holds
     grounded             1, 0, or None (a refusal, or an unchecked answer)
     refused_correct      for unanswerable questions: refused (1) or not (0)
@@ -46,6 +48,7 @@ from codegraph.evaluation.build import DatasetPaths
 from codegraph.evaluation.dataset import EvalItem
 from codegraph.evaluation.judge import JUDGE_METRICS
 from codegraph.evaluation.retrieval_metrics import group_ranks
+from codegraph.ingestion.files import source_kind
 
 RUN_FORMAT = 1
 METRICS = (
@@ -53,6 +56,7 @@ METRICS = (
     "pool_recall",
     "essential_cited",
     "citations_in_gold",
+    "citations_library",
     "grounded",
     "refused_correct",
     "not_refused",
@@ -109,10 +113,14 @@ def score_answer(
         "pool_recall": None,
         "essential_cited": None,
         "citations_in_gold": None,
+        "citations_library": None,
         "graph_recall": None,
         "cost_usd": answer.cost_usd,
         "elapsed_s": round(answer.elapsed_ms / 1000, 2),
     }
+    if citations:
+        library = [c for c in citations if source_kind(c["file_path"]) == "library"]
+        metrics["citations_library"] = len(library) / len(citations)
     if not item.answerable:
         metrics["refused_correct"] = float(answer.status == "refused")
     else:
@@ -436,8 +444,9 @@ def format_run(run: Mapping[str, Any]) -> str:
         f"{s['handled_errors']}",
         f"route accuracy {_pct(s['route_correct'])}   pool essential recall "
         f"{_pct(s['pool_recall'])}   essential groups cited {_pct(s['essential_cited'])}",
-        f"citations: {s['citations']}, in gold {_pct(s['citations_in_gold'])}, outside the "
-        f"context {s['outside_context']}    grounded {_pct(s['grounded'])}",
+        f"citations: {s['citations']}, in gold {_pct(s['citations_in_gold'])}, into library "
+        f"code {_pct(s.get('citations_library'))}, outside the context "
+        f"{s['outside_context']}    grounded {_pct(s['grounded'])}",
         f"unanswerable refused {_pct(s['refused_correct'])}   answerable not refused "
         f"{_pct(s['not_refused'])}",
         f"rewrites mean {s['rewrites_mean']:.2f} {s['rewrites_hist']}   tool calls mean "

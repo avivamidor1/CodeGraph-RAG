@@ -1,36 +1,55 @@
-# The CI regression gate (Stage 8.13): 'uv run codegraph eval gate' checks each run below, a
-# committed file in results/agent/, without calling any service:
-# - it is of this code: its prompt versions, its configuration (AgentConfig, AgentOptions and,
-#   from 8.13, the settings a run depends on), its dataset, its judge and key points equal the
-#   code's; a change to the agent fails until a fresh run is committed and named here;
-# - it is good enough: each threshold below holds (min or max).
-# Thresholds are 8.12's results on the test split minus a noise margin: a repeat moved a
-# question's correctness 7.2 points on average (8.9), and multi-hop retrieval varies between
-# runs (8.12), so quality bounds sit about 5 to 7 points under the measured values.
+# The CI regression gate: 'uv run codegraph eval gate' checks the run below, a committed file,
+# without calling any service:
+# - it is of this code: prompt versions, configuration (AgentConfig, AgentOptions, the settings a
+#   run depends on), the condenser and its window, the judge and its key points, the release set
+#   and the hash of every source file it reads; a change fails until a fresh run is committed;
+# - it is good enough: each threshold and each slice below holds.
+# Eval 1 (docs/stages/eval-01-release-dataset.md): one run of the 78-case release set
+# (release/release-v1.yaml) replaced the three runs gated before (v1 test, the verified set, the
+# conversation set; their run files stay as history). Bounds: the measured level (before and after
+# Fix 1, recomputed on these cases) minus two run-to-run standard deviations; count bounds as
+# fractions (5/6 is 0.833, 6/9 0.667, 35/43 0.814). A run at today's quality fails one slice about
+# 12% of the time, mostly pass-through (6 cases). First release run (E1.5): every bound held.
 format: 1
 runs:
-  - name: agent-v2-test-dstar-haiku
-    split: test
-    why: D*, the default agent (Haiku 5.5 answering), on the 50 held-out questions (8.12)
+  - name: release-v1-dstar-fix1
+    kind: release
+    dataset: release
+    split: release
+    why: D* with Fix 1 on the release set (78 cases from v1 test, verified, conversation)
     thresholds:
-      correctness: {min: 0.86}       # measured 0.916
-      faithfulness: {min: 0.82}      # 0.874 (a mean, as 8.3 advises)
-      pool_recall: {min: 0.80}       # essential groups in context, 0.865
-      essential_cited: {min: 0.80}   # 0.865
-      route_correct: {min: 0.80}     # 0.86
-      trace_ok: {min: 1.0}           # every trace met the trace contract
-      per_1000_usd: {max: 5.00}      # $3.31 per 1,000 questions
-  # Stage 10.8: follow-up questions, the condenser (condense-v3) in front of the same agent, on the
-  # frozen dev conversation set (33 dialogues). The run must be of this agent, this condenser
-  # (prompt version and settings), this window and this set. Thresholds are the measured values
-  # minus a noise margin; the stage's own end-to-end target (a gap of at most 5 points) was not
-  # met and is recorded as such in the Stage 10 file: with 22 follow-ups its interval is +-10.
-  - name: conversation-v1-dev-condense-v3
-    kind: conversation
-    split: dev
-    why: condense-v3, the condenser the app runs, on the dev conversation set (10.8)
-    thresholds:
-      pass_through: {min: 0.9}             # measured 10/11 = 0.909
-      entities_kept: {min: 0.85}           # 20/22 = 0.909
-      follow_up_correctness: {min: 0.80}   # 0.867
-      gap_points: {max: 12.0}              # +6.3 against the same targets asked alone
+      trace_ok: {min: 1.0}            # every trace met the trace contract
+      per_1000_usd: {max: 6.80}       # measured $3.73-4.53 per 1,000 cases (the existing ratio 1.5)
+    slices:
+      - {name: correctness, metric: correctness, min: 0.85,
+         why: "all 78 cases; measured 89.4 / 88.2"}
+      - {name: lookup_correctness, metric: correctness, categories: [lookup], min: 0.90,
+         why: "28 cases; 95.8 / 92.6"}
+      - {name: multi_hop_correctness, metric: correctness, categories: [multi_hop], min: 0.81,
+         why: "33 cases; 86.0 / 86.4"}
+      - {name: multi_hop_evidence, metric: pool_recall, categories: [multi_hop], min: 0.76,
+         why: "essential groups in context; 76.0 before Fix 1, 81.0 after"}
+      - {name: evidence_in_context, metric: pool_recall, kinds: [single], answerable: true,
+         min: 0.81, why: "61 answerable single-turn cases; 81.3 / 84.0"}
+      - {name: evidence_cited, metric: essential_cited, kinds: [single], answerable: true,
+         min: 0.80, why: "61 cases; 79.9 / 84.0 (the code before Fix 1 fails it)"}
+      - {name: faithfulness, metric: faithfulness, min: 0.85,
+         why: "judged answers, a mean; 87.5 / 87.1"}
+      - {name: citation_support, metric: citation_support, min: 0.97, why: "98.6 / 98.8"}
+      - {name: grounded, metric: grounded, min: 0.95, why: "the agent's own check; 97.3 / 100"}
+      - {name: verified_correctness, metric: correctness, sources: [verified], min: 0.82,
+         why: "20 protected cases; 90.4 / 85.8"}
+      - {name: verified_evidence, metric: pool_recall, sources: [verified], min: 0.70,
+         why: "source symbols in context; 72.0 / 73.2"}
+      - {name: verified_library_citations, metric: citations_library, sources: [verified],
+         min: 0.66, why: "library code only is evidence there; 69.7 / 68.7"}
+      - {name: route, metric: route_correct, sources: [v1], min: 0.81,
+         why: "43 v1 cases (the verified gold route is derived); 83.7 both; one more miss"}
+      - {name: false_premise, metric: correctness, answerable: false, min: 0.52,
+         why: "2 single-turn and 4 dialogues; 86.1 / 69.4; one case below the lowest"}
+      - {name: follow_up_correctness, metric: correctness, kinds: [follow_up], answerable: true,
+         min: 0.71, why: "7 follow-ups; 85.7 / 92.9"}
+      - {name: pass_through, metric: passed_through, kinds: [switch, standalone], min: 0.83,
+         why: "at least 5 of 6 self-contained final turns reach the agent unchanged"}
+      - {name: entities_kept, metric: entities_kept, kinds: [follow_up], min: 0.66,
+         why: "at least 6 of 9 rewrites keep an expected name (a proxy)"}

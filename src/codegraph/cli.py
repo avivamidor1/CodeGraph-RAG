@@ -177,6 +177,8 @@ def _eval(args: argparse.Namespace) -> int:
         return _eval_judge(args, settings)
     if args.eval_command == "conversation":
         return _eval_conversation(args, settings)
+    if args.eval_command in ("release", "release-build"):
+        return _eval_release(args, settings)
     if args.eval_command == "judge-check":
         return _eval_judge_check(args, settings)
     if args.eval_command == "decider-report":
@@ -201,6 +203,9 @@ def _eval(args: argparse.Namespace) -> int:
         return 1
     chunks = read_chunks(chunks_path)
     paths = DatasetPaths.for_repo(settings.eval_dir, repo, info.commit)
+    dataset = getattr(args, "dataset", "v1")
+    if dataset != "v1":
+        return _eval_verified(args, settings, paths, chunks, repo, info.commit)
     file_lines = repo_file_lines(info.path)
     if args.eval_command == "generate":
         return _eval_generate(args, settings, paths, chunks, file_lines, repo, info.commit)
@@ -208,6 +213,52 @@ def _eval(args: argparse.Namespace) -> int:
     langfuse = _optional_langfuse(settings, args.no_trace)
     try:
         return _run_eval(args, paths, chunks, file_lines, langfuse, str(chunks_path))
+    finally:
+        if langfuse is not None:
+            langfuse.flush()
+
+
+def _dataset_paths(settings, dataset: str = "v1"):  # type: ignore[no-untyped-def]
+    """The dataset folder ``--dataset`` names: v1 (default) or the verified set (Fix 1)."""
+    from codegraph.evaluation.build import DatasetPaths
+    from codegraph.evaluation.verified import dataset_paths
+    from codegraph.ingestion.repo import repo_name
+
+    v1 = DatasetPaths.for_repo(
+        settings.eval_dir, repo_name(settings.target_repo_url), settings.target_repo_commit
+    )
+    return dataset_paths(v1, dataset)
+
+
+def _eval_verified(args, settings, v1_paths, chunks, repo: str, commit: str) -> int:  # type: ignore[no-untyped-def]
+    """Fix 1 (F1.2): ``eval build`` and ``eval upload`` on the verified set."""
+    from codegraph.evaluation import verified as vf
+    from codegraph.evaluation.dataset import DatasetError
+
+    paths = vf.set_paths(v1_paths)
+    langfuse = _optional_langfuse(settings, getattr(args, "no_trace", False))
+    try:
+        if args.eval_command == "upload":
+            return _eval_upload(paths, langfuse)
+        if args.eval_command != "build":
+            print(f"error: eval {args.eval_command} is for v1 only", file=sys.stderr)
+            return 1
+        from codegraph.tracing import traced_span
+
+        with traced_span(langfuse, "eval-build", input={"dataset": "verified"}) as span:
+            try:
+                manifest = vf.build(paths, chunks, repo=repo, commit=commit)
+            except (DatasetError, FileNotFoundError) as err:
+                span.update(level="ERROR", output={"error": str(err)})
+                print(f"error: {err}", file=sys.stderr)
+                return 1
+            span.update(output=manifest)
+        print(
+            f"Wrote {manifest['items']} items to {paths.items}, their key points, and "
+            f"{paths.manifest.name} (sha256 {manifest['sha256'][:12]}, source "
+            f"{manifest['source_sha256'][:12]})"
+        )
+        return 0
     finally:
         if langfuse is not None:
             langfuse.flush()
@@ -600,7 +651,6 @@ def _eval_agent(args, settings) -> int:  # type: ignore[no-untyped-def]
     from codegraph.agent.graph import build_agent, build_pipeline
     from codegraph.evaluation import agent_eval as ae
     from codegraph.evaluation import retrieval_eval as rev
-    from codegraph.evaluation.build import DatasetPaths
     from codegraph.evaluation.dataset import DatasetError
     from codegraph.evaluation.freeze import read_manifest
     from codegraph.evaluation.graph_tools_eval import graph_run_path
@@ -609,7 +659,7 @@ def _eval_agent(args, settings) -> int:  # type: ignore[no-untyped-def]
     from codegraph.ingestion.repo import repo_name
 
     repo = repo_name(settings.target_repo_url)
-    paths = DatasetPaths.for_repo(settings.eval_dir, repo, settings.target_repo_commit)
+    paths = _dataset_paths(settings, args.dataset)
     chunks_path, _ = output_paths(settings.chunks_dir, repo, settings.target_repo_commit)
     try:
         items, name = _frozen_items(paths)
@@ -730,18 +780,15 @@ def _agent_options(settings, pairs):  # type: ignore[no-untyped-def]
     return dataclasses.replace(options, **changes)
 
 
-def _agent_run_file(settings, name: str) -> Path:  # type: ignore[no-untyped-def]
-    """A run file named by its path, or by its name in the results folder (agent-v2-dev)."""
+def _agent_run_file(settings, name: str, dataset: str = "v1") -> Path:  # type: ignore[no-untyped-def]
+    """A run file named by its path, or by its name in the dataset's results folder
+    (agent-v2-dev)."""
     from codegraph.evaluation import agent_eval as ae
-    from codegraph.evaluation.build import DatasetPaths
-    from codegraph.ingestion.repo import repo_name
 
     path = Path(name)
     if path.exists():
         return path
-    paths = DatasetPaths.for_repo(
-        settings.eval_dir, repo_name(settings.target_repo_url), settings.target_repo_commit
-    )
+    paths = _dataset_paths(settings, dataset)
     path = ae.results_dir(paths) / (name if name.endswith(".json") else f"{name}.json")
     if not path.exists():
         raise FileNotFoundError(f"no agent run file {name!r} (looked for {path})")
@@ -752,17 +799,16 @@ def _eval_agent_report(args, settings) -> int:  # type: ignore[no-untyped-def]
     """Stage 8.1: where a run's cost, time and context went (old runs filled from traces)."""
     from codegraph.evaluation import agent_eval as ae
     from codegraph.evaluation import agent_report as ar
-    from codegraph.evaluation.build import DatasetPaths
     from codegraph.evaluation.dataset import DatasetError
     from codegraph.ingestion.chunk import iter_chunks
     from codegraph.ingestion.pipeline import output_paths
     from codegraph.ingestion.repo import repo_name
 
     repo = repo_name(settings.target_repo_url)
-    paths = DatasetPaths.for_repo(settings.eval_dir, repo, settings.target_repo_commit)
+    paths = _dataset_paths(settings, args.dataset)
     chunks_path, _ = output_paths(settings.chunks_dir, repo, settings.target_repo_commit)
     try:
-        run = ae.read_run(_agent_run_file(settings, args.run))
+        run = ae.read_run(_agent_run_file(settings, args.run, args.dataset))
         items, _ = _frozen_items(paths)
         if not chunks_path.exists():
             raise DatasetError(f"{chunks_path} is missing: run 'codegraph chunk'")
@@ -801,8 +847,8 @@ def _eval_agent_compare(args, settings) -> int:  # type: ignore[no-untyped-def]
     from codegraph.evaluation import agent_report as ar
 
     try:
-        a = ae.read_run(_agent_run_file(settings, args.a))
-        b = ae.read_run(_agent_run_file(settings, args.b))
+        a = ae.read_run(_agent_run_file(settings, args.a, args.dataset))
+        b = ae.read_run(_agent_run_file(settings, args.b, args.dataset))
         comparison = ar.compare_agent_runs(a, b)
     except (FileNotFoundError, ValueError) as err:
         print(f"error: {err}", file=sys.stderr)
@@ -960,22 +1006,128 @@ def _eval_conversation(args, settings) -> int:  # type: ignore[no-untyped-def]
     return 0
 
 
+def _eval_release(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Eval 1: the release set (78 cases by reference to the frozen sets) in one run, judged;
+    ``release-build`` freezes the set's manifest. ``--dry-run`` prices the run and stops."""
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import judge as jd
+    from codegraph.evaluation import release as rl
+    from codegraph.evaluation.conversation_eval import SetError
+    from codegraph.evaluation.dataset import DatasetError
+    from codegraph.ingestion.chunk import iter_chunks
+    from codegraph.ingestion.pipeline import output_paths
+    from codegraph.ingestion.repo import repo_name
+
+    v1 = _dataset_paths(settings)
+    try:
+        if args.eval_command == "release-build":
+            manifest = rl.build_manifest(v1)
+            print(
+                f"Release set {manifest['set']}: {manifest['cases']} cases {manifest['categories']}"
+                f", sha256 {manifest['sha256'][:12]}; wrote {rl.manifest_path(v1)}"
+            )
+            return 0
+        cases, manifest = rl.read_release(v1)
+        if args.case:
+            cases = [c for c in cases if c.id in set(args.case)]
+        runs = {
+            k: ae.read_run(v1.root / folder / f"{name}.json")
+            for k, (folder, name) in rl.PRICE_RUNS.items()
+        }
+    except (DatasetError, SetError, FileNotFoundError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    plan = rl.estimate(cases, runs, references=not args.no_references)
+    print(json.dumps(plan, indent=1))
+    if args.dry_run:
+        return 0
+    repo = repo_name(settings.target_repo_url)
+    chunks_path, _ = output_paths(settings.chunks_dir, repo, settings.target_repo_commit)
+    wanted = {e for c in cases for g in c.item.resolved_gold for e in g.equivalents}
+    chunk_lines = {c.chunk_id: c for c in iter_chunks(chunks_path) if c.chunk_id in wanted}
+    langfuse = _optional_langfuse(settings, args.no_trace)
+    try:
+        from codegraph.agent.graph import build_agent
+        from codegraph.conversation.condenser import Condenser
+
+        agent = build_agent(settings, langfuse=langfuse, use_cache=not args.no_cache)
+        condenser = Condenser.from_settings(settings, langfuse=langfuse)
+        done = [0]
+
+        def progress(record: dict) -> None:  # type: ignore[type-arg]
+            done[0] += 1
+            a = record["answer"]
+            cost = "?" if a["cost_usd"] is None else f"${a['cost_usd']:.3f}"
+            print(
+                f"  {done[0]:>3} {record['case']:<26} {record['release_category']:<13} "
+                f"{a['status']:<8} {cost}",
+                flush=True,
+            )
+
+        run = rl.run_release(
+            cases,
+            agent,
+            condenser,
+            agent.components.toolkit.chunks,
+            window=settings.app_conversation_window,
+            manifest=manifest,
+            chunk_lines=chunk_lines,
+            references=not args.no_references,
+            concurrency=args.concurrency,
+            on_record=progress,
+        )
+        run["cache"] = not args.no_cache
+        run["estimate"] = plan
+        if langfuse is not None:
+            print("\nReading the traces back from Langfuse ...", flush=True)
+            for qid, found in ae.check_traces(langfuse, run["questions"]).items():
+                for problem in found:
+                    print(f"  trace {qid}: {problem}")
+        if not args.no_judge:
+            print("\nJudging the answers ...", flush=True)
+            info = ensure_repo(settings)
+            judge = jd.Judge.from_settings(settings, langfuse=langfuse, use_cache=not args.no_cache)
+            jd.judge_run(  # a reference is judged as its target, which a dialogue already holds
+                run, rl.items_by_id(cases), rl.key_points(v1), judge, jd.RepoLines(info.path)
+            )
+    except MissingSecretError as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    finally:
+        if langfuse is not None:
+            langfuse.flush()
+    run["summary"] = rl.summarize(run)
+    path = rl.run_path(v1, args.tag)
+    ae.write_run(path, run)
+    print(f"\nWrote {path}\n")
+    print(rl.format_summary(run))
+    return 0
+
+
 def _eval_judge(args, settings) -> int:  # type: ignore[no-untyped-def]
     """Stage 8.2: judge a saved agent run's answers; scores go into the file and Langfuse."""
     from codegraph.evaluation import agent_eval as ae
     from codegraph.evaluation import judge as jd
-    from codegraph.evaluation.build import DatasetPaths
     from codegraph.evaluation.dataset import DatasetError
-    from codegraph.ingestion.repo import repo_name
 
-    paths = DatasetPaths.for_repo(
-        settings.eval_dir, repo_name(settings.target_repo_url), settings.target_repo_commit
-    )
     try:
-        run_file = _agent_run_file(settings, args.run)
-        run = ae.read_run(run_file)
-        items, _ = _frozen_items(paths)
-        points = jd.read_points(jd.points_path(paths.root))
+        if args.dataset == "release":  # Eval 1: the release run's cases, from their sources
+            from codegraph.evaluation import release as rl
+
+            v1 = _dataset_paths(settings)
+            run_file = Path(args.run)
+            if not run_file.exists():
+                name = args.run if args.run.endswith(".json") else f"{args.run}.json"
+                run_file = rl.results_dir(v1) / name
+            run = ae.read_run(run_file)
+            cases, _ = rl.read_release(v1)
+            items, points = list(rl.items_by_id(cases).values()), rl.key_points(v1)
+        else:
+            paths = _dataset_paths(settings, args.dataset)
+            run_file = _agent_run_file(settings, args.run, args.dataset)
+            run = ae.read_run(run_file)
+            items, _ = _frozen_items(paths)
+            points = jd.read_points(jd.points_path(paths.root))
         info = ensure_repo(settings)
     except (DatasetError, FileNotFoundError, ValueError, RepoPinError) as err:
         print(f"error: {err}", file=sys.stderr)
@@ -1013,6 +1165,12 @@ def _eval_judge(args, settings) -> int:  # type: ignore[no-untyped-def]
     finally:
         if langfuse is not None:
             langfuse.flush()
+    if args.dataset == "release":
+        run["summary"] = rl.summarize(run)
+        ae.write_run(run_file, run)
+        print(f"\nWrote {run_file}\njudge: {summary}\n")
+        print(rl.format_summary(run))
+        return 1 if summary["failed"] else 0
     run["summary"] = ae.summarize(run["questions"])
     ae.write_run(run_file, run)
     print(f"\nWrote {run_file}")
@@ -1360,43 +1518,20 @@ def _eval_loop_sim(args, settings) -> int:  # type: ignore[no-untyped-def]
 
 
 def _eval_gate(args, settings) -> int:  # type: ignore[no-untyped-def]
-    """Stage 8.13: the regression gate on committed run files; exit 1 when it fails."""
+    """Stage 8.13: the regression gate on committed run files; exit 1 when it fails. A gated
+    run may be on the verified set (Fix 1), checked against that set's files."""
     import dataclasses
 
     from codegraph.evaluation import agent_eval as ae
     from codegraph.evaluation import gate as gt
-    from codegraph.evaluation import judge as jd
-    from codegraph.evaluation.build import DatasetPaths
-    from codegraph.evaluation.freeze import read_manifest
-    from codegraph.evaluation.judge_prompts import JUDGE_PROMPT_VERSION
-    from codegraph.ingestion.repo import repo_name
 
-    repo = repo_name(settings.target_repo_url)
-    paths = DatasetPaths.for_repo(settings.eval_dir, repo, settings.target_repo_commit)
+    paths = _dataset_paths(settings)
     try:
         gate = gt.read_gate(gt.gate_path(paths.root))
-        manifest = read_manifest(paths.manifest)
-        if manifest is None:
-            raise FileNotFoundError(f"{paths.manifest} is missing")
-        conversation_set = None
-        if any(g.kind == "conversation" for g in gate.runs):
-            from codegraph.evaluation import conversation_eval as ce
-
-            _, conversation_set = ce.read_set(paths.root)
-        expected = gt.Expected(
-            fingerprint=gt.expected_fingerprint(settings),
-            judge_prompt_version=JUDGE_PROMPT_VERSION,
-            points_sha256=jd.points_digest(jd.read_points(jd.points_path(paths.root))),
-            dataset_sha256=manifest["sha256"],
-            split_sizes=manifest.get("split") or {},
-            condenser=gt.expected_condenser(settings),
-            conversation_window=settings.app_conversation_window,
-            conversation_set=conversation_set,
-        )
+        expected = gt.expected_for_gate(settings, paths.root, gate)
         runs = {}
         for gated in gate.runs:
-            folder = paths.root / "results" / gated.kind
-            path = folder / f"{gated.name}.json"
+            path = gt.run_folder(paths.root, gated) / f"{gated.name}.json"
             runs[gated.name] = ae.read_run(path) if path.exists() else None
     except (FileNotFoundError, ValueError, RuntimeError) as err:
         print(f"error: {err}", file=sys.stderr)
@@ -2593,6 +2728,12 @@ def build_parser() -> argparse.ArgumentParser:
     evals = commands.add_parser("eval", help="the evaluation dataset")
     eval_commands = evals.add_subparsers(dest="eval_command", required=True)
     eval_build = eval_commands.add_parser("build", help="build the items file from the questions")
+    eval_build.add_argument(
+        "--dataset",
+        default="v1",
+        choices=["v1", "verified"],
+        help="v1 (default) or the verified set in verified/ (Fix 1)",
+    )
     eval_check = eval_commands.add_parser("check", help="check the dataset and report its mix")
     eval_check.add_argument(
         "--strict", action="store_true", help="fail when a mix target is not met"
@@ -2611,6 +2752,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     eval_upload = eval_commands.add_parser(
         "upload", help="upload the frozen version to Langfuse and read it back"
+    )
+    eval_upload.add_argument(
+        "--dataset",
+        default="v1",
+        choices=["v1", "verified"],
+        help="v1 (default) or the verified set in verified/ (Fix 1)",
     )
     eval_generate = eval_commands.add_parser(
         "generate", help="draft candidate questions with an LLM into candidates/<kind>.yaml"
@@ -2698,6 +2845,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     for sub in (eval_agent, eval_pipeline):
         sub.add_argument("--split", default="dev", choices=["dev", "test", "all"])
+        sub.add_argument(
+            "--dataset",
+            default="v1",
+            choices=["v1", "verified"],
+            help="v1 (default) or the verified set in verified/ (Fix 1)",
+        )
         sub.add_argument("--question", action="append", help="only this question id (repeatable)")
         sub.add_argument("--tag", default="", help="a suffix for the run file, such as r2")
         sub.add_argument(
@@ -2723,12 +2876,24 @@ def build_parser() -> argparse.ArgumentParser:
         help="do not fill an older run's per-round data from its Langfuse traces",
     )
     eval_agent_report.add_argument("--json", help="also write the report as JSON here")
+    eval_agent_report.add_argument(
+        "--dataset",
+        default="v1",
+        choices=["v1", "verified"],
+        help="v1 (default) or the verified set in verified/ (Fix 1)",
+    )
     eval_agent_report.set_defaults(handler=_eval)
     eval_agent_compare = eval_commands.add_parser(
         "agent-compare", help="paired differences between two agent runs (b minus a)"
     )
     eval_agent_compare.add_argument("a", help="the baseline run file, or its name")
     eval_agent_compare.add_argument("b", help="the run compared with it")
+    eval_agent_compare.add_argument(
+        "--dataset",
+        default="v1",
+        choices=["v1", "verified"],
+        help="v1 (default) or the verified set in verified/ (Fix 1)",
+    )
     eval_agent_compare.set_defaults(handler=_eval)
     eval_replay = eval_commands.add_parser(
         "replay", help="the answer step again on a saved run's contexts, with a variant"
@@ -2810,6 +2975,38 @@ def build_parser() -> argparse.ArgumentParser:
     eval_judge.add_argument(
         "--allow-unreviewed", action="store_true", help="judge with unreviewed key points"
     )
+    eval_judge.add_argument(
+        "--dataset",
+        default="v1",
+        choices=["v1", "verified", "release"],
+        help="v1 (default) or the verified set in verified/ (Fix 1)",
+    )
+    eval_release = eval_commands.add_parser(
+        "release", help="the release set (Eval 1): every case in one run, judged, for the gate"
+    )
+    eval_release.add_argument(
+        "--dry-run", action="store_true", help="price the run from the committed runs and stop"
+    )
+    eval_release.add_argument("--case", action="append", help="only this case id (repeatable)")
+    eval_release.add_argument("--tag", default="", help="a suffix for the run file")
+    eval_release.add_argument("--concurrency", type=int, default=4, help="cases at once")
+    eval_release.add_argument("--no-judge", action="store_true", help="do not judge")
+    eval_release.add_argument(
+        "--no-references",
+        action="store_true",
+        help="skip the follow-ups' targets asked alone (the reported gap)",
+    )
+    eval_release.add_argument(
+        "--no-cache", action="store_true", help="call every service even when cached"
+    )
+    eval_release.add_argument(
+        "--no-trace", action="store_true", help="run locally: no traces, no trace check"
+    )
+    eval_release.set_defaults(handler=_eval)
+    eval_release_build = eval_commands.add_parser(
+        "release-build", help="resolve and freeze the release set's manifest (Eval 1)"
+    )
+    eval_release_build.set_defaults(handler=_eval)
     eval_conversation = eval_commands.add_parser(
         "conversation", help="follow-up questions on the frozen conversation set (dev), judged"
     )

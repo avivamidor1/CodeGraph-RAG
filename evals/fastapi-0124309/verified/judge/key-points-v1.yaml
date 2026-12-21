@@ -1,0 +1,253 @@
+# Key points for the answer judge's correctness score, on the verified set (Fix 1, F1.2).
+# Written by 'codegraph eval build --dataset verified' from the set's key_points, verbatim:
+# every point is essential (the set gives no roles). Do not edit by hand.
+format: 1
+questions:
+  F01:
+    reference_sha256: 86a9a35bada9344d46fd87dd1ce7637ff304305d6206aec9aa5798b81829cd80
+    source: the set's key_points, verbatim
+    reviewed_by: dataset (independently verified against the source)
+    points:
+    - role: essential
+      text: get_request_handler reads and optionally parses the request body
+    - role: essential
+      text: solve_dependencies passes the body to request_body_to_args
+    - role: essential
+      text: body values are validated through ModelField.validate
+    - role: essential
+      text: request/dependency validation errors prevent normal endpoint execution
+  F02:
+    reference_sha256: c28e805d6552f65198b2964272efe838a2094c145ec7bf0ab76d74fc1dd9eb9a
+    source: the set's key_points, verbatim
+    reviewed_by: dataset (independently verified against the source)
+    points:
+    - role: essential
+      text: JSON media type is application/json or application/*+json
+    - role: essential
+      text: missing Content-Type is accepted as JSON only when strict_content_type is false
+    - role: essential
+      text: strict_content_type defaults to true in get_request_handler
+  F03:
+    reference_sha256: a0a06faae3d4b68e033bc6ffb14275d1d842715a469ca60aa7ba30442bd309bf
+    source: the set's key_points, verbatim
+    reviewed_by: dataset (independently verified against the source)
+    points:
+    - role: essential
+      text: JSONDecodeError is caught explicitly
+    - role: essential
+      text: the error type is json_invalid inside RequestValidationError
+    - role: essential
+      text: other parsing exceptions follow a separate HTTPException 400 path
+  F04:
+    reference_sha256: 9bda8c7a6ce402db257391bd8659c97d5a9cdd46c7983c1549777c5da1f2a2f9
+    source: the set's key_points, verbatim
+    reviewed_by: dataset (independently verified against the source)
+    points:
+    - role: essential
+      text: get_request_handler calls solve_dependencies(body=body)
+    - role: essential
+      text: solve_dependencies checks dependant.body_params
+    - role: essential
+      text: solve_dependencies calls request_body_to_args
+    - role: essential
+      text: returned values and errors are merged
+  F05:
+    reference_sha256: 5fba399c6b887ce9b17c68f3d69ff19810b978a6dbb0095f379cfc04698e014a
+    source: the set's key_points, verbatim
+    reviewed_by: dataset (independently verified against the source)
+    points:
+    - role: essential
+      text: single, non-embedded field receives the whole body
+    - role: essential
+      text: multiple or embedded fields are extracted separately by alias
+    - role: essential
+      text: errors are accumulated rather than silently ignored
+  F06:
+    reference_sha256: 7011d90598aee30a84d542c31f5067a49bfc3903cb924a53c4872e4d4eb475a7
+    source: the set's key_points, verbatim
+    reviewed_by: dataset (independently verified against the source)
+    points:
+    - role: essential
+      text: Undefined plus required field produces get_missing_field_error
+    - role: essential
+      text: optional fields receive a copied default
+    - role: essential
+      text: validate_default controls whether the default itself is validated
+    - role: essential
+      text: non-missing values are passed to field.validate
+  F07:
+    reference_sha256: 956167b9d34fe5f82144f528ecb98ba38a8f20fe63a7c81bb39cebf7a0e1073b
+    source: the set's key_points, verbatim
+    reviewed_by: dataset (independently verified against the source)
+    points:
+    - role: essential
+      text: ModelField owns a TypeAdapter
+    - role: essential
+      text: validate calls TypeAdapter.validate_python
+    - role: essential
+      text: from_attributes=True is passed
+    - role: essential
+      text: Pydantic ValidationError is converted to structured errors
+  F08:
+    reference_sha256: cc7dbe273aab713d238ee34dd0b86a9a0fff4f806d88d4a6608b914923b7e065
+    source: the set's key_points, verbatim
+    reviewed_by: dataset (independently verified against the source)
+    points:
+    - role: essential
+      text: get_dependant inspects the typed endpoint signature
+    - role: essential
+      text: analyze_param checks path parameter names and Depends/FieldInfo annotations
+    - role: essential
+      text: Depends is stored as a dependency rather than a request field
+    - role: essential
+      text: default inference distinguishes path, non-scalar body, and scalar query
+  F09:
+    reference_sha256: 9652abb30383f3c6e8a8da6971704267c0bc5672b65466fd96d2905953108f5c
+    source: the set's key_points, verbatim
+    reviewed_by: dataset (independently verified against the source)
+    points:
+    - role: essential
+      text: Depends may be found in Annotated or as a default value
+    - role: essential
+      text: get_dependant recursively processes the dependency callable
+    - role: essential
+      text: the child Dependant is appended to parent.dependencies
+  F10:
+    reference_sha256: 51187ca93fa7103abeed2a72096e16172b70dc3b3f3cba36f1ddbdc8fa848d9c
+    source: the set's key_points, verbatim
+    reviewed_by: dataset (independently verified against the source)
+    points:
+    - role: essential
+      text: callable and child dependencies
+    - role: essential
+      text: separate parameter lists for path/query/header/cookie/body
+    - role: essential
+      text: special injected parameter names
+    - role: essential
+      text: use_cache, scope, and concurrency settings
+  F11:
+    reference_sha256: d38d2cc58338b96abd3d9cee5339757436fcfe817f85f67d831caf0c5c659dec
+    source: the set's key_points, verbatim
+    reviewed_by: dataset (independently verified against the source)
+    points:
+    - role: essential
+      text: dependencies are solved recursively before the parent callable
+    - role: essential
+      text: async callables are awaited
+    - role: essential
+      text: sync callables run in a thread pool
+    - role: essential
+      text: generator dependencies use _solve_generator and an exit stack
+    - role: essential
+      text: result is stored under the dependency parameter name
+  F12:
+    reference_sha256: 441d075f8d04e7e16f8302bf1594aff7926716acf68c27a5811a051f26ddbee4
+    source: the set's key_points, verbatim
+    reviewed_by: dataset (independently verified against the source)
+    points:
+    - role: essential
+      text: lookup uses the original dependency callable as the key
+    - role: essential
+      text: the override callable replaces the original
+    - role: essential
+      text: a new Dependant is built for the override
+    - role: essential
+      text: the override's own dependencies are resolved recursively
+  F13:
+    reference_sha256: 69981a579b0da7a8682315d354edded9ef6a82667bd21bde5b75d172ed7a331a
+    source: the set's key_points, verbatim
+    reviewed_by: dataset (independently verified against the source)
+    points:
+    - role: essential
+      text: cache key includes callable and relevant scope information
+    - role: essential
+      text: use_cache controls whether an existing result is reused
+    - role: essential
+      text: newly computed results are added to dependency_cache
+  F14:
+    reference_sha256: 38f6af01fe75df3a112d52c5f92a08bedaf7dfad19465fa287f2abdf28913338
+    source: the set's key_points, verbatim
+    reviewed_by: dataset (independently verified against the source)
+    points:
+    - role: essential
+      text: generator dependencies are wrapped as context managers
+    - role: essential
+      text: _solve_generator enters them through AsyncExitStack
+    - role: essential
+      text: request and function scopes use different exit stacks
+    - role: essential
+      text: cleanup occurs when the corresponding stack exits
+  F15:
+    reference_sha256: d04d9a8f5a202abc8da248a06497911aff1d55e585e24359ae3b5c3fe746a9c4
+    source: the set's key_points, verbatim
+    reviewed_by: dataset (independently verified against the source)
+    points:
+    - role: essential
+      text: solve_dependencies calls request_params_to_args for each parameter source
+    - role: essential
+      text: aliases are resolved before extraction
+    - role: essential
+      text: values are validated through _validate_value_with_model_field
+    - role: essential
+      text: successful values and errors are collected separately
+  F16:
+    reference_sha256: a177960b70f86aa0588f94bee803174cbe470810fe160a446bfd5a19bb8f1141
+    source: the set's key_points, verbatim
+    reviewed_by: dataset (independently verified against the source)
+    points:
+    - role: essential
+      text: sequence-typed fields use getlist for MultiDict/Headers inputs
+    - role: essential
+      text: scalar fields use get
+    - role: essential
+      text: the extracted value is subsequently validated
+  F17:
+    reference_sha256: 89a311b1dd81991a32134f50e1083d502b2fc627ef7640d750b56e925ac72ed3
+    source: the set's key_points, verbatim
+    reviewed_by: dataset (independently verified against the source)
+    points:
+    - role: essential
+      text: solve_dependencies returns errors in SolvedDependency
+    - role: essential
+      text: normal endpoint execution is guarded by an empty-errors check
+    - role: essential
+      text: errors are raised as RequestValidationError
+  F18:
+    reference_sha256: 3d3466998221a5d7fff183ff8aa9dd34dd4c30d8baf6f3d69ac9e56db668c449
+    source: the set's key_points, verbatim
+    reviewed_by: dataset (independently verified against the source)
+    points:
+    - role: essential
+      text: response_model can be explicit or inferred from the return annotation
+    - role: essential
+      text: a present model creates a ModelField with mode=serialization
+    - role: essential
+      text: without a response model, response_field is None
+    - role: essential
+      text: Response and streaming return types have special handling
+  F19:
+    reference_sha256: 7b4eac989e54a36a103d5edc5a262f6fb2ddd48051004060e9927579bd3eaba0
+    source: the set's key_points, verbatim
+    reviewed_by: dataset (independently verified against the source)
+    points:
+    - role: essential
+      text: response field triggers response validation
+    - role: essential
+      text: invalid output raises ResponseValidationError
+    - role: essential
+      text: valid output is serialized through ModelField
+    - role: essential
+      text: without a response field FastAPI uses jsonable_encoder
+  F20:
+    reference_sha256: ff42f75f698b9985495e6adb86192f83ac14e5f91fbcfebd2d490ba6e3c36b6d
+    source: the set's key_points, verbatim
+    reviewed_by: dataset (independently verified against the source)
+    points:
+    - role: essential
+      text: APIRoute.__init__ initializes route state
+    - role: essential
+      text: _populate_api_route_state builds the Dependant and body/response fields
+    - role: essential
+      text: the route wraps request_response(self.get_route_handler())
+    - role: essential
+      text: get_route_handler delegates to get_request_handler
