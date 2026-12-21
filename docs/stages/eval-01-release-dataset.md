@@ -1,6 +1,6 @@
 # Eval 1: one release evaluation set and one gate (proposal)
 
-**Status:** proposal for the user's review (2026-12-21), on branch `eval-unified-release` (from `fix-graph-merge`). The user accepted the 78 cases; the thresholds were revised at their request (section 6). Nothing is implemented: no dataset, runner, gate or result file is changed, and no evaluation was run. The numbers below come from the committed run files, recomputed offline at no cost. Like Fix 1, this is not a stage; its sub-tasks are numbered E1.1, E1.2, ...
+**Status:** approved by the user (2026-12-21: the 78 cases and the revised thresholds of section 6). E1.2–E1.4 are implemented on branch `eval-unified-release` (from `fix-graph-merge`), with no model spend. E1.5 (the first release run, about $0.42) waits for the user's budget decision, and E1.6 (switching `gate.yaml`) waits for E1.5. Nothing is implemented: no dataset, runner, gate or result file is changed, and no evaluation was run. The numbers below come from the committed run files, recomputed offline at no cost. Like Fix 1, this is not a stage; its sub-tasks are numbered E1.1, E1.2, ...
 
 ## Goal
 Replace the three gated runs (v1 test, the conversation set, the verified set) with **one release evaluation set of about 70 cases and one gate**. One reproducible run should give an overall correctness score, scores per capability with a minimum for each, and a single PASS or FAIL. Genuine redundancy goes; coverage of the system's capabilities stays.
@@ -330,11 +330,44 @@ The answering, scoring, judging, tracing and gate code is reused; three pieces a
 | # | Sub-task | Details | Effort |
 |---|---|---|---|
 | E1.1 ✅ | **Proposal** | This file. | high |
-| E1.2 | **Release manifest and loader** | `release-v1.yaml` and its manifest, the loader with hash checks, `release_category`. Tests: every reference resolves; verified cases are byte-identical to the set; a changed source is refused; the counts per category. | medium |
-| E1.3 | **Release runner** | `eval release` (single-turn and dialogues in one run; gap references; `--dry-run` pricing); the judge's key-points lookup by source; one Langfuse dataset `fastapi-0124309-release-v1`. Tests with fakes, including that the agent and condenser receive only user-facing text. | high |
-| E1.4 | **Gate format 2** | `kind: release` with slices and bounds; `Expected` with the release hashes; small-slice bounds as counts. Tests: a weak slice fails the gate despite a strong overall score; a changed source fails it. | high |
+| E1.2 ✅ | **Release manifest and loader** | `release-v1.yaml` and its manifest, the loader with hash checks, `release_category`. Tests: every reference resolves; verified cases are byte-identical to the set; a changed source is refused; the counts per category. | medium |
+| E1.3 ✅ | **Release runner** | `eval release` (single-turn and dialogues in one run; gap references; `--dry-run` pricing); the judge's key-points lookup by source; traces tagged `eval:release` (no Langfuse dataset experiment: see the implementation notes). Tests with fakes, including that the agent and condenser receive only user-facing text. | high |
+| E1.4 ✅ | **Gate format 2** | `kind: release` with slices and bounds; `Expected` with the release hashes; small-slice bounds as counts. Tests: a weak slice fails the gate despite a strong overall score; a changed source fails it. | high |
 | E1.5 | **Baseline run** | Price, then run, judge and commit the first release run; check every bound; optional repeat for noise. About $0.46 per run, on the user's budget decision. | medium |
 | E1.6 | **Switch the gate and document** | `gate.yaml` names only the release run; `evals/README.md`, `docs/HLevelP.md`, `CLAUDE.md`. | medium |
+
+## Implementation notes (E1.2–E1.4)
+One commit for the three sub-tasks: the loader, the runner and the slice computation share one module, `codegraph.evaluation.release`, and the gate reads its slices from it.
+
+**The set.**
+- **Files:** `evals/fastapi-0124309/release/release-v1.yaml` lists the 78 cases by reference, each with its source and its release category (`lookup`, `multi_hop`, `false_premise`, `conversation`). `uv run codegraph eval release-build` resolves and freezes it into `release-v1.manifest.json`, recording the set's sha256 and the sha256 of the six source files: v1 items and key points, the verified set's source JSON, items and key points, and the conversation set.
+- **Refusals:** `read_release` refuses the set when any of those hashes changed. It also refuses an unknown id, a v1 case outside the test split, a dialogue whose target is not a dev question, a duplicate, or a category the case cannot have.
+- **Key points:** the judge uses v1's and the verified set's key points together; they share no id, and the loader refuses them if they ever do.
+
+**The run.** `uv run codegraph eval release [--dry-run] [--case ID] [--tag T] [--concurrency N] [--no-judge] [--no-references] [--no-cache] [--no-trace]` (`run_release`).
+- **Single-turn cases:** `Agent.run(question)`, with only the question string.
+- **Dialogues:** played as `eval conversation` plays them.
+- **References:** each follow-up's target asked alone, release category `reference`. They are excluded from every slice, and their only use is the reported gap.
+- **Labels:** each record carries `case`, `source` and `release_category`. The run file is `release/results/release-v1-<tag>.json`.
+- **Judging:** inline, with judge-v1 unchanged. `eval judge RUN --dataset release` judges a saved run again.
+- **The price:** `--dry-run` reads each source's last committed run (`PRICE_RUNS`). Today it prints **$0.42 expected, $0.74 high** (every case at its source's 90th-percentile cost).
+- **Change from the proposal:** no Langfuse dataset experiment. Like `eval conversation`, the run makes ordinary traces, tagged `eval:release`, and reads them back to check the trace contract. A dataset experiment links one item to one trace, which a dialogue's several turns do not fit.
+
+**The gate.**
+- **Format:** a gated run may be `kind: release` (with `dataset: release`). It holds run-level `thresholds` (`trace_ok`, `per_1000_usd` over the cases' cost, dialogues counting all their turns) and `slices`.
+- **A slice:** a metric's mean over the cases its filters select (`categories`, `sources`, `kinds`, with `single` for single-turn cases, and `answerable`), with a bound. A slice with no case fails.
+- **The run must be of this release set:** the manifest's hash and every source's hash, all 78 cases, the condenser and its window, the agent's fingerprint, the judge and its key points.
+- **The entry:** the release entry with the approved bounds is in `release/gate-release-v1.yaml`. E1.6 makes it the only entry of `gate.yaml`.
+- **Check against history:** computed with the gate's own code on the committed runs' records for these 78 cases, every slice equals section 6's numbers. The runs before Fix 1 fail one slice (`evidence_cited` 79.9 < 0.80), and the Fix 1 runs pass every slice.
+
+**Tests** (`tests/test_release.py`, 20 cases).
+- The set's counts, and that the verified cases are the verified items unchanged.
+- Refusals: a changed source, a changed set, every resolution problem.
+- The runner on fakes, including that the agent and the condenser receive only the users' turns (and condensed forms of them), never a reference answer or key point.
+- The summary, the gap and the price.
+- The gate: a run that passes; a weak slice failing despite a strong overall score; other sources, a missing case or another window failing; the rules for gated runs; the approved bounds; reading the committed set.
+
+**Still failing on this branch:** the committed gate's test, for Fix 1's F1.8 configuration field. The fresh run of E1.5 resolves it.
 
 ## 10. Risks and what consolidation loses
 - **Conversation coverage halves.** 33 to 15 dialogues: pass-through on 6 instead of 11 and entities on 9 instead of 22. Targets no longer asked in dialogue: multi_hop-003, explanation-002, -004, -008, -009, structural-005, -008, -014, -016. The small-slice bounds catch only large failures.

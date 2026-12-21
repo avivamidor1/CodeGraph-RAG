@@ -45,16 +45,64 @@ class Threshold(BaseModel):
         return self
 
 
+class Slice(BaseModel):
+    """Eval 1: one bound on a release run: ``metric``'s mean over the cases the filters select
+    (each filter left out selects all; ``kinds`` names a dialogue's kind, or ``single``)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    name: str
+    metric: str
+    categories: tuple[str, ...] = ()
+    sources: tuple[str, ...] = ()
+    kinds: tuple[str, ...] = ()
+    answerable: bool | None = None
+    min: float | None = None
+    max: float | None = None
+    why: str = ""
+
+    @model_validator(mode="after")
+    def _one_bound(self) -> "Slice":
+        if self.min is None and self.max is None:
+            raise ValueError(f"slice {self.name}: a bound needs min or max")
+        return self
+
+    @property
+    def selection(self) -> dict[str, Any]:
+        return {
+            "categories": self.categories,
+            "sources": self.sources,
+            "kinds": self.kinds,
+            "answerable": self.answerable,
+        }
+
+
 class GatedRun(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    name: str  # a run file in results/agent/ (results/conversation/ for kind conversation)
-    kind: Literal["agent", "conversation"] = "agent"
+    # a run file in results/agent/ (results/conversation/ for kind conversation; the release
+    # set's results/ for kind release)
+    name: str
+    kind: Literal["agent", "conversation", "release"] = "agent"
     # Fix 1: the dataset the run was scored on; its run files are in that dataset's folder
-    dataset: Literal["v1", "verified"] = "v1"
+    dataset: Literal["v1", "verified", "release"] = "v1"
     split: str
     why: str = ""
-    thresholds: dict[str, Threshold] = Field(min_length=1)
+    thresholds: dict[str, Threshold] = Field(default_factory=dict)
+    slices: list[Slice] = Field(default_factory=list)  # Eval 1: kind release only
+
+    @model_validator(mode="after")
+    def _kind(self) -> "GatedRun":
+        if (self.kind == "release") != (self.dataset == "release"):
+            raise ValueError(f"{self.name}: kind release goes with dataset release")
+        if self.slices and self.kind != "release":
+            raise ValueError(f"{self.name}: only a release run has slices")
+        if not self.thresholds and not self.slices:
+            raise ValueError(f"{self.name}: a gated run needs thresholds or slices")
+        names = [s.name for s in self.slices]
+        if len(set(names)) != len(names):
+            raise ValueError(f"{self.name}: a slice name is used twice")
+        return self
 
 
 class GateFile(BaseModel):
@@ -97,6 +145,8 @@ class Expected:
     condenser: Mapping[str, Any] | None = None  # the condenser's prompt version and settings
     conversation_window: int | None = None
     conversation_set: Mapping[str, Any] | None = None  # the frozen set's sha256 and size
+    # Eval 1: the release set's source files and their sha256, as its manifest records them
+    release_sources: Mapping[str, str] | None = None
 
 
 def expected_condenser(settings: Any) -> dict[str, Any]:
@@ -167,6 +217,43 @@ def _differences(prefix: str, run: Any, code: Any) -> list[str]:
     return [] if run == code else [f"{prefix}: {run!r} in the run, {code!r} in the code"]
 
 
+def expected_for_release(settings: Any, v1: Any) -> Expected:
+    """What a release run of this code records (Eval 1): the release manifest, read and
+    checked against every source file, and the key points of all its cases."""
+    from codegraph.evaluation import judge as jd
+    from codegraph.evaluation import release as rl
+    from codegraph.evaluation.judge_prompts import JUDGE_PROMPT_VERSION
+
+    cases, manifest = rl.read_release(v1)
+    return Expected(
+        fingerprint=expected_fingerprint(settings),
+        judge_prompt_version=JUDGE_PROMPT_VERSION,
+        points_sha256=jd.points_digest(rl.key_points(v1)),
+        dataset_sha256=manifest["sha256"],
+        split_sizes={"release": len(cases)},
+        condenser=expected_condenser(settings),
+        conversation_window=settings.app_conversation_window,
+        release_sources=dict(manifest["sources"]),
+    )
+
+
+def release_values(run: Mapping[str, Any]) -> dict[str, float | None]:
+    """The numbers a release run's thresholds can name (its slices are separate)."""
+    from codegraph.evaluation.agent_report import _metric_mean
+    from codegraph.evaluation.release import case_cost, scored
+
+    cases = scored(run["questions"])
+    costs = [case_cost(r) for r in cases]
+    known = [c for c in costs if c is not None]
+    return {
+        "trace_ok": _metric_mean(run["questions"], "trace_ok"),
+        "per_1000_usd": 1000 * sum(known) / len(known)
+        if known and len(known) == len(costs)
+        else None,
+        "cases": float(len(cases)),
+    }
+
+
 def run_values(run: Mapping[str, Any]) -> dict[str, float | None]:
     """The numbers a threshold can name, from the run's questions."""
     from codegraph.evaluation.agent_report import _metric_mean, run_row
@@ -214,6 +301,8 @@ def check_run(run: Mapping[str, Any], gated: GatedRun, expected: Expected) -> Ga
         fail(f"split {run.get('split')!r}, the gate expects {gated.split!r}")
     if gated.kind == "conversation":
         _check_conversation(run, expected, fail)
+    elif gated.kind == "release":
+        _check_release(run, expected, fail)
     else:
         size = expected.split_sizes.get(gated.split)
         if size is not None and len(run["questions"]) != size:
@@ -245,7 +334,12 @@ def check_run(run: Mapping[str, Any], gated: GatedRun, expected: Expected) -> Ga
         if judge.get("failed"):
             fail(f"questions the judge failed on: {', '.join(judge['failed'])}")
     # Good enough.
-    values = conversation_values(run) if gated.kind == "conversation" else run_values(run)
+    if gated.kind == "release":
+        values = release_values(run)
+    elif gated.kind == "conversation":
+        values = conversation_values(run)
+    else:
+        values = run_values(run)
     for metric, bound in gated.thresholds.items():
         if metric not in values:
             fail(f"unknown metric {metric!r} (known: {', '.join(sorted(values))})")
@@ -258,7 +352,36 @@ def check_run(run: Mapping[str, Any], gated: GatedRun, expected: Expected) -> Ga
             fail(f"{metric} {value:.4g} below the minimum {bound.min:g}")
         elif bound.max is not None and value > bound.max:
             fail(f"{metric} {value:.4g} above the maximum {bound.max:g}")
+    for piece in gated.slices:  # Eval 1: a release run's slices
+        from codegraph.evaluation.release import slice_value
+
+        value, n = slice_value(run["questions"], piece.selection, piece.metric)
+        result.values[piece.name] = value
+        if value is None:
+            fail(f"{piece.name}: no case has {piece.metric}")
+        elif piece.min is not None and value < piece.min - 1e-9:
+            fail(f"{piece.name}: {value:.4g} below the minimum {piece.min:g} ({n} cases)")
+        elif piece.max is not None and value > piece.max + 1e-9:
+            fail(f"{piece.name}: {value:.4g} above the maximum {piece.max:g} ({n} cases)")
     return result
+
+
+def _check_release(run: Mapping[str, Any], expected: Expected, fail: Any) -> None:
+    """A release run: of this release set and its sources, in full, with this condenser."""
+    from codegraph.evaluation.release import scored
+
+    sources = (run.get("dataset") or {}).get("sources")
+    if sources != dict(expected.release_sources or {}):
+        fail("played on other source files than the release manifest names")
+    size = expected.split_sizes.get("release")
+    if len(scored(run["questions"])) != size:
+        fail(f"{len(scored(run['questions']))} cases, the release set has {size}")
+    for difference in _differences(
+        "condenser", run.get("condenser") or {}, expected.condenser or {}
+    ):
+        fail(difference)
+    if run.get("window") != expected.conversation_window:
+        fail(f"window {run.get('window')} in the run, {expected.conversation_window} in the code")
 
 
 def _check_conversation(run: Mapping[str, Any], expected: Expected, fail: Any) -> None:
@@ -299,8 +422,11 @@ def check_gate(
 
 def run_folder(dataset_root: Path, gated: GatedRun) -> Path:
     """Where a gated run's file is: its dataset's results folder, by kind."""
+    from codegraph.evaluation.release import RELEASE_DIR
     from codegraph.evaluation.verified import SET_FOLDER
 
+    if gated.kind == "release":
+        return dataset_root / RELEASE_DIR / "results"
     root = dataset_root if gated.dataset == "v1" else dataset_root / SET_FOLDER
     return root / "results" / gated.kind
 
@@ -321,6 +447,9 @@ def expected_for_gate(settings: Any, dataset_root: Path, gate: GateFile) -> dict
         _, conversation_set = ce.read_set(dataset_root)
     expected = {}
     for name in sorted({g.dataset for g in gate.runs}):
+        if name == "release":
+            expected[name] = expected_for_release(settings, DatasetPaths(dataset_root))
+            continue
         paths = dataset_paths(DatasetPaths(dataset_root), name)
         manifest = read_manifest(paths.manifest)
         if manifest is None:
@@ -348,10 +477,12 @@ def format_gate(results: Sequence[GateResult], gate: GateFile) -> str:
             lines.append(
                 f"      configuration: run {result.run_hash}, code {result.code_hash} ({same})"
             )
-        for metric, bound in gated.thresholds.items():
+        rows = [(m, b.min, b.max) for m, b in gated.thresholds.items()]
+        rows += [(p.name, p.min, p.max) for p in gated.slices]
+        for metric, low, high in rows:
             value = result.values.get(metric)
             shown = "-" if value is None else f"{value:.4g}"
-            limit = f">= {bound.min:g}" if bound.min is not None else f"<= {bound.max:g}"
+            limit = f">= {low:g}" if low is not None else f"<= {high:g}"
             lines.append(f"      {metric:<15} {shown:>8}  {limit}")
         lines.extend(f"      warning: {w}" for w in result.warnings)
         lines.extend(f"      FAIL: {f}" for f in result.failures)

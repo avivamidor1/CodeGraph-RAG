@@ -1,0 +1,50 @@
+# The release gate (Eval 1, docs/stages/eval-01-release-dataset.md, section 6): one run of the
+# 78-case release set replaces the three runs gated today. E1.6 makes this the only entry of
+# ../gate.yaml once a judged release run is committed (release/results/release-v1-<tag>.json;
+# the name below is that file's). Bounds: the measured level (before and after Fix 1, recomputed
+# on these cases) minus two run-to-run standard deviations; count bounds as fractions (5/6 is
+# 0.833, 6/9 0.667, 35/43 0.814). A run at today's quality fails one slice about 12% of the time,
+# mostly pass-through (6 cases).
+format: 1
+runs:
+  - name: release-v1-dstar-fix1
+    kind: release
+    dataset: release
+    split: release
+    why: D* with Fix 1 on the release set (78 cases from v1 test, verified, conversation)
+    thresholds:
+      trace_ok: {min: 1.0}            # every trace met the trace contract
+      per_1000_usd: {max: 6.80}       # measured $3.73-4.53 per 1,000 cases (the existing ratio 1.5)
+    slices:
+      - {name: correctness, metric: correctness, min: 0.85,
+         why: "all 78 cases; measured 89.4 / 88.2"}
+      - {name: lookup_correctness, metric: correctness, categories: [lookup], min: 0.90,
+         why: "28 cases; 95.8 / 92.6"}
+      - {name: multi_hop_correctness, metric: correctness, categories: [multi_hop], min: 0.81,
+         why: "33 cases; 86.0 / 86.4"}
+      - {name: multi_hop_evidence, metric: pool_recall, categories: [multi_hop], min: 0.76,
+         why: "essential groups in context; 76.0 before Fix 1, 81.0 after"}
+      - {name: evidence_in_context, metric: pool_recall, kinds: [single], answerable: true,
+         min: 0.81, why: "61 answerable single-turn cases; 81.3 / 84.0"}
+      - {name: evidence_cited, metric: essential_cited, kinds: [single], answerable: true,
+         min: 0.80, why: "61 cases; 79.9 / 84.0 (the code before Fix 1 fails it)"}
+      - {name: faithfulness, metric: faithfulness, min: 0.85,
+         why: "judged answers, a mean; 87.5 / 87.1"}
+      - {name: citation_support, metric: citation_support, min: 0.97, why: "98.6 / 98.8"}
+      - {name: grounded, metric: grounded, min: 0.95, why: "the agent's own check; 97.3 / 100"}
+      - {name: verified_correctness, metric: correctness, sources: [verified], min: 0.82,
+         why: "20 protected cases; 90.4 / 85.8"}
+      - {name: verified_evidence, metric: pool_recall, sources: [verified], min: 0.70,
+         why: "source symbols in context; 72.0 / 73.2"}
+      - {name: verified_library_citations, metric: citations_library, sources: [verified],
+         min: 0.66, why: "library code only is evidence there; 69.7 / 68.7"}
+      - {name: route, metric: route_correct, sources: [v1], min: 0.81,
+         why: "43 v1 cases (the verified gold route is derived); 83.7 both; one more miss"}
+      - {name: false_premise, metric: correctness, answerable: false, min: 0.52,
+         why: "2 single-turn and 4 dialogues; 86.1 / 69.4; one case below the lowest"}
+      - {name: follow_up_correctness, metric: correctness, kinds: [follow_up], answerable: true,
+         min: 0.71, why: "7 follow-ups; 85.7 / 92.9"}
+      - {name: pass_through, metric: passed_through, kinds: [switch, standalone], min: 0.83,
+         why: "at least 5 of 6 self-contained final turns reach the agent unchanged"}
+      - {name: entities_kept, metric: entities_kept, kinds: [follow_up], min: 0.66,
+         why: "at least 6 of 9 rewrites keep an expected name (a proxy)"}

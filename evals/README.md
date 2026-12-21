@@ -402,3 +402,10 @@ A second question set, written and verified against the source outside this proj
 **How answers are scored:** the judge's correctness against the set's key points (the share covered, so a partial answer gets partial credit, as the set allows); faithfulness of each sentence to its cited lines; `essential_cited`, the share of source symbols the answer cites; `citations_in_gold`, the share of citations inside the source symbols; and `citations_library`, the share of citations into library code (the set takes neither docs nor tests as evidence). The reference answers carry no line citations, so `citation_gold_overlap` is not measured here.
 
 Workflow: `eval build --dataset verified` (repeatable; refuses to change a frozen set), `eval upload --dataset verified` (the Langfuse dataset `fastapi-0124309-verified-v1`), `eval agent --dataset verified --split test`, `eval judge RUN --dataset verified`, `eval agent-compare A B --dataset verified`. A gated run in `gate.yaml` names `dataset: verified`.
+
+## The release set (Eval 1)
+78 cases **by reference** to the three frozen sets: 43 v1 test questions, all 20 verified questions, and 15 dialogues of the conversation set. Each case has a release category: `lookup`, `multi_hop`, `false_premise` or `conversation`.
+- **Files:** `release/release-v1.yaml` and `release/release-v1.manifest.json`, which records the set's hash and those of its six source files. A changed source refuses the set.
+- **Build:** `uv run codegraph eval release-build`.
+- **Run:** `uv run codegraph eval release --dry-run` first (it prices the run), then `eval release --tag T`. The run answers every case through the production path, judges it and writes `release/results/release-v1-T.json`.
+- **Gate:** the release gate's bounds, one per capability, are in `release/gate-release-v1.yaml`. Rationale and thresholds: `docs/stages/eval-01-release-dataset.md`.
