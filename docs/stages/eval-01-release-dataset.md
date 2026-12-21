@@ -1,11 +1,11 @@
 # Eval 1: one release evaluation set and one gate (proposal)
 
-**Status:** proposal for the user's review (2026-12-21), on branch `eval-unified-release` (from `fix-graph-merge`). Nothing is implemented: no dataset, runner, gate or result file is changed, and no evaluation was run. The numbers below come from the committed run files, recomputed offline at no cost. Like Fix 1, this is not a stage; its sub-tasks are numbered E1.1, E1.2, ...
+**Status:** proposal for the user's review (2026-12-21), on branch `eval-unified-release` (from `fix-graph-merge`). The user accepted the 78 cases; the thresholds were revised at their request (section 6). Nothing is implemented: no dataset, runner, gate or result file is changed, and no evaluation was run. The numbers below come from the committed run files, recomputed offline at no cost. Like Fix 1, this is not a stage; its sub-tasks are numbered E1.1, E1.2, ...
 
 ## Goal
 Replace the three gated runs (v1 test, the conversation set, the verified set) with **one release evaluation set of about 70 cases and one gate**. One reproducible run should give an overall correctness score, scores per capability with a minimum for each, and a single PASS or FAIL. Genuine redundancy goes; coverage of the system's capabilities stays.
 
-**Proposed result:** 78 cases (63 single-turn, 15 multi-turn), one run file, one gated entry with 20 thresholds. One run is expected to cost **$0.43–0.49**, against **$0.55–0.60** for today's three. A 70-case variant is listed ("If it must be 70"), but every case it cuts covers something no other case does.
+**Proposed result:** 78 cases (63 single-turn, 15 multi-turn), one run file, one gated entry with 19 thresholds that replaces the three gated today. One run is expected to cost **$0.43–0.49**, against **$0.55–0.60** for today's three. A 70-case variant is listed ("If it must be 70"), but every case it cuts covers something no other case does.
 
 ## 1. The three sets today
 
@@ -207,48 +207,82 @@ Each is used exactly as provided: question, expected answer, key points and `pat
    It prints each slice with its value and bound. **PASS** only if all pass; any failure is **FAIL** and fails CI.
 
 ## 6. The gate: metrics and thresholds
+*Revised 2026-12-21 at the user's request: the first version's thresholds (overall 0.83, multi-hop evidence 0.66, verified correctness 0.76, and others) were too low to set a quality standard. Reassessed offline from the committed runs, no paid evaluation.*
 
-**The rule, taken from the existing gate rather than invented.**
-- **Slices of 20 cases or more:** the lower of the two committed measurements (before and after Fix 1) minus two standard errors of the slice's mean, rounded down to a point. Applied to the 8.12 test run, this rule gives correctness 86, evidence 79 and faithfulness 83, against the existing gate's 0.86, 0.80 and 0.82. So it encodes the noise margin the project already chose.
-- **Slices under 10 cases:** two standard errors are meaningless at that size, so the bound is the lowest value ever measured minus one case. That allows one more miss than has been seen, as the existing pass-through bound (10 of 11) does.
+**What was wrong with the first rule.** It subtracted two standard errors of the slice's mean, which measures how much the *cases* differ from one another. A gate compares two runs on the *same* cases, so what matters is how much each case moves between runs. That is much smaller for most slices: a case's evidence barely moves when the code does not, while the cases' evidence differs a lot from case to case.
 
-**Historical values.** Recomputed offline over the 78 retained cases from the six committed runs. "Before" is the v1 test run of 8.12, the verified baseline and condense-v3's run; "Fix 1" is the three runs of Fix 1's F1.6.
+**The rule now: measured level minus run-to-run noise.**
+1. **Reference.** For metrics Fix 1 deliberately changed (evidence in context, evidence cited), the reference is the Fix 1 run, because the "before" runs measure code that was replaced on purpose. For all other metrics, it is the mean of the two runs.
+2. **Noise.** The run-to-run noise of a slice comes from the same cases' paired differences between the two committed runs. The sd of those differences, over √2 for one run, over √n for the slice's mean. These differences also contain Fix 1's own effect, so the noise is overestimated and the bounds lean lenient.
+3. **Noise of the comparison.** The noise of comparing a new run with the reference is that of the difference of two runs: one run against the Fix 1 run, or one run against the mean of two.
+4. **The bound.** Reference minus two of these, rounded to a whole point. A check: on cases whose final context was identical in both runs (42 single-turn cases), correctness moved 4.6 points on average, in line with these estimates.
 
-| Slice and metric | n | Before | Fix 1 | Threshold | Gated |
-|---|---|---|---|---|---|
-| **Overall correctness** | 78 | 89.4 | 88.2 | **≥ 0.83** | yes |
-| Lookup & understanding: correctness | 28 | 95.8 | 92.6 | **≥ 0.85** | yes |
-| Multi-hop & structural: correctness | 33 | 86.0 | 86.4 | **≥ 0.79** | yes |
-| Multi-hop & structural: evidence in context (`pool_recall`) | 33 | 76.0 | 81.0 | **≥ 0.66** | yes |
-| Evidence in context, all answerable single-turn | 61 | 81.3 | 84.0 | **≥ 0.74** | yes |
-| Evidence cited (`essential_cited`), all answerable single-turn | 61 | 79.9 | 84.0 | **≥ 0.73** | yes |
-| Faithfulness (mean), all judged answers | 75–76 | 87.5 | 87.1 | **≥ 0.84** | yes |
-| Citation support, all judged answers | 75–76 | 98.6 | 98.8 | **≥ 0.97** | yes |
-| Grounded (the agent's check), all answers | 75–76 | 97.3 | 100.0 | **≥ 0.93** | yes |
-| Verified slice: correctness | 20 | 90.4 | 85.8 | **≥ 0.76** | yes |
-| Verified slice: source symbols in context | 20 | 72.0 | 73.2 | **≥ 0.58** | yes |
-| Verified slice: citations into library code | 20 | 69.7 | 68.7 | **≥ 0.56** | yes |
-| Route accuracy (v1 cases; the verified set's gold route is derived) | 43 | 83.7 | 83.7 | **≥ 0.72** | yes |
-| False premise: correctness (2 single-turn, 4 dialogues) | 6 | 86.1 | 69.5 | **≥ 0.52** (one case below the lowest) | yes |
-| Conversation: follow-up correctness (non-false-premise follow-ups) | 7 | 85.7 | 92.9 | **≥ 0.71** | yes |
-| Conversation: pass-through | 6 | 5/6 | 6/6 | **≥ 4/6** | yes |
-| Conversation: entities kept | 9 | 8/9 | 8/9 | **≥ 7/9** | yes |
-| Trace contract | 78 | 100 | 100 | **= 1.0** | yes |
-| Cost per 1,000 cases (dialogues count all their turns) | 78 | $4.53 | $3.73 | **≤ $6.80** (the existing gate's ratio, 5.00/3.31, over the higher value) | yes |
-| Conversation gap to the targets asked alone | 9 | – | +6.1 on 22 | report only | no |
-| Correct (label), faithful (flag), claims cited, citations in gold, citation gold overlap (v1 only), refusals, graph recall vs plans, latency p50/p95 | – | – | – | report only | no |
+**Reading the "allows" columns.**
+- **Zero-score cases in total:** the bound expressed as answers scoring zero, (1 − bound) × n.
+- **More than now:** how many such fully failed answers (or, for evidence, essential groups) a run may lose beyond today's level, (reference − bound) × n.
 
-**No metric is dropped.** Every metric gated today is gated here. Those that are not gated stay in the report, each for a stated reason:
+| Slice and metric | n | Before | Fix 1 | Reference | First proposal | **Threshold** | Zero-score cases in total | More than now | Chance a run at today's quality fails it |
+|---|---|---|---|---|---|---|---|---|---|
+| **Overall correctness** | 78 | 89.4 | 88.2 | 88.8 | 0.83 | **≥ 0.85** | 11.7 | 2.9 | 0.6% |
+| Lookup & understanding: correctness | 28 | 95.8 | 92.6 | 94.2 | 0.85 | **≥ 0.90** | 2.8 | 1.2 | < 0.1% |
+| Multi-hop & structural: correctness | 33 | 86.0 | 86.4 | 86.2 | 0.79 | **≥ 0.81** | 6.3 | 1.7 | 0.7% |
+| **Multi-hop evidence in context** (`pool_recall`) | 33 | 76.0 | 81.0 | 81.0 | 0.66 | **≥ 0.76** | 7.9 | 1.7 | 0.2% |
+| Evidence in context, all answerable single-turn | 61 | 81.3 | 84.0 | 84.0 | 0.74 | **≥ 0.81** | 11.6 | 1.8 | 0.1% |
+| Evidence cited (`essential_cited`), all answerable single-turn | 61 | 79.9 | 84.0 | 84.0 | 0.73 | **≥ 0.80** | 12.2 | 2.4 | < 0.1% |
+| Faithfulness (mean), all judged answers | 76 | 87.5 | 87.1 | 87.3 | 0.84 | **≥ 0.85** | 11.4 | 1.8 | 0.4% |
+| Citation support, all judged answers | 76 | 98.6 | 98.8 | 98.7 | 0.97 | **≥ 0.97** | 2.3 | 1.3 | < 0.1% |
+| Grounded (the agent's check), all answers | 76 | 97.3 | 100.0 | 98.7 | 0.93 | **≥ 0.95** | 3.8 | 2.8 | 0.1% |
+| **Verified: correctness** | 20 | 90.4 | 85.8 | 88.1 | 0.76 | **≥ 0.82** | 3.6 | 1.2 | 0.1% |
+| Verified: source symbols in context | 20 | 72.0 | 73.2 | 73.2 | 0.58 | **≥ 0.70** | 6.0 | 0.7 | < 0.1% |
+| Verified: citations into library code | 20 | 69.7 | 68.7 | 69.2 | 0.56 | **≥ 0.66** | 6.8 | 0.6 | 0.2% |
+| Route accuracy (v1 cases) | 43 | 83.7 | 83.7 | 83.7 | 0.72 | **≥ 0.81** (35 of 43) | 8 misses | 1 miss | ~0% while routes come from the decider cache |
+| False premise: correctness (2 single-turn, 4 dialogues) | 6 | 86.1 | 69.4 | 77.8 | 0.52 | **≥ 0.52** | 2.9 | 1.5 (1.0 below Fix 1) | 0.7% |
+| Conversation: follow-up correctness | 7 | 85.7 | 92.9 | 89.3 | 0.71 | **≥ 0.71** | 2.0 | 1.3 | 0.6% |
+| Conversation: pass-through | 6 | 5/6 | 6/6 | – | 4/6 | **≥ 5/6** | 1 miss | 1 miss beyond Fix 1 | 8.4% |
+| Conversation: entities kept | 9 | 8/9 | 8/9 | – | 7/9 | **≥ 6/9** | 3 misses | 2 | 1.6% |
+| Trace contract | 78 | 100 | 100 | – | 1.0 | **= 1.0** | 0 | 0 | ~0% |
+| Cost per 1,000 cases | 78 | $4.53 | $3.73 | – | ≤ $6.80 | **≤ $6.80** | – | – | – |
+
+**The whole gate.** With per-case noise shared across overlapping slices (a case's correctness moves in every slice it belongs to) and each case's noise taken from its own category, a run at today's quality fails somewhere with a probability of about **12%** (simulated, 20,000 runs):
+- **About 3%** comes from the twelve mean-based slices together.
+- **8.4%** comes from pass-through. Its 6 cases make one bound coarse: 5/6 allows one miss, and 4/6 would allow a third of self-contained questions to be altered. A question the user wrote in full must reach the agent as written, so this is kept strict on purpose.
+- **1.6%** comes from entities. Entity retention is a proxy (a correct rewrite may name the thing differently), so it allows three misses of nine.
+- **The alternatives:** 4/6 for pass-through would bring the gate to about 5%; 7/9 for entities would add about 5%.
+- **What this means in practice:** roughly one release run in eight may fail on a conversation slice by chance. Before calling it a regression, read the failing slice's cases. The fix for this is more conversation cases (the conversation v2 follow-up), not looser bounds.
+
+**What the new thresholds enforce:**
+- **Regression.** Every mean bound is the measured level minus about two run-to-run standard deviations. A drop of 2–5 points (large slices) or 4–6 points (verified, multi-hop) fails the gate, against 5–15 points under the first rule.
+- **A quality level, not only "no worse".** The code before Fix 1 fails this gate: its evidence cited (79.9) is under 0.80. Multi-hop evidence at 0.76 sits exactly at its old level (76.0). So the bounds hold Fix 1's gain, and they hold today's measured quality, not the floor of a weaker version.
+- **The limit on strictness.** Bounds above "measured minus noise" would fail correct runs often: a gate that fails one run in three at today's quality decides nothing. Raising them means raising measured quality first, for example by improving the agent, which the gate then locks in.
+
+**How many answers may fail outright.** The "more than now" column is the number of answers that may fail completely, beyond today's failures, before the slice fails:
+- 3 across the whole set;
+- 1–2 per category;
+- about 1 on the verified set;
+- for evidence, about 2 essential groups.
+
+The worst cases today, by the judge's label, are 6 "incorrect" answers of 78:
+- 4 multi-hop and structural questions (structural-006, structural-012, structural-015, multi_hop-013);
+- 2 dialogues (conv-005, and conv-020, the rate-limiting false premise);
+- none on the lookup or verified slices.
+
+No separate count of "incorrect" labels is gated. It varies by about ±2 between runs (4 before, 6 after, different cases), so a count bound tight enough to matter would add another 7–13% of false failures. The mean bounds above already limit those cases.
+
+**No metric is dropped.** Every metric gated today is still gated. The others stay in the report, each for a stated reason:
 - the `faithful` flag and sentence-level verdicts: the judge is too noisy on them (8.3);
-- the conversation gap: on 9 follow-ups its interval spans about ±15 points;
-- the rest: they are diagnostic.
+- the conversation gap to the targets asked alone: on 9 follow-ups its interval spans about ±15 points;
+- correct (label), claims cited, citations in gold, citation gold overlap (v1 only), refusals, graph recall vs plans and latency: diagnostic.
 
 **The gap is computed fresh.** Each follow-up's target is answered alone in the same run (8 targets, report only). Today the gap is compared with a stored dev run made with older code.
 
-**What the thresholds can and cannot catch.**
-- **Large slices** catch a drop of about 5–9 points, as the current gate does.
-- **Small slices** (false premise, conversation) catch only collapses, such as a condenser that stops passing questions through, or refusals that stop happening.
-- **Smaller regressions** are for `eval agent-compare` between two runs, which stays the tool for decisions.
+**The thresholds are provisional until E1.5.** They come from history on these 78 cases, recomputed from runs made per source set. The first release run (E1.5) checks them on the unified workflow. If any bound fails there, it is investigated, not lowered: a bound changes only through a documented re-derivation with the same rule, for example after a repeat run measures the noise directly.
+
+**One gate replaces three.** After E1.6, `gate.yaml` holds a single entry: the release run (`kind: release`) with the slices above. The three entries gated today are removed:
+- `agent-v2-test-dstar-fix1` (v1 test);
+- `agent-v2-test-verified-fix1` (verified);
+- `conversation-v1-dev-fix1` (conversation).
+
+CI's `eval gate` step then checks only the release run. Its fingerprint covers the agent's configuration and prompts, the condenser and window, the judge and its key points, the release manifest, and the three source files' hashes. A change to any of them fails CI until a fresh release run is committed. The old run files stay as history, and `eval agent`, `eval conversation` and `--dataset verified` stay for experiments, but none of them is gated.
 
 ## 7. What the infrastructure needs
 The answering, scoring, judging, tracing and gate code is reused; three pieces are new.
