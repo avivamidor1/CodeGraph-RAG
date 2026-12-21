@@ -408,4 +408,4 @@ Workflow: `eval build --dataset verified` (repeatable; refuses to change a froze
 - **Files:** `release/release-v1.yaml` and `release/release-v1.manifest.json`, which records the set's hash and those of its six source files. A changed source refuses the set.
 - **Build:** `uv run codegraph eval release-build`.
 - **Run:** `uv run codegraph eval release --dry-run` first (it prices the run), then `eval release --tag T`. The run answers every case through the production path, judges it and writes `release/results/release-v1-T.json`.
-- **Gate:** the release gate's bounds, one per capability, are in `release/gate-release-v1.yaml`. Rationale and thresholds: `docs/stages/eval-01-release-dataset.md`.
+- **Gate:** the release run is the only run `gate.yaml` checks, with bounds per capability. Rationale and thresholds: `docs/stages/eval-01-release-dataset.md`.

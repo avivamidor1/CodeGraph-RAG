@@ -133,6 +133,6 @@ On dev the bridges add no essential evidence under either rule, and strict pinni
 - Repeated graph calls are detected by the text of their arguments, not the node they resolve to.
 - The graph planner is not cached, so the tools it picks, and what is found, vary between runs.
 - A callee becomes its first part only (`graph/context.py`); bridge pinning covers the case where the next call is in a later part, the tools do not.
-- **Fresh gated runs for the strict rule** (F1.8): v1 test, the conversation set and the verified set, about $0.54, beyond this fix's budget. Until then the gate fails on this branch.
+- **Fresh gated runs for the strict rule** (F1.8): settled by Eval 1. Its release run (on branch `eval-unified-release`, which includes this branch) covers the strict rule and passes the gate that replaced the three runs; on `fix-graph-merge` alone the gate still fails.
 - **Revisit bridge pinning** if later traces show no strict pin that adds evidence: its benefit rests on one case.
 - The verified set's 20 questions are too few to measure correctness effects of a few points (5 of 16 unchanged-context questions moved by 25 to 33 points between two runs). Repeats, or a larger verified set, would be needed for that.

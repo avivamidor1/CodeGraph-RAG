@@ -402,8 +402,8 @@ def test_gated_run_rules() -> None:
         Slice(name="s", metric="m")
 
 
-def test_the_proposed_release_gate_holds_the_approved_bounds() -> None:
-    gate = read_gate(ROOT / "release" / "gate-release-v1.yaml")
+def test_the_release_gate_holds_the_approved_bounds() -> None:
+    gate = read_gate(ROOT / "gate.yaml")
     (gated,) = gate.runs
     assert gated.kind == "release" and gated.dataset == "release"
     bounds = {s.name: s.min for s in gated.slices}
@@ -424,7 +424,7 @@ def test_the_proposed_release_gate_holds_the_approved_bounds() -> None:
 def test_the_release_gate_reads_the_committed_set(settings: Settings) -> None:
     from codegraph.evaluation.gate import expected_for_gate
 
-    gate = read_gate(ROOT / "release" / "gate-release-v1.yaml")
+    gate = read_gate(ROOT / "gate.yaml")
     expected = expected_for_gate(settings, ROOT, gate)["release"]
     manifest = json.loads(rl.manifest_path(V1).read_text(encoding="utf-8"))
     assert expected.dataset_sha256 == manifest["sha256"]

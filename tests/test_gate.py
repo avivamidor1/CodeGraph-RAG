@@ -153,7 +153,7 @@ def test_the_committed_gate_passes_on_the_committed_runs(settings: Settings) -> 
         g.name: json.loads((run_folder(DATASET, g) / f"{g.name}.json").read_text(encoding="utf-8"))
         for g in gate.runs
     }
-    assert {g.kind for g in gate.runs} >= {"agent", "conversation"}
+    assert [g.kind for g in gate.runs] == ["release"]  # Eval 1: one run replaced three
     results = check_gate(gate, runs, expected)
     assert all(r.passed for r in results), format_gate(results, gate)
 
