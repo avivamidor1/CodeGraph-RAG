@@ -60,6 +60,8 @@ def collect() -> tuple[dict[str, str], list[str]]:
         value = values[name] = _read(folder / name)
         if not value:
             problems.append(f"{folder / name} is missing or empty")
+        elif len(value) % 2 == 0 and value[: len(value) // 2] == value[len(value) // 2 :]:
+            problems.append(f"{folder / name} holds the same value twice: it was pasted twice")
         elif not value.startswith(prefix) or len(value.split()) != 1:
             problems.append(
                 f"{folder / name} does not look right (expected {prefix or 'one word'})"
