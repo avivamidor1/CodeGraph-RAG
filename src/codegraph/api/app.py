@@ -35,6 +35,7 @@ from fastapi.sse import EventSourceResponse, ServerSentEvent
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from codegraph.agent.models import AgentAnswer, NodeEvent
+from codegraph.api import admin
 from codegraph.api.accounts import Accounts, normalize_email
 from codegraph.api.auth import (
     Caller,
@@ -54,7 +55,7 @@ from codegraph.api.errors import (
     request_id_var,
 )
 from codegraph.api.limits import RateLimiter, RunSlots, seconds_to_midnight
-from codegraph.api.mail import Email, LogMailer, Mailer, MailError, make_mailer
+from codegraph.api.mail import Email, LogMailer, Mailer, deliver, make_mailer
 from codegraph.api.middleware import BodyLimitMiddleware, SecurityHeadersMiddleware
 from codegraph.api.observability import (
     AccessLogMiddleware,
@@ -285,22 +286,11 @@ class AppContext:
         task.add_done_callback(self.tasks.discard)
 
     def send_email(self, email: Email) -> None:
-        """Send in the background, tracked like ``background``; a failure is kept on the user
-        the email is about, so the admin sees it and can send again (12.5)."""
+        """``deliver`` in the background, tracked like ``background`` (12.5)."""
 
         def send() -> None:
-            error = None
-            try:
-                self.mailer.send(email)
-            except MailError as exc:
-                error = str(exc)
-            except Exception as exc:  # its text could hold anything: the kind only
-                error = f"not sent ({type(exc).__name__})"
+            error = deliver(self.mailer, self.store, email)
             self.metrics.emails.labels(email.kind, "failed" if error else "sent").inc()
-            if error:  # the user's id, never the address
-                logger.error("email (%s) for user %s: %s", email.kind, email.user_id, error)
-            if email.user_id is not None:
-                self.store.set_email_error(email.user_id, error)
 
         async def call() -> None:
             try:
@@ -519,6 +509,7 @@ def create_app(
     app.add_middleware(RequestIdMiddleware)  # outermost: every response has the id
     install_problem_handlers(app)
     _routes(app)
+    app.include_router(admin.router)
     app.openapi = lambda: _openapi(app)  # type: ignore[method-assign]
     return app
 

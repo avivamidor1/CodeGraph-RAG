@@ -7,7 +7,7 @@ which CI compares with the app (a breaking change needs ``/v2``).
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 _OUT = ConfigDict(extra="forbid")
 
@@ -353,3 +353,62 @@ class SessionOut(BaseModel):
     )
     expires_at: str
     me: Me
+
+
+# --- The admin (12.6) --------------------------------------------------------------------
+
+MAX_BUDGET_USD = 100.0  # a slip of the finger, not a policy
+
+
+class AdminUser(Me):
+    id: int
+    created_at: str
+    decided_at: str | None = None
+    last_seen_at: str | None = None
+    email_error: str | None = Field(
+        default=None, description="Why the last email about this user was not sent."
+    )
+
+
+class AdminUsers(BaseModel):
+    model_config = _OUT
+
+    users: list[AdminUser]
+    places_taken: int = Field(description="Approved users, the admin not counted.")
+    places: int
+
+
+class Invite(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(max_length=EMAIL_MAX)
+    budget_usd: float | None = Field(
+        default=None, ge=0, le=MAX_BUDGET_USD, description="Left out: the default budget."
+    )
+
+
+class BudgetChange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    op: Literal["add", "set", "reset-spent"]
+    usd: float | None = Field(
+        default=None, ge=0, le=MAX_BUDGET_USD, description="For `add` and `set`."
+    )
+
+    @model_validator(mode="after")
+    def _amount(self) -> "BudgetChange":
+        if (self.usd is None) != (self.op == "reset-spent"):
+            raise ValueError("usd goes with add and set, and only with them")
+        return self
+
+
+class LedgerEntry(BaseModel):
+    model_config = _OUT
+
+    kind: Literal["run", "turn", "expired", "grant", "set", "reset"]
+    usd: float = Field(
+        description="run, turn, expired and reset change what is spent; grant and set the budget."
+    )
+    at: str
+    actor: str
+    trace_id: str | None = None

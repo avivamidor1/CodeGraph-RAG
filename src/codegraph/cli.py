@@ -2655,6 +2655,12 @@ def _serve_key(args: argparse.Namespace) -> int:
     return 0
 
 
+def _users(args: argparse.Namespace) -> int:
+    from codegraph.api.people_cli import run
+
+    return run(args, get_settings())
+
+
 def _serve_api(args: argparse.Namespace) -> int:
     import uvicorn
 
@@ -3352,6 +3358,38 @@ def build_parser() -> argparse.ArgumentParser:
         "--check", action="store_true", help="fail if the file differs from the app"
     )
     serve_openapi.set_defaults(handler=_serve_openapi)
+
+    users = commands.add_parser("users", help="who may use the demo, and their budgets (12.6)")
+    people = users.add_subparsers(dest="users_command", required=True)
+    who = "the user's email address, or their number"
+    listed = people.add_parser("list", help="everyone, with status, budget and last use")
+    listed.add_argument(
+        "--status", choices=["pending", "approved", "rejected", "revoked"], default=None
+    )
+    for name, text in (
+        ("approve", "approve a request and email the link"),
+        ("reject", "reject a pending request and email a short answer"),
+        ("revoke", "end an approved user's access at once"),
+        ("restore", "undo a revoke (no email)"),
+        ("resend", "email an approved user a new link"),
+        ("ledger", "every change to a user's money"),
+    ):
+        people.add_parser(name, help=text).add_argument("user", help=who)
+    invite = people.add_parser("invite", help="approve an address that did not ask")
+    invite.add_argument("email")
+    invite.add_argument("--budget", type=float, default=None, help="USD (default: the usual)")
+    budget = people.add_parser("budget", help="add to a budget, set it, or reset the spend")
+    budget.add_argument("user", help=who)
+    change = budget.add_mutually_exclusive_group(required=True)
+    change.add_argument("--add", type=float, metavar="USD")
+    change.add_argument("--set", type=float, metavar="USD")
+    change.add_argument("--reset-spent", action="store_true")
+    delete = people.add_parser("delete", help="delete a user and their data")
+    delete.add_argument("user", help=who)
+    delete.add_argument("--yes", action="store_true", help="do not ask first")
+    probe = people.add_parser("test-email", help="send a test email")
+    probe.add_argument("to", nargs="?", default=None, help="default APP_ADMIN_EMAIL")
+    users.set_defaults(handler=_users)
 
     doctor = commands.add_parser("doctor", help="check every external service")
     doctor.set_defaults(handler=_doctor)

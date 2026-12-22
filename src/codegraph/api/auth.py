@@ -188,6 +188,13 @@ def signed_in(caller: Annotated[Caller, Depends(reader)]) -> Caller:
     return caller
 
 
+def admin_only(caller: Annotated[Caller, Depends(signed_in)]) -> Caller:
+    """The signed-in admin (12.6): the user whose address is ``APP_ADMIN_EMAIL``."""
+    if caller.user is None or caller.user.role != "admin":
+        raise ProblemError("forbidden", "only the demo's admin may do that")
+    return caller
+
+
 def _session_required(caller: Caller) -> ProblemError:
     if caller.session_given:
         return ProblemError("session-required", "the session expired or is not valid: sign in")

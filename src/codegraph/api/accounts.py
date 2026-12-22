@@ -12,6 +12,10 @@ Every rule lives here and in the store, never in the UI:
   (past it, requests are dropped silently: a 429 there would say something about the
   address).
 
+- **The admin's operations** (12.6), the same for the API and ``codegraph users``: at most
+  ``APP_MAX_USERS`` approved users, the admin not counted; the admin cannot be rejected,
+  revoked or deleted.
+
 Methods block (they call the store): run them in a thread. They return the emails to send;
 the caller sends them in the background.
 """
@@ -22,7 +26,7 @@ from typing import Literal
 
 from codegraph.api.errors import ProblemError
 from codegraph.api.limits import QuotaLimiter
-from codegraph.api.mail import Email, admin_request_email, link_email
+from codegraph.api.mail import Email, admin_request_email, link_email, rejection_email
 from codegraph.api.store import AppStore, Redeemed, UserRow, to_micros
 from codegraph.config import Settings
 
@@ -55,6 +59,14 @@ class Outcome:
 
     emails: tuple[Email, ...] = ()
     note: str = ""  # for logs and tests only: never shown to the caller
+
+
+@dataclass(frozen=True)
+class Change:
+    """What an admin operation left, and the emails to send for it."""
+
+    user: UserRow
+    emails: tuple[Email, ...] = ()
 
 
 class Accounts:
@@ -131,6 +143,116 @@ class Accounts:
             valid_for=_duration(ttl),
             user_id=user.id,
         )
+
+    # --- the admin's operations (12.6). ``actor`` goes in the audit: user:<id> or cli ---------
+
+    def _person(self, user_id: int) -> UserRow:
+        user = self.store.user(user_id)
+        if user is None:
+            raise ProblemError("not-found", "no such user")
+        return user
+
+    def _not_admin(self, user_id: int) -> UserRow:
+        user = self._person(user_id)
+        if user.role == "admin":
+            raise ProblemError("wrong-state", "that is the admin (APP_ADMIN_EMAIL)")
+        return user
+
+    def _placed(self, outcome: str, user: UserRow | None) -> UserRow:
+        if outcome == "full":
+            raise ProblemError(
+                "capacity-full",
+                f"every place is taken ({self.settings.app_max_users}): revoke someone first",
+            )
+        if user is None:
+            raise ProblemError("not-found", "no such user")
+        return user
+
+    def approve(self, user_id: int, actor: str) -> Change:
+        """A place and the approval link. Approving twice sends nothing more."""
+        outcome, user = self.store.approve(
+            user_id=user_id, max_users=self.settings.app_max_users, actor=actor
+        )
+        user = self._placed(outcome, user)
+        if outcome == "unchanged":
+            return Change(user)
+        return Change(user, (self.link_for(user, "approval"),))
+
+    def invite(self, email: str, budget_usd: float | None, actor: str) -> Change:
+        """An approval without a request. Someone who already has a place gets a new link."""
+        default = to_micros(
+            self.settings.app_default_budget_usd if budget_usd is None else budget_usd
+        )
+        outcome, user = self.store.approve(
+            invite=(email, default), max_users=self.settings.app_max_users, actor=actor
+        )
+        user = self._placed(outcome, user)
+        if budget_usd is not None and user.budget_micros != default:  # they were known already
+            user = self.change_budget(user.id, "set", budget_usd, actor).user
+        return Change(user, (self._fresh_link(user),))
+
+    def reject(self, user_id: int, actor: str) -> Change:
+        user = self._not_admin(user_id)
+        changed = self.store.set_status(user_id, "rejected", actor=actor, only_from="pending")
+        if changed is None:
+            raise ProblemError("wrong-state", f"only a request can be rejected: {user.status}")
+        return Change(changed, (rejection_email(changed.email, user_id=changed.id),))
+
+    def revoke(self, user_id: int, actor: str) -> Change:
+        """Access ends at once: their sessions and unused links go too. No email."""
+        user = self._not_admin(user_id)
+        changed = self.store.set_status(user_id, "revoked", actor=actor, only_from="approved")
+        if changed is None:
+            raise ProblemError(
+                "wrong-state", f"only an approved user can be revoked: {user.status}"
+            )
+        return Change(changed)
+
+    def restore(self, user_id: int, actor: str) -> Change:
+        """Undo a revoke, if there is a place. No email: they can ask for a sign-in link."""
+        outcome, user = self.store.approve(
+            user_id=user_id,
+            max_users=self.settings.app_max_users,
+            actor=actor,
+            only_from="revoked",
+        )
+        user = self._placed(outcome, user)
+        if outcome == "unchanged":
+            raise ProblemError("wrong-state", f"only a revoked user can be restored: {user.status}")
+        return Change(user)
+
+    def _fresh_link(self, user: UserRow) -> Email:
+        """The long-lived approval link until they have signed in once, then a sign-in link."""
+        return self.link_for(user, "approval" if user.last_seen is None else "sign-in")
+
+    def resend_link(self, user_id: int, actor: str) -> Change:
+        user = self._person(user_id)
+        if user.status != "approved":
+            raise ProblemError("wrong-state", f"only an approved user gets a link: {user.status}")
+        self.store.record_event(user_id, actor, "link-resent")
+        return Change(user, (self._fresh_link(user),))
+
+    def change_budget(
+        self,
+        user_id: int,
+        op: Literal["add", "set", "reset-spent"],
+        usd: float | None,
+        actor: str,
+    ) -> Change:
+        user = self.store.change_budget(user_id, op, to_micros(usd or 0.0), actor=actor)
+        if user is None:
+            raise ProblemError("not-found", "no such user")
+        return Change(user)
+
+    def delete(self, user_id: int, actor: str) -> None:
+        self._not_admin(user_id)
+        outcome = self.store.delete_user(user_id, actor=actor)
+        if outcome == "busy":
+            raise ProblemError(
+                "wrong-state", "a question of theirs is being answered: try again in a moment"
+            )
+        if outcome == "missing":
+            raise ProblemError("not-found", "no such user")
 
     def redeem(self, token: str) -> Redeemed:
         redeemed = self.store.redeem_token(token, self.settings.app_session_ttl_d * 86_400)

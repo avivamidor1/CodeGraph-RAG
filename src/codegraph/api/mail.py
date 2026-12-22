@@ -113,6 +113,23 @@ class ResendMailer:
         self._client.close()
 
 
+def deliver(mailer: Mailer, store: Any, email: Email) -> str | None:
+    """Send now; a failure is returned, logged and kept on the user the email is about, so
+    the admin sees it and can send again. The next email that goes out clears it."""
+    error = None
+    try:
+        mailer.send(email)
+    except MailError as exc:
+        error = str(exc)
+    except Exception as exc:  # its text could hold anything: the kind only
+        error = f"not sent ({type(exc).__name__})"
+    if error:  # the user's id, never the address
+        logger.error("email (%s) for user %s: %s", email.kind, email.user_id, error)
+    if email.user_id is not None:
+        store.set_email_error(email.user_id, error)
+    return error
+
+
 def _resend_error(response: httpx.Response) -> tuple[str, str]:
     """Resend's error name, and a short line for the admin."""
     try:
@@ -240,8 +257,16 @@ def link_email(
     )
 
 
+def probe_email(to: str, public_url: str) -> Email:
+    """``codegraph users test-email``: is sending set up?"""
+    text, page = _compose(
+        ["Email from the CodeGraph RAG demo works.", f"Its links will point at {public_url}."]
+    )
+    return Email(to=to, subject="CodeGraph RAG: test email", text=text, html=page, kind="test")
+
+
 def rejection_email(to: str, *, user_id: int | None = None) -> Email:
-    """Sent when the admin rejects a request (12.6)."""
+    """Sent when the admin rejects a request."""
     text, page = _compose(
         [
             "Thank you for your interest in the CodeGraph RAG demo.",

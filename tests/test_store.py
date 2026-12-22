@@ -599,3 +599,93 @@ def test_an_email_error_is_kept_and_cleared(store) -> None:
     assert [e[2] for e in store.events(user.id)].count("email-failed") == 1
     store.set_email_error(user.id, None)
     assert store.user(user.id).email_error is None
+
+
+# --- the admin's operations (12.6) ---------------------------------------------------------
+
+
+def waiting(store, email: str):
+    store.request_access(email, budget_micros=300_000, max_pending=100)
+    return store.user_by_email(email)
+
+
+def test_approving_takes_a_place_until_none_is_left(store) -> None:
+    store.ensure_admin("boss@x.io", budget_micros=1)  # does not count
+    a, b, c = (waiting(store, f"{n}@x.io") for n in "abc")
+    outcome, user = store.approve(user_id=a.id, max_users=2, actor="user:1")
+    assert (outcome, user.status) == ("approved", "approved") and user.decided is not None
+    assert store.approve(user_id=a.id, max_users=2, actor="t")[0] == "unchanged"
+    assert store.approve(invite=("d@x.io", 5), max_users=2, actor="t")[1].budget_micros == 5
+    assert store.approve(user_id=b.id, max_users=2, actor="t")[0] == "full"
+    assert store.approve(invite=("e@x.io", 5), max_users=2, actor="t") == ("full", None)
+    assert store.user_by_email("e@x.io") is None and store.user(b.id).status == "pending"
+    store.set_status(a.id, "revoked", actor="t")
+    assert store.approve(invite=("c@x.io", 5), max_users=2, actor="t")[1].id == c.id  # waiting
+    assert store.user(c.id).budget_micros == 300_000
+    assert store.approve(user_id=a.id, max_users=9, actor="t", only_from="pending")[0] == (
+        "unchanged"
+    )
+    assert store.approve(user_id=99_999, max_users=9, actor="t") == ("missing", None)
+    assert [e[1:3] for e in store.events(a.id)][1] == ("user:1", "approved")
+
+
+def test_parallel_approvals_cannot_share_the_last_place(store) -> None:
+    ids = [waiting(store, f"u{i}@x.io").id for i in range(5)]
+
+    def work(i: int) -> str:
+        if i < 5:
+            return store.approve(user_id=ids[i], max_users=3, actor="t")[0]
+        return store.approve(invite=(f"new{i}@x.io", 1), max_users=3, actor="t")[0]
+
+    assert sorted(_parallel(10, work)) == ["approved"] * 3 + ["full"] * 7
+    assert len(store.users("approved")) == 3
+
+
+def test_a_status_changes_only_from_the_one_expected(store) -> None:
+    user = waiting(store, "a@x.io")
+    assert store.set_status(user.id, "revoked", actor="t", only_from="approved") is None
+    assert store.user(user.id).status == "pending"
+    assert store.set_status(user.id, "rejected", actor="t", only_from="pending") is not None
+
+
+def test_budget_changes_agree_with_the_ledger(store) -> None:
+    user = funded(store)
+    store.reserve("r1", user.id, RESERVE)
+    store.settle("r1", micros=9_000, kind="run")
+    assert store.change_budget(user.id, "add", 100_000, actor="cli").budget_micros == 400_000
+    assert store.change_budget(user.id, "set", 50_000, actor="cli").budget_micros == 50_000
+    after = store.change_budget(user.id, "reset-spent", actor="cli")
+    assert (after.budget_micros, after.spent_micros) == (50_000, 0)
+    rows = store.ledger(user.id)
+    assert [(r.kind, r.micros) for r in rows] == [
+        ("run", 9_000),
+        ("grant", 100_000),
+        ("set", -350_000),
+        ("reset", -9_000),
+    ]
+    budget = sum(r.micros for r in rows if r.kind in ("grant", "set"))
+    assert 300_000 + budget == after.budget_micros
+    assert sum(r.micros for r in rows if r.kind not in ("grant", "set")) == after.spent_micros
+    assert store.change_budget(99_999, "add", 1, actor="cli") is None
+
+
+def test_deleting_removes_everything_but_not_while_a_question_runs(store) -> None:
+    user, other = funded(store), funded(store, "b@x.io")
+    mine = store.create_conversation(user.owner, 60)
+    theirs = store.create_conversation(other.owner, 60)
+    store.record_trace("t1", user.owner)
+    store.reserve("r1", user.id, RESERVE)
+    assert store.delete_user(user.id, actor="cli") == "busy"
+    store.settle("r1", micros=1, kind="run")
+    assert store.delete_user(user.id, actor="cli") == "deleted"
+    assert store.delete_user(user.id, actor="cli") == "missing"
+    assert store.user(user.id) is None and store.trace_owner("t1") is None
+    assert store.conversation(mine.id, user.owner) is None
+    assert store.conversation(theirs.id, other.owner) is not None
+    assert (None, "cli", f"deleted:user:{user.id}") in [e[:3] for e in store.events()]
+
+
+def test_only_the_configured_address_is_admin(store) -> None:
+    old = store.ensure_admin("old@x.io", budget_micros=1)
+    new = store.ensure_admin("new@x.io", budget_micros=1)
+    assert (store.user(old.id).role, new.role) == ("user", "admin")

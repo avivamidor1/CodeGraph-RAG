@@ -55,6 +55,7 @@ MICROS = 1_000_000
 _SCHEMA = re.compile(r"^[a-z_][a-z0-9_]{0,62}$")
 _MIGRATION = re.compile(r"^(\d{4})_([a-z0-9_]+?)(?:\.(sqlite|postgres))?\.sql$")
 _MIGRATION_LOCK = 7_310_412_001  # pg_advisory_xact_lock key: "codegraph migrations"
+_PLACES_LOCK = 7_310_412_002  # ... and "codegraph places": approvals, one at a time
 
 
 class StoreError(RuntimeError):
@@ -209,8 +210,36 @@ class AppStore(Protocol):
         self, email: str, *, budget_micros: int, now: float | None = None
     ) -> UserRow: ...
     def set_status(
-        self, user_id: int, status: UserStatus, *, actor: str, now: float | None = None
+        self,
+        user_id: int,
+        status: UserStatus,
+        *,
+        actor: str,
+        only_from: UserStatus | None = None,
+        now: float | None = None,
     ) -> UserRow | None: ...
+    def approve(
+        self,
+        *,
+        max_users: int,
+        actor: str,
+        user_id: int | None = None,
+        invite: tuple[str, int] | None = None,
+        only_from: UserStatus | None = None,
+        now: float | None = None,
+    ) -> tuple[Literal["approved", "unchanged", "full", "missing"], UserRow | None]: ...
+    def change_budget(
+        self,
+        user_id: int,
+        op: Literal["add", "set", "reset-spent"],
+        micros: int = 0,
+        *,
+        actor: str,
+        now: float | None = None,
+    ) -> UserRow | None: ...
+    def delete_user(
+        self, user_id: int, *, actor: str, now: float | None = None
+    ) -> Literal["deleted", "busy", "missing"]: ...
     def issue_token(
         self,
         user_id: int,
@@ -577,6 +606,11 @@ class _SqlStore:
         """The admin (``APP_ADMIN_EMAIL``): created approved, or made admin and approved."""
         now = time.time() if now is None else now
         with self._tx() as db:
+            for (old,) in db.execute(  # an earlier APP_ADMIN_EMAIL is an ordinary user now
+                self._q("SELECT id FROM {s}users WHERE role = 'admin' AND email <> ?"), (email,)
+            ).fetchall():
+                db.execute(self._q("UPDATE {s}users SET role = 'user' WHERE id = ?"), (old,))
+                self._event(db, old, "system", "no-longer-admin", now)
             user_id = self._insert_user(db, email, "approved", "admin", budget_micros, now)
             if user_id is not None:
                 self._event(db, user_id, "system", "created:admin", now)
@@ -599,15 +633,25 @@ class _SqlStore:
         return found
 
     def set_status(
-        self, user_id: int, status: UserStatus, *, actor: str, now: float | None = None
+        self,
+        user_id: int,
+        status: UserStatus,
+        *,
+        actor: str,
+        only_from: UserStatus | None = None,
+        now: float | None = None,
     ) -> UserRow | None:
-        """Change a user's status. Anything but ``approved`` also removes their sessions and
-        unused links, in the same transaction, so access ends at once."""
+        """Change a user's status (with ``only_from``, only if it is that one now). Anything
+        but ``approved`` also removes their sessions and unused links, in the same transaction,
+        so access ends at once."""
         now = time.time() if now is None else now
         with self._tx() as db:
             changed = db.execute(
-                self._q("UPDATE {s}users SET status = ?, decided = ? WHERE id = ?"),
-                (status, now, user_id),
+                self._q(
+                    "UPDATE {s}users SET status = ?, decided = ? WHERE id = ?"
+                    " AND status = COALESCE(?, status)"
+                ),
+                (status, now, user_id, only_from),
             ).rowcount
             if not changed:
                 return None
@@ -619,6 +663,134 @@ class _SqlStore:
                 )
             self._event(db, user_id, actor, status, now)
         return self.user(user_id)
+
+    # --- the admin's operations (12.6) --------------------------------------------------------
+
+    def _lock_places(self, db: Any) -> None:
+        """Hold the cap's count still until the transaction ends (SQLite's already does)."""
+
+    def approve(
+        self,
+        *,
+        max_users: int,
+        actor: str,
+        user_id: int | None = None,
+        invite: tuple[str, int] | None = None,
+        only_from: UserStatus | None = None,
+        now: float | None = None,
+    ) -> tuple[Literal["approved", "unchanged", "full", "missing"], UserRow | None]:
+        """Give a place to a user, by id or by ``invite`` (email, budget: made if unknown),
+        while fewer than ``max_users`` have one (the admin not counted). ``unchanged``: they
+        already had one, or are not in ``only_from``. Counting and approving are one step, so
+        two approvals at once cannot both take the last place."""
+        now = time.time() if now is None else now
+        where, value = ("id", user_id) if invite is None else ("email", invite[0])
+        with self._tx() as db:
+            self._lock_places(db)
+            user = self._user_row(
+                db.execute(
+                    self._q(
+                        f"SELECT {_USER_COLUMNS} FROM {{s}}users WHERE {where} = ?"
+                        + self._for_update
+                    ),
+                    (value,),
+                ).fetchone()
+            )
+            if user is None and invite is None:
+                return "missing", None
+            if user is not None and (
+                user.status == "approved" or only_from not in (None, user.status)
+            ):
+                return "unchanged", user
+            taken = db.execute(
+                self._q("SELECT COUNT(*) FROM {s}users WHERE status = 'approved' AND role = 'user'")
+            ).fetchone()[0]
+            if taken >= max_users:
+                return "full", user
+            if user is None:
+                assert invite is not None
+                found_id = self._insert_user(db, invite[0], "approved", "user", invite[1], now)
+                if found_id is None:  # the address asked for access just now
+                    found_id = db.execute(
+                        self._q("SELECT id FROM {s}users WHERE email = ?"), (invite[0],)
+                    ).fetchone()[0]
+            else:
+                found_id = user.id
+            db.execute(
+                self._q("UPDATE {s}users SET status = 'approved', decided = ? WHERE id = ?"),
+                (now, found_id),
+            )
+            self._event(db, found_id, actor, "approved" if user else "invited", now)
+        return "approved", self.user(found_id)
+
+    def change_budget(
+        self,
+        user_id: int,
+        op: Literal["add", "set", "reset-spent"],
+        micros: int = 0,
+        *,
+        actor: str,
+        now: float | None = None,
+    ) -> UserRow | None:
+        """Add to a budget, set it, or forget what was spent. The ledger keeps the change
+        itself, so its ``grant`` and ``set`` rows sum to how far the budget has moved, and
+        the others to what is spent."""
+        now = time.time() if now is None else now
+        with self._tx() as db:
+            row = db.execute(
+                self._q(
+                    "SELECT budget_micros, spent_micros FROM {s}users WHERE id = ?"
+                    + self._for_update
+                ),
+                (user_id,),
+            ).fetchone()
+            if row is None:
+                return None
+            budget, spent = int(row[0]), int(row[1])
+            if op == "add":
+                kind, change = "grant", micros
+            elif op == "set":
+                kind, change = "set", micros - budget
+            else:
+                kind, change = "reset", -spent
+            column = "spent_micros" if op == "reset-spent" else "budget_micros"
+            db.execute(
+                self._q(f"UPDATE {{s}}users SET {column} = {column} + ? WHERE id = ?"),
+                (change, user_id),
+            )
+            db.execute(
+                self._q(
+                    "INSERT INTO {s}ledger (user_id, kind, micros, trace_id, actor, at)"
+                    " VALUES (?, ?, ?, ?, ?, ?)"
+                ),
+                (user_id, kind, change, None, actor, now),
+            )
+        return self.user(user_id)
+
+    def delete_user(
+        self, user_id: int, *, actor: str, now: float | None = None
+    ) -> Literal["deleted", "busy", "missing"]:
+        """Delete a user and everything of theirs here: sessions, links, ledger, events (by
+        cascade), conversations and issued traces (by owner). ``busy`` while a question of
+        theirs runs, so its cost is not lost. The audit keeps that it was done, by number."""
+        now = time.time() if now is None else now
+        with self._tx() as db:
+            found = db.execute(
+                self._q("SELECT 1 FROM {s}users WHERE id = ?" + self._for_update), (user_id,)
+            ).fetchone()
+            if found is None:
+                return "missing"
+            running = db.execute(
+                self._q("SELECT 1 FROM {s}reservations WHERE user_id = ?"), (user_id,)
+            ).fetchone()
+            if running:
+                return "busy"
+            owner = f"user:{user_id}"
+            db.execute(self._q("DELETE FROM {s}conversations WHERE owner = ?"), (owner,))
+            db.execute(self._q("DELETE FROM {s}issued_traces WHERE owner = ?"), (owner,))
+            db.execute(self._q("DELETE FROM {s}users WHERE id = ?"), (user_id,))
+            self._event(db, None, actor, f"deleted:{owner}", now)
+        return "deleted"
 
     def issue_token(
         self,
@@ -1058,6 +1230,9 @@ class PostgresStore(_SqlStore):
     def _tx(self) -> Iterator[Any]:
         with self._pool.connection() as conn:  # commits on success, rolls back on error
             yield conn
+
+    def _lock_places(self, db: Any) -> None:
+        db.execute("SELECT pg_advisory_xact_lock(%s)", (_PLACES_LOCK,))
 
     def _check_schema(self) -> None:
         with self._tx() as db:

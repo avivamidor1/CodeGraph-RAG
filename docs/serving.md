@@ -150,6 +150,21 @@ A crashed update resumes when you run the same command again. Old bundles can be
 
 Keys are stored only as SHA-256 digests and compared in constant time. The access log carries the key's id, never the key.
 
+## People
+
+The signed-in admin (`APP_ADMIN_EMAIL`) has `/v1/admin/...`; from a terminal, `codegraph users` does the same on the app's own store. A user is named by email or by number:
+
+```bash
+uv run codegraph users list
+```
+
+- **Requests:** `approve WHO`, `reject WHO`. **Without a request:** `invite EMAIL [--budget USD]`.
+- **Access:** `revoke WHO` (at once), `restore WHO`, `resend WHO` (a new link), `delete WHO` (their data too, no undo).
+- **Money:** `budget WHO --add USD`, `--set USD` or `--reset-spent`; `ledger WHO` lists every change.
+- **Email:** `test-email [ADDRESS]` checks sending. A user whose last email failed shows why in `list`.
+
+At most `APP_MAX_USERS` users have a place, the admin not counted. The command needs the store to exist already: start the API once first.
+
 ## The budget
 
 - **Per user (12.4):** a signed-in user has a budget of their own. A question needs `APP_RUN_RESERVE_USD` free, else 403 `user-budget-exhausted` (with `remaining_usd`); a second question while one runs gets 409 `run-in-progress`. The `ledger` table has every charge.

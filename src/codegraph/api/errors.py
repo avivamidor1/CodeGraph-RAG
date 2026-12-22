@@ -36,6 +36,8 @@ TITLES = {
     "link-invalid": "This link is not valid",
     "user-budget-exhausted": "Your budget is used up",
     "run-in-progress": "Your last question is still being answered",
+    "capacity-full": "Every place is taken",
+    "wrong-state": "That is not possible for this user now",
     "forbidden": "This key may not do that",
     "not-found": "Not found",
     "conversation-full": "The conversation has reached its turn limit",
@@ -56,6 +58,8 @@ STATUS = {
     "link-invalid": 400,
     "user-budget-exhausted": 403,  # not 429: waiting does not help
     "run-in-progress": 409,
+    "capacity-full": 409,
+    "wrong-state": 409,
     "forbidden": 403,
     "not-found": 404,
     "conversation-full": 409,
