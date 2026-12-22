@@ -16,6 +16,7 @@ import time
 from typing import Any, Literal
 
 from codegraph.agent.models import AgentAnswer
+from codegraph.api.mail import unknown_cost_email
 from codegraph.api.store import MICROS, to_micros
 from codegraph.config import Settings
 from codegraph.target import ServeConfigError
@@ -78,6 +79,9 @@ class Admission:
         self.ctx.slots.release()
         self.ctx.metrics.run_ended(answer)
         cost = answer.cost_usd if answer is not None else None
+        if answer is not None and cost is None:
+            models = unpriced_models(answer)
+            self.ctx.alert_admin("unknown-cost", lambda to: unknown_cost_email(to, models))
         if self.reservation_id is None:
             if cost:
                 self.ctx.background(self.ctx.store.add_spend, cost)
@@ -137,6 +141,12 @@ class Admission:
             await asyncio.wait_for(self._settled.wait(), SETTLED_WAIT_S)
         except TimeoutError:
             logger.warning("the reservation was not settled within %g s", SETTLED_WAIT_S)
+
+
+def unpriced_models(answer: AgentAnswer) -> list[str]:
+    """The models whose calls in this run had no price, as the services named them."""
+    calls = [call for step in answer.steps for call in step.calls]
+    return sorted({str(c.get("model") or "?") for c in calls if c.get("cost_usd") is None})
 
 
 def usd(micros: int) -> float:

@@ -1,10 +1,11 @@
 """Load the production secrets into Railway (Stage 12.9): run by the owner, prints no value.
 
-    uv run python scripts/railway_secrets.py [--dry-run]
+    uv run python scripts/railway_secrets.py [--dry-run] [--only PREFIX]
 
 It reads the files below, makes the three that are only random (once: a second run reuses them),
 and sends each value to the Railway CLI on its standard input, so none is in a command line or
-this script's output. ``--skip-deploys``: nothing starts. The non-secret settings and the whole
+this script's output. ``--skip-deploys``: nothing starts. ``--only LANGFUSE`` sends just the
+variables whose names start so. The non-secret settings and the whole
 list are in deploy/railway.md.
 """
 
@@ -36,8 +37,16 @@ BY_HAND = {
     "anthropic_api_key": (PRODUCTION, "sk-ant-"),
     "voyage_api_key": (PRODUCTION, ""),
     "typesafe_api_key": (PRODUCTION, ""),
+    "langfuse_public_key": (PRODUCTION, "pk-lf-"),
+    "langfuse_secret_key": (PRODUCTION, "sk-lf-"),
 }
-PROVIDERS = ("anthropic_api_key", "voyage_api_key", "typesafe_api_key")
+PROVIDERS = (
+    "anthropic_api_key",
+    "voyage_api_key",
+    "typesafe_api_key",
+    "langfuse_public_key",
+    "langfuse_secret_key",
+)
 
 
 def _read(path: Path) -> str:
@@ -87,6 +96,8 @@ def variables(v: dict[str, str]) -> list[tuple[str, str, str]]:
         ("api", "ANTHROPIC_API_KEY", v["anthropic_api_key"]),
         ("api", "VOYAGE_API_KEY", v["voyage_api_key"]),
         ("api", "TYPESAFE_API_KEY", v["typesafe_api_key"]),
+        ("api", "LANGFUSE_PUBLIC_KEY", v["langfuse_public_key"]),
+        ("api", "LANGFUSE_SECRET_KEY", v["langfuse_secret_key"]),
         ("api", "APP_API_KEYS", json.dumps([entry])),
         ("ui", "UI_API_KEY", v["ui_api_key"]),
         ("ui", "UI_STORAGE_SECRET", v["ui_storage_secret"]),
@@ -104,20 +115,25 @@ def send(service: str, name: str, value: str) -> bool:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--dry-run", action="store_true", help="check the files, change nothing")
-    dry_run = parser.parse_args().dry_run
+    parser.add_argument("--only", metavar="PREFIX", default="", help="only variables named so")
+    args = parser.parse_args()
     values, problems = collect()
     if problems:
         print("nothing was sent:", *problems, sep="\n  ", file=sys.stderr)
         return 1
-    if dry_run:
+    if args.dry_run:
         print("every file is there; run it again without --dry-run to send them")
         return 0
-    for service, name, value in variables(values | generate()):
+    chosen = [v for v in variables(values | generate()) if v[1].startswith(args.only)]
+    if not chosen:
+        print(f"no variable starts with {args.only}", file=sys.stderr)
+        return 1
+    for service, name, value in chosen:
         if not send(service, name, value):
             print(f"failed at {service} {name}: is 'railway login' valid?", file=sys.stderr)
             return 1
         print(f"set {service:<9} {name}")
-    print("all 13 are set; nothing was deployed")
+    print(f"{len(chosen)} set; nothing was deployed")
     return 0
 
 

@@ -210,6 +210,7 @@ def answer_out(
     served: Served,
     *,
     request_id: str,
+    trace_link: bool,
     debug: bool = False,
     interpreted_as: str | None = None,
 ) -> Answer:
@@ -253,7 +254,7 @@ def answer_out(
         ],
         graph=build_subgraph(served, roles),
         index=served.index_ref(),
-        trace=TraceRef(id=answer.trace_id, url=answer.trace_url),
+        trace=TraceRef(id=answer.trace_id, url=answer.trace_url if trace_link else None),
         usage=Usage(elapsed_ms=answer.elapsed_ms, cost_usd=answer.cost_usd),
         debug=DebugInfo(
             nodes=list(answer.nodes),

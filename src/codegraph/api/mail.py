@@ -42,7 +42,7 @@ class Email:
     to: str
     subject: str
     text: str
-    kind: str  # admin-request, approval-link, sign-in-link, rejection: for logs and metrics
+    kind: str  # admin-request, approval-link, unknown-cost, ...: for logs and metrics
     html: str = ""
     user_id: int | None = None  # whom it is about: a failure is recorded on them
 
@@ -263,6 +263,27 @@ def probe_email(to: str, public_url: str) -> Email:
         ["Email from the CodeGraph RAG demo works.", f"Its links will point at {public_url}."]
     )
     return Email(to=to, subject="CodeGraph RAG: test email", text=text, html=page, kind="test")
+
+
+def unknown_cost_email(admin: str, models: list[str]) -> Email:
+    """To the admin when a run's cost could not be counted (12.10)."""
+    text, page = _compose(
+        [
+            "A question on the CodeGraph RAG demo was answered, but its cost is not known: "
+            f"there is no price for {', '.join(models) or 'one of its models'}.",
+            "Until there is, every such question costs its user the full reserve, so budgets "
+            "run out sooner than they should. The model behind an alias has probably changed.",
+            "Add its price to LLM_PRICES_PER_MTOK and deploy the api service. This message "
+            "comes at most once a day.",
+        ]
+    )
+    return Email(
+        to=admin,
+        subject="CodeGraph RAG: a model has no price",
+        text=text,
+        html=page,
+        kind="unknown-cost",
+    )
 
 
 def rejection_email(to: str, *, user_id: int | None = None) -> Email:

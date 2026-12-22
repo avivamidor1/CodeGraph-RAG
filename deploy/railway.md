@@ -109,8 +109,9 @@ Settings: health check path `/healthz`, restart policy *On Failure*, 10 retries.
 | `APP_API_KEYS` | the JSON entry of the UI's key (its hash, not the key) | `uv run codegraph serve key --id web --kind ui` |
 | `APP_MAX_QUEUED_RUNS` | `4` | with it the API opens at most 10 database connections; Supabase Free pools 15 a role |
 | `APP_DOCS` | `false` | |
-
-The Langfuse variables are added in 12.10; without them runs are not traced.
+| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | *from step 6* | without them runs are not traced |
+| `LANGFUSE_BASE_URL` | `https://cloud.langfuse.com` | Langfuse Cloud, EU |
+| `LANGFUSE_PROJECT_ID` | the id in the project's address | trace links need no lookup |
 
 ### `ui`
 **+ Create → GitHub repo** `CodeGraph-RAG`; name it `ui`. Settings: health check path `/`.
@@ -163,3 +164,24 @@ As built (2026-12-22): a Let's Encrypt certificate that Railway renews; `http` r
 
 **Check:** `curl -I https://codegraph.autofiy.app` answers 200, and six access requests from one
 machine, each with a different made-up `X-Real-IP`, still reach the limit of 5.
+
+## 6. Langfuse Cloud (traces, 12.10)
+The evaluation stays on the laptop's Langfuse; the demo's traces go to a project of their own, in
+environment `production` (`APP_LANGFUSE_ENVIRONMENT`). Only the admin's answers link to them.
+
+1. Sign up at `cloud.langfuse.com` (the EU region), plan **Hobby** (free). Organization and project:
+   `codegraph-demo`.
+2. The project's **Settings → API Keys → Create new API keys**. Save the two keys as
+   `secrets/production/langfuse_public_key` and `secrets/production/langfuse_secret_key`.
+3. `uv run python scripts/railway_secrets.py --only LANGFUSE`, then the two settings above; seal the
+   secret key, deploy `api`.
+
+**Check:** a question asked on the site appears in **Tracing**, environment `production`, and the
+admin's answer has a **Trace** tab that opens it.
+
+## 7. Spend limits and alerts (12.10)
+A second fuse behind the app's own budgets (`APP_DEFAULT_BUDGET_USD` a user, `APP_DAILY_BUDGET_USD`
+a day): a monthly limit on the demo's own
+Anthropic workspace (the default workspace cannot have one), and what Voyage's and TypeSafe's
+consoles offer. When a model has no price (Jev's alias moved to a new version), the admin gets an
+email, at most once a day: add the price to `LLM_PRICES_PER_MTOK` and deploy `api`.

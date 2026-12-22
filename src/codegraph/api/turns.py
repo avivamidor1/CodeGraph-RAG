@@ -136,6 +136,7 @@ def start_turn(
                         item,
                         state.served,
                         request_id=request_id,
+                        trace_link=caller.sees_trace_links,
                         debug=debug,
                         interpreted_as=condensation.question,
                     )

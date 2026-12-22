@@ -74,6 +74,8 @@ def test_every_default_check_is_guarded() -> None:
         "serve-index",
         "serve-api",
         "app-store",
+        "email",
+        "public-url",
     ]
 
 

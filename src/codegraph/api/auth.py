@@ -63,6 +63,12 @@ class Caller:
         return self.limit_key
 
     @property
+    def sees_trace_links(self) -> bool:
+        """Whether answers link to their trace in Langfuse (12.10): not for the demo's users,
+        who could not open it. The admin does, and so do keys used without sign-in."""
+        return self.user is None or self.user.role == "admin"
+
+    @property
     def trace_user(self) -> str:
         """Langfuse's user id for this caller's traces: never an email."""
         return self.user.owner if self.user is not None else self.key_id

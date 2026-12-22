@@ -6,12 +6,13 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from codegraph.agent.models import StepRecord
 from codegraph.api.app import create_app
 from codegraph.api.budget import check_prices
 from codegraph.api.store import SqliteStore
 from codegraph.config import Settings
 from codegraph.target import ServeConfigError
-from tests.test_accounts_api import KEYS, UI_KEY
+from tests.test_accounts_api import KEYS, UI_KEY, RecordingMailer
 from tests.test_api import (
     KEY,
     QUESTION,
@@ -42,7 +43,11 @@ def served(upstream, tmp_path_factory: pytest.TempPathFactory):
 class UnpricedAgent(FakeAgent):
     def stream(self, *args: Any, **kwargs: Any):
         for item in super().stream(*args, **kwargs):
-            yield item.model_copy(update={"cost_usd": None}) if hasattr(item, "answer") else item
+            if hasattr(item, "answer"):
+                call = {"source": "decider", "model": "jev-9.0.0", "cost_usd": None}
+                step = StepRecord(node="route", cost_usd=None, calls=(call,))
+                item = item.model_copy(update={"cost_usd": None, "steps": (step,)})
+            yield item
 
 
 class Budgeted:
@@ -51,6 +56,7 @@ class Budgeted:
     def __init__(self, served, *, agent=None, condenser=None, store=None, budget=0.30, **changes):
         self.store = store or SqliteStore(":memory:")
         self.agent = agent or FakeAgent()
+        self.mailer = RecordingMailer()
         self.app = create_app(
             api_settings(
                 served[0],
@@ -65,6 +71,7 @@ class Budgeted:
             store=self.store,
             client=served[1],
             condenser=condenser or FakeCondenser(),
+            mailer=self.mailer,
         )
         self.id, self.session = self.person("a@x.io", budget)
         self.client = TestClient(self.app)
@@ -177,6 +184,47 @@ def test_a_failed_run_and_an_unpriced_one_cost_the_reserve(served) -> None:
         assert demo.post().status_code == 200
         assert demo.kinds == [("run", 30_000)]
         assert demo.store.spent_today() == pytest.approx(0.03)  # the day's cap counts it too
+
+
+def test_the_admin_is_told_once_a_day_of_a_model_without_a_price(served, monkeypatch) -> None:
+    from codegraph.api import app as app_module
+
+    with Budgeted(served, agent=UnpricedAgent(), app_admin_email="boss@x.io") as demo:
+        assert demo.post().status_code == 200
+        assert demo.post().status_code == 200
+        wait_until(lambda: len(demo.mailer.of("unknown-cost")) == 1)
+        (alert,) = demo.mailer.of("unknown-cost")
+        assert alert.to == "boss@x.io" and "jev-9.0.0" in alert.text
+        assert QUESTION not in alert.text
+        monkeypatch.setattr(app_module, "ALERT_EVERY_S", 0.0)  # a day later
+        assert demo.post().status_code == 200
+        wait_until(lambda: len(demo.mailer.of("unknown-cost")) == 2)
+    with Budgeted(served, app_admin_email="boss@x.io") as demo:  # a priced run: no alert
+        assert demo.post().status_code == 200
+    assert demo.mailer.of("unknown-cost") == []
+
+
+def test_only_the_admin_gets_trace_links(served) -> None:
+    with Budgeted(served, app_admin_email="boss@x.io") as demo:
+        boss = demo.store.user_by_email("boss@x.io")
+        token = demo.store.issue_token(boss.id, "sign-in", 60)
+        admin = demo.store.redeem_token(token, 3600).session_token
+        for session, linked in ((demo.session, False), (admin, True)):
+            headers = {"Authorization": f"Bearer {UI_KEY}", "X-User-Session": session}
+            made = demo.client.post("/v1/conversations", headers=headers).json()["id"]
+            turns = f"/v1/conversations/{made}/turns"
+            answers = [
+                demo.post(session=session).json(),
+                demo.post(turns, session=session).json(),
+                sse_events(demo.post("/v1/ask/stream", session=session).text)[-1]["data"],
+                sse_events(demo.post(f"{turns}/stream", session=session).text)[-1]["data"],
+                demo.client.get(f"/v1/conversations/{made}", headers=headers).json()["turns"][0][
+                    "answer"
+                ],
+            ]
+            for answer in answers:
+                assert answer["trace"]["id"] == TRACE  # feedback needs it
+                assert bool(answer["trace"]["url"]) is linked
 
 
 def test_no_free_slot_gives_the_money_back(served) -> None:

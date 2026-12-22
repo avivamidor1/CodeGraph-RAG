@@ -8,7 +8,7 @@ import qdrant_client
 from qdrant_client import QdrantClient
 
 from codegraph.config import Settings
-from codegraph.doctor import check_serve_api, check_serve_index
+from codegraph.doctor import check_email, check_public_url, check_serve_api, check_serve_index
 from codegraph.serving.bundle import write_bundle
 from tests.test_incremental import LIVE
 from tests.test_serving_bundle import served_at_v3, upstream  # noqa: F401 (a fixture)
@@ -81,3 +81,37 @@ def test_serve_api_reports_readiness(monkeypatch: pytest.MonkeyPatch) -> None:
     unready = check_serve_api(settings)
     assert unready.status == "fail" and "collection: missing" in unready.detail
     assert "qdrant" not in unready.detail
+
+
+def test_email_check_sends_nothing_and_wants_a_sending_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert check_email(Settings(_env_file=None)).status == "pass"  # the log backend
+    settings = Settings(
+        _env_file=None,
+        email_backend="resend",
+        email_from="Demo <access@demo.x.io>",
+        resend_api_key="re_test",
+    )
+    for status, name, expected in (
+        (401, "restricted_api_key", "pass"),
+        (401, "validation_error", "fail"),
+        (200, "", "warn"),  # it could read the domains: more than sending
+    ):
+        urls = fake_get(monkeypatch, httpx.Response(status, json={"name": name}))
+        result = check_email(settings)
+        assert result.status == expected and "re_test" not in result.detail
+        assert urls == ["https://api.resend.com/domains"]
+    unset = settings.model_copy(update={"resend_api_key": None})
+    assert check_email(unset).status == "fail"
+
+
+def test_public_url_check(monkeypatch: pytest.MonkeyPatch) -> None:
+    public = Settings(_env_file=None, app_public_url="https://demo.x.io/")
+    urls = fake_get(monkeypatch, httpx.Response(200))
+    assert check_public_url(public).status == "pass" and urls == ["https://demo.x.io/"]
+    fake_get(monkeypatch, httpx.Response(502))
+    assert check_public_url(public).status == "fail"
+    fake_get(monkeypatch, httpx.ConnectError("certificate"))
+    assert check_public_url(public).status == "fail"
+    assert check_public_url(Settings(_env_file=None)).status == "warn"  # no UI on this machine
+    plain = Settings(_env_file=None, app_public_url="http://demo.x.io")
+    assert check_public_url(plain).status == "fail"

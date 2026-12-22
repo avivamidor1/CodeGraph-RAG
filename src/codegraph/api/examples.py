@@ -77,7 +77,7 @@ def build_examples(run: dict[str, Any], bundle: Bundle, served: Served) -> Examp
     for case, about in CHOSEN.items():
         record = cases[case]
         answer = answer_out(
-            AgentAnswer.model_validate(record["answer"]), served, request_id=case
+            AgentAnswer.model_validate(record["answer"]), served, request_id=case, trace_link=False
         ).model_copy(update={"id": case, "trace": TraceRef()})
         answer = answer.model_copy(
             update={"usage": answer.usage.model_copy(update={"cost_usd": None})}

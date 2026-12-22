@@ -130,6 +130,9 @@ def _public_reason(exc: Exception) -> str:
     return f"the index could not be loaded ({type(exc).__name__}; see the API's log)"
 
 
+ALERT_EVERY_S = 86_400.0
+
+
 class AppContext:
     """What the routes share: the serving state (swapped whole, never edited) and the index's
     state, the run executor and slots, the rate limiter, the store, Langfuse and Qdrant."""
@@ -152,6 +155,7 @@ class AppContext:
         self.mail_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="mail")
         self.client, self.langfuse = client, langfuse
         self._condenser = condenser
+        self._alerted: dict[str, float] = {}  # when each alert last went out
         self.tasks: set[asyncio.Task] = set()  # conversation turns running in the background
         self.loop = asyncio.get_running_loop()
         self.collection = serve_collection(settings)
@@ -308,6 +312,15 @@ class AppContext:
         task = self.loop.create_task(call())
         self.tasks.add(task)
         task.add_done_callback(self.tasks.discard)
+
+    def alert_admin(self, key: str, make: Callable[[str], Email]) -> None:
+        """Email the admin, at most once a day for each ``key`` (12.10; a restart forgets).
+        ``make`` builds the message for the admin's address. Call it on the event loop."""
+        admin, now = self.accounts.admin_email, self.loop.time()
+        if admin is None or now - self._alerted.get(key, -ALERT_EVERY_S) < ALERT_EVERY_S:
+            return
+        self._alerted[key] = now
+        self.send_email(make(admin))
 
     async def heartbeat(self) -> None:
         """A small read of the store every APP_DB_HEARTBEAT_H hours (12.2): Supabase Free
@@ -575,7 +588,13 @@ def _routes(app: FastAPI) -> None:
             await asyncio.to_thread(ctx.store.record_trace, answer.trace_id, caller.owner)
         await done.settled()
         log_run(request, body.question, answer)
-        return answer_out(answer, state.served, request_id=request_id_var.get(), debug=body.debug)
+        return answer_out(
+            answer,
+            state.served,
+            request_id=request_id_var.get(),
+            trace_link=caller.sees_trace_links,
+            debug=body.debug,
+        )
 
     @app.post(
         "/v1/ask/stream",
@@ -604,7 +623,13 @@ def _routes(app: FastAPI) -> None:
                         await asyncio.to_thread(ctx.store.record_trace, item.trace_id, caller.owner)
                     await run.done.settled()
                     log_run(run.request, body.question, item, events=number - 1)
-                    out = answer_out(item, state.served, request_id=request_id, debug=body.debug)
+                    out = answer_out(
+                        item,
+                        state.served,
+                        request_id=request_id,
+                        trace_link=caller.sees_trace_links,
+                        debug=body.debug,
+                    )
                     yield ServerSentEvent(event="answer", data=out, id=str(number))
         except RunTimeout:
             error = ProblemError(
