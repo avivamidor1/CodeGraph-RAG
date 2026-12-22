@@ -36,7 +36,8 @@ The service names matter: the private addresses are made from them.
 1. Sign up at resend.com → **Domains → Add domain** → `codegraph.autofiy.app`, region EU.
 2. Add the records it shows in Cloudflare (`autofiy.app` → **DNS → Records**), each **DNS only**.
    Leave click and open tracking **off**: tracking rewrites the sign-in links.
-3. **Verify DNS records**, and wait for *Verified*.
+3. **Verify DNS records**, and wait for *Verified*. As built: a DKIM TXT record, and `send` and
+   `rsend` as CNAMEs to `forge.rmta.net`.
 4. **API Keys → Create**: name `codegraph-api`, permission **Sending access**, this domain only.
 
 **Check:** `uv run codegraph users test-email` arrives.
@@ -56,6 +57,8 @@ release of this private repo, and refuses it unless its SHA-256 is the pinned on
    tokens → Generate**: name `codegraph-railway-fetch`, **Only select repositories** →
    `CodeGraph-RAG`, permissions **Contents: Read-only** and nothing else.
 
+As built: release `index-fastapi-0.165.2`, asset 921818813, SHA-256
+`ca42e180195bbe952a495142534e83347a765202435c628cabb7a5797533cadc`; the token expires 2027-01-21.
 A token that expires breaks only a start on an empty volume or with a new pin.
 
 ## 4. Railway
@@ -155,6 +158,8 @@ replaces its collection when it is another index.
 2. In Cloudflare add the CNAME and the TXT record it shows, both **DNS only** (grey cloud): a second
    proxy in front can break the page's WebSocket.
 3. Wait for the green check mark in Railway (minutes, at worst hours).
+
+As built (2026-12-22): a Let's Encrypt certificate that Railway renews; `http` redirects to `https`.
 
 **Check:** `curl -I https://codegraph.autofiy.app` answers 200, and six access requests from one
 machine, each with a different made-up `X-Real-IP`, still reach the limit of 5.
