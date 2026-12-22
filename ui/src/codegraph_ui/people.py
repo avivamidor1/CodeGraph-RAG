@@ -17,6 +17,7 @@ from codegraph_ui.models import Me, Problem
 from codegraph_ui.settings import UiSettings
 
 SESSION = "session"
+WANTS_ADMIN = "wants-admin"  # came for /admin signed out: taken there after signing in
 SESSION_ENDED = ("session-required", "access-revoked")
 UNREACHABLE = "The API is not reachable."
 MESSAGES = {

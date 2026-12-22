@@ -9,10 +9,10 @@ from starlette.requests import Request
 
 from codegraph_ui.admin import AdminPage
 from codegraph_ui.api import Api, ApiError
-from codegraph_ui.landing import build_auth, build_landing, build_unreachable
+from codegraph_ui.landing import ADMIN_SIGN_IN, build_auth, build_landing, build_unreachable
 from codegraph_ui.models import IndexInfo, Me
 from codegraph_ui.page import ChatPage
-from codegraph_ui.people import SESSION_ENDED, drop_session, problem_text, visitor_api
+from codegraph_ui.people import SESSION_ENDED, WANTS_ADMIN, drop_session, problem_text, visitor_api
 from codegraph_ui.settings import UiSettings
 from codegraph_ui.theme import apply_theme
 
@@ -38,7 +38,7 @@ async def _connected() -> bool:
     return client.has_socket_connection
 
 
-async def _visitor() -> tuple[Api, Me | None, IndexInfo] | None:
+async def _visitor(*, for_admin: bool = False) -> tuple[Api, Me | None, IndexInfo] | None:
     """The API as this visitor, who they are (None: nobody, on an API without sign-in) and what
     is served.
     None when the page is already built: the landing page, or the API is away."""
@@ -50,7 +50,9 @@ async def _visitor() -> tuple[Api, Me | None, IndexInfo] | None:
         me = await api.me() if has_session else None
         index = await api.index()
         if me is None and index.sign_in_required:
-            await build_landing(SETTINGS, api)
+            if for_admin and SETTINGS.storage_secret:
+                app.storage.user[WANTS_ADMIN] = True
+            await build_landing(SETTINGS, api, ADMIN_SIGN_IN if for_admin else None)
             return None
     except ApiError as err:
         if has_session and err.problem.kind in SESSION_ENDED:
@@ -78,7 +80,7 @@ def auth(t: str = "") -> None:
 
 @ui.page("/admin")
 async def admin() -> None:
-    if await _connected() and (visitor := await _visitor()):
+    if await _connected() and (visitor := await _visitor(for_admin=True)):
         await AdminPage(SETTINGS, visitor[0]).build()
 
 

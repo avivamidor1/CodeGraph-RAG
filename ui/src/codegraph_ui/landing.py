@@ -11,7 +11,7 @@ from nicegui import app, ui
 from codegraph_ui.answer import SourcePanel, render_body, render_verdict
 from codegraph_ui.api import Api, ApiError
 from codegraph_ui.models import Example, Examples
-from codegraph_ui.people import SESSION, UNREACHABLE, problem_text, visitor_api
+from codegraph_ui.people import SESSION, UNREACHABLE, WANTS_ADMIN, problem_text, visitor_api
 from codegraph_ui.settings import UiSettings
 from codegraph_ui.theme import apply_theme
 
@@ -22,6 +22,10 @@ FACTS = [
 ]
 REQUESTED = "Request received. If it is approved, a personal link arrives by email."
 LINK_SENT = "If this address has access, a sign-in link is on its way. It works once."
+ADMIN_SIGN_IN = (
+    "The admin page needs you to sign in. Enter the admin's email address below and choose "
+    "“Email me a sign-in link”. The link brings you back here."
+)
 NOT_AN_ADDRESS = "That does not look like an email address."
 PRIVACY = (
     "Your email address is used only to run this demo. Your questions go to the AI services "
@@ -205,7 +209,8 @@ def build_auth(settings: UiSettings, token: str) -> None:
                 message.set_text(f"{UNREACHABLE} Your link still works: try again in a minute.")
             else:
                 app.storage.user[SESSION] = signed_in.session_token
-                ui.navigate.to("/")
+                wants_admin = app.storage.user.pop(WANTS_ADMIN, False)
+                ui.navigate.to("/admin" if wants_admin and signed_in.me.role == "admin" else "/")
 
         go = ui.button(f"Continue to {settings.title}", on_click=redeem).props(
             "unelevated text-color=dark"

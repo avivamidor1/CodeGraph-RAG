@@ -175,6 +175,22 @@ async def test_the_admin_page_is_the_admins(user: User, fake_api) -> None:
     await user.should_not_see("new@x.io")
 
 
+async def test_the_admin_page_asks_to_sign_in_and_is_there_after(user: User, fake_api) -> None:
+    await user.open("/admin")  # from the emailed "access requested" button, signed out
+    await user.should_see("The admin page needs you to sign in.", retries=50)
+    await user.open("/auth?t=link-boss")
+    user.find("Continue to CodeGraph RAG").click()
+    await user.should_see("Waiting for an answer (1)", retries=50)
+
+
+async def test_only_the_admin_is_taken_to_the_admin_page(user: User, fake_api) -> None:
+    await user.open("/admin")
+    await user.should_see("The admin page needs you to sign in.", retries=50)
+    await sign_in(user)
+    await user.should_see("New conversation", retries=50)
+    await user.should_not_see("You may not do that.")
+
+
 async def test_the_admin_approves_a_request(user: User, fake_api) -> None:
     await open_admin(user)
     await user.should_see("Waiting for an answer (1)")
