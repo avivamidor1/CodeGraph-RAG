@@ -17,6 +17,9 @@ this README is gitignored and never enters an image (`.dockerignore` is an allow
 | `serve_fetch_token` (optional, 12.9) | the API | written by hand for `SERVE_BOOTSTRAP=on`: a GitHub token that may only read this repository |
 | `resend_api_key` (optional, 12.5) | the API | written by hand for `EMAIL_BACKEND=resend`: a Resend key with sending access only |
 
+`production/` holds the public demo's own keys (12.9), apart from the ones above so the local stack
+never uses them; `scripts/railway_secrets.py` sends them to Railway.
+
 To rotate a secret, delete its file and run `serve init` again (for `ui_api_key`, also delete
 its entry in `app_api_keys`), then `docker compose up -d` to recreate the containers. The folder
 is the owner's only (0700); the files are 0644 so the containers' user (uid 10001) can read

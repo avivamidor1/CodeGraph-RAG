@@ -63,6 +63,12 @@ A token that expires breaks only a start on an empty volume or with a new pin.
 resolve to IPv4 only in environments made after 2025-10-16. Add every secret with the variable's
 ⋮ menu → **Seal**. Changes are staged: press **Deploy** when a service is complete, in this order.
 
+**As built (2026-12-22):** project `codegraph-demo`, made with the Railway CLI: four empty services,
+then the region (EU West, Amsterdam; before the volumes, which follow their service's region),
+the three volumes and every variable below that is not in italics. The secrets go in with
+`uv run python scripts/railway_secrets.py` (`--dry-run` checks the files), run by the owner. The
+sources (image, repo and branch) are connected last: connecting one starts a deploy.
+
 ### `qdrant`
 **+ Create → Docker image** `qdrant/qdrant:v1.20.3`; name it `qdrant`; attach a volume at
 `/qdrant/storage`. No domain.
