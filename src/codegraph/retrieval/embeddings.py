@@ -23,6 +23,7 @@ from langchain_core.embeddings import Embeddings
 
 from codegraph.config import Settings, get_settings
 from codegraph.retrieval.cache import BytesCache, cache_key
+from codegraph.retrieval.meter import record_request
 from codegraph.tracing import traced_span
 
 InputType = Literal["document", "query"]
@@ -209,6 +210,7 @@ class VoyageEmbeddings(Embeddings):
         self.usage.requests += 1
         self.usage.tokens += tokens
         self.usage.cost_usd += cost or 0.0
+        record_request(self.model, tokens, cost)
         return vectors
 
     def cost(self, tokens: int) -> float | None:

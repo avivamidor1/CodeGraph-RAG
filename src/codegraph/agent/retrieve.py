@@ -46,6 +46,7 @@ from codegraph.agent.state import AgentState, PoolUpdate, chunk_id
 from codegraph.decider import DeciderError
 from codegraph.graph.schema import at_least
 from codegraph.retrieval.filters import SearchFilter
+from codegraph.retrieval.meter import metered
 from codegraph.retrieval.retriever import DEFAULT_CONFIG
 
 GRAPH_ROUTES = ("structural", "both")
@@ -294,7 +295,14 @@ def make_graph_search(
                     done.add(key)
                     left -= 1
                     try:
-                        context = toolkit.call(name, **args)
+                        with metered() as paid:  # a description search asks Voyage (12.10)
+                            try:
+                                context = toolkit.call(name, **args)
+                            finally:
+                                for request in paid:
+                                    call.usage.add_voyage(
+                                        request.model, request.tokens, request.cost_usd
+                                    )
                     except ValueError as exc:  # an unknown tool, or arguments it refuses
                         content = f"Error: {exc}"
                         records.append(
