@@ -129,7 +129,8 @@ ENV APP_UID=999 \
     APP_VOLUME_DIRS=/backups \
     BACKUP_DIR=/backups
 RUN install -d -o postgres -g postgres /backups
-USER postgres
+# postgres, by number: a host can check it is not root without reading the image.
+USER 999:999
 ENTRYPOINT ["entrypoint.sh"]
 CMD ["backup.sh"]
 
