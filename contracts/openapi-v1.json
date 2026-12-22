@@ -813,6 +813,18 @@
             "default": null,
             "title": "Detail"
           },
+          "remaining_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Remaining Usd"
+          },
           "request_id": {
             "anyOf": [
               {
@@ -1510,7 +1522,17 @@
                 }
               }
             },
-            "description": "forbidden: This key may not do that; access-revoked: Access was withdrawn"
+            "description": "forbidden: This key may not do that; access-revoked: Access was withdrawn; user-budget-exhausted: Your budget is used up"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "run-in-progress: Your last question is still being answered"
           },
           "413": {
             "content": {
@@ -1642,7 +1664,17 @@
                 }
               }
             },
-            "description": "forbidden: This key may not do that; access-revoked: Access was withdrawn"
+            "description": "forbidden: This key may not do that; access-revoked: Access was withdrawn; user-budget-exhausted: Your budget is used up"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "run-in-progress: Your last question is still being answered"
           },
           "413": {
             "content": {
@@ -2251,7 +2283,7 @@
                 }
               }
             },
-            "description": "forbidden: This key may not do that; access-revoked: Access was withdrawn"
+            "description": "forbidden: This key may not do that; access-revoked: Access was withdrawn; user-budget-exhausted: Your budget is used up"
           },
           "404": {
             "content": {
@@ -2414,7 +2446,7 @@
                 }
               }
             },
-            "description": "forbidden: This key may not do that; access-revoked: Access was withdrawn"
+            "description": "forbidden: This key may not do that; access-revoked: Access was withdrawn; user-budget-exhausted: Your budget is used up"
           },
           "404": {
             "content": {

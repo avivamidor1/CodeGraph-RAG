@@ -87,7 +87,8 @@ Set in `.env` for a local `uv run codegraph serve api`. Under Compose, `docker-c
 | `APP_DATABASE_URL`, `APP_DATABASE_SCHEMA`, `APP_DB_HEARTBEAT_H` | unset, `codegraph`, 24 | 12.2: the API's store in Postgres (secret file `app_database_url`), its schema (must exist), and the hours between heartbeat reads. Unset: SQLite on the cache volume. |
 | `APP_USER_AUTH` | `off` | 12.3: `on` makes a `ui` key run and read only for a signed-in person (`X-User-Session`); `/v1/index` stays open to it. |
 | `APP_ADMIN_EMAIL`, `APP_PUBLIC_URL` | unset, `http://127.0.0.1:8080` | The admin (created approved at startup) and the UI's address, which links point at. |
-| `APP_MAX_USERS`, `APP_MAX_PENDING`, `APP_DEFAULT_BUDGET_USD` | 4, 50, 0.30 | Approved users (the admin not counted), waiting requests, and a new user's budget. |
+| `APP_MAX_USERS`, `APP_MAX_PENDING`, `APP_DEFAULT_BUDGET_USD` | 10, 50, 0.30 | Approved users (the admin not counted), waiting requests, and a new user's budget. |
+| `APP_RUN_RESERVE_USD` | 0.03 | 12.4: held from a signed-in user's budget while their run is in flight, then replaced by its cost; also the charge when a cost is unknown. Raise it with a dearer answer model. |
 | `APP_APPROVAL_LINK_TTL_H`, `APP_SIGNIN_LINK_TTL_MIN`, `APP_SESSION_TTL_D` | 168, 30, 30 | Magic-link and session lifetimes. |
 | `APP_PUBLIC_PER_IP_HOUR`, `APP_PUBLIC_PER_EMAIL_DAY` | 5, 3 | Limits on the public routes, per visitor IP (`X-Client-IP` from a `ui` key) and per address. |
 | `APP_CONVERSATION_TTL_H` | 24 | How long a conversation lives. |
@@ -150,7 +151,9 @@ Keys are stored only as SHA-256 digests and compared in constant time. The acces
 
 ## The budget
 
-- The cap is global. Past it, runs get 429 `budget-exhausted` with `Retry-After` until midnight UTC.
+- **Per user (12.4):** a signed-in user has a budget of their own. A question needs `APP_RUN_RESERVE_USD` free, else 403 `user-budget-exhausted` (with `remaining_usd`); a second question while one runs gets 409 `run-in-progress`. The `ledger` table has every charge.
+- **A run whose cost is unknown costs its user the whole reserve.** If the log says "a run's cost is not known", a model has no entry in `LLM_PRICES_PER_MTOK` (most likely `jev-latest` moved to a new version): add it and restart.
+- **The daily cap is global.** Past it, runs get 429 `budget-exhausted` with `Retry-After` until midnight UTC.
 - **To raise it:** set `APP_DAILY_BUDGET_USD` in `.env` (Compose reads it there), then recreate the API:
 
   ```bash

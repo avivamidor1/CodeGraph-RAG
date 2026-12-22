@@ -430,3 +430,161 @@ def test_deleting_a_user_deletes_their_links_sessions_and_events(store) -> None:
         db.execute(store._q("DELETE FROM {s}users WHERE id = ?"), (user.id,))
     assert store.session_user(session) is None
     assert store.events(user.id) == []
+
+
+# --- per-user budgets (12.4) ---------------------------------------------------------------
+
+RESERVE = 30_000
+
+
+def funded(store, email: str = "a@x.io", budget_micros: int = 300_000):
+    return store.create_user(email, status="approved", budget_micros=budget_micros, actor="admin")
+
+
+def test_a_run_reserves_then_settles_its_real_cost(store) -> None:
+    user = funded(store)
+    assert store.reserve("r1", user.id, RESERVE).outcome == "ok"
+    held = store.user(user.id)
+    assert (held.spent_micros, held.reserved_micros, held.remaining_micros) == (0, 30_000, 270_000)
+    assert store.settle("r1", micros=2_500, kind="run", trace_id="t1", now=1000.0) == 2_500
+    after = store.user(user.id)
+    assert (after.spent_micros, after.reserved_micros) == (2_500, 0)
+    (row,) = store.ledger(user.id)
+    assert (row.kind, row.micros, row.trace_id, row.at) == ("run", 2_500, "t1", 1000.0)
+    assert store.spent_today(now=1000.0) == pytest.approx(0.0025)  # the day's cap counts it too
+
+
+def test_a_reservation_ends_only_once(store) -> None:
+    user = funded(store)
+    store.reserve("r1", user.id, RESERVE)
+    assert store.settle("r1", micros=1_000, kind="run") == 1_000
+    assert store.settle("r1", micros=1_000, kind="run") is None  # a retry charges nothing
+    store.release("r1")
+    after = store.user(user.id)
+    assert (after.spent_micros, after.reserved_micros) == (1_000, 0)
+    assert len(store.ledger(user.id)) == 1
+
+
+def test_a_release_charges_nothing(store) -> None:
+    user = funded(store)
+    store.reserve("r1", user.id, RESERVE)
+    store.release("r1")
+    assert store.user(user.id).remaining_micros == 300_000
+    assert store.ledger(user.id) == [] and store.spent_today() == 0.0
+
+
+def test_an_unknown_cost_is_charged_at_the_reserve_or_the_known_part(store) -> None:
+    user = funded(store)
+    store.reserve("r1", user.id, RESERVE)
+    assert store.settle("r1", micros=200, kind="turn", at_least_reserve=True) == RESERVE
+    store.reserve("r2", user.id, RESERVE)
+    assert store.settle("r2", micros=50_000, kind="turn", at_least_reserve=True) == 50_000
+
+
+def test_reserve_refuses_a_second_run_an_empty_budget_and_the_unapproved(store) -> None:
+    user = funded(store, budget_micros=40_000)
+    assert store.reserve("r1", user.id, RESERVE).outcome == "ok"
+    # busy, not exhausted: the money is only held, and waiting does help
+    assert store.reserve("r2", user.id, RESERVE).outcome == "busy"
+    store.settle("r1", micros=10_000, kind="run")
+    assert store.reserve("r3", user.id, RESERVE).outcome == "ok"  # exactly the reserve is left
+    store.settle("r3", micros=35_000, kind="run")  # dearer than the reserve: charged in full
+    refused = store.reserve("r4", user.id, RESERVE)
+    assert (refused.outcome, refused.remaining_micros) == ("exhausted", -5_000)
+    store.set_status(user.id, "revoked", actor="admin")
+    assert store.reserve("r5", user.id, RESERVE).outcome == "not-approved"
+    assert store.reserve("r6", 999_999, RESERVE).outcome == "not-approved"
+    assert store.user(user.id).reserved_micros == 0
+
+
+def test_a_run_in_flight_when_its_user_is_revoked_is_still_charged(store) -> None:
+    user = funded(store)
+    store.reserve("r1", user.id, RESERVE)
+    store.set_status(user.id, "revoked", actor="admin")
+    assert store.settle("r1", micros=2_000, kind="run") == 2_000
+    assert store.user(user.id).spent_micros == 2_000
+
+
+def _parallel(count: int, work) -> list:
+    results, errors, lock = [], [], threading.Lock()
+    gate = threading.Barrier(count)
+
+    def run(i: int) -> None:
+        gate.wait()
+        try:
+            found = work(i)
+        except Exception as exc:
+            with lock:
+                errors.append(exc)
+        else:
+            with lock:
+                results.append(found)
+
+    threads = [threading.Thread(target=run, args=(i,)) for i in range(count)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert errors == []
+    return results
+
+
+def test_of_parallel_reservations_one_wins(store) -> None:
+    user = funded(store)
+    found = _parallel(8, lambda i: store.reserve(f"r{i}", user.id, RESERVE).outcome)
+    assert sorted(found) == ["busy"] * 7 + ["ok"]
+    assert store.user(user.id).reserved_micros == RESERVE
+
+
+def test_of_parallel_settles_one_charges(store) -> None:
+    user = funded(store)
+    store.reserve("r1", user.id, RESERVE)
+    found = _parallel(6, lambda i: store.settle("r1", micros=1_000, kind="run"))
+    assert [f for f in found if f is not None] == [1_000]
+    assert store.user(user.id).spent_micros == 1_000
+
+
+def test_parallel_users_and_runs_never_overspend(store) -> None:
+    """Ten users (the demo's cap), each hammering from two threads until refused."""
+    users = [funded(store, f"u{i}@x.io", budget_micros=100_000) for i in range(10)]
+
+    def spend(i: int) -> None:
+        user = users[i % 10]
+        for n in range(200):
+            outcome = store.reserve(f"{i}-{n}", user.id, RESERVE).outcome
+            if outcome == "ok":
+                store.settle(f"{i}-{n}", micros=RESERVE, kind="run")
+            elif outcome == "exhausted":
+                return
+            time.sleep(0.001)
+
+    _parallel(20, spend)
+    for user in users:
+        after = store.user(user.id)
+        assert (after.spent_micros, after.reserved_micros) == (90_000, 0)
+        assert sum(r.micros for r in store.ledger(user.id)) == after.spent_micros
+    assert store.spent_today() == pytest.approx(0.9)
+
+
+def test_lost_reservations_expire_at_the_reserve(store) -> None:
+    lost, live = funded(store, "lost@x.io"), funded(store, "live@x.io")
+    store.reserve("old", lost.id, RESERVE, now=1_000.0)
+    store.reserve("new", live.id, RESERVE, now=1_700.0)
+    assert store.expire_reservations(720, now=1_800.0) == 1
+    after = store.user(lost.id)
+    assert (after.spent_micros, after.reserved_micros) == (RESERVE, 0)
+    assert [(r.kind, r.micros) for r in store.ledger(lost.id)] == [("expired", RESERVE)]
+    assert store.user(live.id).reserved_micros == RESERVE  # still running
+    assert store.settle("old", micros=2_000, kind="run") is None  # it came back too late
+    assert store.expire_reservations(720, now=1_800.0) == 0
+
+
+def test_deleting_a_user_deletes_their_reservations_and_ledger(store) -> None:
+    user = funded(store)
+    store.reserve("r1", user.id, RESERVE)
+    store.settle("r1", micros=1, kind="run")
+    store.reserve("r2", user.id, RESERVE)
+    with store._tx() as db:
+        db.execute(store._q("DELETE FROM {s}users WHERE id = ?"), (user.id,))
+    assert store.ledger(user.id) == []
+    assert store.settle("r2", micros=1, kind="run") is None

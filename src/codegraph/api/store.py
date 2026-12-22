@@ -5,7 +5,9 @@ What it keeps:
 - ``issued_traces``: each trace's owner for 24 hours, so feedback is accepted only from the
   owner (10.4);
 - ``conversations`` and their ``turns`` (10.7); an expired conversation is deleted with its
-  turns when it is next touched or when another is created.
+  turns when it is next touched or when another is created;
+- ``users`` with their ``login_tokens``, ``sessions`` and ``events`` (12.3);
+- ``reservations`` and the ``ledger``: each user's budget (12.4).
 
 Two backends implement ``AppStore`` with the same SQL:
 - ``SqliteStore``: one file (or ``:memory:``), for development, the tests and the local
@@ -122,6 +124,24 @@ class Redeemed:
     user: UserRow
 
 
+@dataclass(frozen=True)
+class Reservation:
+    """What ``reserve`` decided (12.4): only ``ok`` holds money and lets the run start."""
+
+    outcome: Literal["ok", "busy", "exhausted", "not-approved"]
+    remaining_micros: int = 0  # before this reservation
+
+
+@dataclass(frozen=True)
+class LedgerRow:
+    user_id: int
+    kind: str  # run, turn, expired; grant, set, reset (12.6)
+    micros: int
+    trace_id: str | None
+    actor: str
+    at: float
+
+
 def new_token() -> str:
     """A magic-link or session token: 256 random bits, URL-safe."""
     return secrets.token_urlsafe(32)
@@ -205,6 +225,22 @@ class AppStore(Protocol):
         self, user_id: int | None, actor: str, action: str, *, now: float | None = None
     ) -> None: ...
     def events(self, user_id: int | None = None) -> list[tuple[int | None, str, str, float]]: ...
+    def reserve(
+        self, reservation_id: str, user_id: int, micros: int, *, now: float | None = None
+    ) -> Reservation: ...
+    def release(self, reservation_id: str) -> None: ...
+    def settle(
+        self,
+        reservation_id: str,
+        *,
+        micros: int,
+        kind: Literal["run", "turn", "expired"],
+        at_least_reserve: bool = False,
+        trace_id: str | None = None,
+        now: float | None = None,
+    ) -> int | None: ...
+    def expire_reservations(self, older_than_s: float, *, now: float | None = None) -> int: ...
+    def ledger(self, user_id: int) -> list[LedgerRow]: ...
     def ping(self) -> None: ...
     def status(self) -> StoreStatus: ...
     def close(self) -> None: ...
@@ -292,13 +328,16 @@ class _SqlStore:
         if micros <= 0:
             return
         with self._tx() as db:
-            db.execute(
-                self._q(
-                    "INSERT INTO {s}spend (day, micros) VALUES (?, ?)"
-                    " ON CONFLICT (day) DO UPDATE SET micros = {s}spend.micros + excluded.micros"
-                ),
-                (utc_day(now), micros),
-            )
+            self._add_spend(db, micros, now)
+
+    def _add_spend(self, db: Any, micros: int, now: float | None) -> None:
+        db.execute(
+            self._q(
+                "INSERT INTO {s}spend (day, micros) VALUES (?, ?)"
+                " ON CONFLICT (day) DO UPDATE SET micros = {s}spend.micros + excluded.micros"
+            ),
+            (utc_day(now), micros),
+        )
 
     def spent_today(self, *, now: float | None = None) -> float:
         with self._tx() as db:
@@ -677,6 +716,141 @@ class _SqlStore:
         with self._tx() as db:
             rows = db.execute(self._q(sql + " ORDER BY id"), params).fetchall()
         return [(r[0], r[1], r[2], r[3]) for r in rows]
+
+    # --- per-user budgets (12.4): reserve, run, settle ---------------------------------------
+    #
+    # Every method locks the user's row before the reservation's, so two of them cannot
+    # deadlock, and a reservation's row is what makes ending it once-only: whoever deletes it
+    # moves the money, and a second settle or release finds nothing to do.
+
+    def reserve(
+        self, reservation_id: str, user_id: int, micros: int, *, now: float | None = None
+    ) -> Reservation:
+        """Hold ``micros`` of the user's budget for one run, if they are approved, have no
+        other run in flight and what is left covers it."""
+        now = time.time() if now is None else now
+        with self._tx() as db:
+            user = self._user_row(
+                db.execute(
+                    self._q(
+                        f"SELECT {_USER_COLUMNS} FROM {{s}}users WHERE id = ?" + self._for_update
+                    ),
+                    (user_id,),
+                ).fetchone()
+            )
+            if user is None or user.status != "approved":
+                return Reservation("not-approved")
+            active = db.execute(
+                self._q("SELECT 1 FROM {s}reservations WHERE user_id = ?"), (user_id,)
+            ).fetchone()
+            if active:
+                return Reservation("busy", user.remaining_micros)
+            if user.remaining_micros < micros:
+                return Reservation("exhausted", user.remaining_micros)
+            db.execute(
+                self._q("UPDATE {s}users SET reserved_micros = reserved_micros + ? WHERE id = ?"),
+                (micros, user_id),
+            )
+            db.execute(
+                self._q(
+                    "INSERT INTO {s}reservations (id, user_id, micros, started) VALUES (?, ?, ?, ?)"
+                ),
+                (reservation_id, user_id, micros, now),
+            )
+        return Reservation("ok", user.remaining_micros)
+
+    def _end_reservation(self, db: Any, reservation_id: str) -> tuple[int, int] | None:
+        """Delete the reservation and give its hold back: (user id, micros held), or None when
+        it has already ended."""
+        row = db.execute(
+            self._q("SELECT user_id FROM {s}reservations WHERE id = ?"), (reservation_id,)
+        ).fetchone()
+        if row is None:
+            return None
+        user_id = int(row[0])
+        db.execute(
+            self._q("SELECT 1 FROM {s}users WHERE id = ?" + self._for_update), (user_id,)
+        ).fetchone()
+        gone = db.execute(
+            self._q("DELETE FROM {s}reservations WHERE id = ? RETURNING micros"),
+            (reservation_id,),
+        ).fetchone()
+        if gone is None:  # another call ended it while this one waited for the lock
+            return None
+        held = int(gone[0])
+        db.execute(
+            self._q("UPDATE {s}users SET reserved_micros = reserved_micros - ? WHERE id = ?"),
+            (held, user_id),
+        )
+        return user_id, held
+
+    def release(self, reservation_id: str) -> None:
+        """Give a reservation back at no charge: nothing ran."""
+        with self._tx() as db:
+            self._end_reservation(db, reservation_id)
+
+    def settle(
+        self,
+        reservation_id: str,
+        *,
+        micros: int,
+        kind: Literal["run", "turn", "expired"],
+        at_least_reserve: bool = False,
+        trace_id: str | None = None,
+        now: float | None = None,
+    ) -> int | None:
+        """End a reservation with what the run cost: the user's spend, the day's spend and a
+        ledger row, in one transaction. ``at_least_reserve`` is for a cost that is not fully
+        known. Returns what was charged, or None when it had already ended (safe to retry)."""
+        now = time.time() if now is None else now
+        with self._tx() as db:
+            ended = self._end_reservation(db, reservation_id)
+            if ended is None:
+                return None
+            user_id, held = ended
+            charged = max(micros, held) if at_least_reserve else micros
+            db.execute(
+                self._q("UPDATE {s}users SET spent_micros = spent_micros + ? WHERE id = ?"),
+                (charged, user_id),
+            )
+            db.execute(
+                self._q(
+                    "INSERT INTO {s}ledger (user_id, kind, micros, trace_id, actor, at)"
+                    " VALUES (?, ?, ?, ?, ?, ?)"
+                ),
+                (user_id, kind, charged, trace_id, "system", now),
+            )
+            if charged:
+                self._add_spend(db, charged, now)
+        return charged
+
+    def expire_reservations(self, older_than_s: float, *, now: float | None = None) -> int:
+        """Settle at their full reserve the reservations of runs that never came back (a
+        crash, a lost database connection). Returns how many."""
+        now = time.time() if now is None else now
+        with self._tx() as db:
+            stale = [
+                r[0]
+                for r in db.execute(
+                    self._q("SELECT id FROM {s}reservations WHERE started < ?"),
+                    (now - older_than_s,),
+                ).fetchall()
+            ]
+        settled = [
+            self.settle(i, micros=0, kind="expired", at_least_reserve=True, now=now) for i in stale
+        ]
+        return sum(charged is not None for charged in settled)
+
+    def ledger(self, user_id: int) -> list[LedgerRow]:
+        with self._tx() as db:
+            rows = db.execute(
+                self._q(
+                    "SELECT user_id, kind, micros, trace_id, actor, at FROM {s}ledger"
+                    " WHERE user_id = ? ORDER BY id"
+                ),
+                (user_id,),
+            ).fetchall()
+        return [LedgerRow(*r) for r in rows]
 
     # --- upkeep -----------------------------------------------------------------------------
 

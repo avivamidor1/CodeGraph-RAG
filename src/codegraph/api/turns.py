@@ -14,6 +14,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from codegraph.agent.models import AgentAnswer, NodeEvent
+from codegraph.api.budget import Admission
 from codegraph.api.convert import answer_out
 from codegraph.api.runs import RunTimeout
 from codegraph.api.schemas import Answer, CondensedEvent, ConversationOut, TurnOut
@@ -89,7 +90,7 @@ def start_turn(
     *,
     as_written: bool,
     history: list[HistoryTurn],
-    done: Any,
+    done: Admission,
     request_id: str,
     debug: bool,
 ) -> TurnRun:
@@ -105,11 +106,11 @@ def start_turn(
                     session_id=conversation_id,
                     as_written=as_written,
                 )
-            except BaseException:
-                done(None)  # the agent never started: give the slot back here
+            except BaseException:  # the agent never starts: give the slot back here
+                done.condensed(None, called=True)  # a call may have been made: not known
+                done.abandon()
                 raise
-            if condensation.cost_usd:
-                await asyncio.to_thread(ctx.store.add_spend, condensation.cost_usd)
+            done.condensed(condensation.cost_usd, called=condensation.called)
             ctx.metrics.condensed(condensation)
             queue.put_nowait(
                 (
@@ -154,6 +155,7 @@ def start_turn(
                         trace_id=item.trace_id,
                         max_turns=ctx.settings.app_conversation_max_turns,
                     )
+                    await done.settled()
                     queue.put_nowait(("answer", (out, item)))
         except BaseException as exc:
             queue.put_nowait(("error", exc))

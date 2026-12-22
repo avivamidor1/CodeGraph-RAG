@@ -291,6 +291,7 @@ class Problem(BaseModel):
     detail: str | None = None
     request_id: str | None = None
     retry_after: int | None = None
+    remaining_usd: float | None = None  # with user-budget-exhausted (12.4)
 
 
 # --- People (12.3): access requests, magic links, sessions -------------------------------

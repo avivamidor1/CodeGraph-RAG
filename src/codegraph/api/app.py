@@ -11,14 +11,16 @@ the old one). If nothing can be loaded the app still starts: ``/healthz`` answer
 but unready service instead of a crash loop.
 
 Every ``/v1`` route needs an API key (``codegraph.api.auth``). A question is admitted only
-past the caller's rate limit, the daily budget and a free run slot
-(``codegraph.api.limits``), and must answer within ``APP_RUN_TIMEOUT_S``. At shutdown, new
-runs are refused and running ones get ``APP_SHUTDOWN_GRACE_S`` to finish before Langfuse is
-flushed. Run it with ``uv run codegraph serve api`` (uvicorn, one worker).
+past the caller's rate limit, the daily budget, the signed-in user's own budget
+(``codegraph.api.budget``, 12.4) and a free run slot (``codegraph.api.limits``), and must
+answer within ``APP_RUN_TIMEOUT_S``. At shutdown, new runs are refused and running ones get
+``APP_SHUTDOWN_GRACE_S`` to finish before Langfuse is flushed. Run it with ``uv run codegraph
+serve api`` (uvicorn, one worker).
 """
 
 import asyncio
 import logging
+import secrets
 from collections.abc import AsyncIterable, Callable
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass
@@ -41,6 +43,7 @@ from codegraph.api.auth import (
     reader,
     signed_in,
 )
+from codegraph.api.budget import Admission, check_prices, stale_after_s, usd
 from codegraph.api.convert import answer_out, chunk_out, neighbors_subgraph, progress_out
 from codegraph.api.errors import (
     ProblemError,
@@ -85,7 +88,7 @@ from codegraph.api.schemas import (
     TurnRequest,
 )
 from codegraph.api.state import ServingState, load_serving_state, probe
-from codegraph.api.store import MICROS, AppStore, UserRow, open_store
+from codegraph.api.store import MICROS, AppStore, UserRow, open_store, to_micros
 from codegraph.api.turns import conversation_out, history_of, iso, start_turn
 from codegraph.config import Settings, get_settings
 from codegraph.retrieval.index import UpdateInProgressError, read_index_info
@@ -139,6 +142,7 @@ class AppContext:
         self.client, self.langfuse = client, langfuse
         self._condenser = condenser
         self.tasks: set[asyncio.Task] = set()  # conversation turns running in the background
+        self.loop = asyncio.get_running_loop()
         self.collection = serve_collection(settings)
         self.state: ServingState | None = None
         # (ready | updating | unavailable, detail), replaced as one tuple by the watcher
@@ -208,10 +212,9 @@ class AppContext:
             except Exception:
                 logger.exception("the index watcher failed; it goes on")
 
-    async def admit(self, caller: Caller) -> Callable[[AgentAnswer | None], None]:
-        """Admit one agent run, or raise the problem that refuses it. Returns the callback
-        that the run's end must call (on the event loop) to give the slot back and count
-        the cost."""
+    async def admit(self, caller: Caller, kind: Literal["run", "turn"] = "run") -> Admission:
+        """Admit one agent run, or raise the problem that refuses it. The run's end must call
+        the ``Admission`` (on the event loop) to give the slot back and count the cost."""
         self.limiter.take(caller.limit_key)
         budget = self.settings.app_daily_budget_usd
         spent = await asyncio.to_thread(self.store.spent_today)
@@ -221,15 +224,48 @@ class AppContext:
                 f"today's limit of ${budget:.2f} is spent; it resets at 00:00 UTC",
                 retry_after=seconds_to_midnight(),
             )
-        await self.slots.acquire()
+        reservation = await self._reserve(caller.user) if caller.user is not None else None
+        try:
+            await self.slots.acquire()
+        except BaseException:  # nothing ran: the money goes back
+            if reservation is not None:
+                self.background(self.store.release, reservation)
+            raise
+        return Admission(self, reservation, kind)
 
-        def done(answer: AgentAnswer | None) -> None:
-            self.slots.release()
-            self.metrics.run_ended(answer)
-            if answer is not None and answer.cost_usd:
-                self.background(self.store.add_spend, answer.cost_usd)
+    async def _reserve(self, user: UserRow) -> str:
+        """Hold the reserve from the user's budget (12.4): the reservation's id, or the
+        problem that refuses the run."""
+        reservation_id = secrets.token_hex(16)
+        micros = to_micros(self.settings.app_run_reserve_usd)
 
-        return done
+        def reserve():
+            found = self.store.reserve(reservation_id, user.id, micros)
+            if found.outcome == "busy" and self.store.expire_reservations(
+                stale_after_s(self.settings)
+            ):  # the run in the way was lost (a crash, a settle that never got through)
+                found = self.store.reserve(reservation_id, user.id, micros)
+            return found
+
+        call = asyncio.ensure_future(asyncio.to_thread(reserve))
+        try:
+            found = await asyncio.shield(call)
+        except asyncio.CancelledError:  # the thread goes on and may still reserve: undo it
+            call.add_done_callback(lambda _: self.background(self.store.release, reservation_id))
+            raise
+        if found.outcome == "busy":
+            raise ProblemError("run-in-progress", "one question at a time", retry_after=5)
+        if found.outcome == "exhausted":
+            left = usd(found.remaining_micros)
+            raise ProblemError(
+                "user-budget-exhausted",
+                f"${left:.4f} is left and a question needs ${micros / MICROS:.2f} free: "
+                "ask the owner for more",
+                remaining_usd=left,
+            )
+        if found.outcome == "not-approved":
+            raise ProblemError("access-revoked", "access to this demo was withdrawn")
+        return reservation_id
 
     def background(self, fn: Callable[..., Any], *args: Any) -> None:
         """Run a blocking store call off the event loop, tracked so shutdown waits for it
@@ -260,7 +296,7 @@ class AppContext:
         state: ServingState,
         question: str,
         caller: Caller,
-        done,
+        done: Admission,
         *,
         session_id: str | None = None,
         metadata: dict[str, str] | None = None,
@@ -273,7 +309,7 @@ class AppContext:
                 on_done=done,
             )
         except BaseException:
-            done(None)
+            done.abandon()
             raise
 
     def deadline(self) -> float:
@@ -343,7 +379,7 @@ def me_out(user: UserRow) -> Me:
         budget_usd=user.budget_micros / MICROS,
         spent_usd=user.spent_micros / MICROS,
         reserved_usd=user.reserved_micros / MICROS,
-        remaining_usd=user.remaining_micros / MICROS,
+        remaining_usd=usd(user.remaining_micros),
     )
 
 
@@ -376,6 +412,7 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         check_auth_settings(settings)  # refuse to start exposed or locked
+        check_prices(settings)  # ... or with costs it could not count (12.4)
         ctx = AppContext(
             settings,
             loader=loader or (lambda: load_serving_state(settings, ctx.client, ctx.langfuse)),
@@ -392,6 +429,9 @@ def create_app(
             ctx.langfuse = _optional_langfuse(settings)
         app.state.ctx = ctx
         await asyncio.to_thread(ctx.accounts.ensure_admin)
+        lost = await asyncio.to_thread(ctx.store.expire_reservations, stale_after_s(settings))
+        if lost:
+            logger.warning("%d run(s) lost in a crash were charged at the reserve", lost)
         telemetry = TelemetryLogHandler(ctx.metrics)
         telemetry.attach()
         await asyncio.to_thread(ctx.refresh)
@@ -475,6 +515,8 @@ def _routes(app: FastAPI) -> None:
         "body-too-large",
         "rate-limited",
         "budget-exhausted",
+        "user-budget-exhausted",
+        "run-in-progress",
         "overloaded",
         "index-unavailable",
         "index-updating",
@@ -501,6 +543,7 @@ def _routes(app: FastAPI) -> None:
             raise ProblemError("internal", f"request {request_id_var.get()}") from exc
         if answer.trace_id:
             await asyncio.to_thread(ctx.store.record_trace, answer.trace_id, caller.owner)
+        await done.settled()
         log_run(request, body.question, answer)
         return answer_out(answer, state.served, request_id=request_id_var.get(), debug=body.debug)
 
@@ -529,6 +572,7 @@ def _routes(app: FastAPI) -> None:
                 elif isinstance(item, AgentAnswer):
                     if item.trace_id:
                         await asyncio.to_thread(ctx.store.record_trace, item.trace_id, caller.owner)
+                    await run.done.settled()
                     log_run(run.request, body.question, item, events=number - 1)
                     out = answer_out(item, state.served, request_id=request_id, debug=body.debug)
                     yield ServerSentEvent(event="answer", data=out, id=str(number))
@@ -894,6 +938,7 @@ class StartedRun:
     body: AskRequest
     handle: RunHandle
     request: Request
+    done: Admission
 
 
 async def started_run(
@@ -906,7 +951,7 @@ async def started_run(
     done = await ctx.admit(caller)
     handle = ctx.start(state, body.question, caller, done)
     return StartedRun(
-        ctx=ctx, state=state, caller=caller, body=body, handle=handle, request=request
+        ctx=ctx, state=state, caller=caller, body=body, handle=handle, request=request, done=done
     )
 
 
@@ -942,7 +987,7 @@ async def started_turn(
     limit = ctx.settings.app_conversation_max_turns
     if len(turns) >= limit:
         raise ProblemError("conversation-full", f"at most {limit} turns: start a new conversation")
-    done = await ctx.admit(caller)
+    done = await ctx.admit(caller, "turn")
     deadline = ctx.deadline()
     run = start_turn(
         ctx,

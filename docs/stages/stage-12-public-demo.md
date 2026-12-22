@@ -5,10 +5,12 @@
 - **Hosting:** Railway, which the user already pays for, assessed in 12.1 against Hetzner. **12.1 recommends Railway**, and D4 and D7 are revised (see "Railway assessment").
 - **External steps:** every manual or external step gets exact click-by-click instructions, with the values to enter and a check for each, until the demo works on the public URL (see "External steps").
 
-Also approved: the admin is not counted in the 4-user cap; link lifetimes of 7 days (approval) and 30 minutes (sign-in), sessions of 30 days; prices re-checked in 12.1. **12.1–12.3 done** (design and progress below). Branch `stage-12-public-demo`, from `main` after PR #12. Documentation and portfolio packaging moved to Stage 13 unchanged.
+**The cap was raised from 4 to 10 approved users on 2026-12-22 (the user, with 12.4)**: worst case at default budgets 10 × $0.30 = $3.00 in all; the $1.50 daily cap, the 4 run slots with 8 waiting, and every free plan still fit.
+
+Also approved: the admin is not counted in the user cap; link lifetimes of 7 days (approval) and 30 minutes (sign-in), sessions of 30 days; prices re-checked in 12.1. **12.1–12.4 done** (design and progress below). Branch `stage-12-public-demo`, from `main` after PR #12. Documentation and portfolio packaging moved to Stage 13 unchanged.
 
 ## Goal
-Run the existing CodeGraph RAG application (the Stage 10 API and UI, serving the evaluated agent D\*) as a **live public demo** on the Internet, for **at most 4 approved users**, at low cost:
+Run the existing CodeGraph RAG application (the Stage 10 API and UI, serving the evaluated agent D\*) as a **live public demo** on the Internet, for **at most 10 approved users** (4 in the first plan), at low cost:
 
 1. A visitor enters an email address to request access.
 2. The owner (the admin) gets an email notification.
@@ -20,7 +22,7 @@ The admin can list users and requests, approve or reject, see each user's spend 
 
 **Constraints (the user's, 2026-12-21):**
 - All authentication, access control and budget logic lives in the FastAPI service. NiceGUI stays a thin HTTP/SSE client of the committed contract (Stage 10's D13).
-- No over-engineering: this is a demo for four people, not a SaaS product. Reuse what Stage 10 built.
+- No over-engineering: this is a demo for ten people, not a SaaS product. Reuse what Stage 10 built.
 - The agent does not change. The served agent stays the gated D\* (Haiku 5.5 answering), so `codegraph eval gate` stays green without a fresh `eval release` run. (Checked: `recorded_settings` holds only agent settings, none of the `APP_*` ones.)
 
 ## Done when
@@ -111,7 +113,7 @@ SQLite would also work on one VM, and it stays as the store for development and 
 
 **Langfuse and internal services in production (D8).**
 - **Production traces go to Langfuse Cloud, Hobby plan** (free: 50k units a month, 30 days of data, 2 seats, EU region).
-- Estimate: a run is one trace with about 15–30 observations, so 4 users × about 100 questions a month is about 6–12k units, well inside the free plan.
+- Estimate: a run is one trace with about 15–30 observations, so 10 users × about 100 questions a month is about 15–30k units, inside the free plan's 50k.
 - The self-hosted Langfuse on the laptop stays for evaluation (`development`). The hosted services cannot reach the laptop, and self-hosting Langfuse v3+ needs Postgres, ClickHouse, Redis and object storage, too heavy and costly for this demo.
 - **Trace links are shown to the admin only**: other users cannot open Langfuse anyway.
 - **Internal services stay internal.** Qdrant, the API and `/metrics` have no public domain. The admin works through the admin page, or runs the CLI in the API service (`railway ssh --service api`, then `codegraph users ...`).
@@ -135,19 +137,19 @@ A cache hit costs $0 because nothing is paid. Email and Langfuse are free, and a
      AND spent_usd + reserved_usd + :r <= budget_usd
    ```
    It also inserts a row into `reservations(id, user_id, usd, started)`. No row updated means the run is refused (`user-budget-exhausted`, with the remaining amount). The reserve `:r` is `APP_RUN_RESERVE_USD`, **$0.03**: more than 3× the largest run measured. One reservation covers a follow-up's condenser call and its run together.
-2. **One run in flight per user** (`APP_USER_MAX_ACTIVE_RUNS=1`). With this and the reserve, concurrent requests cannot overspend: a second request waits or is refused. A user can overshoot their budget by at most one run's cost above the reserve, which no measured run reached.
+2. **One run in flight per user** (a unique index). With this and the reserve, concurrent requests cannot overspend: a second request waits or is refused. A user can overshoot their budget by at most one run's cost above the reserve, which no measured run reached.
 3. **Settle** when the run's thread ends: after its deadline too, and when the client has gone (Stage 10 already counts cost there). In one transaction: `reserved -= r`, `spent += actual`, a row in `ledger(user_id, kind, usd, trace_id, at)`, and the reservation deleted. An unknown cost (`None`, for example a model without a price) is **charged at the reserve**: the check fails closed.
 4. **Crash recovery.** At startup, reservations older than the run deadline plus a margin are settled at their full reserve and logged.
 5. **Fuses behind it.**
    - The global daily cap (`APP_DAILY_BUDGET_USD`) stays, for example $1.50 a day.
    - Startup refuses a configuration where any configured model has no price.
    - Provider-side monthly limits are set by the user.
-   - Worst case at default budgets: 4 × $0.30 = **$1.20** in all, plus the admin's own use.
+   - Worst case at default budgets: 10 × $0.30 = **$3.00** in all, plus the admin's own use.
 6. **Admin operations** write ledger rows (`grant`, `reset`) and change `budget_usd` or `spent_usd` in the same transaction, so `/v1/me` and the admin list always agree with the ledger.
 
 ### Access, magic links and abuse (D10–D12)
 - **Users:** `pending`, `approved`, `rejected` or `revoked`, with role `user` or `admin`. The admin is the address in `APP_ADMIN_EMAIL`, who signs in with a magic link like anyone else.
-- **Cap:** at most `APP_MAX_USERS=4` approved users, the admin not counted. Approving a fifth is refused until someone is revoked. Requests past the cap are kept as pending (a waitlist), up to `APP_MAX_PENDING=50`.
+- **Cap:** at most `APP_MAX_USERS=10` approved users, the admin not counted. Approving an eleventh is refused until someone is revoked. Requests past the cap are kept as pending (a waitlist), up to `APP_MAX_PENDING=50`.
 - **Tokens:**
   - Magic-link and session tokens are 256-bit random values, stored only as SHA-256.
   - Magic links are single-use. An approval link lasts 7 days, a sign-in link 30 minutes.
@@ -244,8 +246,8 @@ This is usage added to the user's existing plan; no new plan fee. If the plan's 
 | Langfuse Cloud | **Hobby, free** | $0 (50k units a month, 30 days) |
 | TLS (Railway, Let's Encrypt) | included | $0 |
 | Uptime monitor (optional) | free tier | $0 |
-| **Model use by users** | usage, capped | at most **$1.20** at default budgets (4 × $0.30), plus the admin's own; the global daily cap and provider limits as fuses |
-| **Total running cost** | | **about $9–12 a month** of Railway usage (less if the plan's included usage is spare) plus model use (realistically under $2 a month) |
+| **Model use by users** | usage, capped | at most **$3.00** at default budgets (10 × $0.30), plus the admin's own; the global daily cap and provider limits as fuses |
+| **Total running cost** | | **about $9–12 a month** of Railway usage (less if the plan's included usage is spare) plus model use (at most $3.00 until the admin adds to a budget) |
 | **Stage 12 development spend** (live checks, D2) | | **$0.30** cap: the go-live drill and a few live questions; no evaluation run is needed because the agent does not change |
 
 Figures re-checked in 12.1 (2026-12-21): Railway's plans page (Hobby $5 and Pro $20 a month, each including that much usage; RAM $10/GB-month, vCPU $20/month, volumes $0.15/GB-month, egress $0.05/GB, builds free); Supabase Free (500 MB, a pause after a week idle, no backups); Resend Free (3,000 a month, 100 a day); Langfuse Hobby (50k units, 30 days). Hetzner, the first plan's host, would have been about €6 a month fixed.
@@ -264,7 +266,7 @@ Figures re-checked in 12.1 (2026-12-21): Railway's plans page (Hobby $5 and Pro 
 | D9 | Budget enforcement | Reserve, run, settle (above): reserve $0.03, one active run a user, unknown costs charged at the reserve, crash recovery, the ledger, the global daily cap kept as a fuse. | No overspend under concurrency; every model cost counted. |
 | D10 | Authentication | Magic links only (no passwords): single-use, hashed, scanner-safe (redeem by POST), sessions of 30 days. The UI keeps its `ui` service key and forwards the user's session (`X-User-Session`); with `APP_USER_AUTH=on` every run, conversation and feedback route needs a valid session. `client` keys keep working for scripts and the evaluation. | Auth stays in the API; the UI stays thin; nothing to remember for users. |
 | D11 | Admin | Admin endpoints in the API (`/v1/admin/...`, admin role), a CLI over them (`codegraph users list|approve|reject|invite|budget|revoke|delete|resend`, run with `docker compose exec api`), and a small admin page in the UI. The notification email links to the admin page. | One set of rules, usable from a phone or a terminal. |
-| D12 | Limits | 4 approved users (admin excluded), default budget $0.30, 50 pending requests, rate limits on the public form. Contract v1 grows additively (new paths and problem types; `/v1/ask` unchanged for `client` keys). | The user's numbers; no breaking change for existing clients. |
+| D12 | Limits | 10 approved users (4 until 2026-12-22; admin excluded), default budget $0.30, 50 pending requests, rate limits on the public form. Contract v1 grows additively (new paths and problem types; `/v1/ask` unchanged for `client` keys). | The user's numbers; no breaking change for existing clients. |
 | D13 | Invitations | Personal invitations, yes (same path as approval). Generic invite codes, no. | Useful and nearly free; codes break per-person budgets. |
 | D14 | Example answers | Yes: about six recorded, judged answers on the public landing page (can be dropped if time is short). | Zero cost; shows the product to visitors waiting for approval. |
 
@@ -433,7 +435,7 @@ The unique index enforces "one active run per user" in the database itself, so t
 
 ### Settings and secrets added
 - **Settings:**
-  - App: `APP_USER_AUTH` (off), `APP_PUBLIC_URL`, `APP_ADMIN_EMAIL`, `APP_MAX_USERS` (4), `APP_MAX_PENDING` (50), `APP_DEFAULT_BUDGET_USD` (0.30), `APP_RUN_RESERVE_USD` (0.03), `APP_USER_MAX_ACTIVE_RUNS` (1).
+  - App: `APP_USER_AUTH` (off), `APP_PUBLIC_URL`, `APP_ADMIN_EMAIL`, `APP_MAX_USERS` (10), `APP_MAX_PENDING` (50), `APP_DEFAULT_BUDGET_USD` (0.30), `APP_RUN_RESERVE_USD` (0.03). One active run a user is the database's unique index, not a setting (12.4).
   - Links and sessions: `APP_APPROVAL_LINK_TTL_H` (168), `APP_SIGNIN_LINK_TTL_MIN` (30), `APP_SESSION_TTL_D` (30).
   - Database: `APP_DB_HEARTBEAT_H` (24).
   - Email: `EMAIL_BACKEND` (`log` / `resend`), `EMAIL_FROM`.
@@ -465,21 +467,8 @@ Each sub-task is one commit on `stage-12-public-demo`. **The user does every sig
 |---|---|---|---|
 | 12.1 ✅ | **Design, checks and accounts** | **Goal:** fix every open detail before code. **Done (2026-12-21):** docs checked (psycopg 3 and `psycopg_pool`; Supabase's pooler, TLS and schema exposure; Resend's send API and domain records; NiceGUI `app.storage.user`; Railway's plans, volumes, networking, Dockerfiles and config as code); prices re-checked; Railway assessed and chosen (D4, D7 revised; "Railway assessment"); the design written ("The design (12.1)": callers, the contract additions and problem types, the schema, Supabase security, tokens and sessions, the budget with its numbers, abuse limits, the threat model, settings and secrets); the external steps listed with their checks ("External steps"). Accounts are created at 12.9, guided. **Depends on:** approval of this plan. | high |
 | 12.2 ✅ | **The app store on Postgres** | **Goal:** the API's state in Postgres, SQLite kept for development. **Done (2026-12-21):** `AppStore` is a protocol over one shared SQL core with two backends, `SqliteStore` and `PostgresStore` (psycopg 3.3 and `psycopg_pool`; prepared statements off; a dropped connection replaced; the schema must exist and is never created). `open_store(settings)` picks Postgres when `APP_DATABASE_URL` is set (secret file `app_database_url`), schema `APP_DATABASE_SCHEMA`. Migrations are `.sql` files in `codegraph/api/migrations` (shared, or `.postgres` / `.sqlite` only), applied at start under an advisory lock: 1, Stage 10's tables (spend in micro-dollars, `owner` instead of `key_id`); 2, RLS on every table (Postgres). A Stage 10 SQLite file is converted in place. Every store call in async code now runs in a thread, including the run's spend (tracked, so shutdown waits for it). A heartbeat read every `APP_DB_HEARTBEAT_H` (24) hours; `doctor` gains `app-store` (it never writes). **Tests:** `tests/test_store.py`, one contract suite on both backends (parallel spend and turns, four replicas migrating at once, RLS, no credentials shown, the Stage 10 conversion); CI runs it against a `postgres:17-alpine` service. 1,295 unit tests pass; the OpenAPI contract and the gate are unchanged. **Depends on:** 12.1. | high |
-| 12.3 ✅ | **Users, access requests, magic links and sessions** | **Goal:** people, not just keys. **Done (2026-12-21):**
-
-- **Data:** migration 3 adds `users` (budget columns ready for 12.4), `login_tokens`, `sessions` and `events`, with RLS on Postgres; the store methods are shared by both backends.
-- **Logic:** `codegraph.api.accounts.Accounts` holds the rules.
-- **Routes:** `POST /v1/access-requests` (a honeypot field `website`), `POST /v1/auth/links`, `POST /v1/auth/sessions`, `DELETE /v1/auth/sessions/current`, `GET /v1/me`.
-- **Problem types:** `session-required`, `access-revoked`, `link-invalid`.
-- **Sessions:** `X-User-Session` is resolved in `authenticate` for `ui` keys (and with auth off). The caller's owner becomes `user:<id>`, and Langfuse's user id is the same, never an email. With `APP_USER_AUTH=on`, a `ui` key needs a session for every run and read except `/v1/index` (the UI's banner before sign-in).
-- **Limits:** `X-Client-IP` is trusted from `ui` keys only, with limits per IP an hour (429) and per address a day (silent drop, shared by both public routes).
-- **Email:** goes out through a `Mailer` off the request path. Only `LogMailer` exists so far; 12.5 adds Resend.
-- **Admin:** created from `APP_ADMIN_EMAIL` at startup.
-- **Contract:** v1 regenerated (additive; the UI's contract tests pass unchanged).
-- **Left to later sub-tasks:** the 4-user cap is enforced when approving (12.6, `capacity-full`), and the budget itself in 12.4.
-
-**Tests:** 13 store tests on both backends (parallel requests for one address make one user, parallel redeems of one link make one session, only digests stored, revoking ends sessions and links) and 16 API flow tests (`tests/test_accounts_api.py`). 1,334 unit tests pass; the gate is unchanged. **Depends on:** 12.2. | high |
-| 12.4 | **Per-user budgets** | **Goal:** $0.30 a user, never overspent. **Tasks:** budget columns, `reservations` and `ledger`; reserve, run, settle (D9) around `/v1/ask`, streams and conversation turns, condenser included; one active run a user; unknown cost charged at the reserve; crash recovery at startup; prices checked at startup; the global daily cap kept; `/v1/me` shows budget, spent, remaining. Tests: parallel asks against a small budget never exceed it; a timed-out run still settles; a crash leaves no money unaccounted. **Depends on:** 12.3. | high |
+| 12.3 ✅ | **Users, access requests, magic links and sessions** | **Goal:** people, not just keys. **Done (2026-12-21):** **Data:** migration 3 adds `users` (budget columns ready for 12.4), `login_tokens`, `sessions` and `events`, with RLS on Postgres; the store methods are shared by both backends. **Logic:** `codegraph.api.accounts.Accounts` holds the rules. **Routes:** `POST /v1/access-requests` (a honeypot field `website`), `POST /v1/auth/links`, `POST /v1/auth/sessions`, `DELETE /v1/auth/sessions/current`, `GET /v1/me`. **Problem types:** `session-required`, `access-revoked`, `link-invalid`. **Sessions:** `X-User-Session` is resolved in `authenticate` for `ui` keys (and with auth off). The caller's owner becomes `user:<id>`, and Langfuse's user id is the same, never an email. With `APP_USER_AUTH=on`, a `ui` key needs a session for every run and read except `/v1/index` (the UI's banner before sign-in). **Limits:** `X-Client-IP` is trusted from `ui` keys only, with limits per IP an hour (429) and per address a day (silent drop, shared by both public routes). **Email:** goes out through a `Mailer` off the request path. Only `LogMailer` exists so far; 12.5 adds Resend. **Admin:** created from `APP_ADMIN_EMAIL` at startup. **Contract:** v1 regenerated (additive; the UI's contract tests pass unchanged). **Left to later sub-tasks:** the user cap is enforced when approving (12.6, `capacity-full`), and the budget itself in 12.4. **Tests:** 12 store tests on both backends (parallel requests for one address make one user, parallel redeems of one link make one session, only digests stored, revoking ends sessions and links) and 16 API flow tests (`tests/test_accounts_api.py`). 1,334 unit tests pass; the gate is unchanged. **Depends on:** 12.2. | high |
+| 12.4 ✅ | **Per-user budgets** | **Goal:** $0.30 a user, never overspent. **Done (2026-12-22):** migration 4 adds `reservations` (a unique index: one active run a user) and `ledger`, with RLS on Postgres. `AppContext.admit` holds `APP_RUN_RESERVE_USD` ($0.03) after the rate limit and the daily cap and before the run slot; `codegraph.api.budget.Admission` ends it once: settled at the real cost (user's spend, the day's spend and a ledger row in one transaction), or released at no charge when nothing ran. A turn's condenser call and run are one `turn` charge. **Fails closed:** a cost not fully known (no price, a run that failed part way) is charged at the reserve. The money moves before the answer is sent, so `/v1/me` is current and the next question is never refused by the last one. **Recovery:** a failed settle is retried; a reservation older than the deadline plus 10 minutes is charged at the reserve (`expired`) at startup, or when it stands in its user's way. Startup refuses a configured model without a price. Problem types `user-budget-exhausted` (403, `remaining_usd`) and `run-in-progress` (409, `Retry-After: 5`); contract v1 regenerated (additive). The user cap became 10. **Known limit:** Jev's price is kept by concrete model (`jev-1.14.0`) but the setting is the alias `jev-latest`: when TypeSafe moves it, costs become unknown and every run is charged $0.03, with a warning in the log, until the new model's price is added (an alert for it belongs in 12.10). **For 12.6:** deleting a user removes their reservation, so refuse it while a run is in flight. **Tests:** store tests on both backends (parallel reserves and settles, ten users at once) and `tests/test_budget_api.py`; 1,401 unit tests pass; the gate is unchanged. **Depends on:** 12.3. | high |
 | 12.5 | **Email** | **Goal:** the four messages delivered. **Tasks:** `EmailSender` with `resend` (httpx, timeout, retries on 429/5xx), `log` (development: the link goes to the log) and a test fake; plain-text and simple HTML templates with the public base URL (`APP_PUBLIC_URL`); sending off the request path; failures recorded on the user so the admin can resend. Settings `EMAIL_BACKEND`, `EMAIL_FROM`, `APP_ADMIN_EMAIL`, secret `resend_api_key`. **Depends on:** 12.3. | medium |
 | 12.6 | **Admin: API, CLI and invitations** | **Goal:** run the demo from a phone or a terminal. **Tasks:** `/v1/admin/users` (list with status, budget, spent, remaining, last active), approve, reject, revoke, delete, invite, budget add and set, reset spent, resend link, each writing a ledger or audit row; the admin role from `APP_ADMIN_EMAIL`; the CLI `codegraph users ...` over the same service layer; the notification email links to the admin page. **Depends on:** 12.4, 12.5. | medium |
 | 12.7 | **UI: landing, sign-in, budget and admin page** | **Goal:** the visitor's and the admin's flows in NiceGUI, with no logic of its own. **Tasks:** a public landing page (what the project is, request access with the privacy note, "send me a sign-in link"); `/auth` with a **Continue** button; the session in `app.storage.user`; the remaining budget in the header; the new problem types shown plainly; sign out; trace links only when the API sends them (the admin); an admin page (table and buttons) for admin sessions. The fake API and the contract tests updated; `cd ui && uv run pytest`. **Depends on:** 12.3–12.6 (contract). | medium |

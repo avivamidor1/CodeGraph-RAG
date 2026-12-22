@@ -124,9 +124,13 @@ class Settings(BaseSettings):
     app_user_auth: Literal["on", "off"] = "off"
     app_admin_email: str | None = None
     app_public_url: str = "http://127.0.0.1:8080"
-    app_max_users: int = Field(default=4, ge=0)
+    app_max_users: int = Field(default=10, ge=0)
     app_max_pending: int = Field(default=50, ge=0)
     app_default_budget_usd: float = Field(default=0.30, ge=0)
+    # 12.4: held from a user's budget while their run is in flight (one at a time), then
+    # replaced by the run's cost; also what a run of unknown cost is charged. Over 3x the
+    # largest run measured with D* ($0.009): raise it with a dearer answer model.
+    app_run_reserve_usd: float = Field(default=0.03, gt=0)
     app_approval_link_ttl_h: float = Field(default=168.0, gt=0)
     app_signin_link_ttl_min: float = Field(default=30.0, gt=0)
     app_session_ttl_d: float = Field(default=30.0, gt=0)

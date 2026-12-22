@@ -123,7 +123,7 @@ Run the same pipeline on the second repo **without tuning**, using a small quest
 
 ### Stage 12: Public production demo and deployment
 **Approved 2026-12-21** (decisions D1–D14 and sub-tasks 12.1–12.12 in [stage-12](stages/stage-12-public-demo.md)); 12.1 (the design) done, with hosting revised to Railway and the domain `codegraph.autofiy.app`.
-Run the existing app (the Stage 10 API and UI serving D\*, unchanged) as a live public demo for **at most 4 approved users**:
+Run the existing app (the Stage 10 API and UI serving D\*, unchanged) as a live public demo for **at most 10 approved users**:
 - a visitor requests access with an email address, and the admin is notified by email;
 - the admin approves or rejects, and an approved user signs in with a personal magic link;
 - each user has a **$0.30 budget**, enforced in the API by reserving before a run and settling after it, with one active run per user;
