@@ -62,9 +62,11 @@ Commands:
 
 import argparse
 import json
+import socket
 import subprocess
 import sys
 import tempfile
+from contextlib import suppress
 from pathlib import Path
 
 from codegraph.config import MissingSecretError, get_settings
@@ -2018,10 +2020,9 @@ def _index_rebuild(args: argparse.Namespace) -> int:
 
 
 def _index_compare(args: argparse.Namespace) -> int:
-    from qdrant_client import QdrantClient
-
     from codegraph.evaluation.dataset import read_items
     from codegraph.ingestion.repo import repo_name
+    from codegraph.qdrant import connect_qdrant
     from codegraph.retrieval.compare import compare_collections, format_diff
     from codegraph.retrieval.embeddings import VoyageEmbeddings
 
@@ -2040,7 +2041,7 @@ def _index_compare(args: argparse.Namespace) -> int:
             print(f"error: {err}", file=sys.stderr)
             return 1
         vectors = [embedder.embed_query(q) for q in queries]
-    client = QdrantClient(url=settings.qdrant_url, timeout=120)
+    client = connect_qdrant(settings, timeout=120)
     try:
         diff = compare_collections(
             client,
@@ -2059,7 +2060,7 @@ def _index_compare(args: argparse.Namespace) -> int:
 
 
 def _index(args: argparse.Namespace) -> int:
-    from qdrant_client import QdrantClient
+    from codegraph.qdrant import connect_qdrant
 
     if args.update:
         return _index_update(args)
@@ -2090,7 +2091,7 @@ def _index(args: argparse.Namespace) -> int:
     if args.reference_bm25:
         from codegraph.retrieval.qdrant_bm25 import build_reference_index, reference_collection
 
-        client = QdrantClient(url=settings.qdrant_url, timeout=120)
+        client = connect_qdrant(settings, timeout=120)
         try:
             avg_len = build_reference_index(
                 client,
@@ -2130,7 +2131,7 @@ def _index(args: argparse.Namespace) -> int:
         bm25_k1=settings.bm25_k1,
         bm25_b=settings.bm25_b,
     )
-    client = QdrantClient(url=settings.qdrant_url, timeout=120)
+    client = connect_qdrant(settings, timeout=120)
     try:
         report = build_index(
             client,
@@ -2531,6 +2532,18 @@ def _serve_bundle(args: argparse.Namespace) -> int:
     return 0
 
 
+def _serve_pack(args: argparse.Namespace) -> int:
+    from codegraph.serving.bootstrap import pack_bundle
+
+    try:
+        sha, size = pack_bundle(args.bundle, args.out)
+    except _serve_errors() as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    print(f"packed {args.out}: {size / 1e6:.1f} MB\nSERVE_BUNDLE_SHA256={sha}")
+    return 0
+
+
 def _serve_restore(args: argparse.Namespace) -> int:
     from codegraph.serving.bundle import restore_snapshot
 
@@ -2547,12 +2560,11 @@ def _serve_restore(args: argparse.Namespace) -> int:
 
 
 def _serve_check(args: argparse.Namespace) -> int:
-    from qdrant_client import QdrantClient
-
+    from codegraph.qdrant import connect_qdrant
     from codegraph.serving.bundle import open_served
 
     settings = get_settings()
-    client = QdrantClient(url=settings.qdrant_url, timeout=30)
+    client = connect_qdrant(settings, timeout=30)
     try:
         served = open_served(settings, client, args.collection, bundle_dir=args.bundle_dir)
     except _serve_errors() as err:
@@ -2570,9 +2582,8 @@ def _serve_check(args: argparse.Namespace) -> int:
 
 
 def _serve_init(args: argparse.Namespace) -> int:
-    from qdrant_client import QdrantClient
-
     from codegraph.doctor import SERVING_CHECKS, exit_code, format_report, run_doctor
+    from codegraph.qdrant import connect_qdrant
     from codegraph.retrieval.embeddings import VoyageEmbeddings
     from codegraph.serving.init import plan_index_step, run_index_step, write_secrets
 
@@ -2594,7 +2605,7 @@ def _serve_init(args: argparse.Namespace) -> int:
         print(f"   MISSING {name}: set {name.upper()} in .env and run again", file=sys.stderr)
 
     print("2. the served index")
-    client = QdrantClient(url=settings.qdrant_url, timeout=600)
+    client = connect_qdrant(settings, timeout=600)
     embedder = None
 
     def make_embedder() -> VoyageEmbeddings:
@@ -2675,7 +2686,17 @@ def _serve_api(args: argparse.Namespace) -> int:
             os.environ["APP_PORT"] = str(args.port)
         get_settings.cache_clear()
         settings = get_settings()
-    uvicorn.run(
+    if settings.serve_bootstrap == "on":
+        from codegraph.api.observability import configure_logging
+        from codegraph.serving.bootstrap import bootstrap
+
+        configure_logging(settings.app_log_level)
+        try:
+            bootstrap(settings)
+        except _serve_errors() as err:
+            print(f"error: the served index could not be prepared: {err}", file=sys.stderr)
+            return 1
+    config = uvicorn.Config(
         "codegraph.api.app:app_factory",
         factory=True,
         host=settings.app_host,
@@ -2687,7 +2708,19 @@ def _serve_api(args: argparse.Namespace) -> int:
         access_log=False,  # the API writes its own access line
         proxy_headers=True,  # X-Forwarded-* from the reverse proxy (FORWARDED_ALLOW_IPS)
     )
-    return 0
+    server = uvicorn.Server(config)
+    with suppress(KeyboardInterrupt):
+        server.run(sockets=_sockets(settings.app_host, settings.app_port))
+    return 0 if server.started else 3  # uvicorn's own code for a failed startup
+
+
+def _sockets(host: str, port: int) -> list[socket.socket] | None:
+    """``APP_HOST=::`` means every address of both families (12.9: Railway's private network).
+    asyncio alone would make that socket IPv6-only, which its IPv4 callers and the image's own
+    health check cannot reach; None leaves any other host to uvicorn."""
+    if host != "::" or not socket.has_dualstack_ipv6():
+        return None
+    return [socket.create_server(("::", port), family=socket.AF_INET6, dualstack_ipv6=True)]
 
 
 def _serve_openapi(args: argparse.Namespace) -> int:
@@ -3322,6 +3355,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     serve_bundle.add_argument("--force", action="store_true", help="replace an existing bundle")
     serve_bundle.set_defaults(handler=_serve_bundle)
+    serve_pack = serve_commands.add_parser(
+        "pack", help="pack a bundle with its snapshot into the archive SERVE_BOOTSTRAP fetches"
+    )
+    serve_pack.add_argument("bundle", type=Path, help="the bundle folder (made with --snapshot)")
+    serve_pack.add_argument("--out", type=Path, required=True, help="the .tar.gz to write")
+    serve_pack.set_defaults(handler=_serve_pack)
     serve_restore = serve_commands.add_parser(
         "restore", help="restore a bundle's Qdrant snapshot into a collection"
     )

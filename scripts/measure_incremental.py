@@ -29,14 +29,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from qdrant_client import QdrantClient
-
 from codegraph.config import get_settings
 from codegraph.evaluation.dataset import read_items
 from codegraph.incremental import run_index_update, run_rebuild
 from codegraph.ingestion.chunk import read_chunks
 from codegraph.ingestion.pipeline import output_paths
 from codegraph.ingestion.repo import repo_name
+from codegraph.qdrant import connect_qdrant
 from codegraph.retrieval.cache import BytesCache
 from codegraph.retrieval.compare import compare_collections
 from codegraph.retrieval.embeddings import VoyageEmbeddings
@@ -84,7 +83,7 @@ def main() -> int:
     dataset = Path("evals") / f"{repo}-{settings.target_repo_commit[:7]}"
     out_path = dataset / "results" / "incremental" / "measurements-9.7.json"
     langfuse = None if args.no_trace or args.dry_run else get_langfuse(settings)
-    client = QdrantClient(url=settings.qdrant_url, timeout=300)
+    client = connect_qdrant(settings, timeout=300)
     project_cache = BytesCache(settings.cache_dir / "embeddings.sqlite")
     questions = [i.question for i in read_items(dataset / "v1.jsonl") if i.split == "dev"]
     base_chunks = output_paths(settings.chunks_dir, repo, settings.target_repo_commit)[0]

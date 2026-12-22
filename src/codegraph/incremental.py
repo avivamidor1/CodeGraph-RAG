@@ -34,6 +34,7 @@ from codegraph.ingestion.chunk import read_chunks
 from codegraph.ingestion.pipeline import output_paths, run_chunking
 from codegraph.ingestion.repo import checkout_at, ensure_repo, fetch_commit, repo_name
 from codegraph.ingestion.update import ChunkUpdateOutput, run_chunk_update
+from codegraph.qdrant import connect_qdrant
 from codegraph.retrieval.embeddings import VoyageEmbeddings
 from codegraph.retrieval.index import (
     IndexFingerprint,
@@ -78,7 +79,7 @@ def run_index_update(
 ) -> IndexUpdateRun:
     repo = repo_name(settings.target_repo_url)
     own_client = client is None
-    client = client or QdrantClient(url=settings.qdrant_url, timeout=120)
+    client = client or connect_qdrant(settings, timeout=120)
     embedder = embedder or VoyageEmbeddings.from_settings(settings, langfuse=langfuse)
     try:
         with traced_span(
@@ -275,7 +276,7 @@ def run_rebuild(
         )
     repo = repo_name(settings.target_repo_url)
     own_client = client is None
-    client = client or QdrantClient(url=settings.qdrant_url, timeout=120)
+    client = client or connect_qdrant(settings, timeout=120)
     embedder = embedder or VoyageEmbeddings.from_settings(settings, langfuse=langfuse)
     try:
         pivot = None

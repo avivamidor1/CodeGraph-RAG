@@ -451,9 +451,9 @@ def create_app(
             mailer=mailer or make_mailer(settings),
         )
         if own_client:
-            from qdrant_client import QdrantClient
+            from codegraph.qdrant import connect_qdrant
 
-            ctx.client = QdrantClient(url=settings.qdrant_url, timeout=30)
+            ctx.client = connect_qdrant(settings, timeout=30)
             ctx.langfuse = _optional_langfuse(settings)
         app.state.ctx = ctx
         await asyncio.to_thread(ctx.accounts.ensure_admin)

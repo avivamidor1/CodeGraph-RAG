@@ -74,9 +74,9 @@ _QUERY = "Which function adds two numbers?"
 
 @guarded("qdrant")
 def check_qdrant(settings: Settings) -> CheckResult:
-    from qdrant_client import QdrantClient
+    from codegraph.qdrant import connect_qdrant
 
-    client = QdrantClient(url=settings.qdrant_url, timeout=int(_TIMEOUT_S))
+    client = connect_qdrant(settings, timeout=int(_TIMEOUT_S))
     try:
         version = client.info().version
         collections = len(client.get_collections().collections)
@@ -89,17 +89,16 @@ def check_qdrant(settings: Settings) -> CheckResult:
 
 @guarded("qdrant-index")
 def check_qdrant_index(settings: Settings) -> CheckResult:
-    from qdrant_client import QdrantClient
-
     from codegraph.ingestion.pipeline import output_paths
     from codegraph.ingestion.repo import repo_name
+    from codegraph.qdrant import connect_qdrant
     from codegraph.retrieval.index import file_sha256, read_index_info
 
     name = settings.qdrant_collection
     chunks_path, _ = output_paths(
         settings.chunks_dir, repo_name(settings.target_repo_url), settings.target_repo_commit
     )
-    client = QdrantClient(url=settings.qdrant_url, timeout=int(_TIMEOUT_S))
+    client = connect_qdrant(settings, timeout=int(_TIMEOUT_S))
     try:
         info = read_index_info(client, name)
     finally:
@@ -285,14 +284,13 @@ def check_jev(settings: Settings) -> CheckResult:
 @guarded("serve-index")
 def check_serve_index(settings: Settings) -> CheckResult:
     """The served collection matches a bundle whose files all match their hashes."""
-    from qdrant_client import QdrantClient
-
+    from codegraph.qdrant import connect_qdrant
     from codegraph.retrieval.index import read_index_info
     from codegraph.serving.bundle import open_served
     from codegraph.target import serve_collection
 
     name = serve_collection(settings)  # refuses QDRANT_COLLECTION before any call
-    client = QdrantClient(url=settings.qdrant_url, timeout=int(_TIMEOUT_S))
+    client = connect_qdrant(settings, timeout=int(_TIMEOUT_S))
     try:
         info = read_index_info(client, name)
         if info is None:

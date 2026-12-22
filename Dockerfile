@@ -7,29 +7,34 @@
 #   docker build --target ui  -t codegraph-ui  .
 #
 # api: the FastAPI service (the root project with the `api` extra). ui: the NiceGUI client, built
-# from ui/, its own uv project with its own lock (D13). Data never goes into an image: the
-# serving bundle is mounted read-only at /data/serve and caches live on a volume at /data/cache.
+# from ui/, its own uv project with its own lock (D13). backup: the nightly database dump (12.9).
+# Data never goes into an image: the serving bundle is mounted read-only at /data/serve and
+# caches live on a volume at /data/cache; in production both are on one volume at /data.
+#
+# A host that cannot name a target (Railway builds the last stage) sets the build variable
+# SERVICE to api, ui or backup instead (12.9). For the same host there are no cache mounts: it
+# accepts only ids with its own service id written in. Layers do the caching.
+ARG SERVICE=api
 
 # The builder's interpreter must be the runtime's (same path), so both are Python 3.12 on
 # Debian trixie; uv is the version that wrote the locks. Pinned by digest.
 ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.13.6-python3.12-trixie-slim@sha256:bf889bda77474aa50c351caf1538b855ef2b7a30add45f26ca50dcb6ade06402
 ARG PYTHON_IMAGE=python:3.12-slim-trixie@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
+ARG POSTGRES_IMAGE=postgres:17@sha256:0d938e975177bef9f1f61f3f9dbcf2e0aa0a139568f66d3415ed8892eb97f6ac
 
 # --- api: build -----------------------------------------------------------------------------
 FROM ${UV_IMAGE} AS api-build
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_NO_DEV=1 \
+    UV_NO_CACHE=1 \
     UV_PYTHON_DOWNLOADS=0
 WORKDIR /app
-RUN --mount=type=cache,target=/root/.cache/uv \
-    --mount=type=bind,source=uv.lock,target=uv.lock \
-    --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
-    uv sync --locked --no-install-project --extra api
-COPY pyproject.toml uv.lock README.md ./
+COPY pyproject.toml uv.lock ./
+RUN uv sync --locked --no-install-project --extra api
+COPY README.md ./
 COPY src ./src
-RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --locked --extra api --no-editable
+RUN uv sync --locked --extra api --no-editable
 # Voyage counts tokens with its tokenizer from Hugging Face; fetch it now so the container
 # starts without network access to the Hub (found in 10.6).
 ARG EMBEDDING_MODEL=voyage-code-4
@@ -54,12 +59,16 @@ RUN groupadd --system --gid 10001 app \
 # Owned by root, so the app cannot change its own code.
 COPY --from=api-build /app/.venv /app/.venv
 COPY --from=api-build /opt/hf /opt/hf
+COPY deploy/ca /etc/codegraph/ca
+COPY deploy/entrypoint.sh /usr/local/bin/entrypoint.sh
 ENV PATH=/app/.venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     HF_HOME=/opt/hf \
     HF_HUB_OFFLINE=1 \
     DATA_DIR=/data \
+    APP_UID=10001 \
+    APP_VOLUME_DIRS="/data/serve /data/cache" \
     APP_HOST=0.0.0.0 \
     APP_PORT=8000
 WORKDIR /app
@@ -67,6 +76,7 @@ USER 10001:10001
 EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=3s --start-period=90s --retries=3 \
   CMD ["python", "-c", "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2).status == 200 else 1)"]
+ENTRYPOINT ["entrypoint.sh"]
 CMD ["codegraph", "serve", "api"]
 
 # --- ui: build ------------------------------------------------------------------------------
@@ -74,16 +84,14 @@ FROM ${UV_IMAGE} AS ui-build
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_NO_DEV=1 \
+    UV_NO_CACHE=1 \
     UV_PYTHON_DOWNLOADS=0
 WORKDIR /app
-RUN --mount=type=cache,target=/root/.cache/uv \
-    --mount=type=bind,source=ui/uv.lock,target=uv.lock \
-    --mount=type=bind,source=ui/pyproject.toml,target=pyproject.toml \
-    uv sync --locked --no-install-project
-COPY ui/pyproject.toml ui/uv.lock ui/README.md ./
+COPY ui/pyproject.toml ui/uv.lock ./
+RUN uv sync --locked --no-install-project
+COPY ui/README.md ./
 COPY ui/src ./src
-RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --locked --no-editable
+RUN uv sync --locked --no-editable
 
 # --- ui: runtime ----------------------------------------------------------------------------
 FROM ${PYTHON_IMAGE} AS ui
@@ -111,3 +119,19 @@ EXPOSE 8080
 HEALTHCHECK --interval=15s --timeout=3s --start-period=30s --retries=3 \
   CMD ["python", "-c", "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/', timeout=2).status == 200 else 1)"]
 CMD ["codegraph-ui"]
+
+# --- backup: the nightly pg_dump (12.9) ------------------------------------------------------
+# Postgres 17's own client: pg_dump must be at least as new as the server.
+FROM ${POSTGRES_IMAGE} AS backup
+COPY deploy/ca /etc/codegraph/ca
+COPY deploy/entrypoint.sh deploy/backup.sh /usr/local/bin/
+ENV APP_UID=999 \
+    APP_VOLUME_DIRS=/backups \
+    BACKUP_DIR=/backups
+RUN install -d -o postgres -g postgres /backups
+USER postgres
+ENTRYPOINT ["entrypoint.sh"]
+CMD ["backup.sh"]
+
+# --- the stage a build without --target gets -------------------------------------------------
+FROM ${SERVICE} AS selected

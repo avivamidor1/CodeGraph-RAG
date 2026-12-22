@@ -38,6 +38,7 @@ from codegraph.graph.store import graph_paths
 from codegraph.ingestion.files import discover_files
 from codegraph.ingestion.pipeline import output_paths
 from codegraph.ingestion.repo import head_commit, worktree_path
+from codegraph.qdrant import connect_qdrant, qdrant_headers
 from codegraph.retrieval.index import (
     IndexFingerprint,
     IndexInfo,
@@ -291,7 +292,10 @@ def _download_snapshot(
     size = 0
     try:
         dest.parent.mkdir(parents=True, exist_ok=True)
-        with httpx.stream("GET", url, timeout=600) as response, dest.open("wb") as out:
+        with (
+            httpx.stream("GET", url, timeout=600, headers=qdrant_headers(settings)) as response,
+            dest.open("wb") as out,
+        ):
             response.raise_for_status()
             for block in response.iter_bytes(1 << 20):
                 digest.update(block)
@@ -322,7 +326,7 @@ def write_bundle(
     """
     collection = serve_collection(settings, collection)
     own_client = client is None
-    client = client or QdrantClient(url=settings.qdrant_url, timeout=120)
+    client = client or connect_qdrant(settings, timeout=120)
     started = time.perf_counter()
     try:
         local = locate_index(settings, client, collection)
@@ -512,7 +516,7 @@ def restore_snapshot(
     if not path.is_file() or file_sha256(path) != entry.sha256:
         raise BundleError(f"{path} is missing or does not match the manifest")
     own_client = client is None
-    client = client or QdrantClient(url=settings.qdrant_url, timeout=600)
+    client = client or connect_qdrant(settings, timeout=600)
     try:
         if client.collection_exists(collection) and not force:
             raise BundleError(f"{collection!r} exists: pass --force to overwrite it")

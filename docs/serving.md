@@ -4,6 +4,8 @@ How to run, operate and troubleshoot the CodeGraph RAG service: the API (`codegr
 
 ## What runs where
 
+This page is the local Compose stack. The public demo on Railway is set up by [deploy/railway.md](../deploy/railway.md) (12.9).
+
 | Piece | Where | Port (host) | Reads | Writes |
 |---|---|---|---|---|
 | `qdrant` | container, `qdrant/qdrant:v1.20.3` | 127.0.0.1:6335 (HTTP), 6336 (gRPC) | volume `qdrant_storage` | the same volume |
@@ -69,7 +71,7 @@ Set in `.env` for a local `uv run codegraph serve api`. Under Compose, `docker-c
 |---|---|---|
 | `APP_API_KEYS` | `[]` | JSON list of `{id, sha256, kind}`. Kind `client` asks; `ui` asks for end users (`X-End-User`); `metrics` reads `/metrics` only. In Compose, the secret file `app_api_keys`. |
 | `APP_AUTH` | `on` | `off` is refused unless `APP_HOST` is loopback. |
-| `APP_HOST`, `APP_PORT` | `127.0.0.1`, `8000` | Where uvicorn binds; the image sets `0.0.0.0`. |
+| `APP_HOST`, `APP_PORT` | `127.0.0.1`, `8000` | Where uvicorn binds; the image sets `0.0.0.0`. `::` takes both IPv6 and IPv4 (12.9). |
 | `APP_RATE_LIMIT_PER_MINUTE` | 10 | Runs a minute per key, or per end user of a `ui` key. |
 | `APP_DAILY_BUDGET_USD` | 1.0 | The day's spend cap (UTC days), summed from runs and condenser calls and kept in `app.sqlite`, so a restart does not reset it. |
 | `APP_RUN_COST_RESERVE_USD` | 0.02 | A run is admitted only while today's spend plus this reserve fits under the cap. |
@@ -98,6 +100,8 @@ Set in `.env` for a local `uv run codegraph serve api`. Under Compose, `docker-c
 | `CONDENSE_LLM_MODEL`, `_EFFORT`, `_THINKING`, `_MAX_TOKENS` | Haiku 5.5, low, disabled, 1024 | The follow-up condenser (`condense-v3`). |
 | `SERVE_COLLECTION` | `codegraph_serve` | The served collection; `QDRANT_COLLECTION` is refused. |
 | `SERVE_BUNDLE_DIR` | `DATA_DIR/serve` | Where bundles are. |
+| `SERVE_BOOTSTRAP`, `SERVE_BUNDLE_URL`, `SERVE_BUNDLE_SHA256`, `SERVE_FETCH_TOKEN` | `off`, unset | 12.9: `on` makes `serve api` first fetch the pinned archive (`codegraph serve pack`) and restore its snapshot, when this machine does not hold that index yet. It replaces the served collection if that is another index. |
+| `QDRANT_API_KEY` | unset | 12.9: the key of a Qdrant that wants one (secret file `qdrant_api_key`). |
 | `SECRETS_DIR` | unset | A folder with one file per secret (`/run/secrets` in Compose). |
 | `LANGFUSE_PUBLIC_URL`, `LANGFUSE_PROJECT_ID` | empty | The base of trace links for browsers (Compose: `http://localhost:3000`); the project id skips a lookup. |
 
@@ -276,4 +280,4 @@ The UI is a thin client, and any other client can replace it with no backend cha
 - **No scheduled index updates.** Updating the served release is the manual three-command flow above (Stage 9's decision for the move to production).
 - **Not exercised end to end** (10.13, deferred): a judged run through the API, a live update while serving, a load test, and failure drills against the containers. These are covered by unit tests only.
 - **Metrics are not scraped and nothing alerts.**
-- **Backups.** The served index can be rebuilt from a bundle, but `app.sqlite` (today's spend, conversations) is not backed up.
+- **Backups.** The served index can be rebuilt from a bundle, but this stack's `app.sqlite` (today's spend, conversations) is not backed up. The public demo's Postgres is, nightly (`deploy/backup.sh`).

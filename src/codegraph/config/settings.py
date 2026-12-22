@@ -72,12 +72,21 @@ class Settings(BaseSettings):
     langfuse_public_url: str | None = None
     langfuse_project_id: str | None = None
     qdrant_url: str = "http://localhost:6335"  # host port from docker-compose.yml
+    # 12.9: the server's key (its QDRANT__SERVICE__API_KEY); unset in development
+    qdrant_api_key: SecretStr | None = None
     qdrant_collection: str = "codegraph_chunks"
     # --- Serving (Stage 10): the app's own collection, never QDRANT_COLLECTION, and the
     # folder of serving bundles (``codegraph serve bundle``), one per served commit; unset,
     # DATA_DIR/serve (the ``bundle_dir`` property) ---
     serve_collection: str = "codegraph_serve"
     serve_bundle_dir: Path | None = None
+    # 12.9: SERVE_BOOTSTRAP=on: `serve api` first fetches the served index when it is missing
+    # (codegraph.serving.bootstrap): the archive at SERVE_BUNDLE_URL, whose SHA-256 must be
+    # SERVE_BUNDLE_SHA256, with SERVE_FETCH_TOKEN (read-only) for a private GitHub release.
+    serve_bootstrap: Literal["on", "off"] = "off"
+    serve_bundle_url: str | None = None
+    serve_bundle_sha256: str | None = Field(default=None, pattern=r"^[0-9a-fA-F]{64}$")
+    serve_fetch_token: SecretStr | None = None
     # --- The API (Stage 10.4; 10.5 adds the limits): agent runs at once, one thread each ---
     app_max_concurrent_runs: int = Field(default=4, ge=1)
     # 10.5. Keys: a JSON list of ApiKeyEntry, best as the secret file app_api_keys. Auth off is

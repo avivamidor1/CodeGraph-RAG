@@ -42,6 +42,7 @@ from qdrant_client import QdrantClient, models
 from codegraph.config import Settings, get_settings
 from codegraph.ingestion.chunk import Chunk
 from codegraph.ingestion.header import embedding_text
+from codegraph.qdrant import connect_qdrant
 from codegraph.retrieval.bm25 import BM25Encoder, BM25Stats
 from codegraph.retrieval.embeddings import VoyageEmbeddings
 from codegraph.retrieval.filters import SearchFilter
@@ -254,7 +255,7 @@ class HybridRetriever(BaseRetriever):
         """
         settings = settings or get_settings()
         return cls.from_collection(
-            QdrantClient(url=settings.qdrant_url, timeout=60),
+            connect_qdrant(settings, timeout=60),
             collection or settings.qdrant_collection,
             VoyageEmbeddings.from_settings(settings, use_cache=use_cache, langfuse=langfuse),
             reranker=VoyageReranker.from_settings(settings, use_cache=use_cache, langfuse=langfuse),
