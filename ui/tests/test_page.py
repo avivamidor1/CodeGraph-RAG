@@ -92,7 +92,7 @@ async def test_a_refusal_is_explained(user: User, fake_api) -> None:
     fake_api.turn_problem = problem("rate-limited", 429, retry_after=7)
     await open_page(user)
     user.find(ui.input).type("Who calls get_dependant?").trigger("keydown.enter")
-    await user.should_see("Too many questions for now. Try again in 7 s.", retries=50)
+    await user.should_see("Too many requests for now. Try again in 7 s.", retries=50)
 
 
 async def test_a_new_conversation_starts_fresh(user: User, fake_api) -> None:
@@ -106,5 +106,5 @@ async def test_a_new_conversation_starts_fresh(user: User, fake_api) -> None:
 
 async def test_an_unreachable_api_is_said_plainly(user: User, fake_api) -> None:
     fake_api.down = True
-    await open_page(user)
-    await user.should_see("The API is not reachable.")
+    await user.open("/")
+    await user.should_see("The API is not reachable.", retries=50)

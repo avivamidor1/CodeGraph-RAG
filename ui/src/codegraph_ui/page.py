@@ -1,4 +1,4 @@
-"""The chat page (Stage 10.9).
+"""The chat page (Stage 10.9), for a signed-in person when the API asks for one (12.7).
 
 One browser tab is one conversation (``app.storage.tab``); its first question creates it on
 the API. Each turn streams: the question the agent answers (``condensed``), a step list as
@@ -7,18 +7,23 @@ citation chips, the code graph it used, its route and its trace link. Citations 
 nodes open the source panel on the right, read from ``/v1/source`` at the served commit.
 """
 
-import hashlib
 import html
-import uuid
 from typing import Any
 
 from nicegui import app, ui
 
 from codegraph_ui.api import Api, ApiError
 from codegraph_ui.graph import graph_options
-from codegraph_ui.models import Answer, Condensed, IndexInfo, Problem, Progress
+from codegraph_ui.models import Answer, Condensed, IndexInfo, Me, Progress
+from codegraph_ui.people import (
+    SESSION_ENDED,
+    UNREACHABLE,
+    budget_text,
+    drop_session,
+    problem_text,
+    sign_out,
+)
 from codegraph_ui.settings import UiSettings
-from codegraph_ui.theme import apply_theme
 
 EXAMPLES = [
     "How does OAuth2PasswordBearer get the token out of a request?",
@@ -34,18 +39,6 @@ STEPS = {
     "rewrite_query": "Rewriting the search",
     "generate": "Writing the answer",
     "grounding_check": "Checking the citations",
-}
-MESSAGES = {
-    "rate-limited": "Too many questions for now.",
-    "budget-exhausted": "Today's spending limit is reached.",
-    "overloaded": "The service is busy.",
-    "index-updating": "The index is being updated.",
-    "index-unavailable": "The index is not available.",
-    "run-timeout": "The answer took too long.",
-    "conversation-full": "This conversation is full: start a new one.",
-    "unauthorized": "The UI's API key was not accepted.",
-    "forbidden": "The UI's API key may not ask questions.",
-    "internal": "Something went wrong while answering.",
 }
 
 
@@ -82,38 +75,14 @@ def with_code_citations(text: str, answer: Answer) -> str:
     return text
 
 
-def problem_text(problem: Problem) -> str:
-    text = MESSAGES.get(problem.kind, problem.title)
-    if problem.retry_after and problem.kind in ("rate-limited", "overloaded", "index-updating"):
-        text += f" Try again in {problem.retry_after} s."
-    return text
-
-
-def end_user_id(storage_secret: str) -> str:
-    """An opaque id per visitor (per browser with a storage secret, else per tab), so the
-    API's rate limit counts visitors apart. Never the visitor's own data."""
-    if storage_secret:
-        raw = str(app.storage.browser.get("id", ""))
-    else:
-        raw = app.storage.tab.setdefault("visitor", uuid.uuid4().hex)
-    return hashlib.sha256(raw.encode()).hexdigest()[:16]
-
-
 class ChatPage:
-    def __init__(self, settings: UiSettings) -> None:
-        self.settings = settings
-        self.api = Api(
-            settings.api_url,
-            settings.api_key,
-            end_user=end_user_id(settings.storage_secret),
-        )
+    def __init__(self, settings: UiSettings, api: Api, me: Me | None, index: IndexInfo) -> None:
+        self.settings, self.api, self.me, self.index = settings, api, me, index
         self.tab = app.storage.tab
 
     # --- layout ---------------------------------------------------------------------------
 
     async def build(self) -> None:
-        ui.page_title(self.settings.title)
-        apply_theme()  # high-contrast dark: every color is in codegraph_ui.theme
         with (
             ui.right_drawer(value=False)
             .props("width=640 bordered overlay elevated")
@@ -123,10 +92,21 @@ class ChatPage:
             self.source_box = ui.column().classes("w-full gap-2")
         with ui.header().classes("cg-header items-center justify-between"):
             ui.label(self.settings.title).classes("text-lg font-semibold tracking-tight")
-            self.banner = ui.label("").classes("cg-muted cg-mono text-xs")
-            ui.button("New conversation", icon="add", on_click=self.new_conversation).props(
-                "flat color=white"
-            )
+            self.banner = ui.label("").classes("cg-muted cg-mono text-xs gt-sm")
+            with ui.row().classes("items-center gap-1 max-w-full"):
+                if self.me:
+                    self.budget = ui.label(budget_text(self.me)).classes("cg-budget text-sm mr-2")
+                ui.button("New conversation", icon="add", on_click=self.new_conversation).props(
+                    "flat color=white"
+                )
+                if self.me and self.me.role == "admin":
+                    ui.button("Admin", on_click=lambda: ui.navigate.to("/admin")).props(
+                        "flat color=white"
+                    )
+                if self.me:
+                    ui.button("Sign out", on_click=lambda: sign_out(self.api)).props(
+                        "flat color=white"
+                    )
         with ui.column().classes("w-full max-w-4xl mx-auto gap-4 pb-32") as chat:
             self.chat = chat
             self.examples = ui.row().classes("gap-2")
@@ -144,19 +124,31 @@ class ChatPage:
                 .on("keydown.enter", self.send)
             )
             self.send_button = ui.button(icon="send", on_click=self.send).props("round")
-        await self.refresh_index()
+        self.show_index(self.index)
         ui.timer(30.0, self.refresh_index, immediate=False)
-        ui.context.client.on_delete(self.api.close)
+
+    async def refresh_budget(self) -> None:
+        """What is left, after a question; a failure here leaves the last figure."""
+        if self.me is None:
+            return
+        try:
+            self.me = await self.api.me()
+        except Exception:
+            return
+        self.budget.set_text(budget_text(self.me))
 
     async def refresh_index(self) -> None:
         try:
-            info: IndexInfo = await self.api.index()
+            info = await self.api.index()
         except ApiError as err:
             self.banner.set_text(problem_text(err.problem))
             return
         except Exception:
-            self.banner.set_text("The API is not reachable.")
+            self.banner.set_text(UNREACHABLE)
             return
+        self.show_index(info)
+
+    def show_index(self, info: IndexInfo) -> None:
         if info.state == "ready":
             commit = (info.commit or "")[:7]
             self.banner.set_text(f"{info.repo} {info.release or ''} @ {commit}".strip())
@@ -224,12 +216,16 @@ class ChatPage:
                 ui.label(problem_text(err.problem)).classes("cg-error")
                 if err.problem.kind == "conversation-full":
                     ui.button("New conversation", on_click=self.new_conversation).props("flat")
+                if err.problem.kind in SESSION_ENDED:
+                    drop_session()
+                    ui.button("Sign in", on_click=lambda: ui.navigate.to("/")).props("flat")
         except Exception:
             spinner.delete()
             with card:
-                ui.label("The API is not reachable.").classes("cg-error")
+                ui.label(UNREACHABLE).classes("cg-error")
         finally:
             self.send_button.enable()
+        await self.refresh_budget()
 
     # --- the answer -----------------------------------------------------------------------
 
@@ -276,17 +272,17 @@ class ChatPage:
             with ui.tabs().classes("w-full") as tabs:
                 graph_tab = ui.tab("Graph used")
                 route_tab = ui.tab("Route")
-                trace_tab = ui.tab("Trace")
+                # only for whom the API sends a link (the demo's admin)
+                url = answer.trace.url or ""
+                trace_tab = ui.tab("Trace") if url.startswith(("http://", "https://")) else None
             with ui.tab_panels(tabs, value=graph_tab).classes("w-full"):
                 with ui.tab_panel(graph_tab):
                     self.render_graph(answer)
                 with ui.tab_panel(route_tab):
                     self.render_route(answer)
-                with ui.tab_panel(trace_tab):
-                    if answer.trace.url and answer.trace.url.startswith(("http://", "https://")):
-                        ui.link("Open the trace in Langfuse", answer.trace.url, new_tab=True)
-                    else:
-                        ui.label("No trace link.").classes("cg-muted")
+                if trace_tab:
+                    with ui.tab_panel(trace_tab):
+                        ui.link("Open the trace in Langfuse", url, new_tab=True)
             if answer.trace.id:
                 self.render_feedback(answer.trace.id)
 

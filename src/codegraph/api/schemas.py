@@ -256,6 +256,10 @@ class IndexInfoOut(BaseModel):
     built_at: str | None = None
     state: IndexState
     detail: str | None = None
+    sign_in_required: bool = Field(
+        default=False,
+        description="Whether a UI's visitor must sign in to ask (APP_USER_AUTH=on).",
+    )
 
 
 class Feedback(BaseModel):

@@ -86,6 +86,10 @@ def test_every_admin_route_is_for_the_admin_only(demo) -> None:
     assert [(u.email, u.status, u.budget_micros) for u in demo.store.users()] == before
 
 
+def test_the_index_tells_a_ui_that_people_sign_in(demo) -> None:
+    assert demo.ui("/v1/index", "get").json()["sign_in_required"] is True
+
+
 def test_from_request_to_a_question_answered(demo) -> None:
     user = demo.request("a@x.io")
     listed = demo.admin("/users?status=pending", "get").json()

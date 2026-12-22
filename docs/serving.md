@@ -163,6 +163,10 @@ uv run codegraph users list
 - **Money:** `budget WHO --add USD`, `--set USD` or `--reset-spent`; `ledger WHO` lists every change.
 - **Email:** `test-email [ADDRESS]` checks sending. A user whose last email failed shows why in `list`.
 
+The same is at `/admin` in the UI, for the signed-in admin.
+
+**The UI's side:** sign-in needs `UI_STORAGE_SECRET`, which signs the cookie that names a visitor's storage; their session is kept there, on the UI's disk (`NICEGUI_STORAGE_PATH`), never in the browser. Behind a proxy with HTTPS, set `UI_SECURE_COOKIE=on` and `UI_CLIENT_IP_HEADER` to the header the proxy writes the visitor's address in. Leave that empty with no proxy: a visitor could write the header themself.
+
 At most `APP_MAX_USERS` users have a place, the admin not counted. The command needs the store to exist already: start the API once first.
 
 ## The budget

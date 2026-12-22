@@ -1,0 +1,165 @@
+"""What a visitor sees before signing in (12.7): what this is, a form to ask for access or for a
+sign-in link, and the page an emailed link opens.
+
+``/auth`` only shows a button. Redeeming is the button's POST, so a mail scanner that opens the
+link does not use it up; the token leaves the address bar at once, and the page loads nothing
+from another site.
+"""
+
+from nicegui import app, ui
+
+from codegraph_ui.api import Api, ApiError
+from codegraph_ui.people import SESSION, UNREACHABLE, problem_text, visitor_api
+from codegraph_ui.settings import UiSettings
+from codegraph_ui.theme import apply_theme
+
+FACTS = [
+    ("Every claim is cited", "Answers name the file and lines they rest on. Open any of them."),
+    ("Search plus a code graph", "Who calls this, what inherits that: followed, not guessed."),
+    ("Checked before you read it", "Each sentence is compared with the lines it cites."),
+]
+REQUESTED = "Request received. If it is approved, a personal link arrives by email."
+LINK_SENT = "If this address has access, a sign-in link is on its way. It works once."
+NOT_AN_ADDRESS = "That does not look like an email address."
+PRIVACY = (
+    "Your email address is used only to run this demo. Your questions go to the AI services "
+    "that answer them and are kept for up to 30 days. Ask at any time to have your account deleted."
+)
+
+
+def build_landing(settings: UiSettings, api: Api, notice: str | None = None) -> None:
+    with ui.column().classes("w-full max-w-3xl mx-auto gap-8 py-10 px-2"):
+        ui.label(settings.title).classes("cg-mono cg-muted text-sm")
+        with ui.column().classes("gap-4"):
+            ui.label("Ask how FastAPI works. Get the lines that prove it.").classes("cg-hero")
+            ui.label(
+                "CodeGraph RAG answers questions about the FastAPI codebase with an agent that "
+                "searches the code and follows its call graph."
+            ).classes("cg-lead")
+        if notice:
+            ui.label(notice).classes("cg-error")
+        with ui.card().classes("cg-card w-full p-6 gap-4"):
+            ui.label("Get access").classes("text-lg font-semibold")
+            if not settings.storage_secret:
+                ui.label("Sign-in is not set up here: UI_STORAGE_SECRET is empty.").classes(
+                    "cg-error"
+                )
+            else:
+                _form(api)
+        with ui.row().classes("w-full gap-x-8 gap-y-5"):
+            for title, text in FACTS:
+                with ui.column().classes("gap-1 flex-1 min-w-[12rem]"):
+                    ui.label(title).classes("font-medium")
+                    ui.label(text).classes("cg-muted text-sm")
+
+
+def _form(api: Api) -> None:
+    email = (
+        ui.input("Email address")
+        .props('outlined dark type=email autocomplete=email maxlength=254 aria-label="Email"')
+        .classes("cg-input w-full")
+    )
+    # people never see this field; bots fill it, and the API then stores nothing
+    trap = (
+        ui.input("Website")
+        .props('tabindex=-1 autocomplete=off aria-hidden="true"')
+        .classes("cg-trap")
+    )
+    result = ui.label("").classes("text-sm")
+    result.set_visibility(False)
+    buttons: list[ui.button] = []
+
+    def say(text: str, *, ok: bool) -> None:
+        result.set_text(text)
+        result.classes(add="cg-ok" if ok else "cg-error", remove="cg-error" if ok else "cg-ok")
+        result.set_visibility(True)
+
+    async def send(what: str) -> None:
+        address = (email.value or "").strip()
+        if not address:
+            say("Enter your email address first.", ok=False)
+            return
+        for button in buttons:
+            button.disable()
+        try:
+            if what == "request":
+                await api.request_access(address, trap.value or "")
+                say(REQUESTED, ok=True)
+            else:
+                await api.send_link(address)
+                say(LINK_SENT, ok=True)
+        except ApiError as err:
+            bad = err.problem.kind == "invalid-request"
+            say(NOT_AN_ADDRESS if bad else problem_text(err.problem), ok=False)
+        except Exception:
+            say(UNREACHABLE, ok=False)
+        finally:
+            for button in buttons:
+                button.enable()
+
+    with ui.row().classes("gap-3"):
+        buttons.append(
+            ui.button("Request access", on_click=lambda: send("request")).props(
+                "unelevated text-color=dark"
+            )
+        )
+        buttons.append(
+            ui.button("Email me a sign-in link", on_click=lambda: send("link")).props("outline")
+        )
+    ui.label(PRIVACY).classes("cg-muted text-xs")
+
+
+def build_unreachable(settings: UiSettings) -> None:
+    """The API is away (a redeploy takes a minute): say so, and look again."""
+    with ui.column().classes("w-full max-w-3xl mx-auto gap-3 py-16 px-2"):
+        ui.label(settings.title).classes("cg-mono cg-muted text-sm")
+        ui.label(UNREACHABLE).classes("text-xl font-semibold")
+        ui.label("It may be restarting. This page tries again every few seconds.").classes(
+            "cg-muted"
+        )
+    ui.timer(10.0, ui.navigate.reload, immediate=False)
+
+
+def build_auth(settings: UiSettings, token: str) -> None:
+    ui.page_title(settings.title)
+    apply_theme(web_fonts=False)
+    ui.add_head_html('<script>history.replaceState(null, "", "/auth")</script>')
+    with (
+        ui.column().classes("w-full max-w-md mx-auto py-16 px-2"),
+        ui.card().classes("cg-card w-full p-6 gap-4"),
+    ):
+        ui.label("Sign in").classes("text-xl font-semibold")
+        message = ui.label("Your link is ready. It works once, in this browser.")
+
+        def refuse(text: str) -> None:
+            message.set_text(text)
+            message.classes(add="cg-error")
+            again.set_visibility(True)
+
+        async def redeem() -> None:
+            go.disable()
+            try:
+                signed_in = await visitor_api(settings, signed_in=False).redeem(token)
+            except ApiError as err:
+                go.set_visibility(False)
+                bad = err.problem.kind == "invalid-request"
+                refuse(problem_text(err.problem) if not bad else "This link is not complete.")
+            except Exception:
+                go.enable()
+                message.set_text(f"{UNREACHABLE} Your link still works: try again in a minute.")
+            else:
+                app.storage.user[SESSION] = signed_in.session_token
+                ui.navigate.to("/")
+
+        go = ui.button(f"Continue to {settings.title}", on_click=redeem).props(
+            "unelevated text-color=dark"
+        )
+        again = ui.button("Get a new link", on_click=lambda: ui.navigate.to("/")).props("outline")
+        again.set_visibility(False)
+        if not token or not settings.storage_secret:
+            go.set_visibility(False)
+            refuse(
+                "Open the link from your email again."
+                if settings.storage_secret
+                else "Sign-in is not set up here: UI_STORAGE_SECRET is empty."
+            )

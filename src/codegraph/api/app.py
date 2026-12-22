@@ -811,8 +811,9 @@ def _routes(app: FastAPI) -> None:
         """What is served: repo, release, commit, and whether it is ready."""
         ctx = _context(request)
         name, detail = ctx.status
+        sign_in = ctx.settings.app_user_auth == "on"
         if ctx.state is None:
-            return IndexInfoOut(state="unavailable", detail=detail)
+            return IndexInfoOut(state="unavailable", detail=detail, sign_in_required=sign_in)
         m = ctx.state.bundle.manifest
         return IndexInfoOut(
             repo=m.repo,
@@ -822,6 +823,7 @@ def _routes(app: FastAPI) -> None:
             built_at=m.created_at,
             state=name,
             detail=detail,
+            sign_in_required=sign_in,
         )
 
     # --- People (12.3): access requests, magic links, sessions ---------------------------
