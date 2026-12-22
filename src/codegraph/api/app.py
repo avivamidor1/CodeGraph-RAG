@@ -46,7 +46,13 @@ from codegraph.api.auth import (
     signed_in,
 )
 from codegraph.api.budget import Admission, check_prices, stale_after_s, usd
-from codegraph.api.convert import answer_out, chunk_out, neighbors_subgraph, progress_out
+from codegraph.api.convert import (
+    answer_out,
+    chunk_out,
+    neighbors_subgraph,
+    progress_out,
+    slice_lines,
+)
 from codegraph.api.errors import (
     ProblemError,
     RequestIdMiddleware,
@@ -54,6 +60,7 @@ from codegraph.api.errors import (
     problem_responses,
     request_id_var,
 )
+from codegraph.api.examples import load_examples
 from codegraph.api.limits import RateLimiter, RunSlots, seconds_to_midnight
 from codegraph.api.mail import Email, LogMailer, Mailer, deliver, make_mailer
 from codegraph.api.middleware import BodyLimitMiddleware, SecurityHeadersMiddleware
@@ -74,6 +81,7 @@ from codegraph.api.schemas import (
     Confidence,
     ConversationOut,
     EdgeType,
+    Examples,
     Feedback,
     Health,
     IndexInfoOut,
@@ -84,7 +92,6 @@ from codegraph.api.schemas import (
     Readiness,
     RedeemRequest,
     SessionOut,
-    SourceLine,
     SourceSlice,
     Subgraph,
     TurnRequest,
@@ -747,20 +754,10 @@ def _routes(app: FastAPI) -> None:
         file = state.bundle.source_file(path)
         if file is None:
             raise ProblemError("not-found", "no such file in the served index")
-        lines = file.read_text(encoding="utf-8", errors="replace").splitlines()
-        if start > len(lines):
-            raise ProblemError("invalid-request", f"the file has {len(lines)} lines")
-        end = min(end, len(lines))
-        first, last = max(1, start - context), min(len(lines), end + context)
-        return SourceSlice(
-            file_path=path,
-            commit=state.served.commit,
-            start_line=first,
-            end_line=last,
-            highlight=(start, end),
-            lines=[SourceLine(number=n, text=lines[n - 1]) for n in range(first, last + 1)],
-            permalink=state.served.permalink(path, start, end),
-        )
+        try:
+            return slice_lines(file, state.served, path, start, end, context)
+        except ValueError as err:
+            raise ProblemError("invalid-request", str(err)) from None
 
     @app.get(
         "/v1/chunks/{chunk_id:path}",
@@ -825,6 +822,12 @@ def _routes(app: FastAPI) -> None:
             detail=detail,
             sign_in_required=sign_in,
         )
+
+    @app.get("/v1/examples", tags=["service"], responses=problem_responses(*access))
+    def examples(caller: ReaderDep) -> Examples:
+        """A few recorded answers of the release evaluation, with the cited lines. No session
+        is needed and nothing is run."""
+        return load_examples()
 
     # --- People (12.3): access requests, magic links, sessions ---------------------------
 

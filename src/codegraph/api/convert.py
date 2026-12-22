@@ -8,6 +8,7 @@ out (``neighbor``) along CALLS, INHERITS and REFERENCES edges of at least medium
 
 import re
 from collections.abc import Iterable
+from pathlib import Path
 from typing import Any
 from urllib.parse import quote, urlencode
 
@@ -22,6 +23,8 @@ from codegraph.api.schemas import (
     IndexRef,
     ProgressEvent,
     RouteInfo,
+    SourceLine,
+    SourceSlice,
     Subgraph,
     ToolCall,
     TraceRef,
@@ -71,6 +74,27 @@ class Served:
 
     def index_ref(self) -> IndexRef:
         return IndexRef(repo=self.repo, release=self.release, commit=self.commit)
+
+
+def slice_lines(
+    file: Path, served: Served, path: str, start: int, end: int, context: int
+) -> SourceSlice:
+    """Lines ``start`` to ``end`` of ``file`` with ``context`` lines around them. Raises
+    ``ValueError`` when the file is shorter than ``start``."""
+    lines = file.read_text(encoding="utf-8", errors="replace").splitlines()
+    if start > len(lines):
+        raise ValueError(f"the file has {len(lines)} lines")
+    end = min(end, len(lines))
+    first, last = max(1, start - context), min(len(lines), end + context)
+    return SourceSlice(
+        file_path=path,
+        commit=served.commit,
+        start_line=first,
+        end_line=last,
+        highlight=(start, end),
+        lines=[SourceLine(number=n, text=lines[n - 1]) for n in range(first, last + 1)],
+        permalink=served.permalink(path, start, end),
+    )
 
 
 def _graph_node(node: Node, role: str) -> GraphNode:

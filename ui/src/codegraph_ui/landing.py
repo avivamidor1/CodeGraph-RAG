@@ -1,5 +1,5 @@
 """What a visitor sees before signing in (12.7): what this is, a form to ask for access or for a
-sign-in link, and the page an emailed link opens.
+sign-in link, recorded answers to look at meanwhile (12.8), and the page an emailed link opens.
 
 ``/auth`` only shows a button. Redeeming is the button's POST, so a mail scanner that opens the
 link does not use it up; the token leaves the address bar at once, and the page loads nothing
@@ -8,7 +8,9 @@ from another site.
 
 from nicegui import app, ui
 
+from codegraph_ui.answer import SourcePanel, render_body, render_verdict
 from codegraph_ui.api import Api, ApiError
+from codegraph_ui.models import Example, Examples
 from codegraph_ui.people import SESSION, UNREACHABLE, problem_text, visitor_api
 from codegraph_ui.settings import UiSettings
 from codegraph_ui.theme import apply_theme
@@ -27,7 +29,12 @@ PRIVACY = (
 )
 
 
-def build_landing(settings: UiSettings, api: Api, notice: str | None = None) -> None:
+async def build_landing(settings: UiSettings, api: Api, notice: str | None = None) -> None:
+    try:
+        recorded = await api.examples()
+    except Exception:  # the page is for getting in; the examples are an extra
+        recorded = None
+    panel = SourcePanel()
     with ui.column().classes("w-full max-w-3xl mx-auto gap-8 py-10 px-2"):
         ui.label(settings.title).classes("cg-mono cg-muted text-sm")
         with ui.column().classes("gap-4"):
@@ -46,11 +53,60 @@ def build_landing(settings: UiSettings, api: Api, notice: str | None = None) -> 
                 )
             else:
                 _form(api)
+        if recorded and recorded.examples:
+            _examples(recorded, panel)
         with ui.row().classes("w-full gap-x-8 gap-y-5"):
             for title, text in FACTS:
                 with ui.column().classes("gap-1 flex-1 min-w-[12rem]"):
                     ui.label(title).classes("font-medium")
                     ui.label(text).classes("cg-muted text-sm")
+
+
+def _examples(recorded: Examples, panel: SourcePanel) -> None:
+    index = recorded.examples[0].answer.index
+    with ui.column().classes("w-full gap-3"):
+        ui.label("Recorded answers").classes("text-lg font-semibold")
+        ui.label(
+            f"Real answers from the project's evaluation of {recorded.recorded_at[:10]}, "
+            f"on {index.repo} {index.release or ''} at {index.commit[:7]}. These were judged "
+            f"correct. The average over all {recorded.questions} questions was "
+            f"{recorded.average_correctness:.0%}."
+        ).classes("cg-muted text-sm")
+        with ui.card().classes("cg-card w-full p-2 gap-0"):
+            for example in recorded.examples:
+                _example(example, panel)
+
+
+def _example(example: Example, panel: SourcePanel) -> None:
+    sources = {
+        (c.file_path, c.start_line, c.end_line): piece
+        for c, piece in zip(example.answer.citations, example.sources, strict=False)
+    }
+
+    def open_source(path: str, start: int, end: int) -> None:
+        piece = sources.get((path, start, end))
+        if piece is None:  # a graph node that no citation covers: only the live demo has it
+            ui.notify("The live demo opens any file. Recorded answers only have the cited lines.")
+            return
+        panel.open(path, start, end)
+        panel.show(piece)
+
+    def draw() -> None:
+        """The answer, built when first opened: the graph needs its real width to lay out."""
+        if box.default_slot.children:
+            return
+        with box:
+            with ui.row().classes("items-center gap-2"):
+                render_verdict(example.answer)
+                ui.label("recorded").classes("cg-muted text-xs")
+            render_body(example.answer, open_source)
+
+    with (
+        ui.expansion(example.answer.question, caption=example.about)
+        .classes("w-full cg-recorded")
+        .on_value_change(lambda e: draw() if e.value else None)
+    ):
+        box = ui.column().classes("w-full gap-3")
 
 
 def _form(api: Api) -> None:

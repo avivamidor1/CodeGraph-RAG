@@ -231,6 +231,30 @@ class SourceSlice(BaseModel):
     permalink: str | None = None
 
 
+class Example(BaseModel):
+    """A recorded answer, for visitors who have not signed in (12.8)."""
+
+    model_config = _OUT
+
+    case: str = Field(description="Its id in the release evaluation.")
+    about: str = Field(description="What it shows, in a few words.")
+    correctness: float = Field(description="The evaluation judge's score, 0 to 1.")
+    answer: Answer = Field(
+        description="As the API answers, without a trace or a cost. Its time is not a live "
+        "answer's: the run reused cached decisions."
+    )
+    sources: list[SourceSlice] = Field(description="The cited lines, one per citation, in order.")
+
+
+class Examples(BaseModel):
+    model_config = _OUT
+
+    recorded_at: str
+    questions: int = Field(description="Questions in the evaluation run they come from.")
+    average_correctness: float = Field(description="Over all of that run's questions, 0 to 1.")
+    examples: list[Example]
+
+
 class ChunkOut(BaseModel):
     model_config = _OUT
 

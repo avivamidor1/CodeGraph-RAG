@@ -2710,6 +2710,30 @@ def _serve_openapi(args: argparse.Namespace) -> int:
     return 0
 
 
+def _serve_examples(args: argparse.Namespace) -> int:
+    from codegraph.api.examples import (
+        EXAMPLES_PATH,
+        RUN_PATH,
+        build_examples,
+        render,
+        served_from_bundle,
+    )
+    from codegraph.serving.bundle import bundle_path, load_bundle
+
+    run = json.loads(RUN_PATH.read_text(encoding="utf-8"))
+    settings = get_settings()
+    root = bundle_path(settings.bundle_dir, "fastapi", run["config"]["config"]["commit"])
+    try:
+        bundle = load_bundle(root)
+        examples = build_examples(run, bundle, served_from_bundle(bundle))
+    except (*_serve_errors(), ValueError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    EXAMPLES_PATH.write_text(render(examples), encoding="utf-8")
+    print(f"wrote {len(examples.examples)} recorded answers to {EXAMPLES_PATH}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="codegraph", description="CodeGraph RAG")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -3358,6 +3382,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--check", action="store_true", help="fail if the file differs from the app"
     )
     serve_openapi.set_defaults(handler=_serve_openapi)
+
+    serve_examples = serve_commands.add_parser(
+        "examples", help="write the recorded answers the landing page shows (12.8; free)"
+    )
+    serve_examples.set_defaults(handler=_serve_examples)
 
     users = commands.add_parser("users", help="who may use the demo, and their budgets (12.6)")
     people = users.add_subparsers(dest="users_command", required=True)

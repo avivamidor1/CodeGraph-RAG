@@ -50,14 +50,14 @@ async def _visitor() -> tuple[Api, Me | None, IndexInfo] | None:
         me = await api.me() if has_session else None
         index = await api.index()
         if me is None and index.sign_in_required:
-            build_landing(SETTINGS, api)
+            await build_landing(SETTINGS, api)
             return None
     except ApiError as err:
         if has_session and err.problem.kind in SESSION_ENDED:
             drop_session()
-            build_landing(SETTINGS, visitor_api(SETTINGS), problem_text(err.problem))
+            await build_landing(SETTINGS, visitor_api(SETTINGS), problem_text(err.problem))
             return None
-        build_landing(SETTINGS, api, problem_text(err.problem))
+        await build_landing(SETTINGS, api, problem_text(err.problem))
         return None
     except Exception:
         build_unreachable(SETTINGS)

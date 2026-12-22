@@ -130,6 +130,22 @@ def answer(question: str, interpreted_as: str | None = None) -> dict[str, Any]:
     }
 
 
+def example(case: str, question: str, about: str) -> dict[str, Any]:
+    recorded = answer(question)
+    return {
+        "case": case,
+        "about": about,
+        "correctness": 1.0,
+        "answer": {
+            **recorded,
+            "id": case,
+            "trace": {"id": None, "url": None},
+            "usage": {"elapsed_ms": 4200.0, "cost_usd": None},
+        },
+        "sources": [SOURCE],
+    }
+
+
 PROGRESS = [
     {
         "node": "route",
@@ -163,6 +179,17 @@ SOURCE = {
     "highlight": [540, 541],
     "lines": [{"number": n, "text": f"line {n} <tag>"} for n in range(535, 547)],
     "permalink": f"https://github.com/fastapi/fastapi/blob/{COMMIT}/fastapi/routing.py#L540-L541",
+}
+
+
+EXAMPLES = {
+    "recorded_at": "2026-12-21T10:28:08+00:00",
+    "questions": 78,
+    "average_correctness": 0.911,
+    "examples": [
+        example("structural-002", "Which classes build on HTTPBase?", "From the code graph"),
+        example("lookup-001", "What happens when validation fails?", "A fact"),
+    ],
 }
 
 
@@ -224,6 +251,8 @@ class FakeApi:
                 return httpx.Response(400, json=problem("link-invalid", 400))
             out = {**SESSION_OUT, "session_token": session, "me": self.sessions[session]}
             return httpx.Response(201, json=out)
+        if path == "/v1/examples":
+            return httpx.Response(200, json=EXAMPLES)
         if path == "/v1/index":
             return httpx.Response(200, json={**INDEX, "sign_in_required": self.sign_in})
         if self.sign_in and me is None:

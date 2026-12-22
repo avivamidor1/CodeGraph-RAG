@@ -38,6 +38,7 @@ CASES = [
     ("Answer", fakes.answer("Who calls it?", "Who calls get_dependant?"), models.Answer),
     ("SourceSlice", fakes.SOURCE, models.SourceSlice),
     ("CondensedEvent", {"interpreted_as": "q", "standalone": True}, models.Condensed),
+    ("Examples", fakes.EXAMPLES, models.Examples),
     ("Me", fakes.ME, models.Me),
     ("SessionOut", fakes.SESSION_OUT, models.SessionOut),
     (
@@ -74,6 +75,7 @@ def test_the_contract_has_every_route_the_ui_calls() -> None:
     paths = json.loads(CONTRACT.read_text(encoding="utf-8"))["paths"]
     for path, method in [
         ("/v1/index", "get"),
+        ("/v1/examples", "get"),
         ("/v1/conversations", "post"),
         ("/v1/conversations/{conversation_id}/turns/stream", "post"),
         ("/v1/source", "get"),

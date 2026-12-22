@@ -19,6 +19,7 @@ from codegraph_ui.models import (
     Answer,
     Condensed,
     Conversation,
+    Examples,
     IndexInfo,
     LedgerEntry,
     Me,
@@ -107,6 +108,9 @@ class Api:
 
     async def index(self) -> IndexInfo:
         return IndexInfo.model_validate(await self._get("/v1/index"))
+
+    async def examples(self) -> Examples:
+        return Examples.model_validate(await self._get("/v1/examples"))
 
     async def create_conversation(self) -> Conversation:
         return Conversation.model_validate(await self._send("POST", "/v1/conversations"))

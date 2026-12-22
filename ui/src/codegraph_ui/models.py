@@ -147,6 +147,27 @@ class SourceSlice(BaseModel):
     permalink: str | None = None
 
 
+class Example(BaseModel):
+    """A recorded answer for visitors, with its cited lines (12.8)."""
+
+    model_config = _IN
+
+    case: str
+    about: str
+    correctness: float
+    answer: Answer
+    sources: list[SourceSlice] = []
+
+
+class Examples(BaseModel):
+    model_config = _IN
+
+    recorded_at: str
+    questions: int
+    average_correctness: float
+    examples: list[Example] = []
+
+
 class IndexInfo(BaseModel):
     model_config = _IN
 
