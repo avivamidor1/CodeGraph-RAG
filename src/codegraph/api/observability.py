@@ -113,6 +113,9 @@ class Metrics:
         self.condense_cost = Counter(
             "codegraph_condense_cost_usd", "The condenser's cost in USD.", registry=r
         )
+        self.emails = Counter(
+            "codegraph_emails", "Emails by kind and outcome.", ["kind", "outcome"], registry=r
+        )
         self.trace_export_failures = Counter(
             "codegraph_trace_export_failures",
             "Langfuse export errors (traces dropped while it is unreachable).",

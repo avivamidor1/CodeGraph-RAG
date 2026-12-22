@@ -22,6 +22,7 @@ import asyncio
 import logging
 import secrets
 from collections.abc import AsyncIterable, Callable
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass
 from typing import Annotated, Any, Literal
@@ -53,7 +54,7 @@ from codegraph.api.errors import (
     request_id_var,
 )
 from codegraph.api.limits import RateLimiter, RunSlots, seconds_to_midnight
-from codegraph.api.mail import LogMailer, Mailer
+from codegraph.api.mail import Email, LogMailer, Mailer, MailError, make_mailer
 from codegraph.api.middleware import BodyLimitMiddleware, SecurityHeadersMiddleware
 from codegraph.api.observability import (
     AccessLogMiddleware,
@@ -139,6 +140,8 @@ class AppContext:
         self.settings, self.loader, self.store = settings, loader, store
         self.accounts = Accounts(settings, store)
         self.mailer: Mailer = mailer or LogMailer()
+        # Threads of its own: a slow email service must not hold up the store's calls.
+        self.mail_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="mail")
         self.client, self.langfuse = client, langfuse
         self._condenser = condenser
         self.tasks: set[asyncio.Task] = set()  # conversation turns running in the background
@@ -281,6 +284,34 @@ class AppContext:
         self.tasks.add(task)
         task.add_done_callback(self.tasks.discard)
 
+    def send_email(self, email: Email) -> None:
+        """Send in the background, tracked like ``background``; a failure is kept on the user
+        the email is about, so the admin sees it and can send again (12.5)."""
+
+        def send() -> None:
+            error = None
+            try:
+                self.mailer.send(email)
+            except MailError as exc:
+                error = str(exc)
+            except Exception as exc:  # its text could hold anything: the kind only
+                error = f"not sent ({type(exc).__name__})"
+            self.metrics.emails.labels(email.kind, "failed" if error else "sent").inc()
+            if error:  # the user's id, never the address
+                logger.error("email (%s) for user %s: %s", email.kind, email.user_id, error)
+            if email.user_id is not None:
+                self.store.set_email_error(email.user_id, error)
+
+        async def call() -> None:
+            try:
+                await self.loop.run_in_executor(self.mail_pool, send)
+            except Exception:
+                logger.exception("an email's result could not be stored")
+
+        task = self.loop.create_task(call())
+        self.tasks.add(task)
+        task.add_done_callback(self.tasks.discard)
+
     async def heartbeat(self) -> None:
         """A small read of the store every APP_DB_HEARTBEAT_H hours (12.2): Supabase Free
         pauses a project after about a week without database activity."""
@@ -420,7 +451,7 @@ def create_app(
             client=client,
             langfuse=langfuse,
             condenser=condenser,
-            mailer=mailer,
+            mailer=mailer or make_mailer(settings),
         )
         if own_client:
             from qdrant_client import QdrantClient
@@ -452,6 +483,7 @@ def create_app(
             if ctx.tasks:  # the spend of runs that ended while draining
                 await asyncio.wait(set(ctx.tasks), timeout=5)
             ctx.executor.shutdown(wait=drained)
+            ctx.mail_pool.shutdown(wait=False, cancel_futures=True)
             if ctx.langfuse is not None:
                 ctx.langfuse.flush()
             if own_client and ctx.client is not None:
@@ -822,7 +854,7 @@ def _routes(app: FastAPI) -> None:
             ctx.accounts.request_access, email, _client_ip(request, caller)
         )
         for message in outcome.emails:
-            ctx.background(ctx.mailer.send, message)
+            ctx.send_email(message)
         return Accepted(status="received")
 
     @app.post("/v1/auth/links", tags=["people"], status_code=202, responses=public_problems)
@@ -835,7 +867,7 @@ def _routes(app: FastAPI) -> None:
             ctx.accounts.request_sign_in_link, email, _client_ip(request, caller)
         )
         for message in outcome.emails:
-            ctx.background(ctx.mailer.send, message)
+            ctx.send_email(message)
         return Accepted(status="sent-if-allowed")
 
     @app.post(

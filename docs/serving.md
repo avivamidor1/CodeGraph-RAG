@@ -91,6 +91,7 @@ Set in `.env` for a local `uv run codegraph serve api`. Under Compose, `docker-c
 | `APP_RUN_RESERVE_USD` | 0.03 | 12.4: held from a signed-in user's budget while their run is in flight, then replaced by its cost; also the charge when a cost is unknown. Raise it with a dearer answer model. |
 | `APP_APPROVAL_LINK_TTL_H`, `APP_SIGNIN_LINK_TTL_MIN`, `APP_SESSION_TTL_D` | 168, 30, 30 | Magic-link and session lifetimes. |
 | `APP_PUBLIC_PER_IP_HOUR`, `APP_PUBLIC_PER_EMAIL_DAY` | 5, 3 | Limits on the public routes, per visitor IP (`X-Client-IP` from a `ui` key) and per address. |
+| `EMAIL_BACKEND`, `EMAIL_FROM`, `RESEND_API_KEY` | `log`, unset, unset | 12.5: `resend` sends through Resend, from a sender on a domain verified there (the key best as the secret file `resend_api_key`). `log` only writes the message, link included, to the log, and is refused with `APP_USER_AUTH=on` and a public `APP_PUBLIC_URL`. |
 | `APP_CONVERSATION_TTL_H` | 24 | How long a conversation lives. |
 | `APP_CONVERSATION_MAX_TURNS` | 20 | Turns per conversation (409 `conversation-full`). |
 | `APP_CONVERSATION_WINDOW` | 3 | Earlier turns the condenser sees. |

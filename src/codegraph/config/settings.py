@@ -126,6 +126,13 @@ class Settings(BaseSettings):
     app_public_url: str = "http://127.0.0.1:8080"
     app_max_users: int = Field(default=10, ge=0)
     app_max_pending: int = Field(default=50, ge=0)
+    # 12.5: how email goes out: "log" (development: links appear in the log; refused with
+    # APP_USER_AUTH=on and a public APP_PUBLIC_URL) or "resend", which needs RESEND_API_KEY
+    # (best as the secret file resend_api_key) and a sender on a domain verified there,
+    # EMAIL_FROM ("Name <address>" or an address).
+    email_backend: Literal["log", "resend"] = "log"
+    email_from: str | None = None
+    resend_api_key: SecretStr | None = None
     app_default_budget_usd: float = Field(default=0.30, ge=0)
     # 12.4: held from a user's budget while their run is in flight (one at a time), then
     # replaced by the run's cost; also what a run of unknown cost is charged. Over 3x the

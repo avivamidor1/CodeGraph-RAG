@@ -13,6 +13,7 @@ this README is gitignored and never enters an image (`.dockerignore` is an allow
 | `ui_api_key` | the UI | generated (a `ui` kind key) |
 | `ui_storage_secret` | the UI | generated (signs the visitor's session cookie) |
 | `app_database_url` (optional, 12.2) | the API | written by hand for Postgres (Supabase); without it the API keeps SQLite on its volume |
+| `resend_api_key` (optional, 12.5) | the API | written by hand for `EMAIL_BACKEND=resend`: a Resend key with sending access only |
 
 To rotate a secret, delete its file and run `serve init` again (for `ui_api_key`, also delete
 its entry in `app_api_keys`), then `docker compose up -d` to recreate the containers. The folder

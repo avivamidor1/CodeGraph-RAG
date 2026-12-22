@@ -189,6 +189,9 @@ class AppStore(Protocol):
     def user(self, user_id: int) -> UserRow | None: ...
     def user_by_email(self, email: str) -> UserRow | None: ...
     def users(self, status: UserStatus | None = None) -> list[UserRow]: ...
+    def set_email_error(
+        self, user_id: int, error: str | None, *, now: float | None = None
+    ) -> None: ...
     def request_access(
         self, email: str, *, budget_micros: int, max_pending: int, now: float | None = None
     ) -> Literal["created", "exists", "full"]: ...
@@ -491,6 +494,21 @@ class _SqlStore:
         with self._tx() as db:
             rows = db.execute(self._q(sql + " ORDER BY created, id"), params).fetchall()
         return [UserRow(*r) for r in rows]
+
+    def set_email_error(self, user_id: int, error: str | None, *, now: float | None = None) -> None:
+        """The last email about this user failed (12.5, for the admin to resend), or, with
+        None, went out."""
+        now = time.time() if now is None else now
+        with self._tx() as db:
+            changed = db.execute(
+                self._q(
+                    "UPDATE {s}users SET email_error = ?"
+                    " WHERE id = ? AND COALESCE(email_error, '') <> ?"
+                ),
+                (error, user_id, error or ""),
+            ).rowcount
+            if changed and error:
+                self._event(db, user_id, "system", "email-failed", now)
 
     def _insert_user(
         self, db: Any, email: str, status: str, role: str, budget_micros: int, now: float

@@ -99,8 +99,14 @@ class Accounts:
         )
         if result != "created" or self.admin_email is None:
             return Outcome(note=result)
+        user = self.store.user_by_email(email)
         return Outcome(
-            emails=(admin_request_email(self.admin_email, email, self.public_url),), note=result
+            emails=(
+                admin_request_email(
+                    self.admin_email, email, self.public_url, user_id=user.id if user else None
+                ),
+            ),
+            note=result,
         )
 
     def request_sign_in_link(self, email: str, client_ip: str) -> Outcome:
@@ -118,7 +124,13 @@ class Accounts:
         else:
             ttl = self.settings.app_signin_link_ttl_min * 60
         token = self.store.issue_token(user.id, purpose, ttl)
-        return link_email(user.email, self.link_url(token), purpose, valid_for=_duration(ttl))
+        return link_email(
+            user.email,
+            self.link_url(token),
+            purpose,
+            valid_for=_duration(ttl),
+            user_id=user.id,
+        )
 
     def redeem(self, token: str) -> Redeemed:
         redeemed = self.store.redeem_token(token, self.settings.app_session_ttl_d * 86_400)

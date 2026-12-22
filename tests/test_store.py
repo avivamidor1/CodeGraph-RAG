@@ -588,3 +588,14 @@ def test_deleting_a_user_deletes_their_reservations_and_ledger(store) -> None:
         db.execute(store._q("DELETE FROM {s}users WHERE id = ?"), (user.id,))
     assert store.ledger(user.id) == []
     assert store.settle("r2", micros=1, kind="run") is None
+
+
+def test_an_email_error_is_kept_and_cleared(store) -> None:
+    user = funded(store)
+    store.set_email_error(user.id, None)  # nothing to clear
+    store.set_email_error(user.id, "Resend answered 403")
+    store.set_email_error(user.id, "Resend answered 403")  # the same again: one event
+    assert store.user(user.id).email_error == "Resend answered 403"
+    assert [e[2] for e in store.events(user.id)].count("email-failed") == 1
+    store.set_email_error(user.id, None)
+    assert store.user(user.id).email_error is None
