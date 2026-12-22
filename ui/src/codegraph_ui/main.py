@@ -81,7 +81,7 @@ def auth(t: str = "") -> None:
 @ui.page("/admin")
 async def admin() -> None:
     if await _connected() and (visitor := await _visitor(for_admin=True)):
-        await AdminPage(SETTINGS, visitor[0]).build()
+        await AdminPage(SETTINGS, visitor[0], visitor[1]).build()
 
 
 def run() -> None:

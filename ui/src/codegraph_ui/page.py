@@ -72,6 +72,7 @@ class ChatPage:
             self.banner = ui.label("").classes("cg-muted cg-mono text-xs gt-sm")
             with ui.row().classes("items-center gap-1 max-w-full"):
                 if self.me:
+                    ui.label(self.me.email).classes("cg-muted text-sm mr-2 break-all")
                     self.budget = ui.label(budget_text(self.me)).classes("cg-budget text-sm mr-2")
                 ui.button("New conversation", icon="add", on_click=self.new_conversation).props(
                     "flat color=white"

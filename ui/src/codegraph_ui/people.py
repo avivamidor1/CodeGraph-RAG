@@ -32,7 +32,8 @@ MESSAGES = {
     "forbidden": "You may not do that.",
     "session-required": "Your session has ended. Sign in again.",
     "access-revoked": "Your access to this demo was withdrawn.",
-    "link-invalid": "This link no longer works: it was used already, or it expired.",
+    "link-invalid": "This link no longer works: it was used already, it expired, or a newer link "
+    "replaced it. Open the newest email.",
     "user-budget-exhausted": "Your budget for this demo is used up.",
     "run-in-progress": "Another question of yours is still being answered.",
     "internal": "Something went wrong while answering.",
@@ -96,8 +97,16 @@ def drop_session() -> None:
     app.storage.tab.pop("conversation", None)
 
 
-async def sign_out(api: Api) -> None:
+def has_session(settings: UiSettings) -> bool:
+    return bool(settings.storage_secret and app.storage.user.get(SESSION))
+
+
+async def end_session(api: Api) -> None:
     with contextlib.suppress(Exception):  # gone from here even if the API cannot be told
         await api.sign_out()
     drop_session()
+
+
+async def sign_out(api: Api) -> None:
+    await end_session(api)
     ui.navigate.to("/")

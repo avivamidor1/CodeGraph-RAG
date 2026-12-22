@@ -94,6 +94,32 @@ async def test_opening_a_link_does_not_use_it_only_the_button_does(user: User, f
     await user.should_see("Open the link from your email again.")
 
 
+async def test_a_refused_link_does_not_lead_into_the_session_that_was_there(
+    user: User, fake_api
+) -> None:
+    await sign_in(user, "link-boss")
+    await user.open("/auth?t=replaced-by-a-newer-link")
+    await user.should_see("This browser is already signed in.")
+    user.find("Continue to CodeGraph RAG").click()
+    await user.should_see("This link no longer works", retries=50)
+    assert "session-of-boss" not in fake_api.sessions  # also ended in the other tabs
+    user.find("Get a new link").click()
+    await user.should_see("Request access", retries=50)
+    await user.should_not_see(kind=ui.button, content="Admin")
+
+
+async def test_a_link_replaces_the_session_that_was_there(user: User, fake_api) -> None:
+    await sign_in(user, "link-boss")
+    await user.should_see("boss@x.io")
+    await sign_in(user)
+    await user.should_see("a@x.io", retries=50)
+    await user.should_not_see("boss@x.io")
+    await user.should_not_see(kind=ui.button, content="Admin")
+    assert "session-of-boss" not in fake_api.sessions
+    await user.open("/admin")
+    await user.should_see("You may not do that.", retries=50)
+
+
 async def test_the_link_page_loads_nothing_from_another_site(user: User) -> None:
     response = await user.http_client.get("/auth?t=link-a")
     assert "fonts.googleapis.com" not in response.text

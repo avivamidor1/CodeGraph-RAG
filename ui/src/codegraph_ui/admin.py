@@ -8,7 +8,7 @@ from typing import Any
 from nicegui import ui
 
 from codegraph_ui.api import Api, ApiError
-from codegraph_ui.models import AdminUser, AdminUsers, Problem
+from codegraph_ui.models import AdminUser, AdminUsers, Me, Problem
 from codegraph_ui.people import UNREACHABLE, problem_text, sign_out
 from codegraph_ui.settings import UiSettings
 
@@ -39,14 +39,16 @@ def when(iso: str | None) -> str:
 
 
 class AdminPage:
-    def __init__(self, settings: UiSettings, api: Api) -> None:
-        self.settings, self.api = settings, api
+    def __init__(self, settings: UiSettings, api: Api, me: Me | None = None) -> None:
+        self.settings, self.api, self.me = settings, api, me
         self.shown: AdminUsers | None = None
 
     async def build(self) -> None:
         with ui.header().classes("cg-header items-center justify-between"):
             ui.label(f"{self.settings.title}: admin").classes("text-lg font-semibold")
-            with ui.row().classes("gap-1"):
+            with ui.row().classes("gap-1 items-center"):
+                if self.me:
+                    ui.label(self.me.email).classes("cg-muted text-sm break-all")
                 ui.button("Ask a question", on_click=lambda: ui.navigate.to("/")).props(
                     "flat color=white"
                 )

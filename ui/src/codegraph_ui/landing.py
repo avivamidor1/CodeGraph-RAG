@@ -2,8 +2,9 @@
 sign-in link, recorded answers to look at meanwhile (12.8), and the page an emailed link opens.
 
 ``/auth`` only shows a button. Redeeming is the button's POST, so a mail scanner that opens the
-link does not use it up; the token leaves the address bar at once, and the page loads nothing
-from another site.
+link does not use it up. The same press first signs out whoever was signed in in this browser:
+a link that is refused must not lead on into someone else's session. The token
+leaves the address bar at once, and the page loads nothing from another site.
 """
 
 from nicegui import app, ui
@@ -11,7 +12,15 @@ from nicegui import app, ui
 from codegraph_ui.answer import SourcePanel, render_body, render_verdict
 from codegraph_ui.api import Api, ApiError
 from codegraph_ui.models import Example, Examples
-from codegraph_ui.people import SESSION, UNREACHABLE, WANTS_ADMIN, problem_text, visitor_api
+from codegraph_ui.people import (
+    SESSION,
+    UNREACHABLE,
+    WANTS_ADMIN,
+    end_session,
+    has_session,
+    problem_text,
+    visitor_api,
+)
 from codegraph_ui.settings import UiSettings
 from codegraph_ui.theme import apply_theme
 
@@ -25,6 +34,10 @@ LINK_SENT = "If this address has access, a sign-in link is on its way. It works 
 ADMIN_SIGN_IN = (
     "The admin page needs you to sign in. Enter the admin's email address below and choose "
     "“Email me a sign-in link”. The link brings you back here."
+)
+SWITCHING = (
+    "This browser is already signed in. Continuing signs that account out first. To stay signed "
+    "in there, open this link in a private window or another browser."
 )
 NOT_AN_ADDRESS = "That does not look like an email address."
 PRIVACY = (
@@ -190,6 +203,8 @@ def build_auth(settings: UiSettings, token: str) -> None:
     ):
         ui.label("Sign in").classes("text-xl font-semibold")
         message = ui.label("Your link is ready. It works once, in this browser.")
+        switching = ui.label(SWITCHING).classes("cg-muted text-sm")
+        switching.set_visibility(has_session(settings))
 
         def refuse(text: str) -> None:
             message.set_text(text)
@@ -198,6 +213,9 @@ def build_auth(settings: UiSettings, token: str) -> None:
 
         async def redeem() -> None:
             go.disable()
+            if has_session(settings):
+                await end_session(visitor_api(settings))
+            switching.set_visibility(False)
             try:
                 signed_in = await visitor_api(settings, signed_in=False).redeem(token)
             except ApiError as err:
@@ -219,6 +237,7 @@ def build_auth(settings: UiSettings, token: str) -> None:
         again.set_visibility(False)
         if not token or not settings.storage_secret:
             go.set_visibility(False)
+            switching.set_visibility(False)
             refuse(
                 "Open the link from your email again."
                 if settings.storage_secret
