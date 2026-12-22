@@ -291,11 +291,19 @@ The UI is a thin client, and any other client can replace it with no backend cha
 - no SSRF (no outbound URL from request input);
 - container settings, and CI (no `pull_request_target`, no secrets).
 
+**The review of the public demo (12.12, 2026-12-22)** left no high-severity finding open. What it changed:
+- access and sign-in requests take a second for every address, so their time does not say who has access;
+- the per-IP limit counts an IPv6 network (/64) as one, and access requests no longer use up a person's sign-in links;
+- the UI sends `Strict-Transport-Security` (with `UI_SECURE_COOKIE=on`) and a `Content-Security-Policy`.
+
+`orjson` 3.13.0 and `pillow` 13.0.0 have published advisories and no fixed release (2026-12-22). A visitor's input does not reach the affected code; upgrade both when a fix is out (`uvx pip-audit` on the exported lock).
+
 ## What is still not production
+This is about the Compose stack on one machine; the public demo above has TLS, sign-in, Postgres and backups.
 
 - **TLS and a reverse proxy.** Both ports bind to loopback, with no TLS. An exposed deployment needs:
   - a proxy that terminates TLS;
-  - authentication in front of the UI (it has no login: anyone who reaches it asks with the UI's key);
+  - `APP_USER_AUTH=on` (without it, anyone who reaches the UI asks with its key);
   - `FORWARDED_ALLOW_IPS` set to the proxy;
   - `APP_DOCS=false`.
 - **One replica.** The rate limits, run slots and queue are in one process. The budget, conversations and issued traces are in one SQLite file on one volume. More replicas would need a shared store (for example Redis or Postgres) and sticky or shared conversations.

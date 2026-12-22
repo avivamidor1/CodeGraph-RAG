@@ -1,5 +1,7 @@
 """Signing in, the budget and the admin's page (12.7), in NiceGUI's simulated browser."""
 
+from dataclasses import replace
+
 import httpx
 import pytest
 from nicegui import ElementFilter, ui
@@ -126,6 +128,16 @@ async def test_the_link_page_loads_nothing_from_another_site(user: User) -> None
     assert 'history.replaceState(null, "", "/auth")' in response.text.replace("\\", "")
     assert response.headers["referrer-policy"] == "same-origin"
     assert response.headers["x-frame-options"] == "DENY"
+    assert "frame-ancestors 'none'" in response.headers["content-security-policy"]
+    assert "strict-transport-security" not in response.headers  # plain HTTP here
+
+
+async def test_behind_https_the_browser_is_told_to_stay_there(user: User, monkeypatch) -> None:
+    from codegraph_ui import main
+
+    monkeypatch.setattr(main, "SETTINGS", replace(main.SETTINGS, secure_cookie=True))
+    response = await user.http_client.get("/auth")
+    assert response.headers["strict-transport-security"] == "max-age=31536000"
 
 
 async def test_the_budget_follows_each_question(user: User, fake_api) -> None:

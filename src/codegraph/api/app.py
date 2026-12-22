@@ -131,6 +131,18 @@ def _public_reason(exc: Exception) -> str:
 
 
 ALERT_EVERY_S = 86_400.0
+PUBLIC_ANSWER_S = 1.0  # the public routes' least time to an answer: well past their slowest
+
+
+@asynccontextmanager
+async def _even_time():
+    """End no sooner than ``PUBLIC_ANSWER_S`` after the start, however little there was to do:
+    on the live demo a link for a known address took 0.44 s and an unknown one 0.07 s, which
+    says who has access (12.12). A refusal (an exception) is not held back."""
+    loop = asyncio.get_running_loop()
+    ends = loop.time() + PUBLIC_ANSWER_S
+    yield
+    await asyncio.sleep(max(0.0, ends - loop.time()))
 
 
 class AppContext:
@@ -871,11 +883,12 @@ def _routes(app: FastAPI) -> None:
         if body.website:  # the hidden field: a bot
             return Accepted(status="received")
         email = _email_or_problem(body.email)
-        outcome = await asyncio.to_thread(
-            ctx.accounts.request_access, email, _client_ip(request, caller)
-        )
-        for message in outcome.emails:
-            ctx.send_email(message)
+        async with _even_time():
+            outcome = await asyncio.to_thread(
+                ctx.accounts.request_access, email, _client_ip(request, caller)
+            )
+            for message in outcome.emails:
+                ctx.send_email(message)
         return Accepted(status="received")
 
     @app.post("/v1/auth/links", tags=["people"], status_code=202, responses=public_problems)
@@ -884,11 +897,12 @@ def _routes(app: FastAPI) -> None:
         same either way."""
         ctx = _context(request)
         email = _email_or_problem(body.email)
-        outcome = await asyncio.to_thread(
-            ctx.accounts.request_sign_in_link, email, _client_ip(request, caller)
-        )
-        for message in outcome.emails:
-            ctx.send_email(message)
+        async with _even_time():
+            outcome = await asyncio.to_thread(
+                ctx.accounts.request_sign_in_link, email, _client_ip(request, caller)
+            )
+            for message in outcome.emails:
+                ctx.send_email(message)
         return Accepted(status="sent-if-allowed")
 
     @app.post(

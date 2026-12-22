@@ -8,9 +8,12 @@ Every rule lives here and in the store, never in the UI:
   its timing says which addresses exist.
 - **Links** are single use (approval 7 days, sign-in 30 minutes); a newer link of the same
   purpose cancels the older. Redeeming one makes a session (30 days). Only digests are kept.
-- **Limits** on the public routes: per client IP an hour (429 past it) and per address a day
-  (past it, requests are dropped silently: a 429 there would say something about the
-  address).
+  The work behind an answer differs (a link is written, a request stored), so the routes
+  also answer no sooner than ``PUBLIC_ANSWER_S`` (12.12).
+- **Limits** on the public routes: per client IP an hour (429 past it; an IPv6 network of 64
+  bits, one connection's usual share, counts as one) and per address a day (past it, requests
+  are dropped silently: a 429 there would say something about the address). Asking for access
+  and for a link are counted apart, so requests in someone's name do not use up their links.
 
 - **The admin's operations** (12.6), the same for the API and ``codegraph users``: at most
   ``APP_MAX_USERS`` approved users, the admin not counted; the admin cannot be rejected,
@@ -20,6 +23,7 @@ Methods block (they call the store): run them in a thread. They return the email
 the caller sends them in the background.
 """
 
+import ipaddress
 import re
 from dataclasses import dataclass
 from typing import Literal
@@ -41,6 +45,20 @@ def normalize_email(raw: str) -> str | None:
     if len(email) > 254 or not _EMAIL.match(email):
         return None
     return email
+
+
+def ip_bucket(client_ip: str) -> str:
+    """What the per-IP limit counts: an IPv4 address, or an IPv6 address's /64, since one
+    connection holds all of it and could otherwise send each request from another address."""
+    try:
+        ip = ipaddress.ip_address(client_ip)
+    except ValueError:  # no address known: they share one
+        return client_ip
+    if isinstance(ip, ipaddress.IPv4Address):
+        return str(ip)
+    if ip.ipv4_mapped is not None:
+        return str(ip.ipv4_mapped)
+    return str(ipaddress.ip_network((ip, 64), strict=False))
 
 
 def _duration(seconds: float) -> str:
@@ -91,18 +109,19 @@ class Accounts:
             self.admin_email, budget_micros=to_micros(self.settings.app_default_budget_usd)
         )
 
-    def _limit(self, client_ip: str, email: str) -> bool:
+    def _limit(self, client_ip: str, email: str, what: str) -> bool:
         """Raise 429 past the IP's limit; False (drop silently) past the address's."""
+        client_ip = ip_bucket(client_ip)
         if not self.per_ip.allow(client_ip):
             raise ProblemError(
                 "rate-limited",
                 f"at most {self.settings.app_public_per_ip_hour} requests an hour",
                 retry_after=self.per_ip.retry_after(client_ip),
             )
-        return self.per_email.allow(email)
+        return self.per_email.allow(f"{what}:{email}")
 
     def request_access(self, email: str, client_ip: str) -> Outcome:
-        if not self._limit(client_ip, email):
+        if not self._limit(client_ip, email, "access"):
             return Outcome(note="dropped: per-email limit")
         result = self.store.request_access(
             email,
@@ -122,7 +141,7 @@ class Accounts:
         )
 
     def request_sign_in_link(self, email: str, client_ip: str) -> Outcome:
-        if not self._limit(client_ip, email):
+        if not self._limit(client_ip, email, "link"):
             return Outcome(note="dropped: per-email limit")
         user = self.store.user_by_email(email)
         if user is None or user.status != "approved":

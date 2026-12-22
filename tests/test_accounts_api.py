@@ -3,11 +3,14 @@ a mailer that records instead of sending)."""
 
 import re
 import threading
+import time
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
+from codegraph.api import app as app_module
+from codegraph.api.accounts import ip_bucket
 from codegraph.api.app import create_app
 from codegraph.api.auth import hash_key
 from codegraph.api.mail import Email
@@ -105,6 +108,56 @@ def demo(served):
     made.close()
 
 
+@pytest.fixture(autouse=True)
+def answer_at_once(monkeypatch) -> None:
+    monkeypatch.setattr(app_module, "PUBLIC_ANSWER_S", 0.0)
+
+
+def test_known_and_unknown_addresses_take_the_same_time(demo, monkeypatch) -> None:
+    monkeypatch.setattr(app_module, "PUBLIC_ANSWER_S", 0.3)
+    demo.approved("known@example.com")
+    slow = demo.store.issue_token
+
+    def issue(*args: Any, **kwargs: Any) -> str:
+        time.sleep(0.1)  # the writes that only a known address causes
+        return slow(*args, **kwargs)
+
+    monkeypatch.setattr(demo.store, "issue_token", issue)
+    took = []
+    for path, email in (
+        ("/v1/auth/links", "known@example.com"),
+        ("/v1/auth/links", "unknown@example.com"),
+        ("/v1/access-requests", "known@example.com"),
+        ("/v1/access-requests", "new@example.com"),
+    ):
+        started = time.perf_counter()
+        assert demo.ui(path, json={"email": email}).status_code == 202
+        took.append(time.perf_counter() - started)
+    assert min(took) >= 0.29 and max(took) - min(took) < 0.09
+
+
+def test_an_ipv6_network_shares_one_limit(served) -> None:
+    demo = Demo(served, app_public_per_ip_hour=2)
+    try:
+        for n, expected in ((1, 202), (2, 202), (3, 429)):
+            body = {"email": f"nobody{n}@example.com"}
+            answer = demo.ui("/v1/auth/links", json=body, ip=f"2001:db8:1:2::{n}")
+            assert answer.status_code == expected
+        body = {"email": "nobody@example.com"}
+        assert demo.ui("/v1/auth/links", json=body, ip="2001:db8:1:3::1").status_code == 202
+    finally:
+        demo.close()
+    assert ip_bucket("::ffff:203.0.113.7") == ip_bucket("203.0.113.7") == "203.0.113.7"
+
+
+def test_requests_in_someones_name_do_not_use_up_their_links(demo) -> None:
+    demo.approved("known@example.com")
+    for n in range(3):  # the day's limit for one address
+        body = {"email": "known@example.com"}
+        assert demo.ui("/v1/access-requests", json=body, ip=f"9.9.9.{n}").status_code == 202
+    assert demo.sign_in("known@example.com")
+
+
 def test_the_admin_exists_at_startup(demo) -> None:
     admin = demo.store.user_by_email(ADMIN)
     assert admin is not None and (admin.role, admin.status) == ("admin", "approved")
@@ -150,9 +203,12 @@ def test_an_address_past_its_daily_limit_is_dropped_silently(demo) -> None:
         response = demo.ui("/v1/access-requests", json={"email": "same@x.io"}, ip=f"10.0.0.{i}")
         assert response.status_code == 202
     demo.store.set_status(demo.store.user_by_email("same@x.io").id, "approved", actor="t")
-    for i in range(3):  # the address's quota (3 a day) is shared by both public routes
-        demo.ui("/v1/auth/links", json={"email": "same@x.io"}, ip=f"10.1.0.{i}")
-    assert demo.mailer.of("sign-in-link") == []
+    for i in range(5):  # links have a quota (3 a day) of their own
+        response = demo.ui("/v1/auth/links", json={"email": "same@x.io"}, ip=f"10.1.0.{i}")
+        assert response.status_code == 202
+    wait_until(lambda: len(demo.mailer.of("sign-in-link")) >= 3)
+    time.sleep(0.2)
+    assert len(demo.mailer.of("sign-in-link")) == 3
 
 
 def test_only_an_approved_user_gets_a_sign_in_link(demo) -> None:

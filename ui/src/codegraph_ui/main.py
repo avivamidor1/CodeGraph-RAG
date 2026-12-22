@@ -21,12 +21,19 @@ SETTINGS = UiSettings.from_env()
 
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
-    """No framing (a hidden admin page under someone's button), and no address of ours, a
-    sign-in link's least of all, sent to another site."""
+    """No framing (a hidden admin page under someone's button), no address of ours, a sign-in
+    link's least of all, sent to another site, and behind HTTPS never plain HTTP again. The
+    page's own scripts are inline (NiceGUI), so the policy limits what it can: plugins, the
+    base address, where forms go and who may frame it (12.12)."""
     response = await call_next(request)
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "same-origin"
+    response.headers["Content-Security-Policy"] = (
+        "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    )
+    if SETTINGS.secure_cookie:
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
     return response
 
 
