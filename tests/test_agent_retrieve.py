@@ -1,5 +1,7 @@
 """Stage 7.3: route, the hybrid and graph searches, and merge, on fakes."""
 
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from types import SimpleNamespace
 from typing import Any
@@ -39,6 +41,8 @@ from codegraph.decider.models import (
 )
 from codegraph.graph.context import GraphContext
 from tests.decider_support import RecordingLangfuse
+from tests.test_embeddings import make as make_embedder
+from tests.test_rerank import reranker
 
 PRICES = Prices(Settings(_env_file=None).llm_prices_per_mtok)
 
@@ -351,6 +355,60 @@ def test_planner_calls_tools_and_stops() -> None:
     assert sum(isinstance(m, ToolMessage) for m in second) == 2
     assert isinstance(second[-1], HumanMessage) and "2 tool call(s) left" in second[-1].content
     assert len(call.usage.calls) == 2 and outcome.update["graph_entity"] is None
+
+
+class SearchingToolkit(FakeToolkit):
+    """A tool that searches by description, as ``find_entity`` does, with the real Voyage
+    clients over fake services: the requests are several calls below the node."""
+
+    def __init__(self, fail: bool = False, gate: threading.Barrier | None = None) -> None:
+        super().__init__({"find_entity": ["a"]})
+        self.embedder, self.reranker = make_embedder()[0], reranker()
+        self.fail, self.gate = fail, gate
+
+    def call(self, tool: str, **arguments: Any) -> GraphContext:
+        if self.gate:
+            self.gate.wait(5)  # every question is inside its tool call at the same time
+        self.embedder.embed_query(arguments["name"])
+        self.reranker.rerank(arguments["name"], ["one", "two"])
+        if self.gate:
+            self.gate.wait(5)
+        if self.fail:
+            raise ValueError("no such entity")
+        return super().call(tool, **arguments)
+
+
+def voyage_calls(call: NodeCall) -> list[tuple[str, int]]:
+    return [(c.model, c.usage["input"]) for c in call.usage.calls if c.source == "voyage"]
+
+
+@pytest.mark.parametrize("fail", [False, True])
+def test_a_tools_description_search_is_counted_even_when_it_fails(fail: bool) -> None:
+    call = node_call()
+    planner = ScriptedPlanner([reply(("find_entity", {"name": "abcd"})), reply(text="done")])
+    make_graph_search(SearchingToolkit(fail), planner, max_calls=2, max_rounds=2)(
+        graph_state(), call
+    )
+    # 4 characters embedded; the query with each of 2 documents of 3 characters reranked
+    assert voyage_calls(call) == [("voyage-code-4", 4), ("rerank-3", 14)]
+    planner_usd = sum(c.cost_usd for c in call.usage.calls if c.source == "llm")
+    voyage_usd = (4 * 0.12 + 14 * 0.05) / 1_000_000
+    assert call.usage.cost_usd == pytest.approx(planner_usd + voyage_usd)
+
+
+def test_questions_at_the_same_time_each_count_only_their_own_search() -> None:
+    names = ["a", "bb", "ccc", "dddd"]
+    toolkit = SearchingToolkit(gate=threading.Barrier(len(names)))
+
+    def ask(name: str) -> list[tuple[str, int]]:
+        call = node_call()
+        planner = ScriptedPlanner([reply(("find_entity", {"name": name})), reply(text="done")])
+        make_graph_search(toolkit, planner, max_calls=1, max_rounds=2)(graph_state(), call)
+        return voyage_calls(call)
+
+    with ThreadPoolExecutor(len(names)) as pool:
+        counted = list(pool.map(ask, names))
+    assert counted == [[("voyage-code-4", len(n)), ("rerank-3", 2 * len(n) + 6)] for n in names]
 
 
 def test_planner_budget_is_enforced() -> None:

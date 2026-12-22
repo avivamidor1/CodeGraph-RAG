@@ -74,8 +74,8 @@ def test_graph_options_color_by_role_and_keep_ids() -> None:
 
 
 def test_cited_paths_become_inline_code() -> None:
+    from codegraph_ui.answer import with_code_citations
     from codegraph_ui.models import Answer
-    from codegraph_ui.page import with_code_citations
 
     answer = Answer.model_validate(fakes.answer("q"))
     text = "It calls it (fastapi/routing.py:540-541; see `fastapi/routing.py:540-541`)."
@@ -84,8 +84,8 @@ def test_cited_paths_become_inline_code() -> None:
 
 
 def test_underscores_in_cited_paths_survive_markdown() -> None:
+    from codegraph_ui.answer import with_code_citations
     from codegraph_ui.models import Answer
-    from codegraph_ui.page import with_code_citations
 
     data = fakes.answer("q")
     path = "docs_src/custom_request_and_route/tutorial002.py:17-19"

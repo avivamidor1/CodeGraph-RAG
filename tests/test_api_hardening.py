@@ -17,7 +17,7 @@ from codegraph.api.convert import Served
 from codegraph.api.errors import ProblemError
 from codegraph.api.limits import RateLimiter, RunSlots, seconds_to_midnight, utc_day
 from codegraph.api.state import ServingState
-from codegraph.api.store import AppStore
+from codegraph.api.store import SqliteStore
 from codegraph.config import Settings
 from codegraph.config.settings import ApiKeyEntry
 from codegraph.graph.tools import GraphToolkit
@@ -198,7 +198,7 @@ def test_the_bucket_refills() -> None:
 
 def test_the_daily_budget_counts_every_answer_and_survives_restarts(served, tmp_path) -> None:
     db = tmp_path / "app.sqlite"
-    store = AppStore(db)
+    store = SqliteStore(db)
     store.add_spend(0.97)
     app = create_app(
         api_settings(served[0], app_daily_budget_usd=0.99, app_run_cost_reserve_usd=0.02),
@@ -214,8 +214,8 @@ def test_the_daily_budget_counts_every_answer_and_survives_restarts(served, tmp_
         refused = ask(c)  # 0.973 + 0.02 > 0.99
         body = is_problem(refused, 429, "budget-exhausted")
         assert int(refused.headers["retry-after"]) == body["retry_after"] <= 86_400
-    assert AppStore(db).spent_today() == pytest.approx(0.973)  # in SQLite, not in memory
-    assert AppStore(db).spent_today(now=time.time() + 86_400) == 0.0  # a new UTC day
+    assert SqliteStore(db).spent_today() == pytest.approx(0.973)  # in SQLite, not in memory
+    assert SqliteStore(db).spent_today(now=time.time() + 86_400) == 0.0  # a new UTC day
 
 
 def _loader(served, agent):
@@ -287,7 +287,7 @@ def test_a_queued_question_waits_then_gives_up(served) -> None:
 
 def test_a_run_past_its_deadline_is_a_504_and_still_finishes(served, tmp_path) -> None:
     agent = SlowAgent(sleep_s=0.6)
-    store = AppStore(tmp_path / "app.sqlite")
+    store = SqliteStore(tmp_path / "app.sqlite")
     app = create_app(
         api_settings(served[0], app_run_timeout_s=0.2),
         loader=_loader(served, agent),
@@ -358,7 +358,9 @@ def test_the_watcher_follows_updates_and_swaps_bundles(upstream, tmp_path) -> No
             collection=LIVE,
         )
 
-    app = create_app(api_settings(settings), loader=load, store=AppStore(":memory:"), client=qdrant)
+    app = create_app(
+        api_settings(settings), loader=load, store=SqliteStore(":memory:"), client=qdrant
+    )
     with TestClient(app, headers={"Authorization": f"Bearer {KEY}"}) as client:
         ctx = app.state.ctx
         assert client.get("/v1/index").json()["commit"] == commits[3]

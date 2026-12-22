@@ -72,12 +72,21 @@ class Settings(BaseSettings):
     langfuse_public_url: str | None = None
     langfuse_project_id: str | None = None
     qdrant_url: str = "http://localhost:6335"  # host port from docker-compose.yml
+    # 12.9: the server's key (its QDRANT__SERVICE__API_KEY); unset in development
+    qdrant_api_key: SecretStr | None = None
     qdrant_collection: str = "codegraph_chunks"
     # --- Serving (Stage 10): the app's own collection, never QDRANT_COLLECTION, and the
     # folder of serving bundles (``codegraph serve bundle``), one per served commit; unset,
     # DATA_DIR/serve (the ``bundle_dir`` property) ---
     serve_collection: str = "codegraph_serve"
     serve_bundle_dir: Path | None = None
+    # 12.9: SERVE_BOOTSTRAP=on: `serve api` first fetches the served index when it is missing
+    # (codegraph.serving.bootstrap): the archive at SERVE_BUNDLE_URL, whose SHA-256 must be
+    # SERVE_BUNDLE_SHA256, with SERVE_FETCH_TOKEN (read-only) for a private GitHub release.
+    serve_bootstrap: Literal["on", "off"] = "off"
+    serve_bundle_url: str | None = None
+    serve_bundle_sha256: str | None = Field(default=None, pattern=r"^[0-9a-fA-F]{64}$")
+    serve_fetch_token: SecretStr | None = None
     # --- The API (Stage 10.4; 10.5 adds the limits): agent runs at once, one thread each ---
     app_max_concurrent_runs: int = Field(default=4, ge=1)
     # 10.5. Keys: a JSON list of ApiKeyEntry, best as the secret file app_api_keys. Auth off is
@@ -108,6 +117,41 @@ class Settings(BaseSettings):
     # 10.7: conversations (a time to live, a turn limit, the turns the condenser sees) and the
     # condenser (Haiku, low effort, thinking off: 8.7's rewrite settings; its prompt is
     # CONVERSATION_PROMPT_VERSION in codegraph.conversation.prompts)
+    # 12.2: the app's own state (spend, issued traces, conversations; 12.3 adds users). With
+    # APP_DATABASE_URL (best as the secret file app_database_url) it is Postgres, in the
+    # schema APP_DATABASE_SCHEMA, which must exist (the app never creates it); unset, SQLite
+    # in DATA_DIR/cache/app.sqlite. A cheap read every APP_DB_HEARTBEAT_H hours keeps a
+    # Supabase Free project from pausing for inactivity.
+    app_database_url: SecretStr | None = None
+    app_database_schema: str = Field(default="codegraph", pattern=r"^[a-z_][a-z0-9_]{0,62}$")
+    app_db_heartbeat_h: float = Field(default=24.0, gt=0)
+    # 12.3: people. APP_USER_AUTH=on makes a ui key's runs and reads need a signed-in user
+    # (X-User-Session); client keys are unchanged. The admin is APP_ADMIN_EMAIL (created
+    # approved at startup). Links point at APP_PUBLIC_URL (the UI). Caps: approved users (the
+    # admin not counted) and pending requests; public routes are limited per client IP an
+    # hour and per email a day. Links: approval 7 days, sign-in 30 minutes; sessions 30 days.
+    app_user_auth: Literal["on", "off"] = "off"
+    app_admin_email: str | None = None
+    app_public_url: str = "http://127.0.0.1:8080"
+    app_max_users: int = Field(default=10, ge=0)
+    app_max_pending: int = Field(default=50, ge=0)
+    # 12.5: how email goes out: "log" (development: links appear in the log; refused with
+    # APP_USER_AUTH=on and a public APP_PUBLIC_URL) or "resend", which needs RESEND_API_KEY
+    # (best as the secret file resend_api_key) and a sender on a domain verified there,
+    # EMAIL_FROM ("Name <address>" or an address).
+    email_backend: Literal["log", "resend"] = "log"
+    email_from: str | None = None
+    resend_api_key: SecretStr | None = None
+    app_default_budget_usd: float = Field(default=0.30, ge=0)
+    # 12.4: held from a user's budget while their run is in flight (one at a time), then
+    # replaced by the run's cost; also what a run of unknown cost is charged. Over 3x the
+    # largest run measured with D* ($0.009): raise it with a dearer answer model.
+    app_run_reserve_usd: float = Field(default=0.03, gt=0)
+    app_approval_link_ttl_h: float = Field(default=168.0, gt=0)
+    app_signin_link_ttl_min: float = Field(default=30.0, gt=0)
+    app_session_ttl_d: float = Field(default=30.0, gt=0)
+    app_public_per_ip_hour: int = Field(default=5, ge=1)
+    app_public_per_email_day: int = Field(default=3, ge=1)
     app_conversation_ttl_h: float = Field(default=24.0, gt=0)
     app_conversation_max_turns: int = Field(default=20, ge=1)
     app_conversation_window: int = Field(default=3, ge=1)

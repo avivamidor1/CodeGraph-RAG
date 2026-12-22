@@ -278,11 +278,45 @@ a, .cg-link {{ color: var(--cg-accent) !important; }}
   color: var(--cg-text);
   border-radius: 10px;
 }}
+
+/* Phones: a tighter header, long examples wrap */
+.q-chip.cg-example {{ max-width: 100%; height: auto; min-height: 2em; }}
+.q-chip.cg-example .q-chip__content {{ white-space: normal; }}
+@media (max-width: 599px) {{
+  .cg-header .q-btn {{ padding: 4px 8px; }}
+}}
+
+/* People: landing, sign-in, admin (12.7) */
+.cg-hero {{
+  font-size: clamp(1.9rem, 5vw, 2.9rem);
+  font-weight: 650;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}}
+.cg-lead {{ color: var(--cg-muted); font-size: 1.05rem; line-height: 1.6; max-width: 38rem; }}
+/* captions: Quasar's dark default is too faint on these cards */
+.cg-recorded .q-item__label--caption {{ color: var(--cg-muted); }}
+.cg-recorded + .cg-recorded {{ border-top: 1px solid var(--cg-border); }}
+.cg-ok {{ color: var(--cg-ok) !important; }}
+.cg-budget {{ font-variant-numeric: tabular-nums; }}
+.cg-trap {{
+  position: absolute !important;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}}
+.q-dialog .cg-card {{ min-width: min(30rem, 88vw); }}
+.cg-user + .cg-user {{ border-top: 1px solid var(--cg-border); }}
+.cg-user {{ padding: 14px 0; }}
+.cg-input .q-field__label, .cg-input .q-field__native {{ color: var(--cg-text); }}
 """
 
 
-def apply_theme() -> None:
-    """Modern dark theme: Obsidian palette, glassmorphism, Inter/JetBrains Mono, smooth polish."""
+def apply_theme(*, web_fonts: bool = True) -> None:
+    """Modern dark theme: Obsidian palette, glassmorphism, Inter/JetBrains Mono, smooth polish.
+    Without ``web_fonts`` the page loads nothing from another site."""
     ui.dark_mode(True)
     ui.colors(
         primary=PALETTE["accent"],
@@ -292,5 +326,6 @@ def apply_theme() -> None:
         dark=PALETTE["surface"],
         dark_page=PALETTE["bg"],
     )
-    ui.add_head_html(FONTS)
+    if web_fonts:
+        ui.add_head_html(FONTS)
     ui.add_css(_css())

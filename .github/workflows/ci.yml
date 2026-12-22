@@ -1,5 +1,5 @@
 # Lint, unit tests and the evaluation gate on every push to main and every pull request; from
-# Stage 10.12 also the UI project's lint and tests, and the two images: built, linted, scanned
+# Stage 10.12 also the UI project's lint and tests, and the images: built, linted, scanned
 # and smoke-tested. Needs no secrets: tests marked "integration" (real services) and "repo"
 # (need the cloned target repo) are skipped, `codegraph doctor` is run locally, not in CI, and
 # no image is pushed to a registry (D10).
@@ -21,6 +21,23 @@ jobs:
   lint-and-test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # 12.2: a throwaway Postgres, so the app store's contract tests run on both backends
+    # (tests/test_store.py; each test makes and drops a schema of its own). Not a secret.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: codegraph_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      APP_TEST_DATABASE_URL: postgresql://postgres:test@localhost:5432/codegraph_test
     steps:
       - uses: actions/checkout@v7
 
@@ -82,7 +99,7 @@ jobs:
         run: uv run pytest
 
   images:
-    # Stage 10.12: both images from the one Dockerfile, with no secrets and no push.
+    # Stage 10.12: the images from the one Dockerfile, with no secrets and no push.
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -93,8 +110,8 @@ jobs:
         with:
           dockerfile: Dockerfile
 
-      - name: Lint the smoke test script
-        run: shellcheck scripts/smoke_images.sh
+      - name: Lint the shell scripts
+        run: shellcheck scripts/smoke_images.sh deploy/entrypoint.sh deploy/backup.sh
 
       - name: Set up Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -121,6 +138,14 @@ jobs:
           cache-from: type=gha,scope=ui
           cache-to: type=gha,scope=ui,mode=max
 
+      - name: Build the backup image, as Railway does (the last stage, chosen by SERVICE)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          tags: codegraph-backup:ci
+          load: true
+          build-args: SERVICE=backup
+
       # Third-party actions are pinned by commit: a tag can be moved to other code.
       - name: Scan the API image (fails on a fixable critical CVE)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -144,4 +169,4 @@ jobs:
           skip-setup-trivy: true
 
       - name: Smoke test the containers
-        run: scripts/smoke_images.sh codegraph-api:ci codegraph-ui:ci
+        run: scripts/smoke_images.sh codegraph-api:ci codegraph-ui:ci codegraph-backup:ci

@@ -7,7 +7,7 @@ which CI compares with the app (a breaking change needs ``/v2``).
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 _OUT = ConfigDict(extra="forbid")
 
@@ -231,6 +231,30 @@ class SourceSlice(BaseModel):
     permalink: str | None = None
 
 
+class Example(BaseModel):
+    """A recorded answer, for visitors who have not signed in (12.8)."""
+
+    model_config = _OUT
+
+    case: str = Field(description="Its id in the release evaluation.")
+    about: str = Field(description="What it shows, in a few words.")
+    correctness: float = Field(description="The evaluation judge's score, 0 to 1.")
+    answer: Answer = Field(
+        description="As the API answers, without a trace or a cost. Its time is not a live "
+        "answer's: the run reused cached decisions."
+    )
+    sources: list[SourceSlice] = Field(description="The cited lines, one per citation, in order.")
+
+
+class Examples(BaseModel):
+    model_config = _OUT
+
+    recorded_at: str
+    questions: int = Field(description="Questions in the evaluation run they come from.")
+    average_correctness: float = Field(description="Over all of that run's questions, 0 to 1.")
+    examples: list[Example]
+
+
 class ChunkOut(BaseModel):
     model_config = _OUT
 
@@ -256,6 +280,10 @@ class IndexInfoOut(BaseModel):
     built_at: str | None = None
     state: IndexState
     detail: str | None = None
+    sign_in_required: bool = Field(
+        default=False,
+        description="Whether a UI's visitor must sign in to ask (APP_USER_AUTH=on).",
+    )
 
 
 class Feedback(BaseModel):
@@ -291,3 +319,124 @@ class Problem(BaseModel):
     detail: str | None = None
     request_id: str | None = None
     retry_after: int | None = None
+    remaining_usd: float | None = None  # with user-budget-exhausted (12.4)
+
+
+# --- People (12.3): access requests, magic links, sessions -------------------------------
+
+UserStatus = Literal["pending", "approved", "rejected", "revoked"]
+EMAIL_MAX = 254
+
+
+class AccessRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(max_length=EMAIL_MAX, description="The visitor's email address.")
+    website: str | None = Field(
+        default=None,
+        max_length=200,
+        description="Leave empty: a field people do not see (a bot that fills it is ignored).",
+    )
+
+
+class LinkRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(max_length=EMAIL_MAX, description="The address to send a sign-in link to.")
+
+
+class Accepted(BaseModel):
+    model_config = _OUT
+
+    status: Literal["received", "sent-if-allowed"] = Field(
+        description="The same for every address: nothing here says whether it is known."
+    )
+
+
+class RedeemRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    token: str = Field(
+        pattern=r"^[A-Za-z0-9_-]{20,100}$", description="The `t` parameter of the magic link."
+    )
+
+
+class Me(BaseModel):
+    model_config = _OUT
+
+    email: str
+    role: Literal["user", "admin"]
+    status: UserStatus
+    budget_usd: float
+    spent_usd: float
+    reserved_usd: float
+    remaining_usd: float
+
+
+class SessionOut(BaseModel):
+    model_config = _OUT
+
+    session_token: str = Field(
+        description="Send it as `X-User-Session`. Keep it server-side: it is the person's key."
+    )
+    expires_at: str
+    me: Me
+
+
+# --- The admin (12.6) --------------------------------------------------------------------
+
+MAX_BUDGET_USD = 100.0  # a slip of the finger, not a policy
+
+
+class AdminUser(Me):
+    id: int
+    created_at: str
+    decided_at: str | None = None
+    last_seen_at: str | None = None
+    email_error: str | None = Field(
+        default=None, description="Why the last email about this user was not sent."
+    )
+
+
+class AdminUsers(BaseModel):
+    model_config = _OUT
+
+    users: list[AdminUser]
+    places_taken: int = Field(description="Approved users, the admin not counted.")
+    places: int
+
+
+class Invite(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(max_length=EMAIL_MAX)
+    budget_usd: float | None = Field(
+        default=None, ge=0, le=MAX_BUDGET_USD, description="Left out: the default budget."
+    )
+
+
+class BudgetChange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    op: Literal["add", "set", "reset-spent"]
+    usd: float | None = Field(
+        default=None, ge=0, le=MAX_BUDGET_USD, description="For `add` and `set`."
+    )
+
+    @model_validator(mode="after")
+    def _amount(self) -> "BudgetChange":
+        if (self.usd is None) != (self.op == "reset-spent"):
+            raise ValueError("usd goes with add and set, and only with them")
+        return self
+
+
+class LedgerEntry(BaseModel):
+    model_config = _OUT
+
+    kind: Literal["run", "turn", "expired", "grant", "set", "reset"]
+    usd: float = Field(
+        description="run, turn, expired and reset change what is spent; grant and set the budget."
+    )
+    at: str
+    actor: str
+    trace_id: str | None = None

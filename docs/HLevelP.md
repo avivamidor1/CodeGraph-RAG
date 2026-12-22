@@ -121,7 +121,27 @@ A defect found after Stage 10: graph search found the functions that connect a q
 Run the same pipeline on the second repo **without tuning**, using a small question set of 15–20 questions. Report honestly where quality holds up and where it drops.
 **Done when:** a generalization section with results exists.
 
-### Stage 12: Documentation and portfolio packaging
+### Stage 12: Public production demo and deployment
+**Done 2026-12-22** (approved 2026-12-21; decisions D1–D14 in [stage-12](stages/stage-12-public-demo.md)); hosting was revised to Railway in 12.1.
+**Outcome:** live at `https://codegraph.autofiy.app`. Request, approval, sign-in, a cited answer and its charge were seen on the live site; a backup was restored equal to the live database; a faked client address does not get past the limits. Reject, invite, revoke and a budget refusal rest on unit tests and the user's own checks. A security review leaves no high-severity finding open. The agent is unchanged, so the evaluation gate stands. **Next:** 12.13, the nightly update to new FastAPI releases, after the merge.
+Run the existing app (the Stage 10 API and UI serving D\*, unchanged) as a live public demo for **at most 10 approved users**:
+- a visitor requests access with an email address, and the admin is notified by email;
+- the admin approves or rejects, and an approved user signs in with a personal magic link;
+- each user has a **$0.30 budget**, enforced in the API by reserving before a run and settling after it, with one active run per user;
+- the admin manages users, budgets, invitations and revocation through admin API routes, a CLI and a small admin page.
+
+All authentication, access control and budget logic stays in FastAPI; NiceGUI stays a thin client of the contract.
+**Setup:**
+- **Railway** (the user's existing account), with three services: `ui` public at `codegraph.autofiy.app` with Railway's TLS, and `api` and `qdrant` on the private network only;
+- Supabase Free Postgres for the app's data;
+- Qdrant self-hosted as a private service, restored from the bundle's snapshot, which the API fetches at first boot with a pinned hash;
+- Resend for email, from the same subdomain;
+- Langfuse Cloud Hobby for production traces (the evaluation keeps the self-hosted Langfuse).
+
+Railway was chosen over a Hetzner VM in 12.1: no server to administer, at about $9–12 a month of usage against about €6. The domain is the user's own ($0). Plus capped model use. Every external step is guided click by click.
+**Done when:** the demo is live over HTTPS with only the proxy exposed, the whole flow works on the live stack, budgets hold under concurrent requests, and a security review is clean.
+
+### Stage 13: Documentation and portfolio packaging
 A README with:
 - the architecture diagram, and a note separating the two graphs (LangGraph's workflow graph and the code graph)
 - the results tables
@@ -138,6 +158,7 @@ A README with:
 | 1 | 0, 1, 2, and the start of 3 |
 | 2 | Finish 3, then 4 and 5 |
 | 3 | 6, 7, 8 |
-| 4 | 9, 10, 11, 12 |
+| 4 | 9, 10, 11 |
+| 5 | 12 (the public demo, added 2026-12-21), 13 |
 
 Stages 9 and 11 can be shortened if time runs out. Stages 2, 3 and 8 are the core of the portfolio, so protect those.

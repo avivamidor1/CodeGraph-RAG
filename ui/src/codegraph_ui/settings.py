@@ -6,6 +6,11 @@
   file ``ui_storage_secret``). Without it every visitor shares one rate limit.
 - ``UI_HOST`` and ``UI_PORT``: where the UI listens (default ``127.0.0.1:8080``).
 - ``UI_TITLE``.
+- ``UI_CLIENT_IP_HEADER``: the header the proxy in front puts the visitor's address in
+  (``X-Real-IP`` on Railway), sent on to the API for its limits. Empty with no proxy: a
+  visitor could write the header themself.
+- ``UI_SECURE_COOKIE``: ``on`` behind HTTPS, so the browser never sends the session cookie
+  over plain HTTP.
 """
 
 import os
@@ -34,6 +39,8 @@ class UiSettings:
     host: str
     port: int
     title: str
+    client_ip_header: str = ""
+    secure_cookie: bool = False
 
     @classmethod
     def from_env(cls) -> "UiSettings":
@@ -44,4 +51,6 @@ class UiSettings:
             host=os.environ.get("UI_HOST", "127.0.0.1"),
             port=int(os.environ.get("UI_PORT", "8080")),
             title=os.environ.get("UI_TITLE", "CodeGraph RAG"),
+            client_ip_header=os.environ.get("UI_CLIENT_IP_HEADER", ""),
+            secure_cookie=os.environ.get("UI_SECURE_COOKIE", "off").lower() == "on",
         )

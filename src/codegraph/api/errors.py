@@ -31,6 +31,13 @@ request_id_var: contextvars.ContextVar[str] = contextvars.ContextVar("request_id
 TITLES = {
     "invalid-request": "The request is not valid",
     "unauthorized": "A valid API key is needed",
+    "session-required": "Sign in to continue",
+    "access-revoked": "Access was withdrawn",
+    "link-invalid": "This link is not valid",
+    "user-budget-exhausted": "Your budget is used up",
+    "run-in-progress": "Your last question is still being answered",
+    "capacity-full": "Every place is taken",
+    "wrong-state": "That is not possible for this user now",
     "forbidden": "This key may not do that",
     "not-found": "Not found",
     "conversation-full": "The conversation has reached its turn limit",
@@ -46,6 +53,13 @@ TITLES = {
 STATUS = {
     "invalid-request": 422,
     "unauthorized": 401,
+    "session-required": 401,
+    "access-revoked": 403,
+    "link-invalid": 400,
+    "user-budget-exhausted": 403,  # not 429: waiting does not help
+    "run-in-progress": 409,
+    "capacity-full": 409,
+    "wrong-state": 409,
     "forbidden": 403,
     "not-found": 404,
     "conversation-full": 409,
@@ -61,9 +75,17 @@ STATUS = {
 
 
 class ProblemError(Exception):
-    def __init__(self, kind: str, detail: str | None = None, *, retry_after: int | None = None):
+    def __init__(
+        self,
+        kind: str,
+        detail: str | None = None,
+        *,
+        retry_after: int | None = None,
+        remaining_usd: float | None = None,
+    ):
         super().__init__(detail or TITLES[kind])
         self.kind, self.detail, self.retry_after = kind, detail, retry_after
+        self.remaining_usd = remaining_usd
 
     @property
     def status(self) -> int:
@@ -77,6 +99,7 @@ class ProblemError(Exception):
             detail=self.detail,
             request_id=request_id_var.get(),
             retry_after=self.retry_after,
+            remaining_usd=self.remaining_usd,
         )
 
 

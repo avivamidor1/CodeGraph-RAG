@@ -4,10 +4,12 @@ How to run, operate and troubleshoot the CodeGraph RAG service: the API (`codegr
 
 ## What runs where
 
+This page is the local Compose stack. The public demo on Railway is set up by [deploy/railway.md](../deploy/railway.md) (12.9).
+
 | Piece | Where | Port (host) | Reads | Writes |
 |---|---|---|---|---|
 | `qdrant` | container, `qdrant/qdrant:v1.20.3` | 127.0.0.1:6335 (HTTP), 6336 (gRPC) | volume `qdrant_storage` | the same volume |
-| `api` | container, target `api` | 127.0.0.1:8000 | `./data/serve` (read-only), `/run/secrets` | volume `api_data` at `/data/cache`: caches, `app.sqlite` (budget, conversations, issued traces) |
+| `api` | container, target `api` | 127.0.0.1:8000 | `./data/serve` (read-only), `/run/secrets` | volume `api_data` at `/data/cache`: caches, and `app.sqlite` (budget, conversations, issued traces) unless `APP_DATABASE_URL` points at Postgres (12.2) |
 | `ui` | container, target `ui` | 127.0.0.1:8080 | `/run/secrets` | `/tmp` (tmpfs): NiceGUI's per-tab storage |
 | Langfuse | on the host, its own setup | 3000 | | |
 
@@ -69,7 +71,7 @@ Set in `.env` for a local `uv run codegraph serve api`. Under Compose, `docker-c
 |---|---|---|
 | `APP_API_KEYS` | `[]` | JSON list of `{id, sha256, kind}`. Kind `client` asks; `ui` asks for end users (`X-End-User`); `metrics` reads `/metrics` only. In Compose, the secret file `app_api_keys`. |
 | `APP_AUTH` | `on` | `off` is refused unless `APP_HOST` is loopback. |
-| `APP_HOST`, `APP_PORT` | `127.0.0.1`, `8000` | Where uvicorn binds; the image sets `0.0.0.0`. |
+| `APP_HOST`, `APP_PORT` | `127.0.0.1`, `8000` | Where uvicorn binds; the image sets `0.0.0.0`. `::` takes both IPv6 and IPv4 (12.9). |
 | `APP_RATE_LIMIT_PER_MINUTE` | 10 | Runs a minute per key, or per end user of a `ui` key. |
 | `APP_DAILY_BUDGET_USD` | 1.0 | The day's spend cap (UTC days), summed from runs and condenser calls and kept in `app.sqlite`, so a restart does not reset it. |
 | `APP_RUN_COST_RESERVE_USD` | 0.02 | A run is admitted only while today's spend plus this reserve fits under the cap. |
@@ -84,12 +86,22 @@ Set in `.env` for a local `uv run codegraph serve api`. Under Compose, `docker-c
 | `APP_LOG_LEVEL` | `info` | Lower case: `debug`, `info`, `warning`, `error`. |
 | `APP_LOG_QUESTIONS` | false | Puts questions in the access log; off by default (questions may hold personal data). |
 | `APP_LANGFUSE_ENVIRONMENT` | `production` | The Langfuse environment the app's traces go to (the evaluation uses `development`). |
+| `APP_DATABASE_URL`, `APP_DATABASE_SCHEMA`, `APP_DB_HEARTBEAT_H` | unset, `codegraph`, 24 | 12.2: the API's store in Postgres (secret file `app_database_url`), its schema (must exist), and the hours between heartbeat reads. Unset: SQLite on the cache volume. |
+| `APP_USER_AUTH` | `off` | 12.3: `on` makes a `ui` key run and read only for a signed-in person (`X-User-Session`); `/v1/index` stays open to it. |
+| `APP_ADMIN_EMAIL`, `APP_PUBLIC_URL` | unset, `http://127.0.0.1:8080` | The admin (created approved at startup) and the UI's address, which links point at. |
+| `APP_MAX_USERS`, `APP_MAX_PENDING`, `APP_DEFAULT_BUDGET_USD` | 10, 50, 0.30 | Approved users (the admin not counted), waiting requests, and a new user's budget. |
+| `APP_RUN_RESERVE_USD` | 0.03 | 12.4: held from a signed-in user's budget while their run is in flight, then replaced by its cost; also the charge when a cost is unknown. Raise it with a dearer answer model. |
+| `APP_APPROVAL_LINK_TTL_H`, `APP_SIGNIN_LINK_TTL_MIN`, `APP_SESSION_TTL_D` | 168, 30, 30 | Magic-link and session lifetimes. |
+| `APP_PUBLIC_PER_IP_HOUR`, `APP_PUBLIC_PER_EMAIL_DAY` | 5, 3 | Limits on the public routes, per visitor IP (`X-Client-IP` from a `ui` key) and per address. |
+| `EMAIL_BACKEND`, `EMAIL_FROM`, `RESEND_API_KEY` | `log`, unset, unset | 12.5: `resend` sends through Resend, from a sender on a domain verified there (the key best as the secret file `resend_api_key`). `log` only writes the message, link included, to the log, and is refused with `APP_USER_AUTH=on` and a public `APP_PUBLIC_URL`. |
 | `APP_CONVERSATION_TTL_H` | 24 | How long a conversation lives. |
 | `APP_CONVERSATION_MAX_TURNS` | 20 | Turns per conversation (409 `conversation-full`). |
 | `APP_CONVERSATION_WINDOW` | 3 | Earlier turns the condenser sees. |
 | `CONDENSE_LLM_MODEL`, `_EFFORT`, `_THINKING`, `_MAX_TOKENS` | Haiku 5.5, low, disabled, 1024 | The follow-up condenser (`condense-v3`). |
 | `SERVE_COLLECTION` | `codegraph_serve` | The served collection; `QDRANT_COLLECTION` is refused. |
 | `SERVE_BUNDLE_DIR` | `DATA_DIR/serve` | Where bundles are. |
+| `SERVE_BOOTSTRAP`, `SERVE_BUNDLE_URL`, `SERVE_BUNDLE_SHA256`, `SERVE_FETCH_TOKEN` | `off`, unset | 12.9: `on` makes `serve api` first fetch the pinned archive (`codegraph serve pack`) and restore its snapshot, when this machine does not hold that index yet. It replaces the served collection if that is another index. |
+| `QDRANT_API_KEY` | unset | 12.9: the key of a Qdrant that wants one (secret file `qdrant_api_key`). |
 | `SECRETS_DIR` | unset | A folder with one file per secret (`/run/secrets` in Compose). |
 | `LANGFUSE_PUBLIC_URL`, `LANGFUSE_PROJECT_ID` | empty | The base of trace links for browsers (Compose: `http://localhost:3000`); the project id skips a lookup. |
 
@@ -142,9 +154,32 @@ A crashed update resumes when you run the same command again. Old bundles can be
 
 Keys are stored only as SHA-256 digests and compared in constant time. The access log carries the key's id, never the key.
 
+## People
+
+The signed-in admin (`APP_ADMIN_EMAIL`) has `/v1/admin/...`; from a terminal, `codegraph users` does the same on the app's own store. A user is named by email or by number:
+
+```bash
+uv run codegraph users list
+```
+
+- **Requests:** `approve WHO`, `reject WHO`. **Without a request:** `invite EMAIL [--budget USD]`.
+- **Access:** `revoke WHO` (at once), `restore WHO`, `resend WHO` (a new link), `delete WHO` (their data too, no undo).
+- **Money:** `budget WHO --add USD`, `--set USD` or `--reset-spent`; `ledger WHO` lists every change.
+- **Email:** `test-email [ADDRESS]` checks sending. A user whose last email failed shows why in `list`.
+
+The same is at `/admin` in the UI, for the signed-in admin.
+
+**The UI's side:** sign-in needs `UI_STORAGE_SECRET`, which signs the cookie that names a visitor's storage; their session is kept there, on the UI's disk (`NICEGUI_STORAGE_PATH`), never in the browser. Behind a proxy with HTTPS, set `UI_SECURE_COOKIE=on` and `UI_CLIENT_IP_HEADER` to the header the proxy writes the visitor's address in. Leave that empty with no proxy: a visitor could write the header themself.
+
+**Recorded answers:** visitors who have not signed in see six answers of the release evaluation. They are in `src/codegraph/api/examples.json`, written by `uv run codegraph serve examples` (free) from the run named in `codegraph.api.examples`. After a new release run, point `RUN_PATH` at it and run the command again; a test fails while the two differ.
+
+At most `APP_MAX_USERS` users have a place, the admin not counted. The command needs the store to exist already: start the API once first.
+
 ## The budget
 
-- The cap is global. Past it, runs get 429 `budget-exhausted` with `Retry-After` until midnight UTC.
+- **Per user (12.4):** a signed-in user has a budget of their own. A question needs `APP_RUN_RESERVE_USD` free, else 403 `user-budget-exhausted` (with `remaining_usd`); a second question while one runs gets 409 `run-in-progress`. The `ledger` table has every charge.
+- **A run whose cost is unknown costs its user the whole reserve.** If the log says "a run's cost is not known", a model has no entry in `LLM_PRICES_PER_MTOK` (most likely `jev-latest` moved to a new version): add it and restart.
+- **The daily cap is global.** Past it, runs get 429 `budget-exhausted` with `Retry-After` until midnight UTC.
 - **To raise it:** set `APP_DAILY_BUDGET_USD` in `.env` (Compose reads it there), then recreate the API:
 
   ```bash
@@ -153,6 +188,29 @@ Keys are stored only as SHA-256 digests and compared in constant time. The acces
 
   Today's spend is kept.
 - **To see it:** `codegraph_spend_today_usd` and `codegraph_budget_left_usd` in `/metrics`.
+
+## Public demo
+`https://codegraph.autofiy.app` runs on Railway (project `codegraph-demo`), with Supabase, Resend and
+Langfuse Cloud. The whole setup, with every variable, is [deploy/railway.md](../deploy/railway.md).
+
+| To do | How |
+|---|---|
+| Let someone in, change a budget, revoke | `/admin`, signed in with the admin's address |
+| See what a question did and cost | the answer's **Trace** tab (admin only), or Langfuse Cloud → Tracing, environment `production` |
+| Look at the data | Supabase → Table Editor, schema **`codegraph`** (not `public`). Read only: changes belong on `/admin`, which also keeps the history, the sessions and the emails right |
+| Read the logs | Railway → the service → **Logs**; the API writes one line a request |
+| Stop all spending | Railway → `api` → set `APP_DAILY_BUDGET_USD` to `0` and deploy: every question is refused, the site stays up |
+| Undo a bad deploy | Railway → the service → **Deployments** → an earlier one → **Rollback** |
+| Put a backup back | "`db-backup`" in deploy/railway.md; stop `api` first |
+
+- **A deploy** follows every push to the trigger branch. It takes the site down for about a minute
+  and signs everyone out.
+- **An email "a model has no price"** means Jev's alias moved: add the new model to
+  `LLM_PRICES_PER_MTOK` and deploy `api`. Until then each question costs its user $0.03.
+- **Dates to keep:** `SERVE_FETCH_TOKEN` expires 2027-01-21. Only a start on an empty volume, or with
+  another index, needs it.
+- **Limits:** 10 users, $0.30 each, $1 a day in all, one question at a time for each user, 5 access
+  or sign-in requests an hour from one address (a whole household shares one).
 
 ## Metrics and traces
 
@@ -233,11 +291,19 @@ The UI is a thin client, and any other client can replace it with no backend cha
 - no SSRF (no outbound URL from request input);
 - container settings, and CI (no `pull_request_target`, no secrets).
 
+**The review of the public demo (12.12, 2026-12-22)** left no high-severity finding open. What it changed:
+- access and sign-in requests take a second for every address, so their time does not say who has access;
+- the per-IP limit counts an IPv6 network (/64) as one, and access requests no longer use up a person's sign-in links;
+- the UI sends `Strict-Transport-Security` (with `UI_SECURE_COOKIE=on`) and a `Content-Security-Policy`.
+
+`orjson` 3.13.0 and `pillow` 13.0.0 have published advisories and no fixed release (2026-12-22). A visitor's input does not reach the affected code; upgrade both when a fix is out (`uvx pip-audit` on the exported lock).
+
 ## What is still not production
+This is about the Compose stack on one machine; the public demo above has TLS, sign-in, Postgres and backups.
 
 - **TLS and a reverse proxy.** Both ports bind to loopback, with no TLS. An exposed deployment needs:
   - a proxy that terminates TLS;
-  - authentication in front of the UI (it has no login: anyone who reaches it asks with the UI's key);
+  - `APP_USER_AUTH=on` (without it, anyone who reaches the UI asks with its key);
   - `FORWARDED_ALLOW_IPS` set to the proxy;
   - `APP_DOCS=false`.
 - **One replica.** The rate limits, run slots and queue are in one process. The budget, conversations and issued traces are in one SQLite file on one volume. More replicas would need a shared store (for example Redis or Postgres) and sticky or shared conversations.
@@ -245,4 +311,4 @@ The UI is a thin client, and any other client can replace it with no backend cha
 - **No scheduled index updates.** Updating the served release is the manual three-command flow above (Stage 9's decision for the move to production).
 - **Not exercised end to end** (10.13, deferred): a judged run through the API, a live update while serving, a load test, and failure drills against the containers. These are covered by unit tests only.
 - **Metrics are not scraped and nothing alerts.**
-- **Backups.** The served index can be rebuilt from a bundle, but `app.sqlite` (today's spend, conversations) is not backed up.
+- **Backups.** The served index can be rebuilt from a bundle, but this stack's `app.sqlite` (today's spend, conversations) is not backed up. The public demo's Postgres is, nightly (`deploy/backup.sh`).

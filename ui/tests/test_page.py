@@ -78,6 +78,28 @@ async def test_a_citation_opens_the_source_at_the_served_commit(user: User, fake
     }
 
 
+async def test_a_graph_node_opens_its_source(user: User, fake_api) -> None:
+    from types import SimpleNamespace
+
+    from nicegui import ElementFilter
+
+    from codegraph_ui import answer
+
+    clicks = []
+    real = answer.ui.echart
+    answer.ui.echart = lambda *a, on_point_click, **k: clicks.append(on_point_click) or real(*a)
+    try:
+        await open_page(user)
+        await ask(user, "Who calls get_dependant?")
+    finally:
+        answer.ui.echart = real
+    with user:
+        assert list(ElementFilter(kind=ui.echart))
+        await clicks[0](SimpleNamespace(name="fastapi.dependencies.utils.get_dependant"))
+    await user.should_see("fastapi/dependencies/utils.py:265-340", retries=50)
+    assert [r.url.path for r in fake_api.requests].count("/v1/source") == 1
+
+
 async def test_feedback_goes_to_the_answers_trace(user: User, fake_api) -> None:
     await open_page(user)
     await ask(user, "Who calls get_dependant?")
@@ -92,7 +114,7 @@ async def test_a_refusal_is_explained(user: User, fake_api) -> None:
     fake_api.turn_problem = problem("rate-limited", 429, retry_after=7)
     await open_page(user)
     user.find(ui.input).type("Who calls get_dependant?").trigger("keydown.enter")
-    await user.should_see("Too many questions for now. Try again in 7 s.", retries=50)
+    await user.should_see("Too many requests for now. Try again in 7 s.", retries=50)
 
 
 async def test_a_new_conversation_starts_fresh(user: User, fake_api) -> None:
@@ -106,5 +128,5 @@ async def test_a_new_conversation_starts_fresh(user: User, fake_api) -> None:
 
 async def test_an_unreachable_api_is_said_plainly(user: User, fake_api) -> None:
     fake_api.down = True
-    await open_page(user)
-    await user.should_see("The API is not reachable.")
+    await user.open("/")
+    await user.should_see("The API is not reachable.", retries=50)

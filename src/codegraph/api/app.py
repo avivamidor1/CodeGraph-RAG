@@ -11,15 +11,18 @@ the old one). If nothing can be loaded the app still starts: ``/healthz`` answer
 but unready service instead of a crash loop.
 
 Every ``/v1`` route needs an API key (``codegraph.api.auth``). A question is admitted only
-past the caller's rate limit, the daily budget and a free run slot
-(``codegraph.api.limits``), and must answer within ``APP_RUN_TIMEOUT_S``. At shutdown, new
-runs are refused and running ones get ``APP_SHUTDOWN_GRACE_S`` to finish before Langfuse is
-flushed. Run it with ``uv run codegraph serve api`` (uvicorn, one worker).
+past the caller's rate limit, the daily budget, the signed-in user's own budget
+(``codegraph.api.budget``, 12.4) and a free run slot (``codegraph.api.limits``), and must
+answer within ``APP_RUN_TIMEOUT_S``. At shutdown, new runs are refused and running ones get
+``APP_SHUTDOWN_GRACE_S`` to finish before Langfuse is flushed. Run it with ``uv run codegraph
+serve api`` (uvicorn, one worker).
 """
 
 import asyncio
 import logging
+import secrets
 from collections.abc import AsyncIterable, Callable
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass
 from typing import Annotated, Any, Literal
@@ -32,8 +35,24 @@ from fastapi.sse import EventSourceResponse, ServerSentEvent
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from codegraph.agent.models import AgentAnswer, NodeEvent
-from codegraph.api.auth import Caller, asker, check_auth_settings, metrics_reader
-from codegraph.api.convert import answer_out, chunk_out, neighbors_subgraph, progress_out
+from codegraph.api import admin
+from codegraph.api.accounts import Accounts, normalize_email
+from codegraph.api.auth import (
+    Caller,
+    asker,
+    check_auth_settings,
+    metrics_reader,
+    reader,
+    signed_in,
+)
+from codegraph.api.budget import Admission, check_prices, stale_after_s, usd
+from codegraph.api.convert import (
+    answer_out,
+    chunk_out,
+    neighbors_subgraph,
+    progress_out,
+    slice_lines,
+)
 from codegraph.api.errors import (
     ProblemError,
     RequestIdMiddleware,
@@ -41,7 +60,9 @@ from codegraph.api.errors import (
     problem_responses,
     request_id_var,
 )
+from codegraph.api.examples import load_examples
 from codegraph.api.limits import RateLimiter, RunSlots, seconds_to_midnight
+from codegraph.api.mail import Email, LogMailer, Mailer, deliver, make_mailer
 from codegraph.api.middleware import BodyLimitMiddleware, SecurityHeadersMiddleware
 from codegraph.api.observability import (
     AccessLogMiddleware,
@@ -51,6 +72,8 @@ from codegraph.api.observability import (
 )
 from codegraph.api.runs import RunExecutor, RunHandle, RunTimeout
 from codegraph.api.schemas import (
+    Accepted,
+    AccessRequest,
     Answer,
     AskRequest,
     ChunkOut,
@@ -58,20 +81,24 @@ from codegraph.api.schemas import (
     Confidence,
     ConversationOut,
     EdgeType,
+    Examples,
     Feedback,
     Health,
     IndexInfoOut,
+    LinkRequest,
+    Me,
     Problem,
     ProgressEvent,
     Readiness,
-    SourceLine,
+    RedeemRequest,
+    SessionOut,
     SourceSlice,
     Subgraph,
     TurnRequest,
 )
 from codegraph.api.state import ServingState, load_serving_state, probe
-from codegraph.api.store import AppStore
-from codegraph.api.turns import conversation_out, history_of, start_turn
+from codegraph.api.store import MICROS, AppStore, UserRow, open_store, to_micros
+from codegraph.api.turns import conversation_out, history_of, iso, start_turn
 from codegraph.config import Settings, get_settings
 from codegraph.retrieval.index import UpdateInProgressError, read_index_info
 from codegraph.serving.bundle import BundleError
@@ -103,6 +130,21 @@ def _public_reason(exc: Exception) -> str:
     return f"the index could not be loaded ({type(exc).__name__}; see the API's log)"
 
 
+ALERT_EVERY_S = 86_400.0
+PUBLIC_ANSWER_S = 1.0  # the public routes' least time to an answer: well past their slowest
+
+
+@asynccontextmanager
+async def _even_time():
+    """End no sooner than ``PUBLIC_ANSWER_S`` after the start, however little there was to do:
+    on the live demo a link for a known address took 0.44 s and an unknown one 0.07 s, which
+    says who has access (12.12). A refusal (an exception) is not held back."""
+    loop = asyncio.get_running_loop()
+    ends = loop.time() + PUBLIC_ANSWER_S
+    yield
+    await asyncio.sleep(max(0.0, ends - loop.time()))
+
+
 class AppContext:
     """What the routes share: the serving state (swapped whole, never edited) and the index's
     state, the run executor and slots, the rate limiter, the store, Langfuse and Qdrant."""
@@ -116,11 +158,18 @@ class AppContext:
         client: Any = None,
         langfuse: Any = None,
         condenser: Any = None,
+        mailer: Mailer | None = None,
     ) -> None:
         self.settings, self.loader, self.store = settings, loader, store
+        self.accounts = Accounts(settings, store)
+        self.mailer: Mailer = mailer or LogMailer()
+        # Threads of its own: a slow email service must not hold up the store's calls.
+        self.mail_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="mail")
         self.client, self.langfuse = client, langfuse
         self._condenser = condenser
+        self._alerted: dict[str, float] = {}  # when each alert last went out
         self.tasks: set[asyncio.Task] = set()  # conversation turns running in the background
+        self.loop = asyncio.get_running_loop()
         self.collection = serve_collection(settings)
         self.state: ServingState | None = None
         # (ready | updating | unavailable, detail), replaced as one tuple by the watcher
@@ -190,10 +239,9 @@ class AppContext:
             except Exception:
                 logger.exception("the index watcher failed; it goes on")
 
-    async def admit(self, caller: Caller) -> Callable[[AgentAnswer | None], None]:
-        """Admit one agent run, or raise the problem that refuses it. Returns the callback
-        that the run's end must call (on the event loop) to give the slot back and count
-        the cost."""
+    async def admit(self, caller: Caller, kind: Literal["run", "turn"] = "run") -> Admission:
+        """Admit one agent run, or raise the problem that refuses it. The run's end must call
+        the ``Admission`` (on the event loop) to give the slot back and count the cost."""
         self.limiter.take(caller.limit_key)
         budget = self.settings.app_daily_budget_usd
         spent = await asyncio.to_thread(self.store.spent_today)
@@ -203,22 +251,105 @@ class AppContext:
                 f"today's limit of ${budget:.2f} is spent; it resets at 00:00 UTC",
                 retry_after=seconds_to_midnight(),
             )
-        await self.slots.acquire()
+        reservation = await self._reserve(caller.user) if caller.user is not None else None
+        try:
+            await self.slots.acquire()
+        except BaseException:  # nothing ran: the money goes back
+            if reservation is not None:
+                self.background(self.store.release, reservation)
+            raise
+        return Admission(self, reservation, kind)
 
-        def done(answer: AgentAnswer | None) -> None:
-            self.slots.release()
-            self.metrics.run_ended(answer)
-            if answer is not None and answer.cost_usd:
-                self.store.add_spend(answer.cost_usd)
+    async def _reserve(self, user: UserRow) -> str:
+        """Hold the reserve from the user's budget (12.4): the reservation's id, or the
+        problem that refuses the run."""
+        reservation_id = secrets.token_hex(16)
+        micros = to_micros(self.settings.app_run_reserve_usd)
 
-        return done
+        def reserve():
+            found = self.store.reserve(reservation_id, user.id, micros)
+            if found.outcome == "busy" and self.store.expire_reservations(
+                stale_after_s(self.settings)
+            ):  # the run in the way was lost (a crash, a settle that never got through)
+                found = self.store.reserve(reservation_id, user.id, micros)
+            return found
+
+        call = asyncio.ensure_future(asyncio.to_thread(reserve))
+        try:
+            found = await asyncio.shield(call)
+        except asyncio.CancelledError:  # the thread goes on and may still reserve: undo it
+            call.add_done_callback(lambda _: self.background(self.store.release, reservation_id))
+            raise
+        if found.outcome == "busy":
+            raise ProblemError("run-in-progress", "one question at a time", retry_after=5)
+        if found.outcome == "exhausted":
+            left = usd(found.remaining_micros)
+            raise ProblemError(
+                "user-budget-exhausted",
+                f"${left:.4f} is left and a question needs ${micros / MICROS:.2f} free: "
+                "ask the owner for more",
+                remaining_usd=left,
+            )
+        if found.outcome == "not-approved":
+            raise ProblemError("access-revoked", "access to this demo was withdrawn")
+        return reservation_id
+
+    def background(self, fn: Callable[..., Any], *args: Any) -> None:
+        """Run a blocking store call off the event loop, tracked so shutdown waits for it
+        (12.2: with Postgres a store call is a network round trip)."""
+
+        async def call() -> None:
+            try:
+                await asyncio.to_thread(fn, *args)
+            except Exception:
+                logger.exception("a background store call failed: %s", getattr(fn, "__name__", fn))
+
+        task = asyncio.get_running_loop().create_task(call())
+        self.tasks.add(task)
+        task.add_done_callback(self.tasks.discard)
+
+    def send_email(self, email: Email) -> None:
+        """``deliver`` in the background, tracked like ``background`` (12.5)."""
+
+        def send() -> None:
+            error = deliver(self.mailer, self.store, email)
+            self.metrics.emails.labels(email.kind, "failed" if error else "sent").inc()
+
+        async def call() -> None:
+            try:
+                await self.loop.run_in_executor(self.mail_pool, send)
+            except Exception:
+                logger.exception("an email's result could not be stored")
+
+        task = self.loop.create_task(call())
+        self.tasks.add(task)
+        task.add_done_callback(self.tasks.discard)
+
+    def alert_admin(self, key: str, make: Callable[[str], Email]) -> None:
+        """Email the admin, at most once a day for each ``key`` (12.10; a restart forgets).
+        ``make`` builds the message for the admin's address. Call it on the event loop."""
+        admin, now = self.accounts.admin_email, self.loop.time()
+        if admin is None or now - self._alerted.get(key, -ALERT_EVERY_S) < ALERT_EVERY_S:
+            return
+        self._alerted[key] = now
+        self.send_email(make(admin))
+
+    async def heartbeat(self) -> None:
+        """A small read of the store every APP_DB_HEARTBEAT_H hours (12.2): Supabase Free
+        pauses a project after about a week without database activity."""
+        while True:
+            await asyncio.sleep(self.settings.app_db_heartbeat_h * 3600)
+            try:
+                await asyncio.to_thread(self.store.ping)
+            except Exception:
+                logger.exception("the store heartbeat failed; it goes on")
 
     def start(
         self,
         state: ServingState,
         question: str,
         caller: Caller,
-        done,
+        done: Admission,
         *,
         session_id: str | None = None,
         metadata: dict[str, str] | None = None,
@@ -231,7 +362,7 @@ class AppContext:
                 on_done=done,
             )
         except BaseException:
-            done(None)
+            done.abandon()
             raise
 
     def deadline(self) -> float:
@@ -266,7 +397,7 @@ def trace_attributes(
     if caller.end_user:
         metadata["end_user"] = caller.end_user
     tags = ["source:api", f"release:{state.served.release or commit[:7]}"]
-    attributes: dict[str, Any] = {"user_id": caller.key_id, "tags": tags, "metadata": metadata}
+    attributes: dict[str, Any] = {"user_id": caller.trace_user, "tags": tags, "metadata": metadata}
     if session_id:
         attributes["session_id"] = session_id
         tags.append("conversation")
@@ -289,6 +420,33 @@ def log_run(request: Request, question: str, answer: AgentAnswer | None = None, 
 
 StateDep = Annotated[ServingState, Depends(ready_state)]
 CallerDep = Annotated[Caller, Depends(asker)]
+ReaderDep = Annotated[Caller, Depends(reader)]
+SignedInDep = Annotated[Caller, Depends(signed_in)]
+
+
+def me_out(user: UserRow) -> Me:
+    return Me(
+        email=user.email,
+        role=user.role,
+        status=user.status,
+        budget_usd=user.budget_micros / MICROS,
+        spent_usd=user.spent_micros / MICROS,
+        reserved_usd=user.reserved_micros / MICROS,
+        remaining_usd=usd(user.remaining_micros),
+    )
+
+
+def _email_or_problem(raw: str) -> str:
+    email = normalize_email(raw)
+    if email is None:
+        raise ProblemError("invalid-request", "email: not a valid address")
+    return email
+
+
+def _client_ip(request: Request, caller: Caller) -> str:
+    if caller.client_ip:
+        return caller.client_ip
+    return request.client.host if request.client else "unknown"
 
 
 def create_app(
@@ -299,6 +457,7 @@ def create_app(
     client: Any = None,
     langfuse: Any = None,
     condenser: Any = None,
+    mailer: Mailer | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     own_client = client is None and loader is None
@@ -306,36 +465,47 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         check_auth_settings(settings)  # refuse to start exposed or locked
+        check_prices(settings)  # ... or with costs it could not count (12.4)
         ctx = AppContext(
             settings,
             loader=loader or (lambda: load_serving_state(settings, ctx.client, ctx.langfuse)),
-            store=store or AppStore(settings.cache_dir / "app.sqlite"),
+            store=store or await asyncio.to_thread(open_store, settings),
             client=client,
             langfuse=langfuse,
             condenser=condenser,
+            mailer=mailer or make_mailer(settings),
         )
         if own_client:
-            from qdrant_client import QdrantClient
+            from codegraph.qdrant import connect_qdrant
 
-            ctx.client = QdrantClient(url=settings.qdrant_url, timeout=30)
+            ctx.client = connect_qdrant(settings, timeout=30)
             ctx.langfuse = _optional_langfuse(settings)
         app.state.ctx = ctx
+        await asyncio.to_thread(ctx.accounts.ensure_admin)
+        lost = await asyncio.to_thread(ctx.store.expire_reservations, stale_after_s(settings))
+        if lost:
+            logger.warning("%d run(s) lost in a crash were charged at the reserve", lost)
         telemetry = TelemetryLogHandler(ctx.metrics)
         telemetry.attach()
         await asyncio.to_thread(ctx.refresh)
         watcher = asyncio.create_task(ctx.watch(), name="index-watcher")
+        heartbeat = asyncio.create_task(ctx.heartbeat(), name="store-heartbeat")
         try:
             yield
         finally:
-            watcher.cancel()
-            with suppress(asyncio.CancelledError):
-                await watcher
+            for task in (watcher, heartbeat):
+                task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await task
             if ctx.tasks:  # conversation turns: let them save their answer
                 await asyncio.wait(set(ctx.tasks), timeout=settings.app_shutdown_grace_s)
             drained = await ctx.slots.drain(settings.app_shutdown_grace_s)
             if not drained:
                 logger.warning("%d run(s) still running at shutdown", ctx.slots.running)
+            if ctx.tasks:  # the spend of runs that ended while draining
+                await asyncio.wait(set(ctx.tasks), timeout=5)
             ctx.executor.shutdown(wait=drained)
+            ctx.mail_pool.shutdown(wait=False, cancel_futures=True)
             if ctx.langfuse is not None:
                 ctx.langfuse.flush()
             if own_client and ctx.client is not None:
@@ -371,6 +541,7 @@ def create_app(
     app.add_middleware(RequestIdMiddleware)  # outermost: every response has the id
     install_problem_handlers(app)
     _routes(app)
+    app.include_router(admin.router)
     app.openapi = lambda: _openapi(app)  # type: ignore[method-assign]
     return app
 
@@ -391,7 +562,7 @@ def _optional_langfuse(settings: Settings) -> Any:
 
 
 def _routes(app: FastAPI) -> None:
-    access = ("unauthorized", "forbidden")
+    access = ("unauthorized", "forbidden", "session-required", "access-revoked")
     read_problems = problem_responses(*access, "index-unavailable", "index-updating")
     run_problems = problem_responses(
         *access,
@@ -399,6 +570,8 @@ def _routes(app: FastAPI) -> None:
         "body-too-large",
         "rate-limited",
         "budget-exhausted",
+        "user-budget-exhausted",
+        "run-in-progress",
         "overloaded",
         "index-unavailable",
         "index-updating",
@@ -424,9 +597,16 @@ def _routes(app: FastAPI) -> None:
             logger.exception("run failed (request %s)", request_id_var.get())
             raise ProblemError("internal", f"request {request_id_var.get()}") from exc
         if answer.trace_id:
-            ctx.store.record_trace(answer.trace_id, caller.owner)
+            await asyncio.to_thread(ctx.store.record_trace, answer.trace_id, caller.owner)
+        await done.settled()
         log_run(request, body.question, answer)
-        return answer_out(answer, state.served, request_id=request_id_var.get(), debug=body.debug)
+        return answer_out(
+            answer,
+            state.served,
+            request_id=request_id_var.get(),
+            trace_link=caller.sees_trace_links,
+            debug=body.debug,
+        )
 
     @app.post(
         "/v1/ask/stream",
@@ -452,9 +632,16 @@ def _routes(app: FastAPI) -> None:
                     yield ServerSentEvent(event="progress", data=progress_out(item), id=str(number))
                 elif isinstance(item, AgentAnswer):
                     if item.trace_id:
-                        ctx.store.record_trace(item.trace_id, caller.owner)
+                        await asyncio.to_thread(ctx.store.record_trace, item.trace_id, caller.owner)
+                    await run.done.settled()
                     log_run(run.request, body.question, item, events=number - 1)
-                    out = answer_out(item, state.served, request_id=request_id, debug=body.debug)
+                    out = answer_out(
+                        item,
+                        state.served,
+                        request_id=request_id,
+                        trace_link=caller.sees_trace_links,
+                        debug=body.debug,
+                    )
                     yield ServerSentEvent(event="answer", data=out, id=str(number))
         except RunTimeout:
             error = ProblemError(
@@ -495,7 +682,7 @@ def _routes(app: FastAPI) -> None:
     ) -> ConversationOut:
         """A conversation and its turns (absent, expired and other keys' are 404)."""
         ctx = _context(request)
-        row = _own_conversation(ctx, conversation_id, caller)
+        row = await _own_conversation(ctx, conversation_id, caller)
         return conversation_out(row, await asyncio.to_thread(ctx.store.turns, conversation_id))
 
     @app.delete(
@@ -509,7 +696,7 @@ def _routes(app: FastAPI) -> None:
     ) -> Response:
         """Delete a conversation and its turns."""
         ctx = _context(request)
-        _own_conversation(ctx, conversation_id, caller)
+        await _own_conversation(ctx, conversation_id, caller)
         await asyncio.to_thread(ctx.store.delete_conversation, conversation_id)
         return Response(status_code=204)
 
@@ -604,20 +791,10 @@ def _routes(app: FastAPI) -> None:
         file = state.bundle.source_file(path)
         if file is None:
             raise ProblemError("not-found", "no such file in the served index")
-        lines = file.read_text(encoding="utf-8", errors="replace").splitlines()
-        if start > len(lines):
-            raise ProblemError("invalid-request", f"the file has {len(lines)} lines")
-        end = min(end, len(lines))
-        first, last = max(1, start - context), min(len(lines), end + context)
-        return SourceSlice(
-            file_path=path,
-            commit=state.served.commit,
-            start_line=first,
-            end_line=last,
-            highlight=(start, end),
-            lines=[SourceLine(number=n, text=lines[n - 1]) for n in range(first, last + 1)],
-            permalink=state.served.permalink(path, start, end),
-        )
+        try:
+            return slice_lines(file, state.served, path, start, end, context)
+        except ValueError as err:
+            raise ProblemError("invalid-request", str(err)) from None
 
     @app.get(
         "/v1/chunks/{chunk_id:path}",
@@ -664,12 +841,13 @@ def _routes(app: FastAPI) -> None:
         )
 
     @app.get("/v1/index", tags=["service"], responses=problem_responses(*access))
-    async def index(request: Request, caller: CallerDep) -> IndexInfoOut:
+    async def index(request: Request, caller: ReaderDep) -> IndexInfoOut:
         """What is served: repo, release, commit, and whether it is ready."""
         ctx = _context(request)
         name, detail = ctx.status
+        sign_in = ctx.settings.app_user_auth == "on"
         if ctx.state is None:
-            return IndexInfoOut(state="unavailable", detail=detail)
+            return IndexInfoOut(state="unavailable", detail=detail, sign_in_required=sign_in)
         m = ctx.state.bundle.manifest
         return IndexInfoOut(
             repo=m.repo,
@@ -679,7 +857,91 @@ def _routes(app: FastAPI) -> None:
             built_at=m.created_at,
             state=name,
             detail=detail,
+            sign_in_required=sign_in,
         )
+
+    @app.get("/v1/examples", tags=["service"], responses=problem_responses(*access))
+    def examples(caller: ReaderDep) -> Examples:
+        """A few recorded answers of the release evaluation, with the cited lines. No session
+        is needed and nothing is run."""
+        return load_examples()
+
+    # --- People (12.3): access requests, magic links, sessions ---------------------------
+
+    public_problems = problem_responses(*access, "invalid-request", "rate-limited")
+
+    @app.post(
+        "/v1/access-requests",
+        tags=["people"],
+        status_code=202,
+        responses=public_problems,
+    )
+    async def request_access(body: AccessRequest, request: Request, caller: ReaderDep) -> Accepted:
+        """Ask for access with an email address. The answer is the same for every address; a
+        new one waits for the admin, who is told by email."""
+        ctx = _context(request)
+        if body.website:  # the hidden field: a bot
+            return Accepted(status="received")
+        email = _email_or_problem(body.email)
+        async with _even_time():
+            outcome = await asyncio.to_thread(
+                ctx.accounts.request_access, email, _client_ip(request, caller)
+            )
+            for message in outcome.emails:
+                ctx.send_email(message)
+        return Accepted(status="received")
+
+    @app.post("/v1/auth/links", tags=["people"], status_code=202, responses=public_problems)
+    async def request_link(body: LinkRequest, request: Request, caller: ReaderDep) -> Accepted:
+        """Email a sign-in link, if the address belongs to an approved user. The answer is the
+        same either way."""
+        ctx = _context(request)
+        email = _email_or_problem(body.email)
+        async with _even_time():
+            outcome = await asyncio.to_thread(
+                ctx.accounts.request_sign_in_link, email, _client_ip(request, caller)
+            )
+            for message in outcome.emails:
+                ctx.send_email(message)
+        return Accepted(status="sent-if-allowed")
+
+    @app.post(
+        "/v1/auth/sessions",
+        tags=["people"],
+        status_code=201,
+        responses=problem_responses(*access, "invalid-request", "link-invalid"),
+    )
+    async def redeem(body: RedeemRequest, request: Request, caller: ReaderDep) -> SessionOut:
+        """Use a magic link once: a session for its user. Call it from a button (POST), never
+        when the link's page loads, so mail scanners that open links do not use it up."""
+        redeemed = await asyncio.to_thread(_context(request).accounts.redeem, body.token)
+        return SessionOut(
+            session_token=redeemed.session_token,
+            expires_at=iso(redeemed.expires),
+            me=me_out(redeemed.user),
+        )
+
+    @app.delete(
+        "/v1/auth/sessions/current",
+        tags=["people"],
+        status_code=204,
+        responses=problem_responses(*access, "session-required"),
+    )
+    async def sign_out(request: Request, caller: SignedInDep) -> Response:
+        """End this session (the `X-User-Session` sent)."""
+        token = request.headers.get("x-user-session", "")
+        await asyncio.to_thread(_context(request).store.delete_session, token)
+        return Response(status_code=204)
+
+    @app.get(
+        "/v1/me",
+        tags=["people"],
+        responses=problem_responses(*access, "session-required", "access-revoked"),
+    )
+    async def me(caller: SignedInDep) -> Me:
+        """The signed-in person: role, status and budget."""
+        assert caller.user is not None
+        return me_out(caller.user)
 
     @app.post(
         "/v1/feedback",
@@ -690,7 +952,7 @@ def _routes(app: FastAPI) -> None:
     async def feedback(body: Feedback, request: Request, caller: CallerDep) -> Response:
         """Thumbs up or down on an answer: the Langfuse score `user_feedback` on its trace."""
         ctx = _context(request)
-        if ctx.store.trace_owner(body.trace_id) != caller.owner:
+        if await asyncio.to_thread(ctx.store.trace_owner, body.trace_id) != caller.owner:
             raise ProblemError("not-found", "no answer with that trace id was given to this key")
         if ctx.langfuse is not None:
             ctx.langfuse.create_score(
@@ -743,6 +1005,7 @@ class StartedRun:
     body: AskRequest
     handle: RunHandle
     request: Request
+    done: Admission
 
 
 async def started_run(
@@ -755,12 +1018,12 @@ async def started_run(
     done = await ctx.admit(caller)
     handle = ctx.start(state, body.question, caller, done)
     return StartedRun(
-        ctx=ctx, state=state, caller=caller, body=body, handle=handle, request=request
+        ctx=ctx, state=state, caller=caller, body=body, handle=handle, request=request, done=done
     )
 
 
-def _own_conversation(ctx: AppContext, conversation_id: str, caller: Caller) -> Any:
-    row = ctx.store.conversation(conversation_id, caller.owner)
+async def _own_conversation(ctx: AppContext, conversation_id: str, caller: Caller) -> Any:
+    row = await asyncio.to_thread(ctx.store.conversation, conversation_id, caller.owner)
     if row is None:
         raise ProblemError("not-found", "no such conversation for this key (or it expired)")
     return row
@@ -786,12 +1049,12 @@ async def started_turn(
     """A turn's checks, admission and start, as a dependency (refusals come before any
     response; once admitted the turn always runs to its end)."""
     ctx = _context(request)
-    _own_conversation(ctx, conversation_id, caller)
+    await _own_conversation(ctx, conversation_id, caller)
     turns = await asyncio.to_thread(ctx.store.turns, conversation_id)
     limit = ctx.settings.app_conversation_max_turns
     if len(turns) >= limit:
         raise ProblemError("conversation-full", f"at most {limit} turns: start a new conversation")
-    done = await ctx.admit(caller)
+    done = await ctx.admit(caller, "turn")
     deadline = ctx.deadline()
     run = start_turn(
         ctx,

@@ -28,6 +28,7 @@ from pydantic import ConfigDict, Field, PrivateAttr
 
 from codegraph.config import Settings, get_settings
 from codegraph.retrieval.cache import BytesCache, cache_key
+from codegraph.retrieval.meter import record_request
 from codegraph.tracing import traced_span
 
 MAX_DOCUMENTS = 1000  # Voyage's limit per request
@@ -211,6 +212,7 @@ class VoyageReranker(BaseDocumentCompressor):
         self._usage.requests += 1
         self._usage.tokens += tokens
         self._usage.cost_usd += cost or 0.0
+        record_request(model, tokens, cost)
         return scores  # type: ignore[return-value]
 
     def cost(self, model: str, tokens: int) -> float | None:

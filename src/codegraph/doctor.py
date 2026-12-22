@@ -3,13 +3,16 @@
 Each check makes one small, cheap, real call and returns a CheckResult:
     qdrant          server reachable, version
     qdrant-index    the collection exists and matches the chunks file (warns before the first build)
-    langfuse        keys accepted by the self-hosted Langfuse
+    langfuse        keys accepted by the configured Langfuse
     anthropic       key valid, both configured Claude model IDs exist (free Models API)
     voyage-embed    voyage-code-4 returns an embedding
     voyage-rerank   rerank-3 ranks a relevant snippet first (warns if only the fallback works)
     jev             Jev answers one Choice question
     serve-index     the app's collection (SERVE_COLLECTION) and its serving bundle (Stage 10.14)
     serve-api       the API at APP_HOST:APP_PORT answers /readyz (warns when it is not running)
+    app-store       the API's store (Postgres or SQLite) answers, its migrations applied (12.2)
+    email           Resend accepts the key (nothing is sent; 12.10)
+    public-url      the UI at APP_PUBLIC_URL answers over HTTPS (12.10)
 
 A check never raises: errors, including a missing key, become a "fail" result.
 Messages come from the SDKs' exceptions and never include key values.
@@ -73,9 +76,9 @@ _QUERY = "Which function adds two numbers?"
 
 @guarded("qdrant")
 def check_qdrant(settings: Settings) -> CheckResult:
-    from qdrant_client import QdrantClient
+    from codegraph.qdrant import connect_qdrant
 
-    client = QdrantClient(url=settings.qdrant_url, timeout=int(_TIMEOUT_S))
+    client = connect_qdrant(settings, timeout=int(_TIMEOUT_S))
     try:
         version = client.info().version
         collections = len(client.get_collections().collections)
@@ -88,17 +91,16 @@ def check_qdrant(settings: Settings) -> CheckResult:
 
 @guarded("qdrant-index")
 def check_qdrant_index(settings: Settings) -> CheckResult:
-    from qdrant_client import QdrantClient
-
     from codegraph.ingestion.pipeline import output_paths
     from codegraph.ingestion.repo import repo_name
+    from codegraph.qdrant import connect_qdrant
     from codegraph.retrieval.index import file_sha256, read_index_info
 
     name = settings.qdrant_collection
     chunks_path, _ = output_paths(
         settings.chunks_dir, repo_name(settings.target_repo_url), settings.target_repo_commit
     )
-    client = QdrantClient(url=settings.qdrant_url, timeout=int(_TIMEOUT_S))
+    client = connect_qdrant(settings, timeout=int(_TIMEOUT_S))
     try:
         info = read_index_info(client, name)
     finally:
@@ -284,14 +286,13 @@ def check_jev(settings: Settings) -> CheckResult:
 @guarded("serve-index")
 def check_serve_index(settings: Settings) -> CheckResult:
     """The served collection matches a bundle whose files all match their hashes."""
-    from qdrant_client import QdrantClient
-
+    from codegraph.qdrant import connect_qdrant
     from codegraph.retrieval.index import read_index_info
     from codegraph.serving.bundle import open_served
     from codegraph.target import serve_collection
 
     name = serve_collection(settings)  # refuses QDRANT_COLLECTION before any call
-    client = QdrantClient(url=settings.qdrant_url, timeout=int(_TIMEOUT_S))
+    client = connect_qdrant(settings, timeout=int(_TIMEOUT_S))
     try:
         info = read_index_info(client, name)
         if info is None:
@@ -347,6 +348,89 @@ def check_serve_api(settings: Settings) -> CheckResult:
     )
 
 
+@guarded("app-store")
+def check_app_store(settings: Settings) -> CheckResult:
+    """The API's own store answers, and its migrations are applied (the API applies missing
+    ones when it starts; the doctor never writes)."""
+    from codegraph.api.store import open_store
+
+    url = settings.app_database_url
+    if (url is None or not url.get_secret_value().strip()) and not (
+        settings.cache_dir / "app.sqlite"
+    ).exists():
+        return CheckResult(
+            "app-store", "warn", "SQLite, not created yet (the API creates it when it starts)"
+        )
+    store = open_store(settings, migrate=False)
+    try:
+        status = store.status()
+        if status.applied:
+            store.ping()
+    finally:
+        store.close()
+    where = f"{status.backend} {status.where}"
+    if status.applied < status.latest:
+        return CheckResult(
+            "app-store",
+            "warn",
+            f"{where}: migration {status.applied} of {status.latest} applied "
+            "(the API applies the rest when it starts)",
+        )
+    return CheckResult("app-store", "pass", f"{where}, migration {status.applied}")
+
+
+@guarded("email")
+def check_email(settings: Settings) -> CheckResult:
+    """The email backend is set up, and Resend knows the key. Nothing is sent: a key that may
+    only send (as it should be) is refused the list of domains by that name."""
+    import httpx
+
+    from codegraph.api.mail import make_mailer
+
+    make_mailer(settings)  # refuses a backend that could not do its job
+    if settings.email_backend == "log":
+        return CheckResult("email", "pass", "EMAIL_BACKEND=log: written to the log, not sent")
+    key = settings.resend_api_key.get_secret_value().strip()  # make_mailer needs it too
+    response = httpx.get(
+        "https://api.resend.com/domains",
+        headers={"Authorization": f"Bearer {key}", "User-Agent": "codegraph-api/1.0"},
+        timeout=_TIMEOUT_S,
+    )
+    if response.is_success:
+        return CheckResult(
+            "email", "warn", "Resend accepts the key, but it has full access: use a sending one"
+        )
+    is_json = response.headers.get("content-type", "").startswith("application/json")
+    name = str(response.json().get("name") or "") if is_json else ""
+    if name == "restricted_api_key":
+        return CheckResult("email", "pass", "Resend accepts the key (sending access only)")
+    return CheckResult("email", "fail", f"Resend answered {response.status_code} {name}".rstrip())
+
+
+@guarded("public-url")
+def check_public_url(settings: Settings) -> CheckResult:
+    """The address in the emails opens the UI, with a valid certificate when it is public."""
+    from urllib.parse import urlsplit
+
+    import httpx
+
+    from codegraph.api.auth import is_loopback
+
+    url = settings.app_public_url.rstrip("/")
+    parts = urlsplit(url)
+    local = is_loopback(parts.hostname or "")
+    if not local and parts.scheme != "https":
+        return CheckResult("public-url", "fail", f"{url} is not https: links carry a secret")
+    try:
+        response = httpx.get(f"{url}/", timeout=_TIMEOUT_S)
+    except httpx.TransportError as exc:
+        if local:
+            return CheckResult("public-url", "warn", f"no UI running at {url}")
+        return CheckResult("public-url", "fail", f"{url}: {_short(exc)}")
+    status: Status = "pass" if response.status_code == 200 else "fail"
+    return CheckResult("public-url", status, f"{url} answered {response.status_code}")
+
+
 DEFAULT_CHECKS: tuple[Check, ...] = (
     check_qdrant,
     check_qdrant_index,
@@ -358,6 +442,9 @@ DEFAULT_CHECKS: tuple[Check, ...] = (
     check_jev,
     check_serve_index,
     check_serve_api,
+    check_app_store,
+    check_email,
+    check_public_url,
 )
 
 
@@ -365,6 +452,7 @@ DEFAULT_CHECKS: tuple[Check, ...] = (
 SERVING_CHECKS: tuple[Check, ...] = (
     check_qdrant,
     check_serve_index,
+    check_app_store,
     check_langfuse,
     check_anthropic,
     check_voyage_embed,

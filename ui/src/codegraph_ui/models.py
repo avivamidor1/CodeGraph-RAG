@@ -147,6 +147,27 @@ class SourceSlice(BaseModel):
     permalink: str | None = None
 
 
+class Example(BaseModel):
+    """A recorded answer for visitors, with its cited lines (12.8)."""
+
+    model_config = _IN
+
+    case: str
+    about: str
+    correctness: float
+    answer: Answer
+    sources: list[SourceSlice] = []
+
+
+class Examples(BaseModel):
+    model_config = _IN
+
+    recorded_at: str
+    questions: int
+    average_correctness: float
+    examples: list[Example] = []
+
+
 class IndexInfo(BaseModel):
     model_config = _IN
 
@@ -156,6 +177,7 @@ class IndexInfo(BaseModel):
     chunks: int | None = None
     state: Literal["ready", "updating", "unavailable"]
     detail: str | None = None
+    sign_in_required: bool = False
 
 
 class Conversation(BaseModel):
@@ -163,6 +185,51 @@ class Conversation(BaseModel):
 
     id: str
     turns: list[dict[str, Any]] = []
+
+
+class Me(BaseModel):
+    """The signed-in person, as the API knows them (12.7)."""
+
+    model_config = _IN
+
+    email: str
+    role: Literal["user", "admin"]
+    status: str
+    budget_usd: float
+    spent_usd: float
+    remaining_usd: float
+
+
+class SessionOut(BaseModel):
+    model_config = _IN
+
+    session_token: str
+    me: Me
+
+
+class AdminUser(Me):
+    id: int
+    created_at: str
+    decided_at: str | None = None
+    last_seen_at: str | None = None
+    email_error: str | None = None
+
+
+class AdminUsers(BaseModel):
+    model_config = _IN
+
+    users: list[AdminUser]
+    places_taken: int
+    places: int
+
+
+class LedgerEntry(BaseModel):
+    model_config = _IN
+
+    kind: str
+    usd: float
+    at: str
+    actor: str
 
 
 class Problem(BaseModel):
@@ -174,6 +241,7 @@ class Problem(BaseModel):
     detail: str | None = None
     request_id: str | None = None
     retry_after: int | None = None
+    remaining_usd: float | None = None
 
     @property
     def kind(self) -> str:

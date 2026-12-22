@@ -1,0 +1,5722 @@
+{
+ "recorded_at": "2026-12-21T10:28:08+00:00",
+ "questions": 78,
+ "average_correctness": 0.911,
+ "examples": [
+  {
+   "case": "lookup-001",
+   "about": "A fact, and where it is written",
+   "correctness": 1.0,
+   "answer": {
+    "id": "lookup-001",
+    "question": "What status code and body does FastAPI send by default when a request fails validation?",
+    "interpreted_as": null,
+    "answer": "By default, FastAPI responds with HTTP status 422 and a JSON body whose only key is `detail`, containing the jsonable-encoded list of validation errors (fastapi/exception_handlers.py:23-26). The default handler does not include the received request body. That field appears only when an app registers its own handler, such as the docs example that adds `body` alongside `detail` (docs_src/handling_errors/tutorial005.py:12-15).",
+    "status": "answered",
+    "grounded": true,
+    "unsupported": [],
+    "route": {
+     "route": "lookup",
+     "reason": "decided",
+     "confidence": 1.0,
+     "rewrites": 1,
+     "queries": [
+      "What status code and body does FastAPI send by default when a request fails validation?",
+      "RequestValidationError default JSONResponse status_code 422 detail body handler"
+     ]
+    },
+    "citations": [
+     {
+      "text": "fastapi/exception_handlers.py:23-26",
+      "file_path": "fastapi/exception_handlers.py",
+      "start_line": 23,
+      "end_line": 26,
+      "chunk_id": "fastapi.exception_handlers.request_validation_exception_handler",
+      "qualified_name": "fastapi.exception_handlers.request_validation_exception_handler",
+      "in_context": true,
+      "source_url": "/v1/source?path=fastapi%2Fexception_handlers.py&start=23&end=26",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/exception_handlers.py#L23-L26"
+     },
+     {
+      "text": "docs_src/handling_errors/tutorial005.py:12-15",
+      "file_path": "docs_src/handling_errors/tutorial005.py",
+      "start_line": 12,
+      "end_line": 15,
+      "chunk_id": "docs_src.handling_errors.tutorial005.validation_exception_handler",
+      "qualified_name": "docs_src.handling_errors.tutorial005.validation_exception_handler",
+      "in_context": true,
+      "source_url": "/v1/source?path=docs_src%2Fhandling_errors%2Ftutorial005.py&start=12&end=15",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs_src/handling_errors/tutorial005.py#L12-L15"
+     }
+    ],
+    "tool_calls": [],
+    "graph": {
+     "nodes": [
+      {
+       "id": "fastapi.exception_handlers.request_validation_exception_handler",
+       "kind": "function",
+       "file_path": "fastapi/exception_handlers.py",
+       "start_line": 20,
+       "end_line": 26,
+       "role": "cited"
+      },
+      {
+       "id": "docs_src.handling_errors.tutorial005.validation_exception_handler",
+       "kind": "function",
+       "file_path": "docs_src/handling_errors/tutorial005.py",
+       "start_line": 10,
+       "end_line": 15,
+       "role": "cited"
+      },
+      {
+       "id": "fastapi.encoders.jsonable_encoder",
+       "kind": "function",
+       "file_path": "fastapi/encoders.py",
+       "start_line": 129,
+       "end_line": 366,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.exceptions.ValidationException.errors",
+       "kind": "method",
+       "file_path": "fastapi/exceptions.py",
+       "start_line": 190,
+       "end_line": 191,
+       "role": "neighbor"
+      },
+      {
+       "id": "starlette.responses.JSONResponse",
+       "kind": "external",
+       "file_path": null,
+       "start_line": null,
+       "end_line": null,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.handling_errors.tutorial006.validation_exception_handler",
+       "kind": "function",
+       "file_path": "docs_src/handling_errors/tutorial006.py",
+       "start_line": 18,
+       "end_line": 21,
+       "role": "neighbor"
+      }
+     ],
+     "edges": [
+      {
+       "source": "docs_src.handling_errors.tutorial005.validation_exception_handler",
+       "target": "fastapi.encoders.jsonable_encoder",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.handling_errors.tutorial005.validation_exception_handler",
+       "target": "fastapi.exceptions.ValidationException.errors",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.handling_errors.tutorial005.validation_exception_handler",
+       "target": "starlette.responses.JSONResponse",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.handling_errors.tutorial006.validation_exception_handler",
+       "target": "fastapi.exception_handlers.request_validation_exception_handler",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.encoders.jsonable_encoder",
+       "target": "fastapi.encoders.jsonable_encoder",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.exception_handlers.request_validation_exception_handler",
+       "target": "fastapi.encoders.jsonable_encoder",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.exception_handlers.request_validation_exception_handler",
+       "target": "fastapi.exceptions.ValidationException.errors",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "fastapi.exception_handlers.request_validation_exception_handler",
+       "target": "starlette.responses.JSONResponse",
+       "type": "CALLS",
+       "confidence": "high"
+      }
+     ],
+     "truncated": false
+    },
+    "index": {
+     "repo": "fastapi",
+     "release": "0.165.2",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14"
+    },
+    "trace": {
+     "id": null,
+     "url": null
+    },
+    "usage": {
+     "elapsed_ms": 4183.1,
+     "cost_usd": null
+    },
+    "debug": null
+   },
+   "sources": [
+    {
+     "file_path": "fastapi/exception_handlers.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 20,
+     "end_line": 29,
+     "highlight": [
+      23,
+      26
+     ],
+     "lines": [
+      {
+       "number": 20,
+       "text": "async def request_validation_exception_handler("
+      },
+      {
+       "number": 21,
+       "text": "    request: Request, exc: RequestValidationError"
+      },
+      {
+       "number": 22,
+       "text": ") -> JSONResponse:"
+      },
+      {
+       "number": 23,
+       "text": "    return JSONResponse("
+      },
+      {
+       "number": 24,
+       "text": "        status_code=422,"
+      },
+      {
+       "number": 25,
+       "text": "        content={\"detail\": jsonable_encoder(exc.errors())},"
+      },
+      {
+       "number": 26,
+       "text": "    )"
+      },
+      {
+       "number": 27,
+       "text": ""
+      },
+      {
+       "number": 28,
+       "text": ""
+      },
+      {
+       "number": 29,
+       "text": "async def websocket_request_validation_exception_handler("
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/exception_handlers.py#L23-L26"
+    },
+    {
+     "file_path": "docs_src/handling_errors/tutorial005.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 9,
+     "end_line": 18,
+     "highlight": [
+      12,
+      15
+     ],
+     "lines": [
+      {
+       "number": 9,
+       "text": ""
+      },
+      {
+       "number": 10,
+       "text": "@app.exception_handler(RequestValidationError)"
+      },
+      {
+       "number": 11,
+       "text": "async def validation_exception_handler(request: Request, exc: RequestValidationError):"
+      },
+      {
+       "number": 12,
+       "text": "    return JSONResponse("
+      },
+      {
+       "number": 13,
+       "text": "        status_code=422,"
+      },
+      {
+       "number": 14,
+       "text": "        content=jsonable_encoder({\"detail\": exc.errors(), \"body\": exc.body}),"
+      },
+      {
+       "number": 15,
+       "text": "    )"
+      },
+      {
+       "number": 16,
+       "text": ""
+      },
+      {
+       "number": 17,
+       "text": ""
+      },
+      {
+       "number": 18,
+       "text": "class Item(BaseModel):"
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs_src/handling_errors/tutorial005.py#L12-L15"
+    }
+   ]
+  },
+  {
+   "case": "explanation-005",
+   "about": "Why, not only what",
+   "correctness": 1.0,
+   "answer": {
+    "id": "explanation-005",
+    "question": "Should I register my exception handler for FastAPI's HTTPException or Starlette's, and why?",
+    "interpreted_as": null,
+    "answer": "You should register your handler for Starlette's `HTTPException`. The docs say that when you register an exception handler, you should register it for Starlette's `HTTPException`, so that a handler catches Starlette `HTTPException`s raised by Starlette's internal code, or by a Starlette extension or plug-in (docs/en/docs/tutorial/handling-errors.md:224-230). FastAPI's `HTTPException` is a subclass of Starlette's, and the only difference is that it accepts any JSON-able data for `detail` (fastapi/exceptions.py:17-17; docs/en/docs/tutorial/handling-errors.md:220-224). You can keep raising FastAPI's `HTTPException` in your own code (docs/en/docs/tutorial/handling-errors.md:226). The example imports Starlette's class under the alias `StarletteHTTPException` and registers the handler with it (docs_src/handling_errors/tutorial006.py:7-12).",
+    "status": "answered",
+    "grounded": true,
+    "unsupported": [],
+    "route": {
+     "route": "lookup",
+     "reason": "decided",
+     "confidence": 0.76,
+     "rewrites": 0,
+     "queries": [
+      "Should I register my exception handler for FastAPI's HTTPException or Starlette's, and why?"
+     ]
+    },
+    "citations": [
+     {
+      "text": "docs/en/docs/tutorial/handling-errors.md:224-230",
+      "file_path": "docs/en/docs/tutorial/handling-errors.md",
+      "start_line": 224,
+      "end_line": 230,
+      "chunk_id": "docs/en/docs/tutorial/handling-errors.md#use-the-requestvalidationerror-body",
+      "qualified_name": "docs/en/docs/tutorial/handling-errors.md#use-the-requestvalidationerror-body",
+      "in_context": true,
+      "source_url": "/v1/source?path=docs%2Fen%2Fdocs%2Ftutorial%2Fhandling-errors.md&start=224&end=230",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs/en/docs/tutorial/handling-errors.md#L224-L230"
+     },
+     {
+      "text": "fastapi/exceptions.py:17-17",
+      "file_path": "fastapi/exceptions.py",
+      "start_line": 17,
+      "end_line": 17,
+      "chunk_id": "fastapi.exceptions.HTTPException",
+      "qualified_name": "fastapi.exceptions.HTTPException",
+      "in_context": true,
+      "source_url": "/v1/source?path=fastapi%2Fexceptions.py&start=17&end=17",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/exceptions.py#L17"
+     },
+     {
+      "text": "docs/en/docs/tutorial/handling-errors.md:220-224",
+      "file_path": "docs/en/docs/tutorial/handling-errors.md",
+      "start_line": 220,
+      "end_line": 224,
+      "chunk_id": "docs/en/docs/tutorial/handling-errors.md#use-the-requestvalidationerror-body",
+      "qualified_name": "docs/en/docs/tutorial/handling-errors.md#use-the-requestvalidationerror-body",
+      "in_context": true,
+      "source_url": "/v1/source?path=docs%2Fen%2Fdocs%2Ftutorial%2Fhandling-errors.md&start=220&end=224",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs/en/docs/tutorial/handling-errors.md#L220-L224"
+     },
+     {
+      "text": "docs/en/docs/tutorial/handling-errors.md:226",
+      "file_path": "docs/en/docs/tutorial/handling-errors.md",
+      "start_line": 226,
+      "end_line": 226,
+      "chunk_id": "docs/en/docs/tutorial/handling-errors.md#use-the-requestvalidationerror-body",
+      "qualified_name": "docs/en/docs/tutorial/handling-errors.md#use-the-requestvalidationerror-body",
+      "in_context": true,
+      "source_url": "/v1/source?path=docs%2Fen%2Fdocs%2Ftutorial%2Fhandling-errors.md&start=226&end=226",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs/en/docs/tutorial/handling-errors.md#L226"
+     },
+     {
+      "text": "docs_src/handling_errors/tutorial006.py:7-12",
+      "file_path": "docs_src/handling_errors/tutorial006.py",
+      "start_line": 7,
+      "end_line": 12,
+      "chunk_id": "docs_src.handling_errors.tutorial006",
+      "qualified_name": "docs_src.handling_errors.tutorial006",
+      "in_context": true,
+      "source_url": "/v1/source?path=docs_src%2Fhandling_errors%2Ftutorial006.py&start=7&end=12",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs_src/handling_errors/tutorial006.py#L7-L12"
+     }
+    ],
+    "tool_calls": [],
+    "graph": {
+     "nodes": [
+      {
+       "id": "fastapi.exceptions.HTTPException",
+       "kind": "class",
+       "file_path": "fastapi/exceptions.py",
+       "start_line": 17,
+       "end_line": 83,
+       "role": "cited"
+      },
+      {
+       "id": "docs_src.handling_errors.tutorial006",
+       "kind": "module",
+       "file_path": "docs_src/handling_errors/tutorial006.py",
+       "start_line": 1,
+       "end_line": 28,
+       "role": "cited"
+      },
+      {
+       "id": "annotated_doc.Doc",
+       "kind": "external",
+       "file_path": null,
+       "start_line": null,
+       "end_line": null,
+       "role": "neighbor"
+      },
+      {
+       "id": "starlette.exceptions.HTTPException",
+       "kind": "external",
+       "file_path": null,
+       "start_line": null,
+       "end_line": null,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.app_testing.app_b.main.create_item",
+       "kind": "function",
+       "file_path": "docs_src/app_testing/app_b/main.py",
+       "start_line": 31,
+       "end_line": 38,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.app_testing.app_b.main.read_main",
+       "kind": "function",
+       "file_path": "docs_src/app_testing/app_b/main.py",
+       "start_line": 22,
+       "end_line": 28,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.app_testing.app_b_non_an.main.create_item",
+       "kind": "function",
+       "file_path": "docs_src/app_testing/app_b_non_an/main.py",
+       "start_line": 29,
+       "end_line": 36,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.app_testing.app_b_non_an.main.read_main",
+       "kind": "function",
+       "file_path": "docs_src/app_testing/app_b_non_an/main.py",
+       "start_line": 20,
+       "end_line": 26,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.authentication_error_status_code.tutorial001.HTTPBearer403.make_not_authenticated_error",
+       "kind": "method",
+       "file_path": "docs_src/authentication_error_status_code/tutorial001.py",
+       "start_line": 10,
+       "end_line": 13,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.bigger_applications.app.dependencies.get_query_token",
+       "kind": "function",
+       "file_path": "docs_src/bigger_applications/app/dependencies.py",
+       "start_line": 11,
+       "end_line": 13,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.bigger_applications.app.dependencies.get_token_header",
+       "kind": "function",
+       "file_path": "docs_src/bigger_applications/app/dependencies.py",
+       "start_line": 6,
+       "end_line": 8,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.bigger_applications.app.routers.items.read_item",
+       "kind": "function",
+       "file_path": "docs_src/bigger_applications/app/routers/items.py",
+       "start_line": 21,
+       "end_line": 25,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.bigger_applications.app.routers.items.update_item",
+       "kind": "function",
+       "file_path": "docs_src/bigger_applications/app/routers/items.py",
+       "start_line": 28,
+       "end_line": 38,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.custom_request_and_route.tutorial002.ValidationErrorLoggingRoute.get_route_handler.<locals>.custom_route_handler",
+       "kind": "function",
+       "file_path": "docs_src/custom_request_and_route/tutorial002.py",
+       "start_line": 13,
+       "end_line": 19,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.custom_request_and_route.tutorial002_non_an.ValidationErrorLoggingRoute.get_route_handler.<locals>.custom_route_handler",
+       "kind": "function",
+       "file_path": "docs_src/custom_request_and_route/tutorial002_non_an.py",
+       "start_line": 12,
+       "end_line": 18,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.dependencies.tutorial006.verify_key",
+       "kind": "function",
+       "file_path": "docs_src/dependencies/tutorial006.py",
+       "start_line": 13,
+       "end_line": 16,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.dependencies.tutorial006.verify_token",
+       "kind": "function",
+       "file_path": "docs_src/dependencies/tutorial006.py",
+       "start_line": 8,
+       "end_line": 10,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.dependencies.tutorial006_non_an.verify_key",
+       "kind": "function",
+       "file_path": "docs_src/dependencies/tutorial006_non_an.py",
+       "start_line": 11,
+       "end_line": 14,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.dependencies.tutorial006_non_an.verify_token",
+       "kind": "function",
+       "file_path": "docs_src/dependencies/tutorial006_non_an.py",
+       "start_line": 6,
+       "end_line": 8,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.dependencies.tutorial008b.get_item",
+       "kind": "function",
+       "file_path": "docs_src/dependencies/tutorial008b.py",
+       "start_line": 25,
+       "end_line": 32,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.dependencies.tutorial008b.get_username",
+       "kind": "function",
+       "file_path": "docs_src/dependencies/tutorial008b.py",
+       "start_line": 18,
+       "end_line": 22,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.dependencies.tutorial008b_non_an.get_item",
+       "kind": "function",
+       "file_path": "docs_src/dependencies/tutorial008b_non_an.py",
+       "start_line": 23,
+       "end_line": 30,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.dependencies.tutorial008b_non_an.get_username",
+       "kind": "function",
+       "file_path": "docs_src/dependencies/tutorial008b_non_an.py",
+       "start_line": 16,
+       "end_line": 20,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.dependencies.tutorial008c.get_item",
+       "kind": "function",
+       "file_path": "docs_src/dependencies/tutorial008c.py",
+       "start_line": 19,
+       "end_line": 29,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.dependencies.tutorial008c_non_an.get_item",
+       "kind": "function",
+       "file_path": "docs_src/dependencies/tutorial008c_non_an.py",
+       "start_line": 17,
+       "end_line": 27,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.dependencies.tutorial008d.get_item",
+       "kind": "function",
+       "file_path": "docs_src/dependencies/tutorial008d.py",
+       "start_line": 20,
+       "end_line": 30,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.dependencies.tutorial008d_non_an.get_item",
+       "kind": "function",
+       "file_path": "docs_src/dependencies/tutorial008d_non_an.py",
+       "start_line": 18,
+       "end_line": 28,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.dependencies.tutorial012.verify_key",
+       "kind": "function",
+       "file_path": "docs_src/dependencies/tutorial012.py",
+       "start_line": 11,
+       "end_line": 14,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.dependencies.tutorial012.verify_token",
+       "kind": "function",
+       "file_path": "docs_src/dependencies/tutorial012.py",
+       "start_line": 6,
+       "end_line": 8,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.dependencies.tutorial012_non_an.verify_key",
+       "kind": "function",
+       "file_path": "docs_src/dependencies/tutorial012_non_an.py",
+       "start_line": 9,
+       "end_line": 12,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.dependencies.tutorial012_non_an.verify_token",
+       "kind": "function",
+       "file_path": "docs_src/dependencies/tutorial012_non_an.py",
+       "start_line": 4,
+       "end_line": 6,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.dependencies.tutorial013.get_user",
+       "kind": "function",
+       "file_path": "docs_src/dependencies/tutorial013.py",
+       "start_line": 24,
+       "end_line": 27,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.dependencies.tutorial014.get_user",
+       "kind": "function",
+       "file_path": "docs_src/dependencies/tutorial014.py",
+       "start_line": 24,
+       "end_line": 28,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.handling_errors.tutorial001.read_item",
+       "kind": "function",
+       "file_path": "docs_src/handling_errors/tutorial001.py",
+       "start_line": 8,
+       "end_line": 12,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.handling_errors.tutorial002.read_item_header",
+       "kind": "function",
+       "file_path": "docs_src/handling_errors/tutorial002.py",
+       "start_line": 8,
+       "end_line": 16,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.handling_errors.tutorial004.read_item",
+       "kind": "function",
+       "file_path": "docs_src/handling_errors/tutorial004.py",
+       "start_line": 22,
+       "end_line": 26,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.handling_errors.tutorial006.read_item",
+       "kind": "function",
+       "file_path": "docs_src/handling_errors/tutorial006.py",
+       "start_line": 24,
+       "end_line": 28,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.path_operation_advanced_configuration.tutorial007.create_item",
+       "kind": "function",
+       "file_path": "docs_src/path_operation_advanced_configuration/tutorial007.py",
+       "start_line": 13,
+       "end_line": 32,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.security.tutorial003.get_current_active_user",
+       "kind": "function",
+       "file_path": "docs_src/security/tutorial003.py",
+       "start_line": 69,
+       "end_line": 74,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.security.tutorial003.get_current_user",
+       "kind": "function",
+       "file_path": "docs_src/security/tutorial003.py",
+       "start_line": 58,
+       "end_line": 66,
+       "role": "neighbor"
+      }
+     ],
+     "edges": [
+      {
+       "source": "docs_src.app_testing.app_b.main.create_item",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.app_testing.app_b.main.read_main",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.app_testing.app_b_non_an.main.create_item",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.app_testing.app_b_non_an.main.read_main",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.authentication_error_status_code.tutorial001.HTTPBearer403.make_not_authenticated_error",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.bigger_applications.app.dependencies.get_query_token",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.bigger_applications.app.dependencies.get_token_header",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.bigger_applications.app.routers.items.read_item",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.bigger_applications.app.routers.items.update_item",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.custom_request_and_route.tutorial002.ValidationErrorLoggingRoute.get_route_handler.<locals>.custom_route_handler",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.custom_request_and_route.tutorial002_non_an.ValidationErrorLoggingRoute.get_route_handler.<locals>.custom_route_handler",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial006.verify_key",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial006.verify_token",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial006_non_an.verify_key",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial006_non_an.verify_token",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial008b.get_item",
+       "target": "docs_src.dependencies.tutorial008b.get_username",
+       "type": "REFERENCES",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial008b.get_item",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial008b.get_username",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial008b_non_an.get_item",
+       "target": "docs_src.dependencies.tutorial008b_non_an.get_username",
+       "type": "REFERENCES",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial008b_non_an.get_item",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial008b_non_an.get_username",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial008c.get_item",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial008c_non_an.get_item",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial008d.get_item",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial008d_non_an.get_item",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial012.verify_key",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial012.verify_token",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial012_non_an.verify_key",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial012_non_an.verify_token",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial013.get_user",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial014.get_user",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.handling_errors.tutorial001.read_item",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.handling_errors.tutorial002.read_item_header",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.handling_errors.tutorial004.read_item",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.handling_errors.tutorial006",
+       "target": "docs_src.handling_errors.tutorial006.read_item",
+       "type": "CONTAINS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.handling_errors.tutorial006",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.handling_errors.tutorial006",
+       "target": "starlette.exceptions.HTTPException",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.handling_errors.tutorial006.read_item",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.path_operation_advanced_configuration.tutorial007.create_item",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.security.tutorial003.get_current_active_user",
+       "target": "docs_src.security.tutorial003.get_current_user",
+       "type": "REFERENCES",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.security.tutorial003.get_current_active_user",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.security.tutorial003.get_current_user",
+       "target": "fastapi.exceptions.HTTPException",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.exceptions.HTTPException",
+       "target": "annotated_doc.Doc",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.exceptions.HTTPException",
+       "target": "starlette.exceptions.HTTPException",
+       "type": "INHERITS",
+       "confidence": "high"
+      }
+     ],
+     "truncated": true
+    },
+    "index": {
+     "repo": "fastapi",
+     "release": "0.165.2",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14"
+    },
+    "trace": {
+     "id": null,
+     "url": null
+    },
+    "usage": {
+     "elapsed_ms": 2164.5,
+     "cost_usd": null
+    },
+    "debug": null
+   },
+   "sources": [
+    {
+     "file_path": "docs/en/docs/tutorial/handling-errors.md",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 221,
+     "end_line": 233,
+     "highlight": [
+      224,
+      230
+     ],
+     "lines": [
+      {
+       "number": 221,
+       "text": ""
+      },
+      {
+       "number": 222,
+       "text": "And **FastAPI**'s `HTTPException` error class inherits from Starlette's `HTTPException` error class."
+      },
+      {
+       "number": 223,
+       "text": ""
+      },
+      {
+       "number": 224,
+       "text": "The only difference is that **FastAPI**'s `HTTPException` accepts any JSON-able data for the `detail` field, while Starlette's `HTTPException` only accepts strings for it."
+      },
+      {
+       "number": 225,
+       "text": ""
+      },
+      {
+       "number": 226,
+       "text": "So, you can keep raising **FastAPI**'s `HTTPException` as normally in your code."
+      },
+      {
+       "number": 227,
+       "text": ""
+      },
+      {
+       "number": 228,
+       "text": "But when you register an exception handler, you should register it for Starlette's `HTTPException`."
+      },
+      {
+       "number": 229,
+       "text": ""
+      },
+      {
+       "number": 230,
+       "text": "This way, if any part of Starlette's internal code, or a Starlette extension or plug-in, raises a Starlette `HTTPException`, your handler will be able to catch and handle it."
+      },
+      {
+       "number": 231,
+       "text": ""
+      },
+      {
+       "number": 232,
+       "text": "In this example, to be able to have both `HTTPException`s in the same code, Starlette's exceptions is renamed to `StarletteHTTPException`:"
+      },
+      {
+       "number": 233,
+       "text": ""
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs/en/docs/tutorial/handling-errors.md#L224-L230"
+    },
+    {
+     "file_path": "fastapi/exceptions.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 14,
+     "end_line": 20,
+     "highlight": [
+      17,
+      17
+     ],
+     "lines": [
+      {
+       "number": 14,
+       "text": "    line: int"
+      },
+      {
+       "number": 15,
+       "text": ""
+      },
+      {
+       "number": 16,
+       "text": ""
+      },
+      {
+       "number": 17,
+       "text": "class HTTPException(StarletteHTTPException):"
+      },
+      {
+       "number": 18,
+       "text": "    \"\"\""
+      },
+      {
+       "number": 19,
+       "text": "    An HTTP exception you can raise in your own code to show errors to the client."
+      },
+      {
+       "number": 20,
+       "text": ""
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/exceptions.py#L17"
+    },
+    {
+     "file_path": "docs/en/docs/tutorial/handling-errors.md",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 217,
+     "end_line": 227,
+     "highlight": [
+      220,
+      224
+     ],
+     "lines": [
+      {
+       "number": 217,
+       "text": ""
+      },
+      {
+       "number": 218,
+       "text": "#### FastAPI's `HTTPException` vs Starlette's `HTTPException` { #fastapis-httpexception-vs-starlettes-httpexception }"
+      },
+      {
+       "number": 219,
+       "text": ""
+      },
+      {
+       "number": 220,
+       "text": "**FastAPI** has its own `HTTPException`."
+      },
+      {
+       "number": 221,
+       "text": ""
+      },
+      {
+       "number": 222,
+       "text": "And **FastAPI**'s `HTTPException` error class inherits from Starlette's `HTTPException` error class."
+      },
+      {
+       "number": 223,
+       "text": ""
+      },
+      {
+       "number": 224,
+       "text": "The only difference is that **FastAPI**'s `HTTPException` accepts any JSON-able data for the `detail` field, while Starlette's `HTTPException` only accepts strings for it."
+      },
+      {
+       "number": 225,
+       "text": ""
+      },
+      {
+       "number": 226,
+       "text": "So, you can keep raising **FastAPI**'s `HTTPException` as normally in your code."
+      },
+      {
+       "number": 227,
+       "text": ""
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs/en/docs/tutorial/handling-errors.md#L220-L224"
+    },
+    {
+     "file_path": "docs/en/docs/tutorial/handling-errors.md",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 223,
+     "end_line": 229,
+     "highlight": [
+      226,
+      226
+     ],
+     "lines": [
+      {
+       "number": 223,
+       "text": ""
+      },
+      {
+       "number": 224,
+       "text": "The only difference is that **FastAPI**'s `HTTPException` accepts any JSON-able data for the `detail` field, while Starlette's `HTTPException` only accepts strings for it."
+      },
+      {
+       "number": 225,
+       "text": ""
+      },
+      {
+       "number": 226,
+       "text": "So, you can keep raising **FastAPI**'s `HTTPException` as normally in your code."
+      },
+      {
+       "number": 227,
+       "text": ""
+      },
+      {
+       "number": 228,
+       "text": "But when you register an exception handler, you should register it for Starlette's `HTTPException`."
+      },
+      {
+       "number": 229,
+       "text": ""
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs/en/docs/tutorial/handling-errors.md#L226"
+    },
+    {
+     "file_path": "docs_src/handling_errors/tutorial006.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 4,
+     "end_line": 15,
+     "highlight": [
+      7,
+      12
+     ],
+     "lines": [
+      {
+       "number": 4,
+       "text": "    request_validation_exception_handler,"
+      },
+      {
+       "number": 5,
+       "text": ")"
+      },
+      {
+       "number": 6,
+       "text": "from fastapi.exceptions import RequestValidationError"
+      },
+      {
+       "number": 7,
+       "text": "from starlette.exceptions import HTTPException as StarletteHTTPException"
+      },
+      {
+       "number": 8,
+       "text": ""
+      },
+      {
+       "number": 9,
+       "text": "app = FastAPI()"
+      },
+      {
+       "number": 10,
+       "text": ""
+      },
+      {
+       "number": 11,
+       "text": ""
+      },
+      {
+       "number": 12,
+       "text": "@app.exception_handler(StarletteHTTPException)"
+      },
+      {
+       "number": 13,
+       "text": "async def custom_http_exception_handler(request, exc):"
+      },
+      {
+       "number": 14,
+       "text": "    print(f\"OMG! An HTTP error!: {repr(exc)}\")"
+      },
+      {
+       "number": 15,
+       "text": "    return await http_exception_handler(request, exc)"
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs_src/handling_errors/tutorial006.py#L7-L12"
+    }
+   ]
+  },
+  {
+   "case": "structural-002",
+   "about": "Who builds on what, from the code graph",
+   "correctness": 1.0,
+   "answer": {
+    "id": "structural-002",
+    "question": "Which security classes in FastAPI are built on HTTPBase?",
+    "interpreted_as": null,
+    "answer": "Three security classes in `fastapi/security/http.py` directly subclass `HTTPBase`: `HTTPBasic` (fastapi/security/http.py:107), `HTTPBearer` (fastapi/security/http.py:224), and `HTTPDigest` (fastapi/security/http.py:323). `HTTPBase` itself is defined at fastapi/security/http.py:69-104.\n\nTwo classes build on `HTTPBase` only through `HTTPBearer`. The docs example `HTTPBearer403` subclasses `HTTPBearer` (docs_src/authentication_error_status_code/tutorial001.py:9), and the test's `CustomHTTPBearer` does too (tests/test_security_http_bearer.py:41).",
+    "status": "answered",
+    "grounded": true,
+    "unsupported": [],
+    "route": {
+     "route": "structural",
+     "reason": "decided",
+     "confidence": 0.98,
+     "rewrites": 1,
+     "queries": [
+      "Which security classes in FastAPI are built on HTTPBase?",
+      "HTTPBase subclasses HTTPBasic HTTPBearer HTTPDigest security scheme inheritance"
+     ]
+    },
+    "citations": [
+     {
+      "text": "fastapi/security/http.py:107",
+      "file_path": "fastapi/security/http.py",
+      "start_line": 107,
+      "end_line": 107,
+      "chunk_id": "fastapi.security.http.HTTPBasic",
+      "qualified_name": "fastapi.security.http.HTTPBasic",
+      "in_context": true,
+      "source_url": "/v1/source?path=fastapi%2Fsecurity%2Fhttp.py&start=107&end=107",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/security/http.py#L107"
+     },
+     {
+      "text": "fastapi/security/http.py:224",
+      "file_path": "fastapi/security/http.py",
+      "start_line": 224,
+      "end_line": 224,
+      "chunk_id": "fastapi.security.http.HTTPBearer",
+      "qualified_name": "fastapi.security.http.HTTPBearer",
+      "in_context": true,
+      "source_url": "/v1/source?path=fastapi%2Fsecurity%2Fhttp.py&start=224&end=224",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/security/http.py#L224"
+     },
+     {
+      "text": "fastapi/security/http.py:323",
+      "file_path": "fastapi/security/http.py",
+      "start_line": 323,
+      "end_line": 323,
+      "chunk_id": "fastapi.security.http.HTTPDigest",
+      "qualified_name": "fastapi.security.http.HTTPDigest",
+      "in_context": true,
+      "source_url": "/v1/source?path=fastapi%2Fsecurity%2Fhttp.py&start=323&end=323",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/security/http.py#L323"
+     },
+     {
+      "text": "fastapi/security/http.py:69-104",
+      "file_path": "fastapi/security/http.py",
+      "start_line": 69,
+      "end_line": 104,
+      "chunk_id": "fastapi.security.http.HTTPBase",
+      "qualified_name": "fastapi.security.http.HTTPBase",
+      "in_context": true,
+      "source_url": "/v1/source?path=fastapi%2Fsecurity%2Fhttp.py&start=69&end=104",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/security/http.py#L69-L104"
+     },
+     {
+      "text": "docs_src/authentication_error_status_code/tutorial001.py:9",
+      "file_path": "docs_src/authentication_error_status_code/tutorial001.py",
+      "start_line": 9,
+      "end_line": 9,
+      "chunk_id": "docs_src.authentication_error_status_code.tutorial001.HTTPBearer403",
+      "qualified_name": "docs_src.authentication_error_status_code.tutorial001.HTTPBearer403",
+      "in_context": true,
+      "source_url": "/v1/source?path=docs_src%2Fauthentication_error_status_code%2Ftutorial001.py&start=9&end=9",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs_src/authentication_error_status_code/tutorial001.py#L9"
+     },
+     {
+      "text": "tests/test_security_http_bearer.py:41",
+      "file_path": "tests/test_security_http_bearer.py",
+      "start_line": 41,
+      "end_line": 41,
+      "chunk_id": "tests.test_security_http_bearer.test_security_http_bearer_subclass_request_keyword.<locals>.CustomHTTPBearer",
+      "qualified_name": "tests.test_security_http_bearer.test_security_http_bearer_subclass_request_keyword.<locals>.CustomHTTPBearer",
+      "in_context": true,
+      "source_url": "/v1/source?path=tests%2Ftest_security_http_bearer.py&start=41&end=41",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/tests/test_security_http_bearer.py#L41"
+     }
+    ],
+    "tool_calls": [
+     {
+      "tool": "get_subclasses",
+      "arguments": {
+       "name": "fastapi.security.http.HTTPBase",
+       "kind": "class",
+       "within": "fastapi.security",
+       "depth": 2
+      },
+      "error": null
+     },
+     {
+      "tool": "get_subclasses",
+      "arguments": {
+       "name": "fastapi.openapi.models.HTTPBase",
+       "kind": "class",
+       "depth": 2
+      },
+      "error": null
+     },
+     {
+      "tool": "get_subclasses",
+      "arguments": {
+       "name": "fastapi.security.http.HTTPBase",
+       "kind": "class",
+       "depth": 2
+      },
+      "error": null
+     },
+     {
+      "tool": "get_subclasses",
+      "arguments": {
+       "name": "fastapi.openapi.models.HTTPBase",
+       "kind": "class",
+       "depth": 2
+      },
+      "error": "repeated"
+     }
+    ],
+    "graph": {
+     "nodes": [
+      {
+       "id": "fastapi.security.http.HTTPBasic",
+       "kind": "class",
+       "file_path": "fastapi/security/http.py",
+       "start_line": 107,
+       "end_line": 221,
+       "role": "cited"
+      },
+      {
+       "id": "fastapi.security.http.HTTPBearer",
+       "kind": "class",
+       "file_path": "fastapi/security/http.py",
+       "start_line": 224,
+       "end_line": 320,
+       "role": "cited"
+      },
+      {
+       "id": "fastapi.security.http.HTTPDigest",
+       "kind": "class",
+       "file_path": "fastapi/security/http.py",
+       "start_line": 323,
+       "end_line": 423,
+       "role": "cited"
+      },
+      {
+       "id": "fastapi.security.http.HTTPBase",
+       "kind": "class",
+       "file_path": "fastapi/security/http.py",
+       "start_line": 69,
+       "end_line": 104,
+       "role": "cited"
+      },
+      {
+       "id": "docs_src.authentication_error_status_code.tutorial001.HTTPBearer403",
+       "kind": "class",
+       "file_path": "docs_src/authentication_error_status_code/tutorial001.py",
+       "start_line": 9,
+       "end_line": 13,
+       "role": "cited"
+      },
+      {
+       "id": "tests.test_security_http_bearer.test_security_http_bearer_subclass_request_keyword.<locals>.CustomHTTPBearer",
+       "kind": "class",
+       "file_path": "tests/test_security_http_bearer.py",
+       "start_line": 41,
+       "end_line": 45,
+       "role": "cited"
+      },
+      {
+       "id": "fastapi.openapi.models.HTTPBase",
+       "kind": "class",
+       "file_path": "fastapi/openapi/models.py",
+       "start_line": 343,
+       "end_line": 345,
+       "role": "tool"
+      },
+      {
+       "id": "fastapi.openapi.models.HTTPBearer",
+       "kind": "class",
+       "file_path": "fastapi/openapi/models.py",
+       "start_line": 348,
+       "end_line": 350,
+       "role": "tool"
+      },
+      {
+       "id": "annotated_doc.Doc",
+       "kind": "external",
+       "file_path": null,
+       "start_line": null,
+       "end_line": null,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.security.tutorial006",
+       "kind": "module",
+       "file_path": "docs_src/security/tutorial006.py",
+       "start_line": 1,
+       "end_line": 13,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.security.tutorial006_non_an",
+       "kind": "module",
+       "file_path": "docs_src/security/tutorial006_non_an.py",
+       "start_line": 1,
+       "end_line": 11,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.security.tutorial007",
+       "kind": "module",
+       "file_path": "docs_src/security/tutorial007.py",
+       "start_line": 1,
+       "end_line": 36,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.security.tutorial007_non_an",
+       "kind": "module",
+       "file_path": "docs_src/security/tutorial007_non_an.py",
+       "start_line": 1,
+       "end_line": 33,
+       "role": "neighbor"
+      },
+      {
+       "id": "tests.test_security_http_basic_optional",
+       "kind": "module",
+       "file_path": "tests/test_security_http_basic_optional.py",
+       "start_line": 1,
+       "end_line": 79,
+       "role": "neighbor"
+      },
+      {
+       "id": "tests.test_security_http_basic_realm",
+       "kind": "module",
+       "file_path": "tests/test_security_http_basic_realm.py",
+       "start_line": 1,
+       "end_line": 78,
+       "role": "neighbor"
+      },
+      {
+       "id": "tests.test_security_http_basic_realm_description",
+       "kind": "module",
+       "file_path": "tests/test_security_http_basic_realm_description.py",
+       "start_line": 1,
+       "end_line": 84,
+       "role": "neighbor"
+      },
+      {
+       "id": "tests.test_router_include_context.test_get_openapi_accepts_filtered_route_contexts_with_effective_paths",
+       "kind": "function",
+       "file_path": "tests/test_router_include_context.py",
+       "start_line": 151,
+       "end_line": 178,
+       "role": "neighbor"
+      },
+      {
+       "id": "tests.test_router_include_context.test_get_openapi_accepts_webhook_route_contexts",
+       "kind": "function",
+       "file_path": "tests/test_router_include_context.py",
+       "start_line": 181,
+       "end_line": 204,
+       "role": "neighbor"
+      },
+      {
+       "id": "tests.test_security_http_bearer",
+       "kind": "module",
+       "file_path": "tests/test_security_http_bearer.py",
+       "start_line": 1,
+       "end_line": 103,
+       "role": "neighbor"
+      },
+      {
+       "id": "tests.test_security_http_bearer_description",
+       "kind": "module",
+       "file_path": "tests/test_security_http_bearer_description.py",
+       "start_line": 1,
+       "end_line": 71,
+       "role": "neighbor"
+      },
+      {
+       "id": "tests.test_security_http_bearer_optional",
+       "kind": "module",
+       "file_path": "tests/test_security_http_bearer_optional.py",
+       "start_line": 1,
+       "end_line": 67,
+       "role": "neighbor"
+      },
+      {
+       "id": "tests.test_top_level_security_scheme_in_openapi",
+       "kind": "module",
+       "file_path": "tests/test_top_level_security_scheme_in_openapi.py",
+       "start_line": 1,
+       "end_line": 60,
+       "role": "neighbor"
+      },
+      {
+       "id": "tests.test_webhooks_security",
+       "kind": "module",
+       "file_path": "tests/test_webhooks_security.py",
+       "start_line": 1,
+       "end_line": 137,
+       "role": "neighbor"
+      },
+      {
+       "id": "tests.test_security_http_digest",
+       "kind": "module",
+       "file_path": "tests/test_security_http_digest.py",
+       "start_line": 1,
+       "end_line": 67,
+       "role": "neighbor"
+      },
+      {
+       "id": "tests.test_security_http_digest_description",
+       "kind": "module",
+       "file_path": "tests/test_security_http_digest_description.py",
+       "start_line": 1,
+       "end_line": 73,
+       "role": "neighbor"
+      },
+      {
+       "id": "tests.test_security_http_digest_optional",
+       "kind": "module",
+       "file_path": "tests/test_security_http_digest_optional.py",
+       "start_line": 1,
+       "end_line": 69,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.security.base.SecurityBase",
+       "kind": "class",
+       "file_path": "fastapi/security/base.py",
+       "start_line": 4,
+       "end_line": 6,
+       "role": "neighbor"
+      },
+      {
+       "id": "tests.test_security_http_base",
+       "kind": "module",
+       "file_path": "tests/test_security_http_base.py",
+       "start_line": 1,
+       "end_line": 64,
+       "role": "neighbor"
+      },
+      {
+       "id": "tests.test_security_http_base_description",
+       "kind": "module",
+       "file_path": "tests/test_security_http_base_description.py",
+       "start_line": 1,
+       "end_line": 64,
+       "role": "neighbor"
+      },
+      {
+       "id": "tests.test_security_http_base_optional",
+       "kind": "module",
+       "file_path": "tests/test_security_http_base_optional.py",
+       "start_line": 1,
+       "end_line": 88,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.authentication_error_status_code.tutorial001",
+       "kind": "module",
+       "file_path": "docs_src/authentication_error_status_code/tutorial001.py",
+       "start_line": 1,
+       "end_line": 21,
+       "role": "neighbor"
+      },
+      {
+       "id": "tests.test_security_http_bearer.test_security_http_bearer_subclass_request_keyword",
+       "kind": "function",
+       "file_path": "tests/test_security_http_bearer.py",
+       "start_line": 40,
+       "end_line": 74,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.openapi.models.SecurityBase",
+       "kind": "class",
+       "file_path": "fastapi/openapi/models.py",
+       "start_line": 326,
+       "end_line": 328,
+       "role": "neighbor"
+      },
+      {
+       "id": "pydantic.Field",
+       "kind": "external",
+       "file_path": null,
+       "start_line": null,
+       "end_line": null,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.security.http.HTTPBase.__init__",
+       "kind": "method",
+       "file_path": "fastapi/security/http.py",
+       "start_line": 72,
+       "end_line": 82,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.security.http.HTTPBasic.__init__",
+       "kind": "method",
+       "file_path": "fastapi/security/http.py",
+       "start_line": 142,
+       "end_line": 197,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.security.http.HTTPDigest.__init__",
+       "kind": "method",
+       "file_path": "fastapi/security/http.py",
+       "start_line": 361,
+       "end_line": 406,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.security.http.HTTPBearer.__init__",
+       "kind": "method",
+       "file_path": "fastapi/security/http.py",
+       "start_line": 256,
+       "end_line": 303,
+       "role": "neighbor"
+      }
+     ],
+     "edges": [
+      {
+       "source": "docs_src.authentication_error_status_code.tutorial001",
+       "target": "docs_src.authentication_error_status_code.tutorial001.HTTPBearer403",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.authentication_error_status_code.tutorial001",
+       "target": "docs_src.authentication_error_status_code.tutorial001.HTTPBearer403",
+       "type": "CONTAINS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.authentication_error_status_code.tutorial001",
+       "target": "fastapi.security.http.HTTPBearer",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.authentication_error_status_code.tutorial001.HTTPBearer403",
+       "target": "fastapi.security.http.HTTPBearer",
+       "type": "INHERITS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.security.tutorial006",
+       "target": "fastapi.security.http.HTTPBasic",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.security.tutorial006",
+       "target": "fastapi.security.http.HTTPBasic",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.security.tutorial006_non_an",
+       "target": "fastapi.security.http.HTTPBasic",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.security.tutorial006_non_an",
+       "target": "fastapi.security.http.HTTPBasic",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.security.tutorial007",
+       "target": "fastapi.security.http.HTTPBasic",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.security.tutorial007",
+       "target": "fastapi.security.http.HTTPBasic",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.security.tutorial007_non_an",
+       "target": "fastapi.security.http.HTTPBasic",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.security.tutorial007_non_an",
+       "target": "fastapi.security.http.HTTPBasic",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.openapi.models.HTTPBase",
+       "target": "fastapi.openapi.models.SecurityBase",
+       "type": "INHERITS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.openapi.models.HTTPBase",
+       "target": "pydantic.Field",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.openapi.models.HTTPBearer",
+       "target": "fastapi.openapi.models.HTTPBase",
+       "type": "INHERITS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.openapi.models.SecurityBase",
+       "target": "pydantic.Field",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.security.http.HTTPBase",
+       "target": "fastapi.security.base.SecurityBase",
+       "type": "INHERITS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.security.http.HTTPBase",
+       "target": "fastapi.security.http.HTTPBase.__init__",
+       "type": "CONTAINS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.security.http.HTTPBase.__init__",
+       "target": "fastapi.openapi.models.HTTPBase",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.security.http.HTTPBasic",
+       "target": "annotated_doc.Doc",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.security.http.HTTPBasic",
+       "target": "fastapi.security.http.HTTPBase",
+       "type": "INHERITS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.security.http.HTTPBasic",
+       "target": "fastapi.security.http.HTTPBasic.__init__",
+       "type": "CONTAINS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.security.http.HTTPBasic.__init__",
+       "target": "fastapi.openapi.models.HTTPBase",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.security.http.HTTPBearer",
+       "target": "annotated_doc.Doc",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.security.http.HTTPBearer",
+       "target": "fastapi.security.http.HTTPBase",
+       "type": "INHERITS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.security.http.HTTPBearer",
+       "target": "fastapi.security.http.HTTPBearer.__init__",
+       "type": "CONTAINS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.security.http.HTTPBearer.__init__",
+       "target": "fastapi.openapi.models.HTTPBearer",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.security.http.HTTPDigest",
+       "target": "annotated_doc.Doc",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.security.http.HTTPDigest",
+       "target": "fastapi.security.http.HTTPBase",
+       "type": "INHERITS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.security.http.HTTPDigest",
+       "target": "fastapi.security.http.HTTPDigest.__init__",
+       "type": "CONTAINS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.security.http.HTTPDigest.__init__",
+       "target": "fastapi.openapi.models.HTTPBase",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_router_include_context.test_get_openapi_accepts_filtered_route_contexts_with_effective_paths",
+       "target": "fastapi.security.http.HTTPBearer",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_router_include_context.test_get_openapi_accepts_webhook_route_contexts",
+       "target": "fastapi.security.http.HTTPBearer",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_security_http_base",
+       "target": "fastapi.security.http.HTTPBase",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_security_http_base",
+       "target": "fastapi.security.http.HTTPBase",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_security_http_base_description",
+       "target": "fastapi.security.http.HTTPBase",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_security_http_base_description",
+       "target": "fastapi.security.http.HTTPBase",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_security_http_base_optional",
+       "target": "fastapi.security.http.HTTPBase",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_security_http_base_optional",
+       "target": "fastapi.security.http.HTTPBase",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_security_http_basic_optional",
+       "target": "fastapi.security.http.HTTPBasic",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_security_http_basic_optional",
+       "target": "fastapi.security.http.HTTPBasic",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_security_http_basic_realm",
+       "target": "fastapi.security.http.HTTPBasic",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_security_http_basic_realm",
+       "target": "fastapi.security.http.HTTPBasic",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_security_http_basic_realm_description",
+       "target": "fastapi.security.http.HTTPBasic",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_security_http_basic_realm_description",
+       "target": "fastapi.security.http.HTTPBasic",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_security_http_bearer",
+       "target": "fastapi.security.http.HTTPBearer",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_security_http_bearer",
+       "target": "fastapi.security.http.HTTPBearer",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_security_http_bearer",
+       "target": "tests.test_security_http_bearer.test_security_http_bearer_subclass_request_keyword",
+       "type": "CONTAINS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_security_http_bearer.test_security_http_bearer_subclass_request_keyword",
+       "target": "tests.test_security_http_bearer.test_security_http_bearer_subclass_request_keyword.<locals>.CustomHTTPBearer",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_security_http_bearer.test_security_http_bearer_subclass_request_keyword",
+       "target": "tests.test_security_http_bearer.test_security_http_bearer_subclass_request_keyword.<locals>.CustomHTTPBearer",
+       "type": "CONTAINS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_security_http_bearer.test_security_http_bearer_subclass_request_keyword.<locals>.CustomHTTPBearer",
+       "target": "fastapi.security.http.HTTPBearer",
+       "type": "INHERITS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_security_http_bearer_description",
+       "target": "fastapi.security.http.HTTPBearer",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_security_http_bearer_description",
+       "target": "fastapi.security.http.HTTPBearer",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_security_http_bearer_optional",
+       "target": "fastapi.security.http.HTTPBearer",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_security_http_bearer_optional",
+       "target": "fastapi.security.http.HTTPBearer",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_security_http_digest",
+       "target": "fastapi.security.http.HTTPDigest",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_security_http_digest",
+       "target": "fastapi.security.http.HTTPDigest",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_security_http_digest_description",
+       "target": "fastapi.security.http.HTTPDigest",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_security_http_digest_description",
+       "target": "fastapi.security.http.HTTPDigest",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_security_http_digest_optional",
+       "target": "fastapi.security.http.HTTPDigest",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_security_http_digest_optional",
+       "target": "fastapi.security.http.HTTPDigest",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_top_level_security_scheme_in_openapi",
+       "target": "fastapi.security.http.HTTPBearer",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_top_level_security_scheme_in_openapi",
+       "target": "fastapi.security.http.HTTPBearer",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_webhooks_security",
+       "target": "fastapi.security.http.HTTPBearer",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_webhooks_security",
+       "target": "fastapi.security.http.HTTPBearer",
+       "type": "IMPORTS",
+       "confidence": "high"
+      }
+     ],
+     "truncated": false
+    },
+    "index": {
+     "repo": "fastapi",
+     "release": "0.165.2",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14"
+    },
+    "trace": {
+     "id": null,
+     "url": null
+    },
+    "usage": {
+     "elapsed_ms": 13371.6,
+     "cost_usd": null
+    },
+    "debug": null
+   },
+   "sources": [
+    {
+     "file_path": "fastapi/security/http.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 104,
+     "end_line": 110,
+     "highlight": [
+      107,
+      107
+     ],
+     "lines": [
+      {
+       "number": 104,
+       "text": "        return HTTPAuthorizationCredentials(scheme=scheme, credentials=credentials)"
+      },
+      {
+       "number": 105,
+       "text": ""
+      },
+      {
+       "number": 106,
+       "text": ""
+      },
+      {
+       "number": 107,
+       "text": "class HTTPBasic(HTTPBase):"
+      },
+      {
+       "number": 108,
+       "text": "    \"\"\""
+      },
+      {
+       "number": 109,
+       "text": "    HTTP Basic authentication."
+      },
+      {
+       "number": 110,
+       "text": ""
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/security/http.py#L107"
+    },
+    {
+     "file_path": "fastapi/security/http.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 221,
+     "end_line": 227,
+     "highlight": [
+      224,
+      224
+     ],
+     "lines": [
+      {
+       "number": 221,
+       "text": "        return HTTPBasicCredentials(username=username, password=password)"
+      },
+      {
+       "number": 222,
+       "text": ""
+      },
+      {
+       "number": 223,
+       "text": ""
+      },
+      {
+       "number": 224,
+       "text": "class HTTPBearer(HTTPBase):"
+      },
+      {
+       "number": 225,
+       "text": "    \"\"\""
+      },
+      {
+       "number": 226,
+       "text": "    HTTP Bearer token authentication."
+      },
+      {
+       "number": 227,
+       "text": ""
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/security/http.py#L224"
+    },
+    {
+     "file_path": "fastapi/security/http.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 320,
+     "end_line": 326,
+     "highlight": [
+      323,
+      323
+     ],
+     "lines": [
+      {
+       "number": 320,
+       "text": "        return HTTPAuthorizationCredentials(scheme=scheme, credentials=credentials)"
+      },
+      {
+       "number": 321,
+       "text": ""
+      },
+      {
+       "number": 322,
+       "text": ""
+      },
+      {
+       "number": 323,
+       "text": "class HTTPDigest(HTTPBase):"
+      },
+      {
+       "number": 324,
+       "text": "    \"\"\""
+      },
+      {
+       "number": 325,
+       "text": "    HTTP Digest authentication."
+      },
+      {
+       "number": 326,
+       "text": ""
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/security/http.py#L323"
+    },
+    {
+     "file_path": "fastapi/security/http.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 66,
+     "end_line": 107,
+     "highlight": [
+      69,
+      104
+     ],
+     "lines": [
+      {
+       "number": 66,
+       "text": "    ]"
+      },
+      {
+       "number": 67,
+       "text": ""
+      },
+      {
+       "number": 68,
+       "text": ""
+      },
+      {
+       "number": 69,
+       "text": "class HTTPBase(SecurityBase):"
+      },
+      {
+       "number": 70,
+       "text": "    model: HTTPBaseModel  # ty: ignore[incompatible-mutable-override]"
+      },
+      {
+       "number": 71,
+       "text": ""
+      },
+      {
+       "number": 72,
+       "text": "    def __init__("
+      },
+      {
+       "number": 73,
+       "text": "        self,"
+      },
+      {
+       "number": 74,
+       "text": "        *,"
+      },
+      {
+       "number": 75,
+       "text": "        scheme: str,"
+      },
+      {
+       "number": 76,
+       "text": "        scheme_name: str | None = None,"
+      },
+      {
+       "number": 77,
+       "text": "        description: str | None = None,"
+      },
+      {
+       "number": 78,
+       "text": "        auto_error: bool = True,"
+      },
+      {
+       "number": 79,
+       "text": "    ):"
+      },
+      {
+       "number": 80,
+       "text": "        self.model = HTTPBaseModel(scheme=scheme, description=description)"
+      },
+      {
+       "number": 81,
+       "text": "        self.scheme_name = scheme_name or self.__class__.__name__"
+      },
+      {
+       "number": 82,
+       "text": "        self.auto_error = auto_error"
+      },
+      {
+       "number": 83,
+       "text": ""
+      },
+      {
+       "number": 84,
+       "text": "    def make_authenticate_headers(self) -> dict[str, str]:"
+      },
+      {
+       "number": 85,
+       "text": "        return {\"WWW-Authenticate\": f\"{self.model.scheme.title()}\"}"
+      },
+      {
+       "number": 86,
+       "text": ""
+      },
+      {
+       "number": 87,
+       "text": "    def make_not_authenticated_error(self) -> HTTPException:"
+      },
+      {
+       "number": 88,
+       "text": "        return HTTPException("
+      },
+      {
+       "number": 89,
+       "text": "            status_code=HTTP_401_UNAUTHORIZED,"
+      },
+      {
+       "number": 90,
+       "text": "            detail=\"Not authenticated\","
+      },
+      {
+       "number": 91,
+       "text": "            headers=self.make_authenticate_headers(),"
+      },
+      {
+       "number": 92,
+       "text": "        )"
+      },
+      {
+       "number": 93,
+       "text": ""
+      },
+      {
+       "number": 94,
+       "text": "    async def __call__("
+      },
+      {
+       "number": 95,
+       "text": "        self, request: HTTPConnection"
+      },
+      {
+       "number": 96,
+       "text": "    ) -> HTTPAuthorizationCredentials | None:"
+      },
+      {
+       "number": 97,
+       "text": "        authorization = request.headers.get(\"Authorization\")"
+      },
+      {
+       "number": 98,
+       "text": "        scheme, credentials = get_authorization_scheme_param(authorization)"
+      },
+      {
+       "number": 99,
+       "text": "        if not (authorization and scheme and credentials):"
+      },
+      {
+       "number": 100,
+       "text": "            if self.auto_error:"
+      },
+      {
+       "number": 101,
+       "text": "                raise self.make_not_authenticated_error()"
+      },
+      {
+       "number": 102,
+       "text": "            else:"
+      },
+      {
+       "number": 103,
+       "text": "                return None"
+      },
+      {
+       "number": 104,
+       "text": "        return HTTPAuthorizationCredentials(scheme=scheme, credentials=credentials)"
+      },
+      {
+       "number": 105,
+       "text": ""
+      },
+      {
+       "number": 106,
+       "text": ""
+      },
+      {
+       "number": 107,
+       "text": "class HTTPBasic(HTTPBase):"
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/security/http.py#L69-L104"
+    },
+    {
+     "file_path": "docs_src/authentication_error_status_code/tutorial001.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 6,
+     "end_line": 12,
+     "highlight": [
+      9,
+      9
+     ],
+     "lines": [
+      {
+       "number": 6,
+       "text": "app = FastAPI()"
+      },
+      {
+       "number": 7,
+       "text": ""
+      },
+      {
+       "number": 8,
+       "text": ""
+      },
+      {
+       "number": 9,
+       "text": "class HTTPBearer403(HTTPBearer):"
+      },
+      {
+       "number": 10,
+       "text": "    def make_not_authenticated_error(self) -> HTTPException:"
+      },
+      {
+       "number": 11,
+       "text": "        return HTTPException("
+      },
+      {
+       "number": 12,
+       "text": "            status_code=status.HTTP_403_FORBIDDEN, detail=\"Not authenticated\""
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs_src/authentication_error_status_code/tutorial001.py#L9"
+    },
+    {
+     "file_path": "tests/test_security_http_bearer.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 38,
+     "end_line": 44,
+     "highlight": [
+      41,
+      41
+     ],
+     "lines": [
+      {
+       "number": 38,
+       "text": ""
+      },
+      {
+       "number": 39,
+       "text": ""
+      },
+      {
+       "number": 40,
+       "text": "def test_security_http_bearer_subclass_request_keyword():"
+      },
+      {
+       "number": 41,
+       "text": "    class CustomHTTPBearer(HTTPBearer):"
+      },
+      {
+       "number": 42,
+       "text": "        async def __call__("
+      },
+      {
+       "number": 43,
+       "text": "            self, request: HTTPConnection"
+      },
+      {
+       "number": 44,
+       "text": "        ) -> HTTPAuthorizationCredentials | None:"
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/tests/test_security_http_bearer.py#L41"
+    }
+   ]
+  },
+  {
+   "case": "multi_hop-012",
+   "about": "A path across files, and what it could not find",
+   "correctness": 1.0,
+   "answer": {
+    "id": "multi_hop-012",
+    "question": "When I decorate a function with @app.get(\"/items\"), what path does it take until a route object is created and stored?",
+    "interpreted_as": null,
+    "answer": "`@app.get(\"/items\")` passes through three layers before a route object exists. `FastAPI.get` returns `self.router.get(...)` with the same arguments (fastapi/applications.py:2167-2193). `APIRouter.get` then calls `self.api_route(...)` with `methods=[\"GET\"]` (fastapi/routing.py:4005-4016). `APIRouter.api_route` returns a `decorator` that calls `self.add_api_route(...)` on the decorated function and then returns that function unchanged (fastapi/routing.py:3284-3314).\n\n`APIRouter.add_api_route` is where the route is built. It combines the router's prefix with the path, tags, dependencies, and responses (fastapi/routing.py:3172-3189). It then calls `route_class(self.prefix + path, endpoint=endpoint, ...)` (fastapi/routing.py:3194-3196). The new route is appended to `self.routes`, and `_mark_routes_changed()` increments the routes version (fastapi/routing.py:3227-3228; fastapi/routing.py:2760-2761). Because `FastAPI.get` delegates to `self.router`, the route is stored on the app's router.\n\nNot found in the context: the body of `APIRoute.__init__`, the default value of `self.route_class`, and whether or how the route's path, endpoint, methods, and dependant are populated after construction, since the context shows `_populate_api_route_state` (fastapi/routing.py:1084-1112) but not the code that calls it.",
+    "status": "partial",
+    "grounded": true,
+    "unsupported": [],
+    "route": {
+     "route": "both",
+     "reason": "decided",
+     "confidence": 0.94,
+     "rewrites": 1,
+     "queries": [
+      "When I decorate a function with @app.get(\"/items\"), what path does it take until a route object is created and stored?",
+      "FastAPI.get decorator calls api_route which calls add_api_route and creates APIRoute instance appended to self.router.routes"
+     ]
+    },
+    "citations": [
+     {
+      "text": "fastapi/applications.py:2167-2193",
+      "file_path": "fastapi/applications.py",
+      "start_line": 2167,
+      "end_line": 2193,
+      "chunk_id": "fastapi.applications.FastAPI.get#part3",
+      "qualified_name": "fastapi.applications.FastAPI.get",
+      "in_context": true,
+      "source_url": "/v1/source?path=fastapi%2Fapplications.py&start=2167&end=2193",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/applications.py#L2167-L2193"
+     },
+     {
+      "text": "fastapi/routing.py:4005-4016",
+      "file_path": "fastapi/routing.py",
+      "start_line": 4005,
+      "end_line": 4016,
+      "chunk_id": "fastapi.routing.APIRouter.get#part3",
+      "qualified_name": "fastapi.routing.APIRouter.get",
+      "in_context": true,
+      "source_url": "/v1/source?path=fastapi%2Frouting.py&start=4005&end=4016",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L4005-L4016"
+     },
+     {
+      "text": "fastapi/routing.py:3284-3314",
+      "file_path": "fastapi/routing.py",
+      "start_line": 3284,
+      "end_line": 3314,
+      "chunk_id": "fastapi.routing.APIRouter.api_route.<locals>.decorator",
+      "qualified_name": "fastapi.routing.APIRouter.api_route.<locals>.decorator",
+      "in_context": true,
+      "source_url": "/v1/source?path=fastapi%2Frouting.py&start=3284&end=3314",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L3284-L3314"
+     },
+     {
+      "text": "fastapi/routing.py:3172-3189",
+      "file_path": "fastapi/routing.py",
+      "start_line": 3172,
+      "end_line": 3189,
+      "chunk_id": "fastapi.routing.APIRouter.add_api_route",
+      "qualified_name": "fastapi.routing.APIRouter.add_api_route",
+      "in_context": true,
+      "source_url": "/v1/source?path=fastapi%2Frouting.py&start=3172&end=3189",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L3172-L3189"
+     },
+     {
+      "text": "fastapi/routing.py:3194-3196",
+      "file_path": "fastapi/routing.py",
+      "start_line": 3194,
+      "end_line": 3196,
+      "chunk_id": "fastapi.routing.APIRouter.add_api_route",
+      "qualified_name": "fastapi.routing.APIRouter.add_api_route",
+      "in_context": true,
+      "source_url": "/v1/source?path=fastapi%2Frouting.py&start=3194&end=3196",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L3194-L3196"
+     },
+     {
+      "text": "fastapi/routing.py:3227-3228",
+      "file_path": "fastapi/routing.py",
+      "start_line": 3227,
+      "end_line": 3228,
+      "chunk_id": "fastapi.routing.APIRouter.add_api_route",
+      "qualified_name": "fastapi.routing.APIRouter.add_api_route",
+      "in_context": true,
+      "source_url": "/v1/source?path=fastapi%2Frouting.py&start=3227&end=3228",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L3227-L3228"
+     },
+     {
+      "text": "fastapi/routing.py:2760-2761",
+      "file_path": "fastapi/routing.py",
+      "start_line": 2760,
+      "end_line": 2761,
+      "chunk_id": "fastapi.routing.APIRouter._mark_routes_changed",
+      "qualified_name": "fastapi.routing.APIRouter._mark_routes_changed",
+      "in_context": true,
+      "source_url": "/v1/source?path=fastapi%2Frouting.py&start=2760&end=2761",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L2760-L2761"
+     },
+     {
+      "text": "fastapi/routing.py:1084-1112",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1084,
+      "end_line": 1112,
+      "chunk_id": "fastapi.routing._populate_api_route_state#part2",
+      "qualified_name": "fastapi.routing._populate_api_route_state",
+      "in_context": true,
+      "source_url": "/v1/source?path=fastapi%2Frouting.py&start=1084&end=1112",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L1084-L1112"
+     }
+    ],
+    "tool_calls": [
+     {
+      "tool": "get_callees",
+      "arguments": {
+       "name": "fastapi.applications.FastAPI.get",
+       "depth": 3,
+       "source_kinds": [
+        "library"
+       ]
+      },
+      "error": null
+     },
+     {
+      "tool": "get_path",
+      "arguments": {
+       "source": "fastapi.applications.FastAPI.get",
+       "target": "fastapi.routing.APIRoute.__init__",
+       "max_hops": 4
+      },
+      "error": null
+     },
+     {
+      "tool": "get_callees",
+      "arguments": {
+       "name": "fastapi.routing.APIRouter.api_route",
+       "depth": 3,
+       "source_kinds": [
+        "library"
+       ]
+      },
+      "error": null
+     },
+     {
+      "tool": "get_callees",
+      "arguments": {
+       "name": "fastapi.routing.APIRouter.add_api_route",
+       "depth": 2,
+       "source_kinds": [
+        "library"
+       ]
+      },
+      "error": null
+     },
+     {
+      "tool": "get_path",
+      "arguments": {
+       "source": "fastapi.applications.FastAPI.get",
+       "target": "fastapi.routing.APIRoute",
+       "max_hops": 8,
+       "min_confidence": "low"
+      },
+      "error": null
+     },
+     {
+      "tool": "get_callees",
+      "arguments": {
+       "name": "fastapi.routing.APIRouter.add_api_route",
+       "depth": 1,
+       "min_confidence": "low"
+      },
+      "error": null
+     },
+     {
+      "tool": "get_callees",
+      "arguments": {
+       "name": "fastapi.applications.FastAPI.get",
+       "depth": 3,
+       "min_confidence": "low"
+      },
+      "error": null
+     },
+     {
+      "tool": "get_callees",
+      "arguments": {
+       "name": "fastapi.routing.APIRouter.api_route",
+       "depth": 2,
+       "min_confidence": "low"
+      },
+      "error": null
+     }
+    ],
+    "graph": {
+     "nodes": [
+      {
+       "id": "fastapi.applications.FastAPI.get",
+       "kind": "method",
+       "file_path": "fastapi/applications.py",
+       "start_line": 1796,
+       "end_line": 2193,
+       "role": "cited"
+      },
+      {
+       "id": "fastapi.routing.APIRouter.get",
+       "kind": "method",
+       "file_path": "fastapi/routing.py",
+       "start_line": 3631,
+       "end_line": 4032,
+       "role": "cited"
+      },
+      {
+       "id": "fastapi.routing.APIRouter.api_route.<locals>.decorator",
+       "kind": "function",
+       "file_path": "fastapi/routing.py",
+       "start_line": 3284,
+       "end_line": 3314,
+       "role": "cited"
+      },
+      {
+       "id": "fastapi.routing.APIRouter.add_api_route",
+       "kind": "method",
+       "file_path": "fastapi/routing.py",
+       "start_line": 3116,
+       "end_line": 3228,
+       "role": "cited"
+      },
+      {
+       "id": "fastapi.routing.APIRouter._mark_routes_changed",
+       "kind": "method",
+       "file_path": "fastapi/routing.py",
+       "start_line": 2760,
+       "end_line": 2761,
+       "role": "cited"
+      },
+      {
+       "id": "fastapi.routing._populate_api_route_state",
+       "kind": "function",
+       "file_path": "fastapi/routing.py",
+       "start_line": 1049,
+       "end_line": 1214,
+       "role": "cited"
+      },
+      {
+       "id": "fastapi.routing.APIRouter.api_route",
+       "kind": "method",
+       "file_path": "fastapi/routing.py",
+       "start_line": 3230,
+       "end_line": 3316,
+       "role": "tool"
+      },
+      {
+       "id": "fastapi._body_limit.get_body_size_limit",
+       "kind": "function",
+       "file_path": "fastapi/_body_limit.py",
+       "start_line": 32,
+       "end_line": 36,
+       "role": "tool"
+      },
+      {
+       "id": "fastapi.utils.get_value_or_default",
+       "kind": "function",
+       "file_path": "fastapi/utils.py",
+       "start_line": 121,
+       "end_line": 136,
+       "role": "tool"
+      },
+      {
+       "id": "docs_src.additional_responses.tutorial001",
+       "kind": "module",
+       "file_path": "docs_src/additional_responses/tutorial001.py",
+       "start_line": 1,
+       "end_line": 22,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.additional_responses.tutorial002",
+       "kind": "module",
+       "file_path": "docs_src/additional_responses/tutorial002.py",
+       "start_line": 1,
+       "end_line": 28,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.additional_responses.tutorial003",
+       "kind": "module",
+       "file_path": "docs_src/additional_responses/tutorial003.py",
+       "start_line": 1,
+       "end_line": 37,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.additional_responses.tutorial004",
+       "kind": "module",
+       "file_path": "docs_src/additional_responses/tutorial004.py",
+       "start_line": 1,
+       "end_line": 30,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.advanced_middleware.tutorial001",
+       "kind": "module",
+       "file_path": "docs_src/advanced_middleware/tutorial001.py",
+       "start_line": 1,
+       "end_line": 11,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.advanced_middleware.tutorial002",
+       "kind": "module",
+       "file_path": "docs_src/advanced_middleware/tutorial002.py",
+       "start_line": 1,
+       "end_line": 13,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.advanced_middleware.tutorial003",
+       "kind": "module",
+       "file_path": "docs_src/advanced_middleware/tutorial003.py",
+       "start_line": 1,
+       "end_line": 11,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.app_testing.app_a.main",
+       "kind": "module",
+       "file_path": "docs_src/app_testing/app_a/main.py",
+       "start_line": 1,
+       "end_line": 8,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.app_testing.app_b.main",
+       "kind": "module",
+       "file_path": "docs_src/app_testing/app_b/main.py",
+       "start_line": 1,
+       "end_line": 38,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.app_testing.app_b_non_an.main",
+       "kind": "module",
+       "file_path": "docs_src/app_testing/app_b_non_an/main.py",
+       "start_line": 1,
+       "end_line": 36,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.app_testing.tutorial001",
+       "kind": "module",
+       "file_path": "docs_src/app_testing/tutorial001.py",
+       "start_line": 1,
+       "end_line": 18,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.app_testing.tutorial002",
+       "kind": "module",
+       "file_path": "docs_src/app_testing/tutorial002.py",
+       "start_line": 1,
+       "end_line": 31,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.app_testing.tutorial003",
+       "kind": "module",
+       "file_path": "docs_src/app_testing/tutorial003.py",
+       "start_line": 1,
+       "end_line": 24,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.app_testing.tutorial004",
+       "kind": "module",
+       "file_path": "docs_src/app_testing/tutorial004.py",
+       "start_line": 1,
+       "end_line": 43,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.async_tests.app_a.main",
+       "kind": "module",
+       "file_path": "docs_src/async_tests/app_a/main.py",
+       "start_line": 1,
+       "end_line": 8,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.authentication_error_status_code.tutorial001",
+       "kind": "module",
+       "file_path": "docs_src/authentication_error_status_code/tutorial001.py",
+       "start_line": 1,
+       "end_line": 21,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.behind_a_proxy.tutorial001",
+       "kind": "module",
+       "file_path": "docs_src/behind_a_proxy/tutorial001.py",
+       "start_line": 1,
+       "end_line": 8,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.behind_a_proxy.tutorial001_01",
+       "kind": "module",
+       "file_path": "docs_src/behind_a_proxy/tutorial001_01.py",
+       "start_line": 1,
+       "end_line": 8,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.behind_a_proxy.tutorial002",
+       "kind": "module",
+       "file_path": "docs_src/behind_a_proxy/tutorial002.py",
+       "start_line": 1,
+       "end_line": 8,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.behind_a_proxy.tutorial003",
+       "kind": "module",
+       "file_path": "docs_src/behind_a_proxy/tutorial003.py",
+       "start_line": 1,
+       "end_line": 13,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.behind_a_proxy.tutorial004",
+       "kind": "module",
+       "file_path": "docs_src/behind_a_proxy/tutorial004.py",
+       "start_line": 1,
+       "end_line": 14,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.bigger_applications.app.main",
+       "kind": "module",
+       "file_path": "docs_src/bigger_applications/app/main.py",
+       "start_line": 1,
+       "end_line": 23,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.body_updates.tutorial001",
+       "kind": "module",
+       "file_path": "docs_src/body_updates/tutorial001.py",
+       "start_line": 1,
+       "end_line": 32,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.body_updates.tutorial002",
+       "kind": "module",
+       "file_path": "docs_src/body_updates/tutorial002.py",
+       "start_line": 1,
+       "end_line": 35,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.conditional_openapi.tutorial001",
+       "kind": "module",
+       "file_path": "docs_src/conditional_openapi/tutorial001.py",
+       "start_line": 1,
+       "end_line": 16,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.configure_swagger_ui.tutorial001",
+       "kind": "module",
+       "file_path": "docs_src/configure_swagger_ui/tutorial001.py",
+       "start_line": 1,
+       "end_line": 8,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.configure_swagger_ui.tutorial002",
+       "kind": "module",
+       "file_path": "docs_src/configure_swagger_ui/tutorial002.py",
+       "start_line": 1,
+       "end_line": 8,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.configure_swagger_ui.tutorial003",
+       "kind": "module",
+       "file_path": "docs_src/configure_swagger_ui/tutorial003.py",
+       "start_line": 1,
+       "end_line": 8,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.cookie_param_models.tutorial001",
+       "kind": "module",
+       "file_path": "docs_src/cookie_param_models/tutorial001.py",
+       "start_line": 1,
+       "end_line": 17,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.cookie_param_models.tutorial001_non_an",
+       "kind": "module",
+       "file_path": "docs_src/cookie_param_models/tutorial001_non_an.py",
+       "start_line": 1,
+       "end_line": 15,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.cookie_param_models.tutorial002",
+       "kind": "module",
+       "file_path": "docs_src/cookie_param_models/tutorial002.py",
+       "start_line": 1,
+       "end_line": 19,
+       "role": "neighbor"
+      }
+     ],
+     "edges": [
+      {
+       "source": "docs_src.additional_responses.tutorial001",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.additional_responses.tutorial002",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.additional_responses.tutorial003",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.additional_responses.tutorial004",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.advanced_middleware.tutorial001",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.advanced_middleware.tutorial002",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.advanced_middleware.tutorial003",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.app_testing.app_a.main",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.app_testing.app_b.main",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.app_testing.app_b_non_an.main",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.app_testing.tutorial001",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.app_testing.tutorial002",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.app_testing.tutorial003",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.app_testing.tutorial004",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.async_tests.app_a.main",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.authentication_error_status_code.tutorial001",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.behind_a_proxy.tutorial001",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.behind_a_proxy.tutorial001_01",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.behind_a_proxy.tutorial002",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.behind_a_proxy.tutorial003",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.behind_a_proxy.tutorial004",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.bigger_applications.app.main",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.body_updates.tutorial001",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.body_updates.tutorial002",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.conditional_openapi.tutorial001",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.configure_swagger_ui.tutorial001",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.configure_swagger_ui.tutorial002",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.configure_swagger_ui.tutorial003",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.cookie_param_models.tutorial001",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.cookie_param_models.tutorial001_non_an",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "docs_src.cookie_param_models.tutorial002",
+       "target": "fastapi.applications.FastAPI.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "fastapi.applications.FastAPI.get",
+       "target": "fastapi.routing.APIRouter.get",
+       "type": "CALLS",
+       "confidence": "medium"
+      },
+      {
+       "source": "fastapi.routing.APIRouter.add_api_route",
+       "target": "fastapi._body_limit.get_body_size_limit",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.routing.APIRouter.add_api_route",
+       "target": "fastapi.routing.APIRouter._mark_routes_changed",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.routing.APIRouter.add_api_route",
+       "target": "fastapi.utils.get_value_or_default",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.routing.APIRouter.api_route",
+       "target": "fastapi.routing.APIRouter.api_route.<locals>.decorator",
+       "type": "CONTAINS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.routing.APIRouter.api_route.<locals>.decorator",
+       "target": "fastapi.routing.APIRouter.add_api_route",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.routing.APIRouter.get",
+       "target": "fastapi.routing.APIRouter.api_route",
+       "type": "CALLS",
+       "confidence": "high"
+      }
+     ],
+     "truncated": true
+    },
+    "index": {
+     "repo": "fastapi",
+     "release": "0.165.2",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14"
+    },
+    "trace": {
+     "id": null,
+     "url": null
+    },
+    "usage": {
+     "elapsed_ms": 15895.5,
+     "cost_usd": null
+    },
+    "debug": null
+   },
+   "sources": [
+    {
+     "file_path": "fastapi/applications.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 2164,
+     "end_line": 2196,
+     "highlight": [
+      2167,
+      2193
+     ],
+     "lines": [
+      {
+       "number": 2164,
+       "text": "            return [{\"name\": \"Empanada\"}, {\"name\": \"Arepa\"}]"
+      },
+      {
+       "number": 2165,
+       "text": "        ```"
+      },
+      {
+       "number": 2166,
+       "text": "        \"\"\""
+      },
+      {
+       "number": 2167,
+       "text": "        return self.router.get("
+      },
+      {
+       "number": 2168,
+       "text": "            path,"
+      },
+      {
+       "number": 2169,
+       "text": "            response_model=response_model,"
+      },
+      {
+       "number": 2170,
+       "text": "            status_code=status_code,"
+      },
+      {
+       "number": 2171,
+       "text": "            tags=tags,"
+      },
+      {
+       "number": 2172,
+       "text": "            dependencies=dependencies,"
+      },
+      {
+       "number": 2173,
+       "text": "            summary=summary,"
+      },
+      {
+       "number": 2174,
+       "text": "            description=description,"
+      },
+      {
+       "number": 2175,
+       "text": "            response_description=response_description,"
+      },
+      {
+       "number": 2176,
+       "text": "            responses=responses,"
+      },
+      {
+       "number": 2177,
+       "text": "            deprecated=deprecated,"
+      },
+      {
+       "number": 2178,
+       "text": "            operation_id=operation_id,"
+      },
+      {
+       "number": 2179,
+       "text": "            response_model_include=response_model_include,"
+      },
+      {
+       "number": 2180,
+       "text": "            response_model_exclude=response_model_exclude,"
+      },
+      {
+       "number": 2181,
+       "text": "            response_model_by_alias=response_model_by_alias,"
+      },
+      {
+       "number": 2182,
+       "text": "            response_model_exclude_unset=response_model_exclude_unset,"
+      },
+      {
+       "number": 2183,
+       "text": "            response_model_exclude_defaults=response_model_exclude_defaults,"
+      },
+      {
+       "number": 2184,
+       "text": "            response_model_exclude_none=response_model_exclude_none,"
+      },
+      {
+       "number": 2185,
+       "text": "            include_in_schema=include_in_schema,"
+      },
+      {
+       "number": 2186,
+       "text": "            response_class=response_class,"
+      },
+      {
+       "number": 2187,
+       "text": "            name=name,"
+      },
+      {
+       "number": 2188,
+       "text": "            callbacks=callbacks,"
+      },
+      {
+       "number": 2189,
+       "text": "            openapi_extra=openapi_extra,"
+      },
+      {
+       "number": 2190,
+       "text": "            generate_unique_id_function=generate_unique_id_function,"
+      },
+      {
+       "number": 2191,
+       "text": "            max_body_size=max_body_size,"
+      },
+      {
+       "number": 2192,
+       "text": "            form_limits=form_limits,"
+      },
+      {
+       "number": 2193,
+       "text": "        )"
+      },
+      {
+       "number": 2194,
+       "text": ""
+      },
+      {
+       "number": 2195,
+       "text": "    def put("
+      },
+      {
+       "number": 2196,
+       "text": "        self,"
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/applications.py#L2167-L2193"
+    },
+    {
+     "file_path": "fastapi/routing.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 4002,
+     "end_line": 4019,
+     "highlight": [
+      4005,
+      4016
+     ],
+     "lines": [
+      {
+       "number": 4002,
+       "text": "        app.include_router(router)"
+      },
+      {
+       "number": 4003,
+       "text": "        ```"
+      },
+      {
+       "number": 4004,
+       "text": "        \"\"\""
+      },
+      {
+       "number": 4005,
+       "text": "        return self.api_route("
+      },
+      {
+       "number": 4006,
+       "text": "            path=path,"
+      },
+      {
+       "number": 4007,
+       "text": "            response_model=response_model,"
+      },
+      {
+       "number": 4008,
+       "text": "            status_code=status_code,"
+      },
+      {
+       "number": 4009,
+       "text": "            tags=tags,"
+      },
+      {
+       "number": 4010,
+       "text": "            dependencies=dependencies,"
+      },
+      {
+       "number": 4011,
+       "text": "            summary=summary,"
+      },
+      {
+       "number": 4012,
+       "text": "            description=description,"
+      },
+      {
+       "number": 4013,
+       "text": "            response_description=response_description,"
+      },
+      {
+       "number": 4014,
+       "text": "            responses=responses,"
+      },
+      {
+       "number": 4015,
+       "text": "            deprecated=deprecated,"
+      },
+      {
+       "number": 4016,
+       "text": "            methods=[\"GET\"],"
+      },
+      {
+       "number": 4017,
+       "text": "            operation_id=operation_id,"
+      },
+      {
+       "number": 4018,
+       "text": "            response_model_include=response_model_include,"
+      },
+      {
+       "number": 4019,
+       "text": "            response_model_exclude=response_model_exclude,"
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L4005-L4016"
+    },
+    {
+     "file_path": "fastapi/routing.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 3281,
+     "end_line": 3317,
+     "highlight": [
+      3284,
+      3314
+     ],
+     "lines": [
+      {
+       "number": 3281,
+       "text": "            ),"
+      },
+      {
+       "number": 3282,
+       "text": "        ] = None,"
+      },
+      {
+       "number": 3283,
+       "text": "    ) -> Callable[[DecoratedCallable], DecoratedCallable]:"
+      },
+      {
+       "number": 3284,
+       "text": "        def decorator(func: DecoratedCallable) -> DecoratedCallable:"
+      },
+      {
+       "number": 3285,
+       "text": "            self.add_api_route("
+      },
+      {
+       "number": 3286,
+       "text": "                path,"
+      },
+      {
+       "number": 3287,
+       "text": "                func,"
+      },
+      {
+       "number": 3288,
+       "text": "                response_model=response_model,"
+      },
+      {
+       "number": 3289,
+       "text": "                status_code=status_code,"
+      },
+      {
+       "number": 3290,
+       "text": "                tags=tags,"
+      },
+      {
+       "number": 3291,
+       "text": "                dependencies=dependencies,"
+      },
+      {
+       "number": 3292,
+       "text": "                summary=summary,"
+      },
+      {
+       "number": 3293,
+       "text": "                description=description,"
+      },
+      {
+       "number": 3294,
+       "text": "                response_description=response_description,"
+      },
+      {
+       "number": 3295,
+       "text": "                responses=responses,"
+      },
+      {
+       "number": 3296,
+       "text": "                deprecated=deprecated,"
+      },
+      {
+       "number": 3297,
+       "text": "                methods=methods,"
+      },
+      {
+       "number": 3298,
+       "text": "                operation_id=operation_id,"
+      },
+      {
+       "number": 3299,
+       "text": "                response_model_include=response_model_include,"
+      },
+      {
+       "number": 3300,
+       "text": "                response_model_exclude=response_model_exclude,"
+      },
+      {
+       "number": 3301,
+       "text": "                response_model_by_alias=response_model_by_alias,"
+      },
+      {
+       "number": 3302,
+       "text": "                response_model_exclude_unset=response_model_exclude_unset,"
+      },
+      {
+       "number": 3303,
+       "text": "                response_model_exclude_defaults=response_model_exclude_defaults,"
+      },
+      {
+       "number": 3304,
+       "text": "                response_model_exclude_none=response_model_exclude_none,"
+      },
+      {
+       "number": 3305,
+       "text": "                include_in_schema=include_in_schema,"
+      },
+      {
+       "number": 3306,
+       "text": "                response_class=response_class,"
+      },
+      {
+       "number": 3307,
+       "text": "                name=name,"
+      },
+      {
+       "number": 3308,
+       "text": "                callbacks=callbacks,"
+      },
+      {
+       "number": 3309,
+       "text": "                openapi_extra=openapi_extra,"
+      },
+      {
+       "number": 3310,
+       "text": "                generate_unique_id_function=generate_unique_id_function,"
+      },
+      {
+       "number": 3311,
+       "text": "                max_body_size=max_body_size,"
+      },
+      {
+       "number": 3312,
+       "text": "                form_limits=form_limits,"
+      },
+      {
+       "number": 3313,
+       "text": "            )"
+      },
+      {
+       "number": 3314,
+       "text": "            return func"
+      },
+      {
+       "number": 3315,
+       "text": ""
+      },
+      {
+       "number": 3316,
+       "text": "        return decorator"
+      },
+      {
+       "number": 3317,
+       "text": ""
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L3284-L3314"
+    },
+    {
+     "file_path": "fastapi/routing.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 3169,
+     "end_line": 3192,
+     "highlight": [
+      3172,
+      3189
+     ],
+     "lines": [
+      {
+       "number": 3169,
+       "text": "            ),"
+      },
+      {
+       "number": 3170,
+       "text": "        ] = None,"
+      },
+      {
+       "number": 3171,
+       "text": "    ) -> None:"
+      },
+      {
+       "number": 3172,
+       "text": "        route_class = route_class_override or self.route_class"
+      },
+      {
+       "number": 3173,
+       "text": "        responses = responses or {}"
+      },
+      {
+       "number": 3174,
+       "text": "        combined_responses = {**self.responses, **responses}"
+      },
+      {
+       "number": 3175,
+       "text": "        current_response_class = get_value_or_default("
+      },
+      {
+       "number": 3176,
+       "text": "            response_class, self.default_response_class"
+      },
+      {
+       "number": 3177,
+       "text": "        )"
+      },
+      {
+       "number": 3178,
+       "text": "        current_tags = self.tags.copy()"
+      },
+      {
+       "number": 3179,
+       "text": "        if tags:"
+      },
+      {
+       "number": 3180,
+       "text": "            current_tags.extend(tags)"
+      },
+      {
+       "number": 3181,
+       "text": "        current_dependencies = self.dependencies.copy()"
+      },
+      {
+       "number": 3182,
+       "text": "        if dependencies:"
+      },
+      {
+       "number": 3183,
+       "text": "            current_dependencies.extend(dependencies)"
+      },
+      {
+       "number": 3184,
+       "text": "        current_callbacks = self.callbacks.copy()"
+      },
+      {
+       "number": 3185,
+       "text": "        if callbacks:"
+      },
+      {
+       "number": 3186,
+       "text": "            current_callbacks.extend(callbacks)"
+      },
+      {
+       "number": 3187,
+       "text": "        current_generate_unique_id = get_value_or_default("
+      },
+      {
+       "number": 3188,
+       "text": "            generate_unique_id_function, self.generate_unique_id_function"
+      },
+      {
+       "number": 3189,
+       "text": "        )"
+      },
+      {
+       "number": 3190,
+       "text": "        # Keep the existing constructor call for custom routes without form settings."
+      },
+      {
+       "number": 3191,
+       "text": "        route_options: dict[str, Any] = {}"
+      },
+      {
+       "number": 3192,
+       "text": "        if form_limits is not None:"
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L3172-L3189"
+    },
+    {
+     "file_path": "fastapi/routing.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 3191,
+     "end_line": 3199,
+     "highlight": [
+      3194,
+      3196
+     ],
+     "lines": [
+      {
+       "number": 3191,
+       "text": "        route_options: dict[str, Any] = {}"
+      },
+      {
+       "number": 3192,
+       "text": "        if form_limits is not None:"
+      },
+      {
+       "number": 3193,
+       "text": "            route_options[\"form_limits\"] = form_limits"
+      },
+      {
+       "number": 3194,
+       "text": "        route = route_class("
+      },
+      {
+       "number": 3195,
+       "text": "            self.prefix + path,"
+      },
+      {
+       "number": 3196,
+       "text": "            endpoint=endpoint,"
+      },
+      {
+       "number": 3197,
+       "text": "            response_model=response_model,"
+      },
+      {
+       "number": 3198,
+       "text": "            status_code=status_code,"
+      },
+      {
+       "number": 3199,
+       "text": "            tags=current_tags,"
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L3194-L3196"
+    },
+    {
+     "file_path": "fastapi/routing.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 3224,
+     "end_line": 3231,
+     "highlight": [
+      3227,
+      3228
+     ],
+     "lines": [
+      {
+       "number": 3224,
+       "text": "            max_body_size=get_body_size_limit(max_body_size, self.max_body_size),"
+      },
+      {
+       "number": 3225,
+       "text": "            **route_options,"
+      },
+      {
+       "number": 3226,
+       "text": "        )"
+      },
+      {
+       "number": 3227,
+       "text": "        self.routes.append(route)"
+      },
+      {
+       "number": 3228,
+       "text": "        self._mark_routes_changed()"
+      },
+      {
+       "number": 3229,
+       "text": ""
+      },
+      {
+       "number": 3230,
+       "text": "    def api_route("
+      },
+      {
+       "number": 3231,
+       "text": "        self,"
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L3227-L3228"
+    },
+    {
+     "file_path": "fastapi/routing.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 2757,
+     "end_line": 2764,
+     "highlight": [
+      2760,
+      2761
+     ],
+     "lines": [
+      {
+       "number": 2757,
+       "text": "        self._low_priority_routes: list[BaseRoute] = []"
+      },
+      {
+       "number": 2758,
+       "text": "        self._frontend_routes: _FrontendRouteGroup | None = None"
+      },
+      {
+       "number": 2759,
+       "text": ""
+      },
+      {
+       "number": 2760,
+       "text": "    def _mark_routes_changed(self) -> None:"
+      },
+      {
+       "number": 2761,
+       "text": "        self._routes_version += 1"
+      },
+      {
+       "number": 2762,
+       "text": ""
+      },
+      {
+       "number": 2763,
+       "text": "    def _get_routes_version(self, seen: set[int] | None = None) -> int:"
+      },
+      {
+       "number": 2764,
+       "text": "        if seen is None:"
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L2760-L2761"
+    },
+    {
+     "file_path": "fastapi/routing.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 1081,
+     "end_line": 1115,
+     "highlight": [
+      1084,
+      1112
+     ],
+     "lines": [
+      {
+       "number": 1081,
+       "text": "    stream_item_type: Any | None = None,"
+      },
+      {
+       "number": 1082,
+       "text": "    max_body_size: int | None = None,"
+      },
+      {
+       "number": 1083,
+       "text": ") -> None:"
+      },
+      {
+       "number": 1084,
+       "text": "    route.path = path"
+      },
+      {
+       "number": 1085,
+       "text": "    route.endpoint = endpoint"
+      },
+      {
+       "number": 1086,
+       "text": "    route.stream_item_type = stream_item_type"
+      },
+      {
+       "number": 1087,
+       "text": "    route.summary = summary"
+      },
+      {
+       "number": 1088,
+       "text": "    route.response_description = response_description"
+      },
+      {
+       "number": 1089,
+       "text": "    route.deprecated = deprecated"
+      },
+      {
+       "number": 1090,
+       "text": "    route.operation_id = operation_id"
+      },
+      {
+       "number": 1091,
+       "text": "    route.response_model_include = response_model_include"
+      },
+      {
+       "number": 1092,
+       "text": "    route.response_model_exclude = response_model_exclude"
+      },
+      {
+       "number": 1093,
+       "text": "    route.response_model_by_alias = response_model_by_alias"
+      },
+      {
+       "number": 1094,
+       "text": "    route.response_model_exclude_unset = response_model_exclude_unset"
+      },
+      {
+       "number": 1095,
+       "text": "    route.response_model_exclude_defaults = response_model_exclude_defaults"
+      },
+      {
+       "number": 1096,
+       "text": "    route.response_model_exclude_none = response_model_exclude_none"
+      },
+      {
+       "number": 1097,
+       "text": "    route.include_in_schema = include_in_schema"
+      },
+      {
+       "number": 1098,
+       "text": "    route.response_class = response_class"
+      },
+      {
+       "number": 1099,
+       "text": "    route.dependency_overrides_provider = dependency_overrides_provider"
+      },
+      {
+       "number": 1100,
+       "text": "    route.callbacks = callbacks"
+      },
+      {
+       "number": 1101,
+       "text": "    route.openapi_extra = openapi_extra"
+      },
+      {
+       "number": 1102,
+       "text": "    route.generate_unique_id_function = generate_unique_id_function"
+      },
+      {
+       "number": 1103,
+       "text": "    route.strict_content_type = strict_content_type"
+      },
+      {
+       "number": 1104,
+       "text": "    validate_max_body_size(max_body_size)"
+      },
+      {
+       "number": 1105,
+       "text": "    route.max_body_size = max_body_size"
+      },
+      {
+       "number": 1106,
+       "text": "    route.tags = tags or []"
+      },
+      {
+       "number": 1107,
+       "text": "    route.responses = responses or {}"
+      },
+      {
+       "number": 1108,
+       "text": "    route.name = get_name(endpoint) if name is None else name"
+      },
+      {
+       "number": 1109,
+       "text": "    route.path_regex, route.path_format, route.param_convertors = compile_path(path)"
+      },
+      {
+       "number": 1110,
+       "text": "    if methods is None:"
+      },
+      {
+       "number": 1111,
+       "text": "        methods = [\"GET\"]"
+      },
+      {
+       "number": 1112,
+       "text": "    route.methods = {method.upper() for method in methods}"
+      },
+      {
+       "number": 1113,
+       "text": "    if isinstance(generate_unique_id_function, DefaultPlaceholder):"
+      },
+      {
+       "number": 1114,
+       "text": "        current_generate_unique_id: Callable[[Any], str] = ("
+      },
+      {
+       "number": 1115,
+       "text": "            generate_unique_id_function.value"
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L1084-L1112"
+    }
+   ]
+  },
+  {
+   "case": "F13",
+   "about": "How a mechanism works, end to end",
+   "correctness": 1.0,
+   "answer": {
+    "id": "F13",
+    "question": "How does FastAPI cache dependency results within a request?",
+    "interpreted_as": null,
+    "answer": "FastAPI caches dependency results per request. The docs say that when a dependency is declared more than once for the same *path operation*, FastAPI calls it only once and passes the stored value to every dependant that needs it (docs/en/docs/tutorial/dependencies/sub-dependencies.md:59-61). The release notes describe this as a cache implemented per request (docs/en/docs/release-notes.md:7616-7617).\n\nIn `solve_dependencies`, a single `dependency_cache` dict is created if none is passed in and then threaded through the recursive calls, so every level of the dependency tree shares it (fastapi/dependencies/utils.py:697-698; fastapi/dependencies/utils.py:730). Each sub-dependency gets a cache key from `_get_cache_key`, which combines the callable, its OAuth scopes when scopes are in use, and its computed scope (fastapi/dependencies/utils.py:739-742; fastapi/dependencies/models.py:92-101).\n\nBefore calling a sub-dependency, the code checks whether `use_cache` is set and the key is already in the cache, and if so it reuses the stored value (fastapi/dependencies/utils.py:743-744). Otherwise it calls the dependency, which may be a generator, coroutine, or sync function (fastapi/dependencies/utils.py:745-768). The result is stored under the key only if the key is not already present (fastapi/dependencies/utils.py:771-772).\n\nSetting `use_cache=False` on `Depends` disables this reuse, so the dependency runs again each time it is declared in the same request (fastapi/param_functions.py:2411-2417; fastapi/params.py:794). A test confirms this: with `use_cache` true the endpoint receives `[0, 0]`, and with it false it receives `[0, 1]` (tests/test_dependency_concurrency.py:270-276).",
+    "status": "answered",
+    "grounded": true,
+    "unsupported": [],
+    "route": {
+     "route": "lookup",
+     "reason": "decided",
+     "confidence": 0.6,
+     "rewrites": 1,
+     "queries": [
+      "How does FastAPI cache dependency results within a request?",
+      "use_cache dependency cache key per request solve_dependencies dependency_cache"
+     ]
+    },
+    "citations": [
+     {
+      "text": "docs/en/docs/tutorial/dependencies/sub-dependencies.md:59-61",
+      "file_path": "docs/en/docs/tutorial/dependencies/sub-dependencies.md",
+      "start_line": 59,
+      "end_line": 61,
+      "chunk_id": "docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times",
+      "qualified_name": "docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times",
+      "in_context": true,
+      "source_url": "/v1/source?path=docs%2Fen%2Fdocs%2Ftutorial%2Fdependencies%2Fsub-dependencies.md&start=59&end=61",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs/en/docs/tutorial/dependencies/sub-dependencies.md#L59-L61"
+     },
+     {
+      "text": "docs/en/docs/release-notes.md:7616-7617",
+      "file_path": "docs/en/docs/release-notes.md",
+      "start_line": 7616,
+      "end_line": 7617,
+      "chunk_id": "docs/en/docs/release-notes.md#0280-2019-06-05",
+      "qualified_name": "docs/en/docs/release-notes.md#0280-2019-06-05",
+      "in_context": true,
+      "source_url": "/v1/source?path=docs%2Fen%2Fdocs%2Frelease-notes.md&start=7616&end=7617",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs/en/docs/release-notes.md#L7616-L7617"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:697-698",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 697,
+      "end_line": 698,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1",
+      "qualified_name": "fastapi.dependencies.utils.solve_dependencies",
+      "in_context": true,
+      "source_url": "/v1/source?path=fastapi%2Fdependencies%2Futils.py&start=697&end=698",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/utils.py#L697-L698"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:730",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 730,
+      "end_line": 730,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1",
+      "qualified_name": "fastapi.dependencies.utils.solve_dependencies",
+      "in_context": true,
+      "source_url": "/v1/source?path=fastapi%2Fdependencies%2Futils.py&start=730&end=730",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/utils.py#L730"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:739-742",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 739,
+      "end_line": 742,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1",
+      "qualified_name": "fastapi.dependencies.utils.solve_dependencies",
+      "in_context": true,
+      "source_url": "/v1/source?path=fastapi%2Fdependencies%2Futils.py&start=739&end=742",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/utils.py#L739-L742"
+     },
+     {
+      "text": "fastapi/dependencies/models.py:92-101",
+      "file_path": "fastapi/dependencies/models.py",
+      "start_line": 92,
+      "end_line": 101,
+      "chunk_id": "fastapi.dependencies.models._get_cache_key",
+      "qualified_name": "fastapi.dependencies.models._get_cache_key",
+      "in_context": true,
+      "source_url": "/v1/source?path=fastapi%2Fdependencies%2Fmodels.py&start=92&end=101",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/models.py#L92-L101"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:743-744",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 743,
+      "end_line": 744,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1",
+      "qualified_name": "fastapi.dependencies.utils.solve_dependencies",
+      "in_context": true,
+      "source_url": "/v1/source?path=fastapi%2Fdependencies%2Futils.py&start=743&end=744",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/utils.py#L743-L744"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:745-768",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 745,
+      "end_line": 768,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1",
+      "qualified_name": "fastapi.dependencies.utils.solve_dependencies",
+      "in_context": true,
+      "source_url": "/v1/source?path=fastapi%2Fdependencies%2Futils.py&start=745&end=768",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/utils.py#L745-L768"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:771-772",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 771,
+      "end_line": 772,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1",
+      "qualified_name": "fastapi.dependencies.utils.solve_dependencies",
+      "in_context": true,
+      "source_url": "/v1/source?path=fastapi%2Fdependencies%2Futils.py&start=771&end=772",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/utils.py#L771-L772"
+     },
+     {
+      "text": "fastapi/param_functions.py:2411-2417",
+      "file_path": "fastapi/param_functions.py",
+      "start_line": 2411,
+      "end_line": 2417,
+      "chunk_id": "fastapi.param_functions.Depends",
+      "qualified_name": "fastapi.param_functions.Depends",
+      "in_context": true,
+      "source_url": "/v1/source?path=fastapi%2Fparam_functions.py&start=2411&end=2417",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/param_functions.py#L2411-L2417"
+     },
+     {
+      "text": "fastapi/params.py:794",
+      "file_path": "fastapi/params.py",
+      "start_line": 794,
+      "end_line": 794,
+      "chunk_id": "fastapi.params.Depends",
+      "qualified_name": "fastapi.params.Depends",
+      "in_context": true,
+      "source_url": "/v1/source?path=fastapi%2Fparams.py&start=794&end=794",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/params.py#L794"
+     },
+     {
+      "text": "tests/test_dependency_concurrency.py:270-276",
+      "file_path": "tests/test_dependency_concurrency.py",
+      "start_line": 270,
+      "end_line": 276,
+      "chunk_id": "tests.test_dependency_concurrency.test_cached_reuse_and_separate_executions_with_default_dependencies",
+      "qualified_name": "tests.test_dependency_concurrency.test_cached_reuse_and_separate_executions_with_default_dependencies",
+      "in_context": true,
+      "source_url": "/v1/source?path=tests%2Ftest_dependency_concurrency.py&start=270&end=276",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/tests/test_dependency_concurrency.py#L270-L276"
+     }
+    ],
+    "tool_calls": [],
+    "graph": {
+     "nodes": [
+      {
+       "id": "fastapi.dependencies.utils.solve_dependencies",
+       "kind": "function",
+       "file_path": "fastapi/dependencies/utils.py",
+       "start_line": 668,
+       "end_line": 826,
+       "role": "cited"
+      },
+      {
+       "id": "fastapi.dependencies.models._get_cache_key",
+       "kind": "function",
+       "file_path": "fastapi/dependencies/models.py",
+       "start_line": 87,
+       "end_line": 101,
+       "role": "cited"
+      },
+      {
+       "id": "fastapi.param_functions.Depends",
+       "kind": "function",
+       "file_path": "fastapi/param_functions.py",
+       "start_line": 2391,
+       "end_line": 2514,
+       "role": "cited"
+      },
+      {
+       "id": "fastapi.params.Depends",
+       "kind": "class",
+       "file_path": "fastapi/params.py",
+       "start_line": 791,
+       "end_line": 817,
+       "role": "cited"
+      },
+      {
+       "id": "tests.test_dependency_concurrency.test_cached_reuse_and_separate_executions_with_default_dependencies",
+       "kind": "function",
+       "file_path": "tests/test_dependency_concurrency.py",
+       "start_line": 252,
+       "end_line": 279,
+       "role": "cited"
+      },
+      {
+       "id": "fastapi.background.BackgroundTasks",
+       "kind": "class",
+       "file_path": "fastapi/background.py",
+       "start_line": 12,
+       "end_line": 67,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.dependencies.models._get_oauth_scopes",
+       "kind": "function",
+       "file_path": "fastapi/dependencies/models.py",
+       "start_line": 76,
+       "end_line": 84,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.dependencies.models._is_async_gen_callable",
+       "kind": "function",
+       "file_path": "fastapi/dependencies/models.py",
+       "start_line": 196,
+       "end_line": 199,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.dependencies.models._is_coroutine_callable",
+       "kind": "function",
+       "file_path": "fastapi/dependencies/models.py",
+       "start_line": 234,
+       "end_line": 237,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.dependencies.models._is_gen_callable",
+       "kind": "function",
+       "file_path": "fastapi/dependencies/models.py",
+       "start_line": 166,
+       "end_line": 169,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.dependencies.utils.SolvedDependency",
+       "kind": "class",
+       "file_path": "fastapi/dependencies/utils.py",
+       "start_line": 659,
+       "end_line": 665,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.dependencies.utils._solve_generator",
+       "kind": "function",
+       "file_path": "fastapi/dependencies/utils.py",
+       "start_line": 628,
+       "end_line": 656,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.dependencies.utils.get_dependant",
+       "kind": "function",
+       "file_path": "fastapi/dependencies/utils.py",
+       "start_line": 302,
+       "end_line": 380,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.dependencies.utils.request_body_to_args",
+       "kind": "function",
+       "file_path": "fastapi/dependencies/utils.py",
+       "start_line": 1201,
+       "end_line": 1274,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.dependencies.utils.request_params_to_args",
+       "kind": "function",
+       "file_path": "fastapi/dependencies/utils.py",
+       "start_line": 976,
+       "end_line": 1005,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.security.oauth2.SecurityScopes",
+       "kind": "class",
+       "file_path": "fastapi/security/oauth2.py",
+       "start_line": 653,
+       "end_line": 693,
+       "role": "neighbor"
+      },
+      {
+       "id": "starlette.concurrency.run_in_threadpool",
+       "kind": "external",
+       "file_path": null,
+       "start_line": null,
+       "end_line": null,
+       "role": "neighbor"
+      },
+      {
+       "id": "starlette.responses.Response",
+       "kind": "external",
+       "file_path": null,
+       "start_line": null,
+       "end_line": null,
+       "role": "neighbor"
+      },
+      {
+       "id": "typing.cast",
+       "kind": "external",
+       "file_path": null,
+       "start_line": null,
+       "end_line": null,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.routing._FrontendRouteGroup._solve_dependencies",
+       "kind": "method",
+       "file_path": "fastapi/routing.py",
+       "start_line": 2373,
+       "end_line": 2410,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.routing.get_request_handler.<locals>.app",
+       "kind": "function",
+       "file_path": "fastapi/routing.py",
+       "start_line": 439,
+       "end_line": 820,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.routing.get_websocket_app.<locals>.app",
+       "kind": "function",
+       "file_path": "fastapi/routing.py",
+       "start_line": 830,
+       "end_line": 867,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.dependencies.models._get_computed_scope",
+       "kind": "function",
+       "file_path": "fastapi/dependencies/models.py",
+       "start_line": 240,
+       "end_line": 245,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.dependencies.models._uses_scopes",
+       "kind": "function",
+       "file_path": "fastapi/dependencies/models.py",
+       "start_line": 104,
+       "end_line": 125,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.dependencies.utils.get_flat_params",
+       "kind": "function",
+       "file_path": "fastapi/dependencies/utils.py",
+       "start_line": 200,
+       "end_line": 226,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.openapi.utils._get_openapi_dependency_data",
+       "kind": "function",
+       "file_path": "fastapi/openapi/utils.py",
+       "start_line": 99,
+       "end_line": 129,
+       "role": "neighbor"
+      },
+      {
+       "id": "tests.test_dependency_models.test_derived_values_are_not_stored_on_dependant",
+       "kind": "function",
+       "file_path": "tests/test_dependency_models.py",
+       "start_line": 141,
+       "end_line": 151,
+       "role": "neighbor"
+      },
+      {
+       "id": "tests.test_dependency_models.test_derived_values_follow_dependency_state",
+       "kind": "function",
+       "file_path": "tests/test_dependency_models.py",
+       "start_line": 164,
+       "end_line": 184,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.authentication_error_status_code.tutorial001",
+       "kind": "module",
+       "file_path": "docs_src/authentication_error_status_code/tutorial001.py",
+       "start_line": 1,
+       "end_line": 21,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.background_tasks.tutorial002",
+       "kind": "module",
+       "file_path": "docs_src/background_tasks/tutorial002.py",
+       "start_line": 1,
+       "end_line": 26,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.background_tasks.tutorial002_non_an",
+       "kind": "module",
+       "file_path": "docs_src/background_tasks/tutorial002_non_an.py",
+       "start_line": 1,
+       "end_line": 24,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.bigger_applications.app.main",
+       "kind": "module",
+       "file_path": "docs_src/bigger_applications/app/main.py",
+       "start_line": 1,
+       "end_line": 23,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.bigger_applications.app.routers.items",
+       "kind": "module",
+       "file_path": "docs_src/bigger_applications/app/routers/items.py",
+       "start_line": 1,
+       "end_line": 38,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.dependencies.tutorial001",
+       "kind": "module",
+       "file_path": "docs_src/dependencies/tutorial001.py",
+       "start_line": 1,
+       "end_line": 19,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.dependencies.tutorial001_02",
+       "kind": "module",
+       "file_path": "docs_src/dependencies/tutorial001_02.py",
+       "start_line": 1,
+       "end_line": 22,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.dependencies.tutorial001_non_an",
+       "kind": "module",
+       "file_path": "docs_src/dependencies/tutorial001_non_an.py",
+       "start_line": 1,
+       "end_line": 17,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.dependencies.tutorial002",
+       "kind": "module",
+       "file_path": "docs_src/dependencies/tutorial002.py",
+       "start_line": 1,
+       "end_line": 25,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.dependencies.tutorial002_non_an",
+       "kind": "module",
+       "file_path": "docs_src/dependencies/tutorial002_non_an.py",
+       "start_line": 1,
+       "end_line": 23,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.dependencies.tutorial003",
+       "kind": "module",
+       "file_path": "docs_src/dependencies/tutorial003.py",
+       "start_line": 1,
+       "end_line": 25,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.dependencies.tutorial003_non_an",
+       "kind": "module",
+       "file_path": "docs_src/dependencies/tutorial003_non_an.py",
+       "start_line": 1,
+       "end_line": 23,
+       "role": "neighbor"
+      }
+     ],
+     "edges": [
+      {
+       "source": "docs_src.authentication_error_status_code.tutorial001",
+       "target": "fastapi.param_functions.Depends",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.authentication_error_status_code.tutorial001",
+       "target": "fastapi.param_functions.Depends",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.background_tasks.tutorial002",
+       "target": "fastapi.background.BackgroundTasks",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.background_tasks.tutorial002",
+       "target": "fastapi.param_functions.Depends",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.background_tasks.tutorial002",
+       "target": "fastapi.param_functions.Depends",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.background_tasks.tutorial002_non_an",
+       "target": "fastapi.background.BackgroundTasks",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.background_tasks.tutorial002_non_an",
+       "target": "fastapi.param_functions.Depends",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.background_tasks.tutorial002_non_an",
+       "target": "fastapi.param_functions.Depends",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.bigger_applications.app.main",
+       "target": "docs_src.bigger_applications.app.routers.items",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.bigger_applications.app.main",
+       "target": "fastapi.param_functions.Depends",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.bigger_applications.app.main",
+       "target": "fastapi.param_functions.Depends",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.bigger_applications.app.routers.items",
+       "target": "fastapi.param_functions.Depends",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.bigger_applications.app.routers.items",
+       "target": "fastapi.param_functions.Depends",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial001",
+       "target": "fastapi.param_functions.Depends",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial001",
+       "target": "fastapi.param_functions.Depends",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial001_02",
+       "target": "fastapi.param_functions.Depends",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial001_02",
+       "target": "fastapi.param_functions.Depends",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial001_non_an",
+       "target": "fastapi.param_functions.Depends",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial001_non_an",
+       "target": "fastapi.param_functions.Depends",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial002",
+       "target": "fastapi.param_functions.Depends",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial002",
+       "target": "fastapi.param_functions.Depends",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial002_non_an",
+       "target": "fastapi.param_functions.Depends",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial002_non_an",
+       "target": "fastapi.param_functions.Depends",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial003",
+       "target": "fastapi.param_functions.Depends",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial003",
+       "target": "fastapi.param_functions.Depends",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial003_non_an",
+       "target": "fastapi.param_functions.Depends",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "docs_src.dependencies.tutorial003_non_an",
+       "target": "fastapi.param_functions.Depends",
+       "type": "IMPORTS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.dependencies.models._get_cache_key",
+       "target": "fastapi.dependencies.models._get_computed_scope",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.dependencies.models._get_cache_key",
+       "target": "fastapi.dependencies.models._get_oauth_scopes",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.dependencies.models._get_cache_key",
+       "target": "fastapi.dependencies.models._uses_scopes",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.dependencies.models._get_computed_scope",
+       "target": "fastapi.dependencies.models._is_async_gen_callable",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.dependencies.models._get_computed_scope",
+       "target": "fastapi.dependencies.models._is_gen_callable",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.dependencies.models._uses_scopes",
+       "target": "fastapi.dependencies.models._uses_scopes",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.dependencies.utils._solve_generator",
+       "target": "fastapi.dependencies.models._is_async_gen_callable",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.dependencies.utils._solve_generator",
+       "target": "fastapi.dependencies.models._is_gen_callable",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.dependencies.utils._solve_generator",
+       "target": "typing.cast",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.dependencies.utils.get_dependant",
+       "target": "fastapi.dependencies.models._get_computed_scope",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.dependencies.utils.get_dependant",
+       "target": "fastapi.dependencies.models._is_async_gen_callable",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.dependencies.utils.get_dependant",
+       "target": "fastapi.dependencies.models._is_gen_callable",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.dependencies.utils.get_dependant",
+       "target": "fastapi.dependencies.utils.get_dependant",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.dependencies.utils.get_flat_params",
+       "target": "fastapi.dependencies.models._get_cache_key",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.dependencies.utils.solve_dependencies",
+       "target": "fastapi.background.BackgroundTasks",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.dependencies.utils.solve_dependencies",
+       "target": "fastapi.dependencies.models._get_cache_key",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.dependencies.utils.solve_dependencies",
+       "target": "fastapi.dependencies.models._get_oauth_scopes",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.dependencies.utils.solve_dependencies",
+       "target": "fastapi.dependencies.models._is_async_gen_callable",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.dependencies.utils.solve_dependencies",
+       "target": "fastapi.dependencies.models._is_coroutine_callable",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.dependencies.utils.solve_dependencies",
+       "target": "fastapi.dependencies.models._is_gen_callable",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.dependencies.utils.solve_dependencies",
+       "target": "fastapi.dependencies.utils.SolvedDependency",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.dependencies.utils.solve_dependencies",
+       "target": "fastapi.dependencies.utils._solve_generator",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.dependencies.utils.solve_dependencies",
+       "target": "fastapi.dependencies.utils.get_dependant",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.dependencies.utils.solve_dependencies",
+       "target": "fastapi.dependencies.utils.request_body_to_args",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.dependencies.utils.solve_dependencies",
+       "target": "fastapi.dependencies.utils.request_params_to_args",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.dependencies.utils.solve_dependencies",
+       "target": "fastapi.dependencies.utils.solve_dependencies",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.dependencies.utils.solve_dependencies",
+       "target": "fastapi.security.oauth2.SecurityScopes",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.dependencies.utils.solve_dependencies",
+       "target": "starlette.concurrency.run_in_threadpool",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.dependencies.utils.solve_dependencies",
+       "target": "starlette.responses.Response",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.dependencies.utils.solve_dependencies",
+       "target": "typing.cast",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.openapi.utils._get_openapi_dependency_data",
+       "target": "fastapi.dependencies.models._get_cache_key",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.openapi.utils._get_openapi_dependency_data",
+       "target": "fastapi.dependencies.models._get_oauth_scopes",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.param_functions.Depends",
+       "target": "fastapi.params.Depends",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.routing._FrontendRouteGroup._solve_dependencies",
+       "target": "fastapi.dependencies.utils.solve_dependencies",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.routing.get_request_handler.<locals>.app",
+       "target": "fastapi.dependencies.models._is_async_gen_callable",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.routing.get_request_handler.<locals>.app",
+       "target": "fastapi.dependencies.models._is_gen_callable",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.routing.get_request_handler.<locals>.app",
+       "target": "fastapi.dependencies.utils.solve_dependencies",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.routing.get_request_handler.<locals>.app",
+       "target": "starlette.responses.Response",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.routing.get_websocket_app.<locals>.app",
+       "target": "fastapi.dependencies.utils.solve_dependencies",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_dependency_concurrency.test_cached_reuse_and_separate_executions_with_default_dependencies",
+       "target": "fastapi.param_functions.Depends",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_dependency_models.test_derived_values_are_not_stored_on_dependant",
+       "target": "fastapi.dependencies.models._get_cache_key",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_dependency_models.test_derived_values_are_not_stored_on_dependant",
+       "target": "fastapi.dependencies.models._get_computed_scope",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_dependency_models.test_derived_values_are_not_stored_on_dependant",
+       "target": "fastapi.dependencies.models._get_oauth_scopes",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_dependency_models.test_derived_values_are_not_stored_on_dependant",
+       "target": "fastapi.dependencies.models._uses_scopes",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_dependency_models.test_derived_values_follow_dependency_state",
+       "target": "fastapi.dependencies.models._get_cache_key",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_dependency_models.test_derived_values_follow_dependency_state",
+       "target": "fastapi.dependencies.models._get_oauth_scopes",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_dependency_models.test_derived_values_follow_dependency_state",
+       "target": "fastapi.dependencies.models._uses_scopes",
+       "type": "CALLS",
+       "confidence": "high"
+      }
+     ],
+     "truncated": true
+    },
+    "index": {
+     "repo": "fastapi",
+     "release": "0.165.2",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14"
+    },
+    "trace": {
+     "id": null,
+     "url": null
+    },
+    "usage": {
+     "elapsed_ms": 10673.6,
+     "cost_usd": null
+    },
+    "debug": null
+   },
+   "sources": [
+    {
+     "file_path": "docs/en/docs/tutorial/dependencies/sub-dependencies.md",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 56,
+     "end_line": 64,
+     "highlight": [
+      59,
+      61
+     ],
+     "lines": [
+      {
+       "number": 56,
+       "text": ""
+      },
+      {
+       "number": 57,
+       "text": "## Using the same dependency multiple times { #using-the-same-dependency-multiple-times }"
+      },
+      {
+       "number": 58,
+       "text": ""
+      },
+      {
+       "number": 59,
+       "text": "If one of your dependencies is declared multiple times for the same *path operation*, for example, multiple dependencies have a common sub-dependency, **FastAPI** will know to call that sub-dependency only once per request."
+      },
+      {
+       "number": 60,
+       "text": ""
+      },
+      {
+       "number": 61,
+       "text": "And it will save the returned value in a <dfn title=\"A utility/system to store computed/generated values, to reuse them instead of computing them again.\">\"cache\"</dfn> and pass it to all the \"dependants\" that need it in that specific request, instead of calling the dependency multiple times for the same request."
+      },
+      {
+       "number": 62,
+       "text": ""
+      },
+      {
+       "number": 63,
+       "text": "In an advanced scenario where you know you need the dependency to be called at every step (possibly multiple times) in the same request instead of using the \"cached\" value, you can set the parameter `use_cache=False` when using `Depends`:"
+      },
+      {
+       "number": 64,
+       "text": ""
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs/en/docs/tutorial/dependencies/sub-dependencies.md#L59-L61"
+    },
+    {
+     "file_path": "docs/en/docs/release-notes.md",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 7613,
+     "end_line": 7620,
+     "highlight": [
+      7616,
+      7617
+     ],
+     "lines": [
+      {
+       "number": 7613,
+       "text": ""
+      },
+      {
+       "number": 7614,
+       "text": "## 0.28.0 (2019-06-05)"
+      },
+      {
+       "number": 7615,
+       "text": ""
+      },
+      {
+       "number": 7616,
+       "text": "* Implement dependency cache per request."
+      },
+      {
+       "number": 7617,
+       "text": "    * This avoids calling each dependency multiple times for the same request."
+      },
+      {
+       "number": 7618,
+       "text": "    * This is useful while calling external services, performing costly computation, etc."
+      },
+      {
+       "number": 7619,
+       "text": "    * This also means that if a dependency was declared as a *path operation decorator* dependency, possibly at the router level (with `.include_router()`) and then it is declared again in a specific *path operation*, the dependency will be called only once."
+      },
+      {
+       "number": 7620,
+       "text": "    * The cache can be disabled per dependency declaration, using `use_cache=False` as in `Depends(your_dependency, use_cache=False)`."
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs/en/docs/release-notes.md#L7616-L7617"
+    },
+    {
+     "file_path": "fastapi/dependencies/utils.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 694,
+     "end_line": 701,
+     "highlight": [
+      697,
+      698
+     ],
+     "lines": [
+      {
+       "number": 694,
+       "text": "        response = Response()"
+      },
+      {
+       "number": 695,
+       "text": "        del response.headers[\"content-length\"]"
+      },
+      {
+       "number": 696,
+       "text": "        response.status_code = None  # type: ignore"
+      },
+      {
+       "number": 697,
+       "text": "    if dependency_cache is None:"
+      },
+      {
+       "number": 698,
+       "text": "        dependency_cache = {}"
+      },
+      {
+       "number": 699,
+       "text": "    if _uses_scopes_cache is None:"
+      },
+      {
+       "number": 700,
+       "text": "        _uses_scopes_cache = {}"
+      },
+      {
+       "number": 701,
+       "text": "    for sub_dependant in dependant.dependencies:"
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/utils.py#L697-L698"
+    },
+    {
+     "file_path": "fastapi/dependencies/utils.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 727,
+     "end_line": 733,
+     "highlight": [
+      730,
+      730
+     ],
+     "lines": [
+      {
+       "number": 727,
+       "text": "            background_tasks=background_tasks,"
+      },
+      {
+       "number": 728,
+       "text": "            response=response,"
+      },
+      {
+       "number": 729,
+       "text": "            dependency_overrides_provider=dependency_overrides_provider,"
+      },
+      {
+       "number": 730,
+       "text": "            dependency_cache=dependency_cache,"
+      },
+      {
+       "number": 731,
+       "text": "            async_exit_stack=async_exit_stack,"
+      },
+      {
+       "number": 732,
+       "text": "            embed_body_fields=embed_body_fields,"
+      },
+      {
+       "number": 733,
+       "text": "            _uses_scopes_cache=_uses_scopes_cache,"
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/utils.py#L730"
+    },
+    {
+     "file_path": "fastapi/dependencies/utils.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 736,
+     "end_line": 745,
+     "highlight": [
+      739,
+      742
+     ],
+     "lines": [
+      {
+       "number": 736,
+       "text": "        if solved_result.errors:"
+      },
+      {
+       "number": 737,
+       "text": "            errors.extend(solved_result.errors)"
+      },
+      {
+       "number": 738,
+       "text": "            continue"
+      },
+      {
+       "number": 739,
+       "text": "        sub_dependant_cache_key = _get_cache_key("
+      },
+      {
+       "number": 740,
+       "text": "            dependant=sub_dependant,"
+      },
+      {
+       "number": 741,
+       "text": "            uses_scopes_cache=_uses_scopes_cache,"
+      },
+      {
+       "number": 742,
+       "text": "        )"
+      },
+      {
+       "number": 743,
+       "text": "        if sub_dependant.use_cache and sub_dependant_cache_key in dependency_cache:"
+      },
+      {
+       "number": 744,
+       "text": "            solved = dependency_cache[sub_dependant_cache_key]"
+      },
+      {
+       "number": 745,
+       "text": "        elif _is_gen_callable(use_sub_dependant.call) or _is_async_gen_callable("
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/utils.py#L739-L742"
+    },
+    {
+     "file_path": "fastapi/dependencies/models.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 89,
+     "end_line": 104,
+     "highlight": [
+      92,
+      101
+     ],
+     "lines": [
+      {
+       "number": 89,
+       "text": "    dependant: Dependant,"
+      },
+      {
+       "number": 90,
+       "text": "    uses_scopes_cache: _UsesScopesCache | None = None,"
+      },
+      {
+       "number": 91,
+       "text": ") -> DependencyCacheKey:"
+      },
+      {
+       "number": 92,
+       "text": "    scopes_for_cache = ("
+      },
+      {
+       "number": 93,
+       "text": "        tuple(sorted(set(_get_oauth_scopes(dependant=dependant))))"
+      },
+      {
+       "number": 94,
+       "text": "        if _uses_scopes(dependant=dependant, cache=uses_scopes_cache)"
+      },
+      {
+       "number": 95,
+       "text": "        else ()"
+      },
+      {
+       "number": 96,
+       "text": "    )"
+      },
+      {
+       "number": 97,
+       "text": "    return ("
+      },
+      {
+       "number": 98,
+       "text": "        dependant.call,"
+      },
+      {
+       "number": 99,
+       "text": "        scopes_for_cache,"
+      },
+      {
+       "number": 100,
+       "text": "        _get_computed_scope(dependant=dependant) or \"\","
+      },
+      {
+       "number": 101,
+       "text": "    )"
+      },
+      {
+       "number": 102,
+       "text": ""
+      },
+      {
+       "number": 103,
+       "text": ""
+      },
+      {
+       "number": 104,
+       "text": "def _uses_scopes("
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/models.py#L92-L101"
+    },
+    {
+     "file_path": "fastapi/dependencies/utils.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 740,
+     "end_line": 747,
+     "highlight": [
+      743,
+      744
+     ],
+     "lines": [
+      {
+       "number": 740,
+       "text": "            dependant=sub_dependant,"
+      },
+      {
+       "number": 741,
+       "text": "            uses_scopes_cache=_uses_scopes_cache,"
+      },
+      {
+       "number": 742,
+       "text": "        )"
+      },
+      {
+       "number": 743,
+       "text": "        if sub_dependant.use_cache and sub_dependant_cache_key in dependency_cache:"
+      },
+      {
+       "number": 744,
+       "text": "            solved = dependency_cache[sub_dependant_cache_key]"
+      },
+      {
+       "number": 745,
+       "text": "        elif _is_gen_callable(use_sub_dependant.call) or _is_async_gen_callable("
+      },
+      {
+       "number": 746,
+       "text": "            use_sub_dependant.call"
+      },
+      {
+       "number": 747,
+       "text": "        ):"
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/utils.py#L743-L744"
+    },
+    {
+     "file_path": "fastapi/dependencies/utils.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 742,
+     "end_line": 771,
+     "highlight": [
+      745,
+      768
+     ],
+     "lines": [
+      {
+       "number": 742,
+       "text": "        )"
+      },
+      {
+       "number": 743,
+       "text": "        if sub_dependant.use_cache and sub_dependant_cache_key in dependency_cache:"
+      },
+      {
+       "number": 744,
+       "text": "            solved = dependency_cache[sub_dependant_cache_key]"
+      },
+      {
+       "number": 745,
+       "text": "        elif _is_gen_callable(use_sub_dependant.call) or _is_async_gen_callable("
+      },
+      {
+       "number": 746,
+       "text": "            use_sub_dependant.call"
+      },
+      {
+       "number": 747,
+       "text": "        ):"
+      },
+      {
+       "number": 748,
+       "text": "            use_astack = request_astack"
+      },
+      {
+       "number": 749,
+       "text": "            if sub_dependant.scope == \"function\":"
+      },
+      {
+       "number": 750,
+       "text": "                use_astack = function_astack"
+      },
+      {
+       "number": 751,
+       "text": "            solved = await _solve_generator("
+      },
+      {
+       "number": 752,
+       "text": "                request=request,"
+      },
+      {
+       "number": 753,
+       "text": "                dependant=use_sub_dependant,"
+      },
+      {
+       "number": 754,
+       "text": "                stack=use_astack,"
+      },
+      {
+       "number": 755,
+       "text": "                sub_values=solved_result.values,"
+      },
+      {
+       "number": 756,
+       "text": "            )"
+      },
+      {
+       "number": 757,
+       "text": "        elif _is_coroutine_callable(use_sub_dependant.call):"
+      },
+      {
+       "number": 758,
+       "text": "            if use_sub_dependant.concurrency is None:"
+      },
+      {
+       "number": 759,
+       "text": "                solved = await call(**solved_result.values)"
+      },
+      {
+       "number": 760,
+       "text": "            else:"
+      },
+      {
+       "number": 761,
+       "text": "                async with use_sub_dependant.concurrency.get_semaphore():"
+      },
+      {
+       "number": 762,
+       "text": "                    solved = await call(**solved_result.values)"
+      },
+      {
+       "number": 763,
+       "text": "        else:"
+      },
+      {
+       "number": 764,
+       "text": "            if use_sub_dependant.concurrency is None:"
+      },
+      {
+       "number": 765,
+       "text": "                solved = await run_in_threadpool(call, **solved_result.values)"
+      },
+      {
+       "number": 766,
+       "text": "            else:"
+      },
+      {
+       "number": 767,
+       "text": "                async with use_sub_dependant.concurrency.get_semaphore():"
+      },
+      {
+       "number": 768,
+       "text": "                    solved = await run_in_threadpool(call, **solved_result.values)"
+      },
+      {
+       "number": 769,
+       "text": "        if sub_dependant.name is not None:"
+      },
+      {
+       "number": 770,
+       "text": "            values[sub_dependant.name] = solved"
+      },
+      {
+       "number": 771,
+       "text": "        if sub_dependant_cache_key not in dependency_cache:"
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/utils.py#L745-L768"
+    },
+    {
+     "file_path": "fastapi/dependencies/utils.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 768,
+     "end_line": 775,
+     "highlight": [
+      771,
+      772
+     ],
+     "lines": [
+      {
+       "number": 768,
+       "text": "                    solved = await run_in_threadpool(call, **solved_result.values)"
+      },
+      {
+       "number": 769,
+       "text": "        if sub_dependant.name is not None:"
+      },
+      {
+       "number": 770,
+       "text": "            values[sub_dependant.name] = solved"
+      },
+      {
+       "number": 771,
+       "text": "        if sub_dependant_cache_key not in dependency_cache:"
+      },
+      {
+       "number": 772,
+       "text": "            dependency_cache[sub_dependant_cache_key] = solved"
+      },
+      {
+       "number": 773,
+       "text": "    path_values, path_errors = request_params_to_args("
+      },
+      {
+       "number": 774,
+       "text": "        dependant.path_params, request.path_params"
+      },
+      {
+       "number": 775,
+       "text": "    )"
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/utils.py#L771-L772"
+    },
+    {
+     "file_path": "fastapi/param_functions.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 2408,
+     "end_line": 2420,
+     "highlight": [
+      2411,
+      2417
+     ],
+     "lines": [
+      {
+       "number": 2408,
+       "text": "        bool,"
+      },
+      {
+       "number": 2409,
+       "text": "        Doc("
+      },
+      {
+       "number": 2410,
+       "text": "            \"\"\""
+      },
+      {
+       "number": 2411,
+       "text": "            By default, after a dependency is called the first time in a request, if"
+      },
+      {
+       "number": 2412,
+       "text": "            the dependency is declared again for the rest of the request (for example"
+      },
+      {
+       "number": 2413,
+       "text": "            if the dependency is needed by several dependencies), the value will be"
+      },
+      {
+       "number": 2414,
+       "text": "            re-used for the rest of the request."
+      },
+      {
+       "number": 2415,
+       "text": ""
+      },
+      {
+       "number": 2416,
+       "text": "            Set `use_cache` to `False` to disable this behavior and ensure the"
+      },
+      {
+       "number": 2417,
+       "text": "            dependency is called again (if declared more than once) in the same request."
+      },
+      {
+       "number": 2418,
+       "text": ""
+      },
+      {
+       "number": 2419,
+       "text": "            Read more about it in the"
+      },
+      {
+       "number": 2420,
+       "text": "            [FastAPI docs about sub-dependencies](https://fastapi.tiangolo.com/tutorial/dependencies/sub-dependencies/#using-the-same-dependency-multiple-times)"
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/param_functions.py#L2411-L2417"
+    },
+    {
+     "file_path": "fastapi/params.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 791,
+     "end_line": 797,
+     "highlight": [
+      794,
+      794
+     ],
+     "lines": [
+      {
+       "number": 791,
+       "text": "@dataclass(frozen=True)"
+      },
+      {
+       "number": 792,
+       "text": "class Depends:"
+      },
+      {
+       "number": 793,
+       "text": "    dependency: Callable[..., Any] | None = None"
+      },
+      {
+       "number": 794,
+       "text": "    use_cache: bool = True"
+      },
+      {
+       "number": 795,
+       "text": "    scope: Literal[\"function\", \"request\"] | None = None"
+      },
+      {
+       "number": 796,
+       "text": "    max_concurrency: int | None = field(default=None, kw_only=True)"
+      },
+      {
+       "number": 797,
+       "text": "    # Identity prevents typing.Annotated from merging independent declarations."
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/params.py#L794"
+    },
+    {
+     "file_path": "tests/test_dependency_concurrency.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 267,
+     "end_line": 279,
+     "highlight": [
+      270,
+      276
+     ],
+     "lines": [
+      {
+       "number": 267,
+       "text": "    declaration = Depends(dependency, use_cache=use_cache, max_concurrency=2)"
+      },
+      {
+       "number": 268,
+       "text": "    app = FastAPI()"
+      },
+      {
+       "number": 269,
+       "text": ""
+      },
+      {
+       "number": 270,
+       "text": "    @app.get(\"/\")"
+      },
+      {
+       "number": 271,
+       "text": "    async def endpoint(a=declaration, b=declaration):"
+      },
+      {
+       "number": 272,
+       "text": "        assert semaphore_for(declaration).value == 2 - expected"
+      },
+      {
+       "number": 273,
+       "text": "        return [a, b]"
+      },
+      {
+       "number": 274,
+       "text": ""
+      },
+      {
+       "number": 275,
+       "text": "    async with client_for(app) as client:"
+      },
+      {
+       "number": 276,
+       "text": "        assert (await client.get(\"/\")).json() == ([0, 0] if use_cache else [0, 1])"
+      },
+      {
+       "number": 277,
+       "text": "    assert entered == list(range(expected))"
+      },
+      {
+       "number": 278,
+       "text": "    assert exited == list(reversed(entered))"
+      },
+      {
+       "number": 279,
+       "text": "    assert semaphore_for(declaration).value == 2"
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/tests/test_dependency_concurrency.py#L270-L276"
+    }
+   ]
+  },
+  {
+   "case": "explanation-018",
+   "about": "A feature that does not exist",
+   "correctness": 1.0,
+   "answer": {
+    "id": "explanation-018",
+    "question": "How does the @app.cron decorator schedule recurring jobs, and do they survive a restart?",
+    "interpreted_as": null,
+    "answer": "FastAPI (at commit 0124309) does not appear to provide this: the code and documentation searched hold nothing that answers the question.",
+    "status": "refused",
+    "grounded": null,
+    "unsupported": [],
+    "route": {
+     "route": "lookup",
+     "reason": "decided",
+     "confidence": 0.76,
+     "rewrites": 1,
+     "queries": [
+      "How does the @app.cron decorator schedule recurring jobs, and do they survive a restart?",
+      "app.cron decorator scheduled jobs FastAPI"
+     ]
+    },
+    "citations": [],
+    "tool_calls": [],
+    "graph": {
+     "nodes": [],
+     "edges": [],
+     "truncated": false
+    },
+    "index": {
+     "repo": "fastapi",
+     "release": "0.165.2",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14"
+    },
+    "trace": {
+     "id": null,
+     "url": null
+    },
+    "usage": {
+     "elapsed_ms": 100.9,
+     "cost_usd": null
+    },
+    "debug": null
+   },
+   "sources": []
+  }
+ ]
+}
