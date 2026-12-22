@@ -162,8 +162,9 @@ replaces its collection when it is another index.
 
 As built (2026-12-22): a Let's Encrypt certificate that Railway renews; `http` redirects to `https`.
 
-**Check:** `curl -I https://codegraph.autofiy.app` answers 200, and six access requests from one
-machine, each with a different made-up `X-Real-IP`, still reach the limit of 5.
+**Check:** `curl -I https://codegraph.autofiy.app` answers 200, and six sign-in-link requests for
+unknown addresses from one machine, each with a different made-up `X-Real-IP`, still reach the
+limit of 5 (passed 2026-12-22).
 
 ## 6. Langfuse Cloud (traces, 12.10)
 The evaluation stays on the laptop's Langfuse; the demo's traces go to a project of their own, in

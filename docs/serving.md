@@ -189,6 +189,29 @@ At most `APP_MAX_USERS` users have a place, the admin not counted. The command n
   Today's spend is kept.
 - **To see it:** `codegraph_spend_today_usd` and `codegraph_budget_left_usd` in `/metrics`.
 
+## Public demo
+`https://codegraph.autofiy.app` runs on Railway (project `codegraph-demo`), with Supabase, Resend and
+Langfuse Cloud. The whole setup, with every variable, is [deploy/railway.md](../deploy/railway.md).
+
+| To do | How |
+|---|---|
+| Let someone in, change a budget, revoke | `/admin`, signed in with the admin's address |
+| See what a question did and cost | the answer's **Trace** tab (admin only), or Langfuse Cloud → Tracing, environment `production` |
+| Look at the data | Supabase → Table Editor, schema **`codegraph`** (not `public`). Read only: changes belong on `/admin`, which also keeps the history, the sessions and the emails right |
+| Read the logs | Railway → the service → **Logs**; the API writes one line a request |
+| Stop all spending | Railway → `api` → set `APP_DAILY_BUDGET_USD` to `0` and deploy: every question is refused, the site stays up |
+| Undo a bad deploy | Railway → the service → **Deployments** → an earlier one → **Rollback** |
+| Put a backup back | "`db-backup`" in deploy/railway.md; stop `api` first |
+
+- **A deploy** follows every push to the trigger branch. It takes the site down for about a minute
+  and signs everyone out.
+- **An email "a model has no price"** means Jev's alias moved: add the new model to
+  `LLM_PRICES_PER_MTOK` and deploy `api`. Until then each question costs its user $0.03.
+- **Dates to keep:** `SERVE_FETCH_TOKEN` expires 2027-01-21. Only a start on an empty volume, or with
+  another index, needs it.
+- **Limits:** 10 users, $0.30 each, $1 a day in all, one question at a time for each user, 5 access
+  or sign-in requests an hour from one address (a whole household shares one).
+
 ## Metrics and traces
 
 - **Metrics:** Prometheus text at `/metrics`, for a `metrics` key. Nothing scrapes it yet.
