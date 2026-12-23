@@ -207,10 +207,34 @@ Langfuse Cloud. The whole setup, with every variable, is [deploy/railway.md](../
   and signs everyone out.
 - **An email "a model has no price"** means Jev's alias moved: add the new model to
   `LLM_PRICES_PER_MTOK` and deploy `api`. Until then each question costs its user $0.03.
-- **Dates to keep:** `SERVE_FETCH_TOKEN` expires 2027-01-21. Only a start on an empty volume, or with
-  another index, needs it.
+- **Dates to keep:** `SERVE_FETCH_TOKEN` expires 2027-01-21. Every nightly update needs it, and a start
+  on an empty volume. An expired one makes the update fail and go back.
 - **Limits:** 10 users, $0.30 each, $1 a day in all, one question at a time for each user, 5 access
   or sign-in requests an hour from one address (a whole household shares one).
+
+### The nightly update
+`.github/workflows/nightly-index.yml` asks at 05:07 in Israel whether FastAPI has a release newer than
+the served one, and stops there at no cost when it has not. Otherwise it runs
+`codegraph serve nightly` (`codegraph.serving.nightly`): update the live index, unpack and restore the
+new archive, search it, publish it as a release of this repository, change Railway's
+`SERVE_BUNDLE_URL` and `SERVE_BUNDLE_SHA256`, and wait until `https://codegraph.autofiy.app/status`
+names the new release. If it does not, the old pin goes back. The admin gets an email about a change
+or a failure, and none on a quiet night. The API is down for a moment; nobody is signed out.
+
+- **By hand:** GitHub → **Actions → Nightly index update → Run workflow**. `try` prices the update and
+  changes nothing, `update` does it, `retry` switches to an archive that did not go live before.
+- **"live X, newest Y: held"** in the log: Y's archive was published but the site did not start on it.
+  The schedule leaves it alone, so a bad archive cannot take the site down every night. Read the
+  failed run's log and the `api` log on Railway, then `retry`. To build it again, delete the
+  release `index-fastapi-Y` and its tag first.
+- **Over the cost limit** (`NIGHTLY_MAX_COST_USD`, $0.25): usually a new `CHUNKER_VERSION`, which means a
+  full build (about $0.41). Raise the limit in the workflow for one run.
+- **"does not say the site serves X":** open `/status`. The job needs it to check its own work, so it does
+  not start while the site is away.
+- **"THE SITE MAY BE DOWN":** set both variables on Railway's `api` back by hand. A release's SHA-256
+  is on its GitHub release page; its address is found as in deploy/railway.md, section 3.
+- **Stop it:** GitHub → **Actions → Nightly index update → ⋯ → Disable workflow**.
+- The evaluation stays on 0.165.2. The site says so whenever it serves another release.
 
 ## Metrics and traces
 
@@ -308,7 +332,7 @@ This is about the Compose stack on one machine; the public demo above has TLS, s
   - `APP_DOCS=false`.
 - **One replica.** The rate limits, run slots and queue are in one process. The budget, conversations and issued traces are in one SQLite file on one volume. More replicas would need a shared store (for example Redis or Postgres) and sticky or shared conversations.
 - **No registry or deploy target.** CI builds, scans and smoke-tests the images but pushes nothing (D10).
-- **No scheduled index updates.** Updating the served release is the manual three-command flow above (Stage 9's decision for the move to production).
+- **No scheduled index updates** for this stack: updating the served release is the manual three-command flow above. The public demo has the nightly update.
 - **Not exercised end to end** (10.13, deferred): a judged run through the API, a live update while serving, a load test, and failure drills against the containers. These are covered by unit tests only.
 - **Metrics are not scraped and nothing alerts.**
 - **Backups.** The served index can be rebuilt from a bundle, but this stack's `app.sqlite` (today's spend, conversations) is not backed up. The public demo's Postgres is, nightly (`deploy/backup.sh`).

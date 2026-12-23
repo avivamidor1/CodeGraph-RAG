@@ -61,6 +61,13 @@ async def test_a_visitor_reads_a_recorded_answer(user: User, fake_api) -> None:
     assert sent(fake_api, "/v1/source") == []  # the lines came with the answer
 
 
+async def test_the_landing_page_names_the_served_release(user: User, fake_api) -> None:
+    fake_api.index = {"release": "0.168.4", "commit": "2d6a884" + "0" * 33}
+    await user.open("/")
+    await user.should_see("It answers from fastapi 0.168.4 @ 2d6a884.", retries=50)
+    await user.should_see("Its answer quality was measured on 0.165.2.")
+
+
 async def test_the_landing_page_does_without_the_examples(user: User, fake_api) -> None:
     fake_api.refuse["/v1/examples"] = problem("internal", 500)
     await user.open("/")

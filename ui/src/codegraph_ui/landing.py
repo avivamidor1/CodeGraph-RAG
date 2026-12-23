@@ -11,7 +11,7 @@ from nicegui import app, ui
 
 from codegraph_ui.answer import SourcePanel, render_body, render_verdict
 from codegraph_ui.api import Api, ApiError
-from codegraph_ui.models import Example, Examples
+from codegraph_ui.models import Example, Examples, IndexInfo
 from codegraph_ui.people import (
     SESSION,
     UNREACHABLE,
@@ -46,7 +46,12 @@ PRIVACY = (
 )
 
 
-async def build_landing(settings: UiSettings, api: Api, notice: str | None = None) -> None:
+async def build_landing(
+    settings: UiSettings,
+    api: Api,
+    notice: str | None = None,
+    index: IndexInfo | None = None,
+) -> None:
     try:
         recorded = await api.examples()
     except Exception:  # the page is for getting in; the examples are an extra
@@ -60,6 +65,11 @@ async def build_landing(settings: UiSettings, api: Api, notice: str | None = Non
                 "CodeGraph RAG answers questions about the FastAPI codebase with an agent that "
                 "searches the code and follows its call graph."
             ).classes("cg-lead")
+            if index is not None and index.state == "ready":
+                note = index.not_measured()
+                ui.label(
+                    f"It answers from {index.served()}." + (f" Its {note}." if note else "")
+                ).classes("cg-muted text-sm")
         if notice:
             ui.label(notice).classes("cg-error")
         with ui.card().classes("cg-card w-full p-6 gap-4"):

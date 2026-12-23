@@ -128,8 +128,8 @@ class ChatPage:
 
     def show_index(self, info: IndexInfo) -> None:
         if info.state == "ready":
-            commit = (info.commit or "")[:7]
-            self.banner.set_text(f"{info.repo} {info.release or ''} @ {commit}".strip())
+            note = info.not_measured()
+            self.banner.set_text(info.served() + (f" · {note}" if note else ""))
         elif info.state == "updating":
             self.banner.set_text("Updating the index…")
         else:

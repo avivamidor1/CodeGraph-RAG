@@ -1,0 +1,81 @@
+# 12.13: the live demo follows FastAPI's releases. Every night at 05:07 in Israel this asks
+# whether there is a release newer than the one the site serves, and stops there when there is
+# not. Otherwise it updates the served index, tests it, publishes it as a release of this
+# repository and switches the site to it, or back if that fails, and emails the admin.
+# The steps are codegraph.serving.nightly; what to do about a failure is in docs/serving.md.
+name: Nightly index update
+
+on:
+  schedule:
+    # Not on the hour: GitHub delays or drops jobs then. The time zone follows the clock change.
+    - cron: "7 5 * * *"
+      timezone: "Asia/Jerusalem"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "try: price the update and change nothing. update: do it. retry: switch to an archive that did not go live"
+        type: choice
+        options: [try, update, retry]
+        default: try
+
+permissions:
+  contents: write # publishes the new archive as a release
+
+# One at a time, and never cancelled halfway through a switch.
+concurrency:
+  group: nightly-index
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      MODE: ${{ inputs.mode || 'update' }}
+      APP_PUBLIC_URL: https://codegraph.autofiy.app
+      EMAIL_BACKEND: resend
+      EMAIL_FROM: "CodeGraph RAG <access@codegraph.autofiy.app>"
+      RAILWAY_SERVICE_ID: 27e79e63-bcec-4476-be78-51bd81ad5c41 # api, in codegraph-demo
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Install dependencies (exactly as locked)
+        run: uv sync --locked --no-dev --extra api
+
+      - name: Is there a newer release?
+        id: check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          APP_ADMIN_EMAIL: ${{ secrets.APP_ADMIN_EMAIL }}
+        run: |
+          retry=""
+          if [ "$MODE" = retry ]; then retry="--retry"; fi
+          uv run --no-sync codegraph serve nightly --check $retry --run-url "$RUN_URL"
+
+      - name: Start Qdrant
+        if: steps.check.outputs.action == 'update'
+        run: docker compose up -d --wait qdrant
+
+      - name: Update, test, switch
+        if: steps.check.outputs.action == 'update'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          APP_ADMIN_EMAIL: ${{ secrets.APP_ADMIN_EMAIL }}
+          VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }}
+        run: |
+          how=""
+          if [ "$MODE" = try ]; then how="--dry-run"; fi
+          if [ "$MODE" = retry ]; then how="--retry"; fi
+          uv run --no-sync codegraph serve nightly $how --run-url "$RUN_URL"

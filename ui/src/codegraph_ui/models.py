@@ -175,9 +175,19 @@ class IndexInfo(BaseModel):
     release: str | None = None
     commit: str | None = None
     chunks: int | None = None
+    evaluated: IndexRef | None = None
     state: Literal["ready", "updating", "unavailable"]
     detail: str | None = None
     sign_in_required: bool = False
+
+    def served(self) -> str:
+        return f"{self.repo} {self.release or ''} @ {(self.commit or '')[:7]}".strip()
+
+    def not_measured(self) -> str:
+        """What to say when the answers come from another release than the measured one."""
+        if self.evaluated is None or self.commit in (None, self.evaluated.commit):
+            return ""
+        return f"answer quality was measured on {self.evaluated.release or 'an older release'}"
 
 
 class Conversation(BaseModel):

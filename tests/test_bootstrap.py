@@ -187,6 +187,17 @@ def test_a_new_pin_brings_the_new_release(tmp_path, qdrant) -> None:
     assert run(settings, GitHub(archive), qdrant) == "installed"
     assert [commit[0] for _, commit, _ in qdrant.restored] == ["a", "b"]
     assert json.loads((settings.bundle_dir / boot.MARKER).read_text())["bundle"] == "repo-bbbbbbb"
+    assert not (settings.bundle_dir / "repo-aaaaaaa").exists()  # 12.13: the volume is small
+
+
+def test_only_older_bundles_of_the_same_repo_are_removed(tmp_path, qdrant) -> None:
+    archive, pin = packed(tmp_path)
+    settings = make_settings(tmp_path, pin)
+    for name in ("repo-1234567", "other-1234567"):
+        (settings.bundle_dir / name).mkdir(parents=True)
+    run(settings, GitHub(archive), qdrant)
+    left = sorted(p.name for p in settings.bundle_dir.iterdir())
+    assert left == [boot.MARKER, "other-1234567", "repo-aaaaaaa"]
 
 
 def test_a_wrong_archive_changes_nothing(tmp_path, qdrant) -> None:

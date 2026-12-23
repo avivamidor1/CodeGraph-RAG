@@ -278,6 +278,11 @@ class IndexInfoOut(BaseModel):
     commit: str | None = None
     chunks: int | None = None
     built_at: str | None = None
+    evaluated: IndexRef | None = Field(
+        default=None,
+        description="The index the quality measurements were made on: another one than is "
+        "served after an update (12.13).",
+    )
     state: IndexState
     detail: str | None = None
     sign_in_required: bool = Field(

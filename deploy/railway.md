@@ -59,7 +59,8 @@ release of this private repo, and refuses it unless its SHA-256 is the pinned on
 
 As built: release `index-fastapi-0.165.2`, asset 921818813, SHA-256
 `ca42e180195bbe952a495142534e83347a765202435c628cabb7a5797533cadc`; the token expires 2027-01-21.
-A token that expires breaks only a start on an empty volume or with a new pin.
+A token that expires breaks a start on an empty volume or with a new pin, so every nightly update
+(section 8).
 
 ## 4. Railway
 **New project → Empty project**, named `codegraph-demo`. A new project matters: private names
@@ -186,3 +187,21 @@ a day): a monthly limit on the demo's own
 Anthropic workspace (the default workspace cannot have one), and what Voyage's and TypeSafe's
 consoles offer. When a model has no price (Jev's alias moved to a new version), the admin gets an
 email, at most once a day: add the price to `LLM_PRICES_PER_MTOK` and deploy `api`.
+
+## 8. The nightly update (12.13)
+The workflow `.github/workflows/nightly-index.yml` needs four repository secrets (GitHub →
+**Settings → Secrets and variables → Actions**):
+
+| Secret | What |
+|---|---|
+| `RAILWAY_TOKEN` | a **project token** of `codegraph-demo`, environment `production` (Railway → the project → **Settings → Tokens**); it reaches only that environment |
+| `VOYAGE_API_KEY` | the demo's Voyage key, with its spend limit |
+| `RESEND_API_KEY` | the demo's Resend key |
+| `APP_ADMIN_EMAIL` | where the result goes |
+
+GitHub's own token publishes the archive, so nothing else is needed there. On Railway,
+`SERVE_FETCH_TOKEN` must be valid at every update: renew it before it expires, the same way as in
+section 3, and send it with `uv run python scripts/railway_secrets.py --only SERVE_FETCH_TOKEN`.
+
+The job reads and writes `SERVE_BUNDLE_URL` and `SERVE_BUNDLE_SHA256` only, but its token could do
+more in that environment: treat it like a password.

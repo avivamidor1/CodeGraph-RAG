@@ -286,6 +286,45 @@ def unknown_cost_email(admin: str, models: list[str]) -> Email:
     )
 
 
+def nightly_success_email(admin: str, result: Any, site: str) -> Email:
+    """The served index moved to a new release (12.13)."""
+    details = []
+    if result.files_changed is not None and result.points is not None:
+        details.append(
+            f"{result.files_changed} files changed; the index went from {result.points[0]:,} to "
+            f"{result.points[1]:,} parts. Embedding them cost ${result.cost_usd:.2f}."
+        )
+    text, page = _compose(
+        [
+            f"The CodeGraph RAG demo now answers from FastAPI {result.new} (it was {result.old}).",
+            *details,
+            "The new index was restored and searched before the switch, and the site was checked "
+            "after it. Answer quality was measured on an earlier release; the site says so.",
+        ],
+        button=("Open the demo", site),
+    )
+    subject = f"CodeGraph RAG: updated to FastAPI {result.new}"
+    return Email(to=admin, subject=subject, text=text, html=page, kind="nightly-success")
+
+
+def nightly_failure_email(
+    admin: str, reason: str, decision: Any, site: str, run_url: str | None
+) -> Email:
+    """The nightly update stopped (12.13)."""
+    what = f" to FastAPI {decision.newest}" if decision is not None else ""
+    text, page = _compose(
+        [
+            f"The nightly update of the CodeGraph RAG demo{what} did not finish.",
+            f"Reason: {reason}.",
+            "Unless the reason says otherwise, the site still serves the release it had. The "
+            "runbook, docs/serving.md, says what to do.",
+        ],
+        button=("Open the job's log", run_url) if run_url else ("Open the demo", site),
+    )
+    subject = "CodeGraph RAG: the nightly update failed"
+    return Email(to=admin, subject=subject, text=text, html=page, kind="nightly-failure")
+
+
 def rejection_email(to: str, *, user_id: int | None = None) -> Email:
     """Sent when the admin rejects a request."""
     text, page = _compose(

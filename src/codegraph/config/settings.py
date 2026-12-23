@@ -87,6 +87,14 @@ class Settings(BaseSettings):
     serve_bundle_url: str | None = None
     serve_bundle_sha256: str | None = Field(default=None, pattern=r"^[0-9a-fA-F]{64}$")
     serve_fetch_token: SecretStr | None = None
+    # 12.13: the nightly update (codegraph serve nightly, a GitHub Action). A Railway project
+    # token and the API's service id; GitHub's own token and this repository, which the Action
+    # sets; and the most one update may cost.
+    railway_token: SecretStr | None = None
+    railway_service_id: str | None = None
+    github_token: SecretStr | None = None
+    github_repository: str | None = None
+    nightly_max_cost_usd: float = Field(default=0.25, gt=0)
     # --- The API (Stage 10.4; 10.5 adds the limits): agent runs at once, one thread each ---
     app_max_concurrent_runs: int = Field(default=4, ge=1)
     # 10.5. Keys: a JSON list of ApiKeyEntry, best as the secret file app_api_keys. Auth off is
