@@ -58,7 +58,8 @@ release of this private repo, and refuses it unless its SHA-256 is the pinned on
    `CodeGraph-RAG`, permissions **Contents: Read-only** and nothing else.
 
 As built: release `index-fastapi-0.165.2`, asset 921818813, SHA-256
-`ca42e180195bbe952a495142534e83347a765202435c628cabb7a5797533cadc`; the token expires 2027-01-21.
+`ca42e180195bbe952a495142534e83347a765202435c628cabb7a5797533cadc`; the token
+(`codegraph-serve-fetch-2027`) expires 2027-12-22, 22:00 UTC.
 A token that expires breaks a start on an empty volume or with a new pin, so every nightly update
 (section 8).
 

@@ -207,7 +207,7 @@ Langfuse Cloud. The whole setup, with every variable, is [deploy/railway.md](../
   and signs everyone out.
 - **An email "a model has no price"** means Jev's alias moved: add the new model to
   `LLM_PRICES_PER_MTOK` and deploy `api`. Until then each question costs its user $0.03.
-- **Dates to keep:** `SERVE_FETCH_TOKEN` expires 2027-01-21. Every nightly update needs it, and a start
+- **Dates to keep:** `SERVE_FETCH_TOKEN` expires 2027-12-22, 22:00 UTC (midnight in Israel). Every nightly update needs it, and a start
   on an empty volume. An expired one makes the update fail and go back.
 - **Limits:** 10 users, $0.30 each, $1 a day in all, one question at a time for each user, 5 access
   or sign-in requests an hour from one address (a whole household shares one).
