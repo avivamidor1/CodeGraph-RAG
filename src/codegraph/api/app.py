@@ -855,6 +855,7 @@ def _routes(app: FastAPI) -> None:
             commit=m.commit,
             chunks=m.chunk_count,
             built_at=m.created_at,
+            evaluated=load_examples().examples[0].answer.index,
             state=name,
             detail=detail,
             sign_in_required=sign_in,

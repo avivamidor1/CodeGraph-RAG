@@ -123,7 +123,7 @@ Run the same pipeline on the second repo **without tuning**, using a small quest
 
 ### Stage 12: Public production demo and deployment
 **Done 2026-12-22** (approved 2026-12-21; decisions D1–D14 in [stage-12](stages/stage-12-public-demo.md)); hosting was revised to Railway in 12.1.
-**Outcome:** live at `https://codegraph.autofiy.app`. Request, approval, sign-in, a cited answer and its charge were seen on the live site; a backup was restored equal to the live database; a faked client address does not get past the limits. Reject, invite, revoke and a budget refusal rest on unit tests and the user's own checks. A security review leaves no high-severity finding open. The agent is unchanged, so the evaluation gate stands. **Next:** 12.13, the nightly update to new FastAPI releases, after the merge.
+**Outcome:** live at `https://codegraph.autofiy.app`. Request, approval, sign-in, a cited answer and its charge were seen on the live site; a backup was restored equal to the live database; a faked client address does not get past the limits. Reject, invite, revoke and a budget refusal rest on unit tests and the user's own checks. A security review leaves no high-severity finding open. The agent is unchanged, so the evaluation gate stands. Merged (PR #13). **12.13, the nightly update to new FastAPI releases:** built and rehearsed on `stage-12-nightly-update`; the first real update is left.
 Run the existing app (the Stage 10 API and UI serving D\*, unchanged) as a live public demo for **at most 10 approved users**:
 - a visitor requests access with an email address, and the admin is notified by email;
 - the admin approves or rejects, and an approved user signs in with a personal magic link;

@@ -182,6 +182,16 @@ def _install(settings: Settings, pin: str, transport: httpx.BaseTransport | None
     return Bundle(root=dest, manifest=manifest)
 
 
+def _forget_others(folder: Path, served: Bundle) -> None:
+    """Remove the bundles of releases served before (12.13): the volume is small and updates are
+    frequent, and an older release comes back from its own archive."""
+    for path in folder.iterdir():
+        name = path.name
+        if path.is_dir() and path != served.root and name.startswith(f"{served.manifest.repo}-"):
+            shutil.rmtree(path, ignore_errors=True)
+            logger.info("removed the older bundle %s", name)
+
+
 def _wait_for_qdrant(client: "QdrantClient", wait_s: float, sleep: Callable[[float], None]) -> bool:
     """True once Qdrant answers. Both services may be starting, so allow it some time; an
     answer that refuses us (a wrong key) is raised at once."""
@@ -239,6 +249,7 @@ def bootstrap(
             report = restore_snapshot(settings, bundle.root, collection, client=client, force=True)
             logger.info("restored %d points at %s", report.points, report.commit[:7])
             done = "installed"
+        _forget_others(settings.bundle_dir, bundle)
     finally:
         if own_client:
             client.close()

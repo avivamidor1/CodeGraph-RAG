@@ -59,7 +59,7 @@ async def _visitor(*, for_admin: bool = False) -> tuple[Api, Me | None, IndexInf
         if me is None and index.sign_in_required:
             if for_admin and SETTINGS.storage_secret:
                 app.storage.user[WANTS_ADMIN] = True
-            await build_landing(SETTINGS, api, ADMIN_SIGN_IN if for_admin else None)
+            await build_landing(SETTINGS, api, ADMIN_SIGN_IN if for_admin else None, index)
             return None
     except ApiError as err:
         if has_session and err.problem.kind in SESSION_ENDED:
@@ -72,6 +72,20 @@ async def _visitor(*, for_admin: bool = False) -> tuple[Api, Me | None, IndexInf
         build_unreachable(SETTINGS)
         return None
     return api, me, index
+
+
+@app.get("/status")
+async def status() -> dict[str, str | None]:
+    """What the site serves, for a check from outside (the nightly update's, 12.13): the same
+    as the landing page says, and nothing about anyone."""
+    api = Api(SETTINGS.api_url, SETTINGS.api_key, timeout_s=10)
+    try:
+        index = await api.index()
+    except Exception:
+        return {"state": "unavailable", "repo": None, "release": None, "commit": None}
+    finally:
+        await api.close()
+    return index.model_dump(include={"state", "repo", "release", "commit"})
 
 
 @ui.page("/")

@@ -214,6 +214,7 @@ def test_health_readiness_and_index(served) -> None:
         index = client.get("/v1/index").json()
         assert (index["state"], index["commit"], index["release"]) == ("ready", commit, "v3")
         assert index["chunks"] > 0
+        assert index["evaluated"]["release"] == "0.165.2"  # what the examples were recorded on
 
 
 def test_ask_returns_the_public_answer(served) -> None:

@@ -62,6 +62,7 @@ Commands:
 
 import argparse
 import json
+import os
 import socket
 import subprocess
 import sys
@@ -2544,6 +2545,24 @@ def _serve_pack(args: argparse.Namespace) -> int:
     return 0
 
 
+def _serve_nightly(args: argparse.Namespace) -> int:
+    from codegraph.serving.nightly import nightly
+
+    code, decision = nightly(
+        get_settings(),
+        check_only=args.check,
+        dry_run=args.dry_run,
+        retry=args.retry,
+        folder=args.folder,
+        run_url=args.run_url,
+    )
+    output = os.environ.get("GITHUB_OUTPUT")
+    if output and decision is not None:  # the Action's next steps read it
+        with open(output, "a", encoding="utf-8") as handle:
+            handle.write(f"action={decision.action}\n")
+    return code
+
+
 def _serve_restore(args: argparse.Namespace) -> int:
     from codegraph.serving.bundle import restore_snapshot
 
@@ -3361,6 +3380,22 @@ def build_parser() -> argparse.ArgumentParser:
     serve_pack.add_argument("bundle", type=Path, help="the bundle folder (made with --snapshot)")
     serve_pack.add_argument("--out", type=Path, required=True, help="the .tar.gz to write")
     serve_pack.set_defaults(handler=_serve_pack)
+    serve_nightly = serve_commands.add_parser(
+        "nightly", help="move the live demo to the target's newest release (12.13)"
+    )
+    how = serve_nightly.add_mutually_exclusive_group()
+    how.add_argument("--check", action="store_true", help="only say whether there is one ($0)")
+    how.add_argument(
+        "--dry-run", action="store_true", help="price the update too; change nothing ($0)"
+    )
+    serve_nightly.add_argument(
+        "--retry", action="store_true", help="switch to an archive that did not go live before"
+    )
+    serve_nightly.add_argument(
+        "--folder", type=Path, default=Path("data/nightly"), help="the job's own files"
+    )
+    serve_nightly.add_argument("--run-url", default=None, help="the job's page, for the email")
+    serve_nightly.set_defaults(handler=_serve_nightly)
     serve_restore = serve_commands.add_parser(
         "restore", help="restore a bundle's Qdrant snapshot into a collection"
     )

@@ -14,6 +14,7 @@ INDEX = {
     "commit": COMMIT,
     "chunks": 10160,
     "built_at": "2026-12-19T17:42:17+00:00",
+    "evaluated": {"repo": "fastapi", "release": "0.165.2", "commit": COMMIT},
     "state": "ready",
     "detail": None,
     "sign_in_required": False,
@@ -217,6 +218,7 @@ class FakeApi:
     """Answers like the API; ``turn_problem`` or ``fail`` make it refuse or go away."""
 
     def __init__(self) -> None:
+        self.index: dict = {}  # what /v1/index says besides INDEX
         self.requests: list[httpx.Request] = []
         self.conversations = 0
         self.turn_problem: dict | None = None
@@ -254,7 +256,9 @@ class FakeApi:
         if path == "/v1/examples":
             return httpx.Response(200, json=EXAMPLES)
         if path == "/v1/index":
-            return httpx.Response(200, json={**INDEX, "sign_in_required": self.sign_in})
+            return httpx.Response(
+                200, json={**INDEX, "sign_in_required": self.sign_in, **self.index}
+            )
         if self.sign_in and me is None:
             return httpx.Response(401, json=problem("session-required", 401))
         if path == "/v1/me":

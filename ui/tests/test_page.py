@@ -34,6 +34,25 @@ async def test_the_page_shows_the_served_release_and_examples(user: User, fake_a
     assert [r.url.path for r in fake_api.requests] == ["/v1/index"]  # once, not twice
 
 
+NEWER = {"release": "0.168.4", "commit": "2d6a884" + "0" * 33}
+
+
+async def test_a_release_that_was_not_measured_is_named(user: User, fake_api) -> None:
+    await open_page(user)
+    await user.should_not_see("answer quality was measured")
+    fake_api.index = NEWER
+    await open_page(user)
+    await user.should_see("fastapi 0.168.4 @ 2d6a884 · answer quality was measured on 0.165.2")
+
+
+async def test_the_status_address_says_what_is_served(user: User, fake_api) -> None:
+    fake_api.sign_in, fake_api.index = True, NEWER  # no session is needed
+    found = (await user.http_client.get("/status")).json()
+    assert found == {"state": "ready", "repo": "fastapi", **NEWER}
+    fake_api.refuse["/v1/index"] = {"type": "x", "title": "Internal", "status": 500}
+    assert (await user.http_client.get("/status")).json()["state"] == "unavailable"
+
+
 async def test_a_question_streams_steps_then_the_answer(user: User, fake_api) -> None:
     await open_page(user)
     await ask(user, "Who calls get_dependant?")
