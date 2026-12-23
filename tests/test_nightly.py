@@ -57,6 +57,7 @@ class FakeRailway:
     """Railway and the site behind it: a pin starts a deployment, which may end badly."""
 
     def __init__(self, bad: tuple[str, ...] = (), dead: tuple[str, ...] = ()) -> None:
+        self.held = False  # Railway waits for GitHub's runs: no deployment starts
         self.bad, self.dead = bad, dead  # archives that fail to deploy, or deploy and do not serve
         self.pin, self.pins, self.deployments = OLD, [], [("d0", "SUCCESS")]
         self.refuse_changes = False
@@ -77,6 +78,7 @@ class FakeRailway:
             self.pin = Pin(*change["variables"].values())
             self.pins.append(self.pin)
             state = "FAILED" if self.pin.url in self.bad else "SUCCESS"
+            state = "WAITING" if self.held else state
             self.deployments.append((f"d{len(self.deployments)}", state))
             return self.data(variableCollectionUpsert=True)
         if "deployments" in query:
@@ -94,6 +96,8 @@ class FakeRailway:
         return httpx.Response(200, json={"data": data})
 
     def status(self) -> str | None:
+        if self.held:
+            return "0.165.2"
         if self.deployments[-1][1] != "SUCCESS" or self.pin.url in self.dead:
             return None
         return {OLD.url: "0.165.2", NEW.url: "0.168.4"}[self.pin.url]
@@ -207,6 +211,16 @@ def test_a_release_that_does_not_serve_is_taken_back(tmp_path, how) -> None:
 def test_when_going_back_fails_too_the_message_says_so() -> None:
     with pytest.raises(NightlyError, match="THE SITE MAY BE DOWN"):
         switch(FakeRailway(bad=(NEW.url, OLD.url)))
+
+
+def test_a_held_deployment_is_named_without_a_false_alarm() -> None:
+    railway = FakeRailway()
+    railway.held = True
+    with pytest.raises(NightlyError, match="Wait for CI") as caught:
+        switch(railway)
+    assert "is up and says it serves 0.165.2" in str(caught.value)
+    assert "MAY BE DOWN" not in str(caught.value)
+    assert railway.pin == OLD
 
 
 def test_a_refused_change_is_not_undone_and_its_answer_is_not_quoted() -> None:

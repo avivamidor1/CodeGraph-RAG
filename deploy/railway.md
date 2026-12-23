@@ -148,7 +148,10 @@ It keeps the newest 7 dumps. **To restore one:** stop `api`; in `db-backup` set 
 
 ### Deploys
 Each repo service: trigger branch `main` (until the pull request is merged,
-`stage-12-public-demo`), with **Wait for CI** on once it is `main`. `api` and `qdrant` are down for a
+`stage-12-public-demo`), with **Wait for CI** on once it is `main` for `ui` and `db-backup`, and
+**off for `api`**: with it on, Railway holds every `api` deployment until GitHub's runs on that commit
+end, and the nightly update is such a run, so the two wait for each other. So merge only when the
+pull request's checks are green. `api` and `qdrant` are down for a
 moment at each deploy, because a volume cannot be mounted twice. A redeploy of `ui` signs everyone
 out (its session store is in the container).
 

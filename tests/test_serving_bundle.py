@@ -22,7 +22,7 @@ from codegraph.ingestion.chunk import read_chunks
 from codegraph.ingestion.files import discover_files
 from codegraph.ingestion.pipeline import output_paths
 from codegraph.ingestion.repo import worktree_path
-from codegraph.retrieval.index import UpdateInProgressError, build_index
+from codegraph.retrieval.index import UpdateInProgressError, build_index, create_collection
 from codegraph.serving.bundle import (
     BundleError,
     BundleManifest,
@@ -242,6 +242,14 @@ def test_a_snapshot_restores_the_same_index_on_the_server(upstream, tmp_path: Pa
             restore_snapshot(settings, report.path, restored, client=client)
         served = open_served(settings, client, restored)
         assert served.info.fingerprint == report.manifest.index
+
+        # Over another index (12.13): its label goes with its points.
+        client.delete_collection(restored)
+        other = report.manifest.index.model_copy(update={"commit": "f" * 40})
+        create_collection(client, restored, other, {})
+        result = restore_snapshot(settings, report.path, restored, client=client, force=True)
+        assert result.commit == commits[0]
+        assert open_served(settings, client, restored).info.fingerprint == report.manifest.index
     finally:
         for name in (source, restored):
             if client.collection_exists(name):

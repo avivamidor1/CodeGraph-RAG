@@ -505,7 +505,8 @@ def restore_snapshot(
     """Restore the bundle's Qdrant snapshot into ``collection`` and check its fingerprint.
 
     Needs the Qdrant server (local mode has no snapshots). An existing collection is
-    overwritten only with ``force``.
+    replaced only with ``force``: it is deleted first, because Qdrant restores a snapshot's
+    points over it but keeps the old collection's metadata, so its fingerprint would lie.
     """
     collection = serve_collection(settings, collection)
     bundle = load_bundle(root)
@@ -518,8 +519,10 @@ def restore_snapshot(
     own_client = client is None
     client = client or connect_qdrant(settings, timeout=600)
     try:
-        if client.collection_exists(collection) and not force:
-            raise BundleError(f"{collection!r} exists: pass --force to overwrite it")
+        if client.collection_exists(collection):
+            if not force:
+                raise BundleError(f"{collection!r} exists: pass --force to overwrite it")
+            client.delete_collection(collection)
         with path.open("rb") as handle:
             client.http.snapshots_api.recover_from_uploaded_snapshot(
                 collection_name=collection,
