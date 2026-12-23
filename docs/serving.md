@@ -231,6 +231,8 @@ or a failure, and none on a quiet night. The API is down for a moment; nobody is
   full build (about $0.41). Raise the limit in the workflow for one run.
 - **"does not say the site serves X":** open `/status`. The job needs it to check its own work, so it does
   not start while the site is away.
+- **"Railway holds the deployment until GitHub's runs end":** turn off **Wait for CI** on `api` (Settings,
+  Source), then run `retry`.
 - **"THE SITE MAY BE DOWN":** set both variables on Railway's `api` back by hand. A release's SHA-256
   is on its GitHub release page; its address is found as in deploy/railway.md, section 3.
 - **Stop it:** GitHub → **Actions → Nightly index update → ⋯ → Disable workflow**.

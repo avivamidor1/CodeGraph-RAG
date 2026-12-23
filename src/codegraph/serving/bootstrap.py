@@ -240,9 +240,13 @@ def bootstrap(
                 raise BootstrapError(f"Qdrant did not answer in {qdrant_wait_s:.0f} s")
             logger.warning("Qdrant does not answer; the API starts and waits for the index")
             return "qdrant-unreachable"
-        info = read_index_info(client, collection)
+        info, snapshot = read_index_info(client, collection), bundle.manifest.snapshot
         current = info is not None and (
-            info.fingerprint == bundle.manifest.index and not info.update_in_progress
+            info.fingerprint == bundle.manifest.index
+            and not info.update_in_progress
+            # Points of another index under this one's fingerprint: what a restore over an
+            # existing collection left behind (12.13), repaired here.
+            and (snapshot is None or info.points == snapshot.points)
         )
         if not current:
             logger.info("restoring %s from the bundle's snapshot", collection)

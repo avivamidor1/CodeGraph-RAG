@@ -66,6 +66,7 @@ SIZE_RANGE = (0.7, 1.5)  # the new index's points over the old one's; outside, a
 DEPLOY_WAIT_S = 600.0
 STATUS_WAIT_S = 300.0
 POLL_S = 10.0
+HELD_WAIT_S = 60.0  # a deployment Railway holds back this long is waiting for this very job
 _RELEASE = re.compile(r"\d+(\.\d+)*")
 _ENDED_BADLY = ("FAILED", "CRASHED", "REMOVED", "SKIPPED", "NEEDS_APPROVAL")
 
@@ -487,7 +488,8 @@ def _go_live(
     """Pin, wait for the deployment it starts, then for the site. The problem, or None."""
     before, _ = railway.newest_deployment()
     railway.set_pin(pin)
-    deadline = clock() + DEPLOY_WAIT_S
+    start = clock()
+    deadline = start + DEPLOY_WAIT_S
     while True:
         try:
             newest, state = railway.newest_deployment()
@@ -498,6 +500,11 @@ def _go_live(
                 break
             if state in _ENDED_BADLY:
                 return f"Railway's deployment ended as {state}"
+            if state == "WAITING" and clock() - start >= HELD_WAIT_S:
+                return (
+                    "Railway holds the deployment until GitHub's runs end, this one included "
+                    "(turn off Wait for CI: api, Settings, Source)"
+                )
         if clock() >= deadline:
             return "Railway's deployment did not finish in time"
         sleep(POLL_S)
@@ -542,6 +549,11 @@ def switch(
         undone = str(err)
     if undone is None:
         raise NightlyError(f"{problem}. The site is back on {old_release}")
+    if status() == old_release:
+        raise NightlyError(
+            f"{problem}. The site is up and says it serves {old_release}, but going back was not "
+            f"confirmed: {undone}"
+        )
     raise NightlyError(
         f"{problem}, and going back to {old_release} failed too: {undone}. THE SITE MAY BE DOWN. "
         "In Railway, open api, Variables, and check SERVE_BUNDLE_URL and SERVE_BUNDLE_SHA256"

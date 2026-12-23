@@ -114,7 +114,9 @@ def qdrant(monkeypatch: pytest.MonkeyPatch) -> FakeQdrant:
 
     def restore(settings, root, collection, *, client, force):
         manifest = BundleManifest.model_validate_json((root / "manifest.json").read_text())
-        fake.index = SimpleNamespace(fingerprint=manifest.index, update_in_progress=None)
+        fake.index = SimpleNamespace(
+            fingerprint=manifest.index, update_in_progress=None, points=manifest.snapshot.points
+        )
         fake.restored.append((collection, manifest.commit, force))
         return SimpleNamespace(points=1, commit=manifest.commit)
 
@@ -177,6 +179,15 @@ def test_only_what_is_missing_is_done_again(tmp_path, qdrant) -> None:
     (settings.bundle_dir / "repo-aaaaaaa/graph.json").write_text("damaged")  # fetched again
     assert run(settings, github, qdrant) == "installed"
     assert len(github.seen) == 4 and len(qdrant.restored) == 2
+
+
+def test_another_index_s_points_under_the_right_label_are_replaced(tmp_path, qdrant) -> None:
+    archive, pin = packed(tmp_path)
+    settings, github = make_settings(tmp_path, pin), GitHub(archive)
+    run(settings, github, qdrant)
+    qdrant.index.points = 2  # 12.13: a refused switch had left the new release's points
+    assert run(settings, github, qdrant) == "installed"
+    assert len(qdrant.restored) == 2 and qdrant.index.points == 1
 
 
 def test_a_new_pin_brings_the_new_release(tmp_path, qdrant) -> None:
