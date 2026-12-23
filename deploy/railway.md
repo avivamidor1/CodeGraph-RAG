@@ -57,7 +57,8 @@ release of this private repo, and refuses it unless its SHA-256 is the pinned on
    tokens → Generate**: name `codegraph-railway-fetch`, **Only select repositories** →
    `CodeGraph-RAG`, permissions **Contents: Read-only** and nothing else.
 
-As built: release `index-fastapi-0.165.2`, asset 921818813, SHA-256
+As first built (the nightly update has moved the pin since: Railway's variables say what is live):
+release `index-fastapi-0.165.2`, asset 921818813, SHA-256
 `ca42e180195bbe952a495142534e83347a765202435c628cabb7a5797533cadc`; the token
 (`codegraph-serve-fetch-2027`) expires 2027-12-22, 22:00 UTC.
 A token that expires breaks a start on an empty volume or with a new pin, so every nightly update

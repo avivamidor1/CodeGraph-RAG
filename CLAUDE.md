@@ -70,5 +70,5 @@ A portfolio RAG project: ask questions about a Python codebase (FastAPI, pinned 
 | 11. Generalization test | [stage-11](docs/stages/stage-11-generalization.md) | Skipped for now (the user, 2026-12-21) |
 | Fix 1. Graph merge and the verified set | [fix-01](docs/stages/fix-01-graph-merge.md) | Done, merged (with Eval 1, PR #12) |
 | Eval 1. One release set and one gate | [eval-01](docs/stages/eval-01-release-dataset.md) | Done, merged (PR #12); the gate checks the release run |
-| 12. Public production demo and deployment | [stage-12](docs/stages/stage-12-public-demo.md) | 12.1–12.12 done, merged (PR #13; live at `https://codegraph.autofiy.app`); 12.13, the nightly update, merged (PR #14); its first switch failed, the fix is on `stage-12-nightly-fix`: merge and a watched `retry` left |
+| 12. Public production demo and deployment | [stage-12](docs/stages/stage-12-public-demo.md) | Done, merged (PR #13; 12.13, the nightly update, PRs #14 and #15); live at `https://codegraph.autofiy.app`, serving 0.168.4 since 2026-12-23 |
 | 13. Documentation and packaging | [stage-13](docs/stages/stage-13-documentation.md) | Not started |
