@@ -1,6 +1,18 @@
-# Eval 2: scores that reflect what users get (plan)
+# Eval 2: scores that reflect what users get
 
-**Status:** Phases 1 to 5 are done (2026-12-24); $4.79 of the $6 is spent. Waiting for the user: the final gate limits, the blind grades of 12 answers (the judge choice is provisional until then), and the pull request. Branch `eval-02-honest-scoring`.
+**Status:** Done, merged and live (2026-12-24, PR #19); $4.87 of the $6 is spent. The judge choice stays provisional until the user has graded 12 answers blind. Everything not finished is in the next section.
+
+## Still open
+| # | What | Who, and what it needs |
+|---|---|---|
+| 1 | **The blind grades of 12 answers.** Until then the choice of Haiku as the daily judge is provisional, and the check of the judges is "graded by Claude with code checks; human review pending" | The user, from the packet in `evals/fastapi-0124309/judge/check-v2/`, before opening any other file there or in a `judgments/` folder |
+| 2 | **The fresh held-out questions.** v1 test and the verified set have been run and read many times | Written outside the sessions that tune the system |
+| 3 | **retrieval-v2.** Starts from [retrieval-v2-cases.md](../retrieval-v2-cases.md): 21 cases that never passed, 32 that changed, and 22 wrong claims with their proof. Do not tune on those cases | A stage of its own |
+| 4 | **Unneeded "not found" remarks:** 57.9% of answers, and 46.9% against 14.3% for one search. The prompt demands the sentence for every `partial` answer | A change to the agent, so it needs a fresh judged run |
+| 5 | **The code graph misses functions passed as arguments** ("For later retrieval work" below) | With 3 |
+| 6 | **Two deployment issues:** `api` deploys without waiting for CI, and every deploy signs all users out ("For later work on deployment" below) | The user schedules them |
+| 7 | **Sonnet has no gate limits:** one run says nothing about its spread | More Sonnet runs, about $1.80 each |
+| 8 | **15 cases whose gold code changed in 0.168.4** have not been checked against the release the site serves | A review; the evaluation stays on 0.165.2 |
 
 ## Goal
 The release score should say how often an answer is right and complete, how often it says something wrong, and how often it claims not to have found something it had. An external review found no wrong reference answers; the problem is the scoring.
@@ -248,7 +260,7 @@ Stop and ask before anything would pass it. Input tokens were counted on real re
 | E2.3 ✅ | key-points-v2 | Built: 31 edits to 26 questions, `must_not_claim` for the 5 questions about missing features, in `release/key-points-v2.yaml`. Reviewed, corrected and confirmed by the user (2026-12-24) | high |
 | E2.4 ✅ | judge-v2 and the four numbers | Prompts, scoring rules, quote checks, tests with the named examples | high |
 | E2.5 ✅ | Judge the saved answers with v1 and v2 | Paid, approved first; every changed case listed | medium |
-| E2.6 | Blind sheet | Graded by Claude with code checks; human review pending. Both models compared; the judge choice is provisional until the user's 12 | high |
+| E2.6 ✅ | Blind sheet | Done but for the user's 12 grades ("Still open", 1). Graded by Claude with code checks; human review pending. Both models compared; the judge choice is provisional until the user's 12 | high |
 | E2.7 ✅ | Questions | 11 drafts for dev, 14 false premises, 10 dialogues, the held-out procedure; approved with the changed absence rule | high |
 | E2.8 ✅ | release-v2 and its gate | release-v2 frozen, with the drift check; `gate.yaml` checks it with the approved limits | high |
 | E2.9 ✅ | Baseline | Three uncached runs, both judges, the report command, the docs and the landing page; the final limits proposed | medium |
@@ -257,12 +269,11 @@ Stop and ask before anything would pass it. Input tokens were counted on real re
 **The code graph misses functions passed as arguments.** `FastAPI.__init__` gives `request_validation_exception_handler` to `self.exception_handlers.setdefault(...)` (fastapi/applications.py:1030-1032), but the graph has no edge between them: `get_path` finds no path at any length or confidence, and the handler's only edges are an import into `fastapi.applications`, its module, and an import and a call in one docs example. Seen in A14, whose answer could not say where the handler is registered. The two handlers registered beside it are passed the same way. A REFERENCES edge for a function named as a call's argument may close it.
 
 ## For later work on deployment (recorded, not fixed)
-Both were seen again when the refusal fix was merged (`fc5c14c`, 2026-12-24). They are the user's to schedule; the runbook lists them too ([docs/serving.md](../serving.md), "Known deployment issues").
+Both were seen again when the refusal fix (`fc5c14c`) and this stage (`e44ba94`) were merged, 2026-12-24. They are the user's to schedule; the runbook lists them too ([docs/serving.md](../serving.md), "Known deployment issues").
 
-1. **`api` deploys from `main` without waiting for CI.** Railway started building `api` within seconds of the merge, while `main`'s CI was still running; `ui` waited. So a commit that fails CI on `main` can still go live on `api`, and for a few minutes a new `api` runs beside the old `ui`. **Why it is so:** with Wait for CI on, Railway holds `api` until every GitHub run on the commit ends. The nightly update is such a run and itself waits for `api`, so the two block each other. **Until it is fixed:** merge only when the pull request's checks are green.
+1. **`api` deploys from `main` without waiting for CI.** Railway started building `api` within seconds of the merge, while `main`'s CI was still running; `ui` waited. So a commit that fails CI on `main` can still go live on `api`, and for a few minutes a new `api` runs beside the old `ui`. This stage changed the fields of `/v1/examples`, so in those minutes the landing page left out the recorded answers. **Why it is so:** with Wait for CI on, Railway holds `api` until every GitHub run on the commit ends. The nightly update is such a run and itself waits for `api`, so the two block each other. **Until it is fixed:** merge only when the pull request's checks are green.
 2. **Every deploy signs all users out.** The UI keeps its sessions in the container (`NICEGUI_STORAGE_PATH=/tmp/nicegui`), and a deploy of `ui` replaces the container. The API's own sessions (30 days, in Postgres) survive, but the browser can no longer be matched to them, so each user needs a new sign-in link.
 
 ## Not certain yet
 - Whether the 15 cases with changed gold code still have right reference answers on 0.168.4.
-- How many wrong claims v2 will find: v1 could not look for most of them.
 - "Held out" is weaker than it sounds for v1 test and the verified set: both have been run and read several times.
