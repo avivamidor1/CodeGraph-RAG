@@ -34,6 +34,13 @@ from codegraph.graph.store import GraphStore
 Verdict = Literal["found", "absent", "open", "outside"]
 Definition = ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef
 
+# Where a mention is looked for, most telling first, and what to call it.
+MENTIONED_IN = {
+    "doc": "documentation",
+    "library": "code",
+    "example": "example code",
+    "test": "tests",
+}
 MAX_LISTED = 40  # parameters, keys or names listed in a finding
 BOUND_AT_LEAST = 2  # times the examples must bind a variable to a class
 BOUND_SHARE = 0.5
@@ -63,6 +70,7 @@ class NameFinding:
     text: str  # one sentence of fact, for the answer model
     # What may define it but was not searched; with "found", the repository only mentions it.
     dependency: str | None = None
+    mention: str | None = None  # where the repository writes it: "documentation (docs/a.md:4)"
 
 
 @dataclass(frozen=True)
@@ -232,8 +240,8 @@ class NameLookup:
         label = f"{place.label}.{name}"
         if place.node is None or place.node.kind == "external":
             outside = place.outside or place.label
-            if self._mentioned(name):
-                return _found(name, "attribute", outside), _Place(None, label, outside)
+            if (mention := self._mention(name)) is not None:
+                return _found(name, "attribute", outside, mention), _Place(None, label, outside)
             text = f"`{name}` is not mentioned in this repository's code or documentation. "
             text += f"`{outside}` belongs to a dependency whose code was not searched, so it may "
             text += "define it."
@@ -255,9 +263,9 @@ class NameLookup:
             text = f"`{name}` is not an attribute, method or decorator of {where}: neither the "
             text += "class nor its base classes, which were all searched, define it."
             return NameFinding(name, "attribute", "absent", text), None
-        if self._mentioned(name):
+        if (mention := self._mention(name)) is not None:
             base = outside_bases[0]
-            return _found(name, "attribute", base), _Place(None, label, base)
+            return _found(name, "attribute", base, mention), _Place(None, label, base)
         text = f"`{name}` is not defined by {where}, and this repository's code and documentation "
         text += f"never mention it. The class extends `{outside_bases[0]}`, a dependency whose "
         text += "code was not searched, so it may come from there."
@@ -471,10 +479,28 @@ class NameLookup:
                     self._bound[name] = node
         return self._bound
 
-    def _mentioned(self, name: str) -> bool:
-        """Whether the repository writes ``.name``, `` `name`` or a list entry ``- name``."""
-        pattern = re.compile(rf"[.`]{re.escape(name)}\b|^\s*- {re.escape(name)}$", re.MULTILINE)
-        return any(name in c.source and pattern.search(c.source) for c in self.chunks.all())
+    def _mention(self, name: str) -> str | None:
+        """Where the repository writes ``.name``, `` `name`` or a list entry ``- name``, as
+        "documentation (path:line)"; None when nowhere. Not for an argument: its name elsewhere
+        says nothing about this call."""
+        word = re.escape(name)
+        pattern = re.compile(rf"[.`]{word}\b|^\s*- {word}$", re.MULTILINE)
+        found: dict[str, str] = {}
+        for chunk in self.chunks.all():
+            kind = str(chunk.source_kind)
+            if kind in found or kind not in MENTIONED_IN or name not in chunk.source:
+                continue
+            if (match := pattern.search(chunk.source)) is not None:
+                place = chunk.file_path
+                if chunk.kind in (
+                    "function",
+                    "method",
+                    "doc_section",
+                ):  # verbatim, unlike skeletons
+                    before = chunk.source.count("\n", 0, match.end())
+                    place += f":{chunk.start_line + before}"
+                found[kind] = f"{MENTIONED_IN[kind]} ({place})"
+        return next((found[k] for k in MENTIONED_IN if k in found), None)
 
 
 def _library(node: Node) -> bool:
@@ -494,8 +520,9 @@ def _found(
     name: str,
     role: Literal["parameter", "key", "attribute", "import"],
     dependency: str | None = None,
+    mention: str | None = None,
 ) -> NameFinding:
-    return NameFinding(name, role, "found", "", dependency)
+    return NameFinding(name, role, "found", "", dependency, mention)
 
 
 def _last(decorator: ast.expr) -> str:

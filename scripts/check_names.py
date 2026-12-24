@@ -101,7 +101,7 @@ def main() -> int:
     if root is None:
         parser.error("the pinned clone is missing: uv run codegraph repo clone")
     lookup = NameLookup(toolkit.store, toolkit.chunks)
-    lookup._mentioned = functools.cache(lookup._mentioned)  # type: ignore[method-assign]
+    lookup._mention = functools.cache(lookup._mention)  # type: ignore[method-assign]
     sys.path.insert(0, str(root))
     asked = sorted(questions())[args.part :: args.of]
     verdicts: Counter[str] = Counter()

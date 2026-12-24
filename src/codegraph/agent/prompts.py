@@ -154,20 +154,40 @@ REFUSAL_OUTSIDE = (
 )
 
 
-def refusal(commit: str, outside: Sequence[tuple[str, str]] = ()) -> str:
-    """The fixed refusal; ``outside``: the names (and the dependency that may define each) that
-    it must not deny."""
+# A name that the repository writes but takes from a dependency. Nobody looked inside the
+# dependency, so where the name comes from is said as it appears, and nothing about what it does.
+REFUSAL_MENTIONED = (
+    "The search found nothing that answers the question. FastAPI's {mention} names {name} (at "
+    "commit {commit}). {name} appears to come from {dependency}, whose code was not searched, so I "
+    "cannot say what it does."
+)
+
+
+def refusal(commit: str, outside: Sequence[tuple[str, str, str | None]] = ()) -> str:
+    """The fixed refusal; ``outside``: the names it must not deny, each with the dependency that
+    may define it and where the repository mentions it (None: nowhere)."""
     if not outside:
         return REFUSAL.format(commit=commit)
 
     def listed(names: Iterable[str]) -> str:
         return " and ".join(f"`{n}`" for n in dict.fromkeys(names))
 
-    return REFUSAL_OUTSIDE.format(
-        commit=commit,
-        names=listed(n for n, _ in outside),
-        dependencies=listed(d for _, d in outside),
-    )
+    parts = [
+        REFUSAL_MENTIONED.format(
+            commit=commit, mention=mention, name=f"`{name}`", dependency=f"`{dependency}`"
+        )
+        for name, dependency, mention in outside
+        if mention is not None
+    ]
+    unknown = [(name, dependency) for name, dependency, mention in outside if mention is None]
+    if unknown:
+        text = REFUSAL_OUTSIDE.format(
+            commit=commit,
+            names=listed(n for n, _ in unknown),
+            dependencies=listed(d for _, d in unknown),
+        )
+        parts.append(text)
+    return "\n\n".join(parts)
 
 
 def answer_message(question: str, context: str, status: str, facts: Sequence[str] = ()) -> str:

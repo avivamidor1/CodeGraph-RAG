@@ -196,10 +196,21 @@ def test_a_dependencys_name_that_the_docs_mention_still_names_the_dependency(
 ) -> None:
     """websocket.iter_json and response.delete_cookie are named in FastAPI's docs but defined by
     Starlette; a refusal must not deny them."""
-    assert [(f.verdict, f.dependency) for f in lookup.check("app.mount and app.get")] == [
-        ("found", "outside.apps.Base"),
-        ("found", None),
-    ]
+    mount, get = lookup.check("app.mount and app.get")
+    assert (mount.verdict, mount.dependency) == ("found", "outside.apps.Base")
+    assert mount.mention == "example code (docs_src/main.py:8)"  # where, so nothing is guessed
+    assert (get.verdict, get.dependency, get.mention) == ("found", None, None)
+
+
+def test_an_argument_is_never_said_to_be_mentioned(lookup: NameLookup) -> None:
+    """item_id is all over the docs, which says nothing about app.url_path_for(item_id=3)."""
+    ttl = next(f for f in lookup.check("app.mount(ttl_seconds=3)") if f.name == "ttl_seconds")
+    assert (ttl.verdict, ttl.mention) == ("outside", None)
+
+
+def test_a_dependencys_name_that_nobody_mentions_has_no_mention(lookup: NameLookup) -> None:
+    (cron,) = lookup.check("@app.cron")
+    assert (cron.verdict, cron.mention) == ("outside", None)
 
 
 def test_without_source_files_nothing_is_said(tmp_path: Path) -> None:

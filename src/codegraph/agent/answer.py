@@ -181,7 +181,7 @@ def make_generate(
         facts = tuple(f.text for f in findings if f.verdict != "found")
         looked_up = [{"name": f.name, "role": f.role, "verdict": f.verdict} for f in findings]
         if status == "refused":
-            outside = [(f.name, f.dependency) for f in findings if f.dependency]
+            outside = [(f.name, f.dependency, f.mention) for f in findings if f.dependency]
             draft = Draft(
                 text=refusal(commit[:7], outside), status="refused", chunk_ids=ids, lookup=facts
             )

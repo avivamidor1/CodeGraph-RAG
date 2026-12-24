@@ -446,15 +446,22 @@ def test_generate_trims_long_test_chunks_and_outlines_when_configured() -> None:
 
 
 class Names:
-    """Findings as (name, verdict, text[, dependency])."""
+    """Findings as (name, verdict, text[, dependency[, mention]])."""
 
-    def __init__(self, *found: tuple[str, ...]) -> None:
-        self.found = [
-            SimpleNamespace(
-                name=f[0], role="parameter", verdict=f[1], text=f[2], dependency=(*f, None)[3]
+    def __init__(self, *found: tuple[str | None, ...]) -> None:
+        self.found = []
+        for f in found:
+            name, verdict, text, dependency, mention = (*f, None, None)[:5]
+            self.found.append(
+                SimpleNamespace(
+                    name=name,
+                    role="parameter",
+                    verdict=verdict,
+                    text=text,
+                    dependency=dependency,
+                    mention=mention,
+                )
             )
-            for f in found
-        ]
 
     def check(self, question: str) -> list[Any]:
         return self.found
@@ -500,14 +507,28 @@ def test_a_refusal_does_not_deny_what_a_dependency_may_define() -> None:
     assert "does not appear to provide" not in draft.text
     assert "itself (at commit 0124309) does not define `send_x`" in draft.text
     assert "may come from `outside.sockets.Socket`" in draft.text
-    named = Names(("iter_x", "found", "", "outside.sockets.Socket"))  # only the docs mention it
-    outcome = make_generate(ScriptedModel("unused"), LINES, commit=COMMIT, names=named)(
-        state, node_call()
-    )
-    assert "does not define `iter_x`" in outcome.update["drafts"][0].text
     # an absent name, or none at all, keeps the plain refusal
     for other in (Names(("ttl", "absent", "...")), Names(), None):
         plain = make_generate(ScriptedModel("unused"), LINES, commit=COMMIT, names=other)(
             state, node_call()
         )
         assert "does not appear to provide this" in plain.update["drafts"][0].text
+
+
+def test_a_refusal_says_only_what_the_lookup_knows_about_a_name_the_docs_mention() -> None:
+    """iter_json is in FastAPI's docs, so "its own documentation holds nothing" was false; and
+    nobody looked inside Starlette, so "is defined by" would be a guess (2026-12-25)."""
+    where = "documentation (docs/ws.md:43)"
+    names = Names(
+        ("iter_x", "found", "", "outside.sockets.Socket", where),
+        ("ttl_x", "outside", "...", "outside.sockets.Socket"),
+    )
+    outcome = make_generate(ScriptedModel("unused"), LINES, commit=COMMIT, names=names)(
+        answer_state({"h": "partial"}, False), node_call()
+    )
+    mentioned, _, other = outcome.update["drafts"][0].text.partition("\n\n")
+    assert "documentation (docs/ws.md:43) names `iter_x`" in mentioned
+    assert "`iter_x` appears to come from `outside.sockets.Socket`" in mentioned
+    for guess in ("does not define", "is defined by", "hold nothing", "does not exist"):
+        assert guess not in mentioned
+    assert "does not define `ttl_x`" in other and "iter_x" not in other

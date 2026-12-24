@@ -1,6 +1,6 @@
 # retrieval-v2: more complete answers, fewer wrong claims
 
-**Status:** Phase 1 (diagnosis) done, 2026-12-24. The plan is approved in this order: **R1, R2, R3, R5, then stop and re-estimate** before R4 and R6 to R9. Each fix and its paid run is approved on its own. R1 is done and kept. **R2 is built and measured, and stopped at the user's condition** (2026-12-25): one refusal sentence is wrong about a real feature. It waits for the user's decision.
+**Status:** Phase 1 (diagnosis) done, 2026-12-24. The plan is approved in this order: **R1, R2, R3, R5, then stop and re-estimate** before R4 and R6 to R9. Each fix and its paid run is approved on its own. R1 is done and kept. **R2 is measured and not accepted yet** (2026-12-25): its wrong refusal sentence is corrected and judged again, and its new wrong claims are traced ("R2: the new wrong claims"). A small change is proposed and waits for the user.
 
 ## Goals, in the user's order
 | # | Goal | Baseline (release-v2, 102 cases) |
@@ -317,20 +317,59 @@ The judge calls it a denial. Claude, reading it, does not, but the middle part i
 | lookup-026 | An unneeded remark in both runs instead of one | |
 
 - **lookup-024 and explanation-029** were run again, as asked. R1 did not harm them: explanation-029 is fully correct in all four answers, lookup-024 in one of two, before and after.
-- **New wrong claims are a warning:** outside refusals, 5 valid ones in 58 answers the model wrote, against none before. That may be chance, or the firmer tone. R3 is about these patterns and must measure it with Sonnet.
+- **New wrong claims are a warning:** outside refusals, the judge's marks hold for 5 of the 58 answers the model wrote, against none before. Traced in the next section.
 - **conv-022's closing sentence** says "how the built-in `enable_jwt` method verifies tokens" after an opening that says it is not built in.
 - **Cost:** +$0.00008 an answer. Time: 6.1 s against 5.4 s.
 
-**Proposed to finish R2:** correct the sentence for names that the docs mention, for example: "`iter_json` is named in FastAPI's documentation, but it is defined by Starlette, whose code was not searched, so I cannot say what it does." It is fixed text, so only real-19 and real-20 need judging again (about $0.01).
+**The sentence, corrected** (approved by the user, who asked that it state only what the lookup knows):
+
+> The search found nothing that answers the question. FastAPI's documentation (docs/en/docs/reference/websockets.md:43) names `iter_json` (at commit 0124309). `iter_json` appears to come from `starlette.websockets.WebSocket`, whose code was not searched, so I cannot say what it does.
+
+real-19 and real-20 were judged again, twice each: no denial and no wrong claim ($0.003). The sentence is used for attributes only: an argument's name elsewhere in the docs says nothing about the call. real-16 now gets it for `set_cookie`; that text was not judged.
 
 **For the stop after R5:** the repository's `uv.lock` names the exact versions (Starlette 1.7.0, Pydantic 2.14.4). Looking names up in those sources too would settle `@app.cron` and `enable_jwt` as absent and `iter_json` as real.
+
+### R2: the new wrong claims (2026-12-25, free, from saved answers)
+The rate-limited attempt left 81 more answers in Langfuse, on the same contexts: 54 of the old agent and 27 of the new one. They were not judged; Claude read them for the five questions below, and all 25 of the new agent's on missing features. In every case the four answers had the same context, so the search is not a cause.
+
+**The five**
+| Case | The wrong sentence | What the code says | The old agent | Probable cause |
+|---|---|---|---|---|
+| lookup-025 (1 of 2) | "so `timeout=30` has no effect" | `app.get("/report", timeout=30)` raises a `TypeError` (run on 0.165.2) | "The context does not show a `timeout` parameter": no claim, in 4 of 4 | **The prompt, with a gap in the lookup.** It is told to state a fact, and the lookup does not say what passing the argument does. 1 of 4 new answers |
+| conv-020 (1 of 2) | "When a route is selected, the body limit is applied by wrapping the app" (routing.py:1924-1927, 1950-1952) | Right mechanism, wrong place: those lines serve unmatched requests and mounts. FastAPI's routes wrap themselves when built (1319) | Names the two limits and stops, in 4 of 4 | **The prompt, probably.** "Then what the real thing does instead" invites detail: 73 to 96 words in 3 of 4 answers, against 61 to 72 |
+| real-02, run 1 | "each call returns the same object, so `get_settings` runs repeatedly" | With `@lru_cache` the call is repeated, the function's body is not | Right in 4 of 4 | **Not settled.** The feature exists, so no new rule applies and there was no lookup result |
+| real-02, run 2 | "The result is still written into the cache" | Only when the key is not there yet (utils.py:771) | Gives the condition | **Not settled,** as above |
+| real-18 (1 of 2) | A route accepts the call "only if the name matches and the keyword names match" | Not for a route that is not an `APIRoute` (routing.py:1658) | **The same omission** in run 1 and in the live run, not marked; right in run 2 | **The judge:** it saw three answers with this omission and marked one |
+
+real-08, marked too, is the judge's misreading: the old agent also writes that it "adds format metadata to the scheme's description".
+
+**Is the rise real?** The judge marked 5 of 58 against 0 of 58 (p = 0.06). Read by one standard, not blind, it is **7 against 2** (p = 0.16). The judge missed in the new agent: real-18 (run 2) and real-04 (run 1, "the include call overriding both"; the router's own function wins, tests/test_generate_unique_id_function.py:452). It missed in the old one: real-18 (run 1) and explanation-030 (run 1, the scopes in the wrong order). So it is smaller than it looked, and not explained away. The prompt explains two of the five.
+
+**Why "fully correct" on real features fell from 70 to 60.** 14 of 20 passed in both old runs; the other six are Starlette or Pydantic features (real-14 to -17, -19, -20), which fail before and after. The new runs passed 11 and 13:
+| Case | Lost in | Why |
+|---|---|---|
+| real-02 | Both runs (−5 points) | The wrong claims above |
+| real-18 | Run 1 (−2.5) | The same omission as the old agent's, marked only here |
+| real-08 | Run 1 (−2.5) | The judge's misreading |
+
+Correcting both sides by one standard does not remove the drop (67.5 to 57.5): real-08 is won back, but real-04 and the other real-18 answer fail too. It rests on two or three questions.
+
+**Random dependency names.** From the versions in FastAPI's `uv.lock` (Starlette 1.7.0, Pydantic 2.14.4), 50 public names, 25 of each, seed 20261225, without the panel's ([list](../../evals/fastapi-0124309/retrieval-v2/r2-dependency-names.txt)):
+- **The lookup denies none,** and none of all 2,077 public names either.
+- **But it is silent on 29 of the 50** (56% of all): FastAPI never imports the class, or several have that name. Then the plain refusal "FastAPI does not appear to provide this" is still possible, as in today's agent. Examples: `SessionMiddleware`, `WebSocketEndpoint.encoding`, `conint(le=...)`, `StringConstraints.max_length`.
+
+**Proposed, not run**
+1. **The lookup states the consequence:** for an argument that a complete signature does not take, add "so a call with it raises a TypeError". This is a fact of Python, not a guess.
+2. **One prompt phrase:** "then what the real thing does instead" becomes "then, in one sentence, what the real thing does instead".
+3. **The test:** the 14 missing-feature cases that reach the model, R2 with and without the change, three runs each, Haiku as judge and every answer read: about $0.25. To settle real-02, real-04 and real-18: ten answers each with the old and the new prompt, read by one standard without a judge: about $0.13. **Together about $0.40.**
+4. **For the silent names,** bring forward the idea below: look names up in the locked Starlette and Pydantic sources. Building it costs nothing.
 
 ## Sub-tasks
 | # | Sub-task | Details | Effort |
 |---|---|---|---|
 | RV.1 ✅ | Diagnosis | This file | high |
 | RV.2 ✅ | R1: "not found" only for a real gap | Kept; see "Results". A test that shows the problem, the smallest fix, before and after, every case that improved or got worse, then stop | medium |
-| RV.3 ⏸ | R2: missing features stated with evidence | Measured and stopped, not accepted yet; see "Results" | high |
+| RV.3 ⏸ | R2: missing features stated with evidence | Measured, sentence corrected, not accepted yet; see "Results" | high |
 | RV.4 | R3: writing rules | As above | medium |
 | RV.5 | R5: look up named gaps | As above | high |
 | RV.6 | **Stop and re-estimate** | What the first four fixes gave, and new estimates for the rest. Also R1's remaining unneeded remarks, the "partial" badge, and looking names up in the locked dependencies. Nothing below starts before the user decides | medium |
@@ -353,4 +392,5 @@ The judge calls it a denial. Claude, reading it, does not, but the middle part i
 | R2: a first attempt over the rate limit, answers lost | $0.144 |
 | R2: the panel, four runs | $0.242 |
 | R2: Haiku judges all of it | $0.098 |
-| **Total** | **$0.838** ($0.263 for R1, $0.574 of $1.00 for R2) |
+| R2: the corrected sentence, judged twice for two cases | $0.003 |
+| **Total** | **$0.841** ($0.263 for R1, $0.577 for R2) |
