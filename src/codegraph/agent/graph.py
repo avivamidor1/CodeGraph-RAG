@@ -12,12 +12,13 @@
     grounding_check -> generate (one revision) | END
 
 ``build_agent(settings)`` builds the real components (Jev with the Haiku fallback, the
-query writer, hybrid search, the graph toolkit, Haiku as the graph planner, Sonnet for the
-answer) unless a test passes its own through ``AgentComponents``. ``Agent.run(question)``
-opens the trace's root span ``agent.run``, runs the graph with the run's ``AgentOptions``
-as LangGraph's ``Runtime`` context, and returns an ``AgentAnswer``. ``Agent.stream`` is the
-same run reporting a ``NodeEvent`` after each node, then the answer (Stage 10.3); ``run`` is
-its last item, so the CLI, the evaluation and the API share one code path and one trace.
+query writer, hybrid search, the graph toolkit, Haiku as the graph planner and, by
+default, for the answer) unless a test passes its own through ``AgentComponents``.
+``Agent.run(question)`` opens the trace's root span ``agent.run``, runs the graph with the
+run's ``AgentOptions`` as LangGraph's ``Runtime`` context, and returns an ``AgentAnswer``.
+``Agent.stream`` is the same run reporting a ``NodeEvent`` after each node, then the answer
+(Stage 10.3); ``run`` is its last item, so the CLI, the evaluation and the API share
+one code path and one trace.
 """
 
 import time

@@ -1,0 +1,1149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How CodeGraph RAG works</title>
+<!--
+  A personal reference (Stage 13, docs/stages/stage-13-documentation.md). One file, no network:
+  open it in a browser. Facts and numbers come from the "Facts" section of that stage file and
+  from the committed run files. Diagrams are drawn by diagram() from the data next to each one.
+-->
+<style>
+:root {
+  color-scheme: light;
+  --page: #eef2f5; --panel: #ffffff; --sunk: #e4eaef; --ink: #16222c; --muted: #51606c;
+  --line: #c3ced7; --grid: #dde4ea; --link: #1757ac;
+  --text-side: #257de0; --graph-side: #f47230; --model-side: #00b894;
+  --text-wash: #e6f0fc; --graph-wash: #fdece3; --model-wash: #dcf5ef;
+  --good: #006c10; --mark: #fff1b8;
+  --sans: "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", sans-serif;
+  --code: Menlo, Consolas, "Liberation Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #10171d; --panel: #1b242d; --sunk: #151d24; --ink: #e9eff3; --muted: #a3b1bc;
+    --line: #42515e; --grid: #2b3843; --link: #84b9f3;
+    --text-side: #338ced; --graph-side: #e76624; --model-side: #00a888;
+    --text-wash: #1a3049; --graph-wash: #40281c; --model-wash: #143a34;
+    --good: #5fd272; --mark: #51461a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #10171d; --panel: #1b242d; --sunk: #151d24; --ink: #e9eff3; --muted: #a3b1bc;
+  --line: #42515e; --grid: #2b3843; --link: #84b9f3;
+  --text-side: #338ced; --graph-side: #e76624; --model-side: #00a888;
+  --text-wash: #1a3049; --graph-wash: #40281c; --model-wash: #143a34;
+  --good: #5fd272; --mark: #51461a;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+body { margin: 0; background: var(--page); color: var(--ink); font: 400 1.0625rem/1.6 var(--sans); }
+a { color: var(--link); text-underline-offset: .18em; }
+:focus-visible { outline: 3px solid var(--text-side); outline-offset: 2px; border-radius: 3px; }
+code, pre { font-family: var(--code); font-size: .84em; }
+code { overflow-wrap: anywhere; }
+
+.shell { display: grid; grid-template-columns: 15rem minmax(0, 1fr); max-width: 85rem; margin: 0 auto; }
+.side { position: sticky; top: 0; height: 100vh; overflow: auto; padding: 2rem 1rem 2rem 1.5rem; }
+.side strong { display: block; font-size: 1.0625rem; line-height: 1.3; margin-bottom: 1rem; }
+.side ol { list-style: none; margin: 0 0 1.25rem; padding: 0; }
+.side li a { display: block; padding: .3rem .6rem; margin-left: -.6rem; color: var(--ink); text-decoration: none; border-radius: 5px; font-size: .96rem; }
+.side li a:hover { background: var(--sunk); }
+.side li a[aria-current] { background: var(--panel); font-weight: 600; }
+main { padding: 2.25rem 2.25rem 6rem 1.25rem; min-width: 0; }
+main > header, section { max-width: 66rem; }
+h1 { font-size: clamp(2.1rem, 4vw, 3.1rem); line-height: 1.08; letter-spacing: -.022em; font-weight: 700; margin: 0 0 1rem; }
+h2 { font-size: 1.95rem; line-height: 1.15; letter-spacing: -.014em; margin: 0 0 .75rem; }
+h3 { font-size: 1.2rem; line-height: 1.3; margin: 2.5rem 0 .5rem; }
+p, main li { max-width: 43rem; }
+main header p { font-size: 1.16rem; line-height: 1.55; }
+section { padding-top: 4.5rem; }
+section > p { margin: 0 0 1rem; }
+
+.figure { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin: 1.5rem 0; }
+.figure > .scroll { overflow-x: auto; padding: 1rem; }
+.figure svg { display: block; width: 100%; height: auto; min-width: 46rem; font-family: var(--sans); }
+.figure .below { border-top: 1px solid var(--grid); padding: 1rem 1.25rem 1.15rem; min-height: 9.5rem; }
+.figure .below h4 { margin: 0 0 .3rem; font-size: 1.07rem; }
+.figure .below p { margin: 0 0 .5rem; font-size: .98rem; line-height: 1.55; max-width: 50rem; }
+.figure .below p:last-child { margin: 0; }
+.bar { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; padding: .8rem 1.25rem 0; font-size: .93rem; }
+.choice { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+button { font: 600 .93rem/1.2 var(--sans); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: .5rem .8rem; cursor: pointer; }
+button:hover { background: var(--sunk); }
+.choice button { border: 0; border-radius: 0; }
+.choice button + button { border-left: 1px solid var(--line); }
+button[aria-pressed="true"], button[aria-current="step"] { background: var(--ink); color: var(--panel); }
+.key { display: inline-flex; align-items: center; gap: .4rem; color: var(--muted); }
+.key i { width: .85rem; height: .85rem; border-radius: 3px; background: var(--c); }
+
+.n rect.box { fill: var(--panel); stroke: var(--line); stroke-width: 1.4; }
+.n rect.tab { fill: var(--line); }
+.n text { fill: var(--ink); font-size: 14px; font-weight: 600; }
+.n text.s { fill: var(--muted); font-size: 12.2px; font-weight: 400; }
+.n.text rect.box { fill: var(--text-wash); stroke: var(--text-side); } .n.text rect.tab { fill: var(--text-side); }
+.n.graph rect.box { fill: var(--graph-wash); stroke: var(--graph-side); } .n.graph rect.tab { fill: var(--graph-side); }
+.n.model rect.box { fill: var(--model-wash); stroke: var(--model-side); } .n.model rect.tab { fill: var(--model-side); }
+.n[role=button] { cursor: pointer; }
+.n[role=button]:hover rect.box, .n.on rect.box { stroke: var(--ink); stroke-width: 2.6; }
+.n:focus { outline: none; } .n:focus-visible rect.box { stroke: var(--ink); stroke-width: 3; }
+.n, .e { transition: opacity .18s; }
+.off { opacity: .2; }
+.e path { fill: none; stroke: var(--muted); stroke-width: 1.6; }
+.e.graph path { stroke: var(--graph-side); stroke-width: 2; }
+.e.dash path { stroke-dasharray: 5 4; }
+.e text { fill: var(--muted); font-size: 12.2px; paint-order: stroke; stroke: var(--panel); stroke-width: 5px; stroke-linejoin: round; }
+.zone rect { fill: var(--sunk); } .zone text { fill: var(--muted); font-size: 13px; font-weight: 600; }
+.arrow { fill: var(--muted); } .arrow.graph { fill: var(--graph-side); }
+
+.stages { list-style: none; margin: 1.5rem 0; padding: 0; }
+.stages > li { max-width: none; border-top: 1px solid var(--line); }
+.stages > li:last-child { border-bottom: 1px solid var(--line); }
+.stages summary { display: grid; grid-template-columns: 5.2rem 15.5rem minmax(0,1fr); gap: 0 1rem; padding: .75rem .25rem; cursor: pointer; list-style: none; align-items: baseline; }
+.stages summary::-webkit-details-marker { display: none; }
+.stages summary:hover { background: var(--panel); }
+.stages .when { color: var(--muted); font-size: .92rem; } .stages .name { font-weight: 600; } .stages .gist { font-size: .98rem; line-height: 1.45; }
+.stages .more { padding: .1rem .25rem 1.1rem 6.45rem; }
+.stages dl { display: grid; grid-template-columns: 6.6rem minmax(0,1fr); gap: .5rem 1rem; margin: 0 0 .6rem; font-size: .98rem; line-height: 1.52; }
+.stages dt { font-weight: 600; } .stages dd { margin: 0; max-width: 44rem; }
+.stages .skipped .name, .stages .skipped .gist { color: var(--muted); }
+
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(18.5rem, 1fr)); gap: 1rem; margin: 1.5rem 0; align-items: start; }
+.chart { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 1.1rem 1.2rem; position: relative; }
+.chart h4 { margin: 0; font-size: 1.05rem; line-height: 1.3; } .chart .what { color: var(--muted); font-size: .91rem; line-height: 1.45; margin: .25rem 0 .7rem; }
+.chart svg { display: block; width: 100%; height: auto; font-family: var(--sans); }
+.chart svg text { fill: var(--ink); font-size: 13px; } .chart svg text.t { fill: var(--muted); font-size: 11.5px; } .chart svg text.v { font-weight: 600; }
+.chart svg line { stroke: var(--grid); } .chart svg line.base { stroke: var(--line); }
+.chart .hit { fill: transparent; } .chart .hit:hover { fill: var(--ink); fill-opacity: .06; }
+.chart details { margin-top: .6rem; font-size: .92rem; } .chart summary { cursor: pointer; color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .9rem; margin-bottom: .5rem; }
+.tip { position: fixed; z-index: 5; pointer-events: none; background: var(--ink); color: var(--panel); font-size: .87rem; line-height: 1.4; padding: .4rem .6rem; border-radius: 6px; max-width: 18rem; opacity: 0; }
+.tip.show { opacity: 1; }
+
+.tablewrap { overflow-x: auto; margin: 1.25rem 0; }
+table { border-collapse: collapse; width: 100%; font-size: .97rem; line-height: 1.45; }
+th, td { text-align: left; vertical-align: top; padding: .55rem .9rem .55rem 0; border-top: 1px solid var(--line); }
+thead th { border-top: 0; } tbody th { font-weight: 600; } td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+pre { background: var(--sunk); border-radius: 7px; padding: .85rem 1rem; margin: .6rem 0; overflow-x: auto; line-height: 1.55; }
+pre mark { background: var(--mark); color: inherit; border-radius: 2px; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(23rem, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+.pair .figure { margin: 0; } .pair .figure svg { min-width: 0; }
+.pair .figure h4 { margin: 0; padding: 1rem 1.25rem 0; font-size: 1.07rem; } .pair .figure h4 + p { margin: .2rem 0 0; padding: 0 1.25rem; font-size: .94rem; line-height: 1.45; color: var(--muted); }
+.steps { display: flex; flex-wrap: wrap; gap: .4rem; padding: 1rem 1.25rem 0; }
+.stepbody { padding: .4rem 1.25rem 1.2rem; min-height: 24rem; } .stepbody h4 { margin: 1rem 0 .25rem; font-size: 1.12rem; } .stepbody p { margin: 0 0 .6rem; }
+.stepnav { display: flex; justify-content: space-between; padding: 0 1.25rem 1.1rem; }
+button:disabled { opacity: .4; cursor: default; }
+.path { display: flex; flex-wrap: wrap; gap: .9rem 1.4rem; padding: 1rem 1.25rem 0; }
+.path div { min-width: 0; } .path b { display: block; font-size: .9rem; font-weight: 600; color: var(--muted); margin-bottom: .3rem; }
+.path span { display: flex; flex-wrap: wrap; gap: .3rem; } .path button { font-size: .87rem; padding: .4rem .6rem; }
+.meta { color: var(--muted); font-size: .92rem; margin: 0 0 .6rem !important; }
+.pool { list-style: none; margin: .7rem 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(18.5rem, 1fr)); gap: .3rem .9rem; }
+.pool li { display: grid; grid-template-columns: 1.15rem minmax(0,1fr) auto; gap: .45rem; align-items: center; max-width: none; font-size: .9rem; line-height: 1.35; padding: .28rem .5rem; border: 1px solid var(--grid); border-radius: 6px; }
+.pool .by { width: 1.05rem; height: .8rem; border-radius: 3px; display: flex; overflow: hidden; gap: 1px; } .pool .by i { flex: 1; background: var(--c); }
+.pool .nm { overflow-wrap: break-word; min-width: 0; font-family: var(--code); font-size: .8rem; } .pool .tag { color: var(--muted); font-size: .83rem; white-space: nowrap; }
+.pool li.need { border-color: var(--ink); border-width: 2px; } .pool li.gone { opacity: .55; } .pool li.gone .nm { text-decoration: line-through; }
+.answer { background: var(--sunk); border-radius: 7px; padding: .85rem 1rem; margin: .6rem 0; font-size: .98rem; line-height: 1.6; max-width: 50rem; white-space: pre-line; } .answer mark { background: var(--mark); color: inherit; border-radius: 2px; font-family: var(--code); font-size: .8em; overflow-wrap: anywhere; }
+.stepbody table { margin: .5rem 0 1rem; font-size: .93rem; }
+.paths { display: flex; flex-wrap: wrap; gap: .4rem; padding: 1rem 1.25rem 0; }
+.seq .lane text { fill: var(--ink); font-size: 13.5px; font-weight: 600; } .seq .lane rect { fill: var(--sunk); } .seq .lane line { stroke: var(--line); stroke-dasharray: 3 4; }
+.seq .m { cursor: pointer; } .seq .m text { fill: var(--ink); font-size: 12.6px; paint-order: stroke; stroke: var(--panel); stroke-width: 5px; stroke-linejoin: round; } .seq .m path { fill: none; stroke: var(--muted); stroke-width: 1.7; }
+.seq .m .row { fill: transparent; } .seq .m:hover .row { fill: var(--sunk); } .seq .m.on .row { fill: var(--mark); } .seq .m.on text { stroke: none; } .seq .m:focus { outline: none; } .seq .m:focus-visible .row { fill: var(--mark); }
+.purse { padding: 1rem 1.25rem .25rem; } .purse .whole { display: flex; gap: 2px; height: 28px; max-width: 44rem; } .purse .whole i { border-radius: 4px; background: var(--c); } .purse ul { list-style: none; padding: 0; margin: .6rem 0 0; display: flex; flex-wrap: wrap; gap: .2rem 1.4rem; font-size: .95rem; }
+.find { display: block; width: min(100%, 26rem); font: 400 1rem var(--sans); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: .55rem .8rem; margin: 1rem 0 .4rem; }
+#places table { min-width: 48rem; } #places td, #places th { font-size: .94rem; } #places code { font-size: .8rem; }
+.gate .chart { max-width: 52rem; margin: 1.5rem 0; }
+.sources { color: var(--muted); font-size: .93rem; line-height: 1.5; margin-top: 1.5rem !important; }
+
+@media (max-width: 60rem) {
+  .shell { display: block; } main { padding: 1.25rem 1rem 4rem; }
+  .side { position: static; height: auto; padding: 1.25rem 1rem 0; } .side ol { display: flex; flex-wrap: wrap; gap: 0 1.2rem; }
+  .stages summary { grid-template-columns: 1fr; } .stages .more { padding-left: .25rem; } .stages dl { grid-template-columns: 1fr; gap: 0; } .stages dd { margin-bottom: .6rem; }
+  .pair { grid-template-columns: minmax(0, 1fr); }
+}
+@media print { .side, .stepnav { display: none; } .shell { display: block; } .figure, .chart { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<div class="shell">
+<nav class="side" aria-label="Chapters">
+  <strong>How CodeGraph RAG works</strong>
+  <ol id="toc"></ol>
+  <button type="button" id="theme">Switch theme</button>
+</nav>
+<main>
+<header>
+  <h1>How CodeGraph RAG works</h1>
+  <p>You ask a question about FastAPI's source code. The system finds the code that answers it, writes an answer, and points at the exact lines behind each claim. It finds code in two ways: by searching text, and by following a graph of what calls what. Everything else exists to combine those two, check the result, measure it, and keep it running.</p>
+</header>
+
+<section id="map" data-title="The system on one page">
+  <h2>The system on one page</h2>
+  <p>Read the map from top to bottom. The top row is prepared before anyone asks anything. The middle row runs for every question. The bottom row stores, records and measures. Select any part to see what it does and why it is there.</p>
+  <div class="figure" id="fig-map">
+    <div class="bar">
+      <span class="choice" role="group" aria-label="Where it runs">
+        <button type="button" data-where="all" aria-pressed="true">Everything</button><button type="button" data-where="local" aria-pressed="false">On your Mac</button><button type="button" data-where="prod" aria-pressed="false">The live site</button>
+      </span>
+      <span class="key" style="--c:var(--text-side)"><i></i>Text search</span>
+      <span class="key" style="--c:var(--graph-side)"><i></i>Code graph</span>
+      <span class="key" style="--c:var(--model-side)"><i></i>AI models</span>
+    </div>
+    <div class="scroll"></div>
+    <div class="below" aria-live="polite"></div>
+  </div>
+  <p>The same three colors are used all the way through: blue for anything that treats code as text to search, orange for the code graph, green for calls to AI models.</p>
+  <h3>The idea behind it</h3>
+  <p>Text search is good at "what status code does FastAPI send when validation fails?", because the answer looks like the question. It is poor at "which functions call <code>get_dependant</code>?", because the callers do not talk about being callers. That answer is a structure, not a passage. So the project builds the structure once, by reading the code with a parser, and lets the agent choose which kind of search a question needs.</p>
+</section>
+
+<section id="stages" data-title="What each stage built">
+  <h2>What each stage built</h2>
+  <p>The evaluation dataset came second, before any search existed, so every later stage could be measured against the same questions. Open a stage for what it added, what it measured, and what was tried and dropped.</p>
+  <ol class="stages" id="stagelist"></ol>
+  <h3>How the scores moved</h3>
+  <p>Three measurements, each comparing like with like. They cannot be put on one chart: they use different questions, different answer models and different measures.</p>
+  <div class="charts">
+    <figure class="chart" id="c-recall" style="margin:0"></figure>
+    <figure class="chart" id="c-dev" style="margin:0"></figure>
+    <figure class="chart" id="c-test" style="margin:0"></figure>
+  </div>
+  <p>The middle chart rests on only 20 questions, and repeating a run moves a single question by 7.2 points on average, so read its direction and not its decimals. The right-hand chart is the one to quote: 50 questions held back until the end, with an overall gain of 6.7 points (95% interval 0.9 to 13.6).</p>
+  <p class="sources">Run files: <code>evals/fastapi-0124309/results/</code>. Tables and intervals: <a href="stages/stage-03-hybrid-retrieval.md">Stage 3</a> and <a href="stages/stage-08-full-evaluation.md">Stage 8</a>. D* costs and times are left out here because those runs were partly cached; see "Facts" in the <a href="stages/stage-13-documentation.md">Stage 13 file</a>.</p>
+</section>
+
+<section id="graphs" data-title="Two different graphs">
+  <h2>Two different graphs</h2>
+  <p>The project has two things called a graph, and they have nothing in common except the word. The <strong>LangGraph graph</strong> is the agent's program: its nodes are steps, and it says what to do next. The <strong>code graph</strong> is a map of FastAPI: its nodes are functions and classes, and it says what calls what.</p>
+  <div class="bar" style="padding:0">
+    <button type="button" id="meet" aria-pressed="false">Show where they meet</button>
+  </div>
+  <div class="pair">
+    <div class="figure" id="fig-lang"><h4>The LangGraph graph</h4><p>A node is a step the agent takes. An edge is what may come next.</p><div class="scroll"></div></div>
+    <div class="figure" id="fig-code"><h4>The code graph</h4><p>A node is a piece of FastAPI. An edge is a fact about the code. This is one real corner of it.</p><div class="scroll"></div></div>
+  </div>
+  <p>Two things are simplified on the left. A question may use one search or both. And after a rewrite the text search always runs again, while the code graph is asked again only if the rewrite names something to start from.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th></th><th>LangGraph graph</th><th>Code graph</th></tr></thead>
+    <tbody>
+      <tr><th>A node is</th><td>A Python function that reads and updates the agent's state</td><td>A module, class, function or method in FastAPI, or something outside it such as <code>starlette.routing.Route</code></td></tr>
+      <tr><th>An edge is</th><td>"Then go here", sometimes with a condition</td><td>A relation in the source: contains, imports, calls, inherits, or depends on</td></tr>
+      <tr><th>Size</th><td>8 nodes</td><td>9,151 nodes and 26,666 edges (FastAPI 0.165.2)</td></tr>
+      <tr><th>Who made it</th><td>Written by hand</td><td>Built from the source by a parser, with no AI model, in about 3 seconds</td></tr>
+      <tr><th>Changes when</th><td>You change the agent</td><td>FastAPI changes: it is rebuilt for each release</td></tr>
+      <tr><th>Lives in</th><td><a href="../src/codegraph/agent/graph.py"><code>codegraph.agent</code></a>, using the LangGraph library</td><td><a href="../src/codegraph/graph/store.py"><code>codegraph.graph</code></a>, using NetworkX, loaded into memory from one JSON file</td></tr>
+      <tr><th>Used for</th><td>Running every question</td><td>Looking things up while a question runs</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Where they meet</h3>
+  <p>Three of the agent's eight steps read the code graph:</p>
+  <ul>
+    <li><strong>route</strong> takes the code names out of the question and finds each one's node, without searching. "Security" becomes <code>fastapi.param_functions.Security</code>.</li>
+    <li><strong>graph_search</strong> is the main one. Claude Haiku picks from seven tools such as <code>get_callers</code> and <code>get_path</code>, and the project's own code walks the code graph to answer them.</li>
+    <li><strong>merge</strong> can keep a piece of code that would have been cut, if the code graph shows it links two important pieces. This is a safety net: in the last release evaluation it acted once in 152 merges.</li>
+  </ul>
+  <p>The corner drawn above is what <code>get_callers("get_authorization_scheme_param")</code> walks: six methods call that function, each at a known line. Text search has no direct way to know that list is complete.</p>
+  <h3>How sure the code graph is</h3>
+  <p>Python does not say which method <code>x.run()</code> calls until the program runs, so each edge records how it was worked out and how far to trust it.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Confidence</th><th>How the call was resolved</th><th class="num">CALLS edges</th><th class="num">Correct in the sample</th></tr></thead>
+    <tbody>
+      <tr><th>High</th><td>The name leads straight to its definition: through an import, or <code>self.method()</code> inside its class</td><td class="num">8,085</td><td class="num">10 of 10</td></tr>
+      <tr><th>Medium</th><td>The object's type is clear one step away: <code>client = TestClient(app)</code>, or <code>request: Request</code></td><td class="num">4,391</td><td class="num">9 of 9</td></tr>
+      <tr><th>Low</th><td>The type is unknown, but only one class in the repo has a method with that name</td><td class="num">40</td><td class="num">9 of 10</td></tr>
+    </tbody>
+  </table></div>
+  <p>The tools use medium and above unless asked otherwise. Counting the other edge types, 47 of 48 sampled edges were right when checked one by one against the source. When a call cannot be resolved it is recorded as unresolved rather than guessed: 14.3% of the library's own calls, mostly methods on an object whose type the parser cannot tell, such as <code>request.headers.get</code>. That gap is real. A function or class that is stored in a variable and called later has no edge either.</p>
+  <p class="sources">Built and checked in <a href="stages/stage-04-code-graph.md">Stage 4</a>; the seven tools in <a href="stages/stage-05-graph-tools.md">Stage 5</a>.</p>
+</section>
+
+<section id="ingestion" data-title="From source files to an index">
+  <h2>From source files to an index</h2>
+  <p>Ingestion runs before any question. It reads the same Python files twice, for two different purposes: once to cut them into searchable pieces, once to work out how they connect. Documentation pages take only the first path.</p>
+  <div class="figure" id="fig-ingest"><div class="scroll"></div><div class="below" aria-live="polite"></div></div>
+  <h3>Follow one function through</h3>
+  <p><code>get_authorization_scheme_param</code> is seven lines long. It splits an <code>Authorization</code> header into its scheme and its value. Everything below is what the project really stored for it.</p>
+  <div class="figure" id="walk"><div class="steps" role="group" aria-label="Steps"></div><div class="stepbody" aria-live="polite"></div><div class="stepnav"><button type="button" data-go="-1">Previous</button><button type="button" data-go="1">Next</button></div></div>
+  <h3>What counts as a chunk</h3>
+  <p>A chunk is one unit of meaning, not a fixed number of characters, so a search result is always something you could point at in an editor.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Kind</th><th>What it holds</th><th class="num">Chunks</th></tr></thead>
+    <tbody>
+      <tr><th>Function</th><td>The exact source, decorators included. Functions inside functions get their own chunk too</td><td class="num">6,061</td></tr>
+      <tr><th>Documentation section</th><td>A Markdown page cut at its headings</td><td class="num">1,670</td></tr>
+      <tr><th>Module</th><td>A file's outline: its docstring, imports and constants, with definitions as one-line stubs. Left out when a file holds nothing but definitions</td><td class="num">1,004</td></tr>
+      <tr><th>Class</th><td>An outline: the docstring and fields, with each method as a one-line stub</td><td class="num">979</td></tr>
+      <tr><th>Method</th><td>The exact source of one method</td><td class="num">446</td></tr>
+      <tr><th>Total</th><td>From 1,358 files. Tests are 6,485 chunks, documentation 1,670, example apps 1,304, and the library itself only 701</td><td class="num">10,160</td></tr>
+    </tbody>
+  </table></div>
+  <p>Classes are outlines for a practical reason: <code>FastAPI</code> alone is a 5,079-line class. Its methods are chunks of their own, so repeating them inside the class would only add noise. Tests outnumber the library about nine to one. Hiding them was tried and rejected, because some questions are answered only by a test.</p>
+  <h3>When a function is too long</h3>
+  <p>A chunk may hold about 1,500 tokens. Longer definitions are split where the syntax allows, never in the middle of a statement if it can be helped. <code>solve_dependencies</code> becomes two parts: lines 668 to 805 and lines 806 to 826. They share the name <code>fastapi.dependencies.utils.solve_dependencies</code>, and each has its own ID ending in <code>#part1</code> or <code>#part2</code>. In all, 122 definitions were split into 392 parts.</p>
+  <h3>One name ties the two sides together</h3>
+  <p>The chunker names each definition the way Python does: <code>fastapi.security.http.HTTPBearer.__call__</code>. The code graph uses that same name as the node's ID. So when the graph finds a caller, the project already knows which chunk holds its source, with no matching step that could go wrong. This one decision is what makes it possible to merge the two kinds of search later.</p>
+  <h3>How the code graph is built</h3>
+  <p>Three passes over the parsed files, each using what the one before it found:</p>
+  <ol>
+    <li><strong>Definitions.</strong> A node for every module, class, function and method, and an edge from each container to what it holds.</li>
+    <li><strong>Imports.</strong> Each import is followed to where the thing is really defined. <code>from fastapi import Depends</code> leads to <code>fastapi.param_functions.Depends</code>. Anything outside the repo becomes an external node.</li>
+    <li><strong>References.</strong> Which class inherits from which, which function calls which, and which one is declared with <code>Depends</code> or <code>Security</code>. That last kind matters for FastAPI: the framework calls a dependency for you, so no ordinary call exists in the source.</li>
+  </ol>
+  <p>The parser is tree-sitter. Python's own <code>ast</code> module then checks the result as an independent second opinion, and a rebuild must come out identical byte for byte. The imports and base classes were also compared with FastAPI actually running: 805 of 805 imported names and 124 of 124 classes agreed.</p>
+  <p class="sources">Code: <a href="../src/codegraph/ingestion/pipeline.py"><code>ingestion/pipeline.py</code></a>, <a href="../src/codegraph/retrieval/index.py"><code>retrieval/index.py</code></a>, <a href="../src/codegraph/graph/build.py"><code>graph/build.py</code></a>. Decisions: <a href="stages/stage-01-parsing-chunking.md">Stage 1</a>, <a href="stages/stage-03-hybrid-retrieval.md">Stage 3</a>, <a href="stages/stage-04-code-graph.md">Stage 4</a>. All counts are for the pinned FastAPI 0.165.2, which the evaluation uses; the live site serves a newer release.</p>
+</section>
+
+<section id="question" data-title="One question, start to end">
+  <h2>One question, start to end</h2>
+  <p>This is a real question from the release evaluation, with what the agent really did at each step. It was chosen because it passes through every part of the agent: both searches, a second try, a rejected draft and a correction. Most questions take a shorter path.</p>
+  <div class="figure" id="fig-q"><div class="path" role="group" aria-label="Steps of the run"></div><div class="stepbody" aria-live="polite"></div><div class="stepnav"><button type="button" data-go="-1">Previous</button><button type="button" data-go="1">Next</button></div></div>
+  <h3>What this run teaches</h3>
+  <ul>
+    <li><strong>The judge gave it full marks, and the agent still doubted itself.</strong> The answer covers all three facts the question needs. The agent labeled it <code>partial</code> because the grader's confidence was 0.89 and the bar is 0.90. That caution is common: 49 of the 78 answers in the release run are labeled partial. They average 87.5 on correctness, against 96.8 for those labeled <code>answered</code>, so the label means something, but most partial answers are good.</li>
+    <li><strong>Here, the second round did not help.</strong> All three needed pieces were in hand after the first. The second round brought in new code, and the limit of 20 pushed out part 1 of <code>solve_dependencies</code>. That part holds the recursive call at line 723, which is exactly what the final answer says it could not find. Over all the tuning questions one retry is still worth having: without it, correctness fell by 11 points.</li>
+    <li><strong>The correction fixed a file name, not a fact.</strong> The first draft was right, but cited <code>utils.py</code> instead of the full path. Of the 15 answers revised in that run, 3 were sent back for this alone. Here that cost four seconds and more than a quarter of the question's price, so accepting a short name when only one file fits would be a cheap improvement.</li>
+    <li><strong>The pinned piece made no difference.</strong> This is the only question in the run where the code graph rescued a cut chunk. The grader then called that chunk only partly useful, and both pieces it connected irrelevant.</li>
+  </ul>
+  <p>Of the 19 seconds, 9.3 went to writing the two drafts and 7 to choosing and running code-graph lookups. Writing was also about half of the $0.0087 it cost. The route and the first text search came from stored results, so the same question asked fresh takes about a second longer.</p>
+  <p class="sources">Question <code>multi_hop-014</code> in <code>release-v1-dstar-fix1.json</code>, with each step's decision read from its Langfuse trace by <a href="../scripts/walkthrough_example.py"><code>scripts/walkthrough_example.py</code></a>.</p>
+</section>
+
+<section id="rules" data-title="The agent's rules">
+  <h2>The agent's rules</h2>
+  <p>The agent is not free to do whatever it likes. It is a fixed workflow in which AI models make small, specific choices, and ordinary code decides what those choices lead to. Every loop has a limit, so every run ends. Pick a situation to see the path it takes.</p>
+  <div class="figure" id="fig-rules"><div class="paths" role="group" aria-label="Situations"></div><div class="scroll"></div><div class="below" aria-live="polite"></div></div>
+  <h3>Who decides what</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Choice</th><th>Made by</th><th>What code does with it</th></tr></thead>
+    <tbody>
+      <tr><th>Which search to use</th><td>Jev</td><td>Runs text search, the code graph, or both at the same time</td></tr>
+      <tr><th>Which code names the question mentions</th><td>Claude Haiku</td><td>Looks each one up in the code graph. A name the question does not contain is dropped</td></tr>
+      <tr><th>Which graph lookups to make</th><td>Claude Haiku</td><td>Runs them itself, skips repeats, and returns bad arguments to be corrected</td></tr>
+      <tr><th>What each piece of code is worth, and whether it is enough</th><td>Jev</td><td>Drops the irrelevant pieces, then compares the confidence with 0.90</td></tr>
+      <tr><th>A better search</th><td>Claude Haiku</td><td>Runs it and adds the results to what was already found</td></tr>
+      <tr><th>The answer</th><td>Claude Haiku</td><td>Checks that each citation points at lines the model was really shown</td></tr>
+      <tr><th>Whether each sentence is supported</th><td>Jev</td><td>Sends the answer back once if any sentence, or any citation, fails</td></tr>
+    </tbody>
+  </table></div>
+  <h3>The limits, and where they came from</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Limit</th><th>Value</th><th>Why this value</th></tr></thead>
+    <tbody>
+      <tr><th>Extra search rounds</th><td>1</td><td>None lost 11 points. Two scored no better than one and took 2.5 seconds longer</td></tr>
+      <tr><th>Confidence needed to stop searching</th><td>0.90</td><td>Lower bars stopped too early. When Haiku decides in Jev's place it is 0.80, since the two models are confident in different ways</td></tr>
+      <tr><th>Results from a text search</th><td>10</td><td>The best 10 of 50 reranked. Reranking only 25 lost 10 points</td></tr>
+      <tr><th>Pieces kept after a merge</th><td>20</td><td>What fits in one grading request</td></tr>
+      <tr><th>Graph lookups in a round</th><td>4</td><td>Planned in at most two goes, so the second can use what the first found</td></tr>
+      <tr><th>Corrections</th><td>1</td><td>After that the answer is returned and marked if a sentence is still unsupported</td></tr>
+      <tr><th>Length of a test shown to the answer model</th><td>30 lines</td><td>Longer tests are cut to the lines around the question's words. This removed 14% of the reading with no loss</td></tr>
+    </tbody>
+  </table></div>
+  <h3>The three kinds of answer</h3>
+  <ul>
+    <li><strong>answered</strong>: the grader was confident enough that the code found covers the question.</li>
+    <li><strong>partial</strong>: it was not, but something relevant was found. The answer says what it could not find.</li>
+    <li><strong>refused</strong>: nothing relevant was found. The reply is one fixed sentence, written without a model, so there is nothing to make up.</li>
+  </ul>
+  <h3>When something breaks</h3>
+  <p>The rule is to carry on more cautiously where that is safe, to record it, and to stop where it is not.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>What fails</th><th>What happens</th></tr></thead>
+    <tbody>
+      <tr><th>Jev</th><td>Claude Haiku makes the same decision. Slower, about equally accurate</td></tr>
+      <tr><th>The route, from both models</th><td>Both searches run, since that covers either choice</td></tr>
+      <tr><th>Finding names in the question</th><td>The graph lookups are planned without them</td></tr>
+      <tr><th>Ordering by relevance in the merge</th><td>The order in which things were found is used</td></tr>
+      <tr><th>The grading, from both models</th><td>The answer is written from everything found, and marked partial</td></tr>
+      <tr><th>The rewrite, or a rewrite that repeats an earlier search</th><td>The loop stops, and the answer uses what there is</td></tr>
+      <tr><th>The final check, from both models</th><td>The answer is returned and marked as unchecked</td></tr>
+      <tr><th>The search database, the embedding service, or the model that plans or answers</th><td>The run ends with an error. There is no safe way to go on</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sources">Code: <a href="../src/codegraph/agent/graph.py"><code>agent/graph.py</code></a> draws the workflow, <a href="../src/codegraph/agent/loop.py"><code>agent/loop.py</code></a> holds the grading and retry rules, <a href="../src/codegraph/agent/grounding.py"><code>agent/grounding.py</code></a> the final check. The limits were chosen in <a href="stages/stage-08-full-evaluation.md">Stage 8</a>.</p>
+</section>
+
+<section id="measure" data-title="How quality is measured">
+  <h2>How quality is measured</h2>
+  <p>An agent that sounds right is easy to build. The evaluation exists to know whether it is right, and to notice when a change makes it worse.</p>
+  <div class="figure" id="fig-measure"><div class="scroll"></div><div class="below" aria-live="polite"></div></div>
+  <h3>The questions</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Set</th><th class="num">Size</th><th>What it is for</th><th class="num">In the release test</th></tr></thead>
+    <tbody>
+      <tr><th>Tuning questions (dev)</th><td class="num">20</td><td>Looked at freely while choosing settings, so their scores flatter the agent</td><td class="num">0</td></tr>
+      <tr><th>Held-back questions (test)</th><td class="num">50</td><td>Used to report results, not to choose settings</td><td class="num">43</td></tr>
+      <tr><th>The verified set</th><td class="num">20</td><td>Came from outside the project and is never edited or tuned on. The most independent check there is</td><td class="num">20</td></tr>
+      <tr><th>Conversations</th><td class="num">33</td><td>Follow-up questions. Built on tuning questions, so they catch breakage but do not prove quality</td><td class="num">15</td></tr>
+      <tr><th>Release test</th><td class="num">78</td><td>The mix of the above that every change to the agent must pass</td><td class="num">78</td></tr>
+    </tbody>
+  </table></div>
+  <h3>What is scored</h3>
+  <ul>
+    <li><strong>Evidence.</strong> Each question lists the pieces of code that prove its answer. Ordinary code checks whether the agent found and cited them. No opinion is involved.</li>
+    <li><strong>Correctness.</strong> Each question has a short list of facts a right answer must contain. A judge model marks each one as covered, missing or contradicted. The score is the share covered.</li>
+    <li><strong>Faithfulness.</strong> The judge reads each sentence next to the lines it cites and says whether they support it. This score is noisy, so only its average is used.</li>
+  </ul>
+  <h3>Can the judge be trusted?</h3>
+  <p>You graded 24 answers without knowing which version wrote them, and the judge graded the same ones. On whether an answer is correct you agreed 95.8% of the time. On single sentences you agreed 83.2%, which is only moderately better than chance, since most sentences are fine anyway. So decisions rest on correctness, not on faithfulness.</p>
+  <h3>Who checked what</h3>
+  <p>This matters more than any score, because Claude did much of the checking and also writes the answers and judges them.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Part</th><th>Made by</th><th>Checked by</th></tr></thead>
+    <tbody>
+      <tr><th>The 70 questions and their evidence</th><td>Claude, one by one</td><td>Claude, against the source with search and Python's parser</td></tr>
+      <tr><th>The facts each answer must contain</th><td>Claude Haiku, from the reference answers</td><td>Claude</td></tr>
+      <tr><th>The sample of 48 code-graph edges</th><td>A random draw</td><td>Claude, reading the source. All library imports and base classes that could be compared were also checked against FastAPI running</td></tr>
+      <tr><th>The conversations</th><td>Claude</td><td><strong>You</strong>: 33 accepted, 2 rejected</td></tr>
+      <tr><th>The judge</th><td>Claude Haiku</td><td><strong>You</strong>, by grading 24 answers blind</td></tr>
+      <tr><th>The verified set</th><td>Outside the project</td><td>Outside the project</td></tr>
+    </tbody>
+  </table></div>
+  <h3>The gate</h3>
+  <p>CI cannot run the agent: that needs keys and costs money. So the result of a run is saved in the repository, and CI asks two questions about it. <strong>Is it a run of this code?</strong> The saved run records its prompts, settings, models and dataset, and any difference fails the build. <strong>Is it good enough?</strong> Every ability has its own minimum, set at the measured level minus the usual wobble between runs. In practice, a change to the agent cannot be merged until a new run, costing about 40 cents, has passed.</p>
+  <div class="gate"><figure class="chart" id="c-gate"></figure></div>
+  <h3>What these numbers cannot tell you</h3>
+  <ul>
+    <li><strong>Whether it works on other code.</strong> Everything is measured on FastAPI. The test on a second library was skipped.</li>
+    <li><strong>Small differences.</strong> Running the same setup twice moves a question by 7.2 points on average. A change of a few points on 20 questions means nothing.</li>
+    <li><strong>How it behaves under load,</strong> or whether the API gives the same scores as the agent alone. Those runs were put off.</li>
+  </ul>
+  <p class="sources">The guide to the questions: <a href="../evals/README.md"><code>evals/README.md</code></a>. The minimums: <a href="../evals/fastapi-0124309/gate.yaml"><code>gate.yaml</code></a>. How the release test was put together: <a href="stages/eval-01-release-dataset.md">Eval 1</a>.</p>
+</section>
+
+<section id="request" data-title="A request in production">
+  <h2>A request in production</h2>
+  <p>The agent answers questions. Everything around it decides who may ask, makes sure nobody spends more than they should, and shows progress while they wait. This is one question on the live site, from top to bottom. Select any line for the detail.</p>
+  <div class="figure" id="fig-seq"><div class="scroll seq"></div><div class="below" aria-live="polite"></div></div>
+  <p>The UI makes none of these decisions. It passes on who the visitor is and shows what comes back, so replacing it would not weaken a single rule. The API has no public address at all: only the UI can reach it.</p>
+  <h3>What can say no</h3>
+  <p>The checks run in this order, and each one happens before any money is spent.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Check</th><th>Limit</th><th>What the visitor reads</th></tr></thead>
+    <tbody>
+      <tr><th>Is this the UI, and is the person signed in?</th><td>A session of 30 days, unless access was withdrawn</td><td>Your session has ended. Sign in again.</td></tr>
+      <tr><th>Is the index ready?</th><td>Not while it is being updated</td><td>The index is being updated.</td></tr>
+      <tr><th>Is there room in this conversation?</th><td>20 questions, kept for 24 hours</td><td>This conversation is full: start a new one.</td></tr>
+      <tr><th>Too many questions in a minute?</th><td>10 for each person</td><td>Too many requests for now.</td></tr>
+      <tr><th>Is there money left today, for everyone together?</th><td>$1.00 a day</td><td>Today's spending limit is reached.</td></tr>
+      <tr><th>Is another question of theirs still running?</th><td>One at a time</td><td>Another question of yours is still being answered.</td></tr>
+      <tr><th>Does this person have money left?</th><td>$0.30 in all, unless the admin adds more</td><td>Your budget for this demo is used up.</td></tr>
+      <tr><th>Is a place free to run it?</th><td>4 at once and 4 waiting, for up to 15 seconds</td><td>The service is busy.</td></tr>
+    </tbody>
+  </table></div>
+  <h3>How a budget cannot be cheated</h3>
+  <p>The price of a question is only known when it is finished. Checking the balance first and charging later would let someone open ten tabs and start ten questions on the same last cent. So the API first <strong>holds</strong> $0.03, more than twice the dearest question measured, and settles the real price at the end. Take a person who has spent $0.12 of their $0.30:</p>
+  <div class="figure" id="fig-purse"><div class="paths" role="group" aria-label="What happens"></div><div class="purse"></div><div class="below" aria-live="polite"></div></div>
+  <h3>Follow-up questions</h3>
+  <p>The agent has no memory. It answers each question on its own, which is how it was measured. So a follow-up is first made complete, and only then given to the agent. A real one from the evaluation:</p>
+  <div class="tablewrap"><table><tbody>
+    <tr><th>First question</th><td>How does OAuth2PasswordBearer get the token out of a request, and what happens when there is none?</td></tr>
+    <tr><th>Follow-up</th><td>And how does <strong>that scheme</strong> end up in the OpenAPI document, both under components.securitySchemes and in each operation's security list?</td></tr>
+    <tr><th>What the agent gets</th><td>And how does <strong>OAuth2PasswordBearer</strong> end up in the OpenAPI document, both under components.securitySchemes and in each operation's security list?</td></tr>
+  </tbody></table></div>
+  <p>Claude Haiku lists the words that point back at the conversation, and ordinary code decides. If there are none, the question goes through exactly as typed, whatever the model wrote. An earlier version let the model decide and it "improved" questions that were already complete. The answer shows how the question was understood, with a button to ask it as typed.</p>
+  <p class="sources">Code: <a href="../src/codegraph/api/app.py"><code>api/app.py</code></a>, <a href="../src/codegraph/api/budget.py"><code>api/budget.py</code></a>, <a href="../src/codegraph/conversation/condenser.py"><code>conversation/condenser.py</code></a>. Running it day to day: <a href="serving.md">the runbook</a>. The limits are the live site's. A load test was never run, so how it behaves when every place is taken rests on unit tests.</p>
+</section>
+
+<section id="access" data-title="How people get in">
+  <h2>How people get in</h2>
+  <p>There are no passwords. A person asks with an email address, you approve, and a personal link signs them in. Select a state to see what it means and what can change it.</p>
+  <div class="figure" id="fig-access"><div class="scroll"></div><div class="below" aria-live="polite"></div></div>
+  <h3>What makes the links safe</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Risk</th><th>What is done about it</th></tr></thead>
+    <tbody>
+      <tr><th>Someone else finds the link later</th><td>It works once. The approval link lasts 7 days, a sign-in link 30 minutes, and a newer one cancels the older</td></tr>
+      <tr><th>A mail scanner opens it first</th><td>Opening the page does nothing. Only pressing its button uses the link</td></tr>
+      <tr><th>The database leaks</th><td>It holds only a fingerprint of each link and session, which cannot be turned back into one</td></tr>
+      <tr><th>Someone tests which addresses have access</th><td>The reply is the same for every address, and never comes in under a second. Without that delay, known addresses took visibly longer</td></tr>
+      <tr><th>Someone floods the form</th><td>5 requests an hour from one connection, 3 a day for one address, 50 people waiting at most</td></tr>
+      <tr><th>A page steals the session</th><td>The browser never gets it. It holds a signed cookie, and the session itself stays on the UI's server</td></tr>
+      <tr><th>Someone must be removed</th><td>Revoking ends their sessions and unused links at once</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Who holds what</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Place</th><th>Holds</th></tr></thead>
+    <tbody>
+      <tr><th>The browser</th><td>A signed cookie that says which visitor this is</td></tr>
+      <tr><th>The UI's server</th><td>The visitor's session, and the UI's own key to the API. Publishing a new version of the UI clears the sessions, so everyone signs in again</td></tr>
+      <tr><th>The API</th><td>The keys to Claude, Jev, Voyage, the database and email. Fingerprints of the keys it accepts</td></tr>
+      <tr><th>The database</th><td>People, their status and budget, every charge, their conversations, and fingerprints of links and sessions</td></tr>
+    </tbody>
+  </table></div>
+  <p>You are the admin because your address is in the API's settings. The admin page, the command line (<code>codegraph users</code>) and the API share one set of rules. Up to 10 people can have access, and you are not counted.</p>
+  <p class="sources">Code: <a href="../src/codegraph/api/accounts.py"><code>api/accounts.py</code></a>, <a href="../src/codegraph/api/auth.py"><code>api/auth.py</code></a>, <a href="../src/codegraph/api/store.py"><code>api/store.py</code></a>. The threats that were considered: <a href="stages/stage-12-public-demo.md">Stage 12</a>.</p>
+</section>
+
+<section id="nightly" data-title="Staying up to date">
+  <h2>Staying up to date</h2>
+  <p>FastAPI changes often. The live site follows it without anyone touching it, which takes three things: updating the index cheaply, a nightly job that can be trusted to run alone, and a way to undo.</p>
+  <h3>Updating an index instead of rebuilding it</h3>
+  <p>Most of FastAPI is the same from one release to the next. This is what happened to the chunks between 0.165.2 and 0.166.0:</p>
+  <figure class="chart" id="c-update" style="margin:1.5rem 0;max-width:52rem"></figure>
+  <p>The surprise is the second group. Those 879 chunks did not change at all, but they moved down their file because something was added above them. The header in front of each chunk names its line numbers, so its header text is new and has to be embedded again. Leaving line numbers out was tested. It would make updates three to five times cheaper, but did not improve search and leaned slightly worse, so they stayed.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>What happened to a chunk</th><th>What is done</th></tr></thead>
+    <tbody>
+      <tr><th>Nothing</th><td>Only its release label changes</td></tr>
+      <tr><th>It moved within its file</th><td>New vectors for the version with a header. The ones for the source alone are kept</td></tr>
+      <tr><th>Its code changed</th><td>All four vectors are made again</td></tr>
+      <tr><th>It moved to another file</th><td>Counts as one removed and one added, but the vectors of its source are found and reused</td></tr>
+      <tr><th>It was deleted</th><td>Removed, and only after everything new has been written</td></tr>
+    </tbody>
+  </table></div>
+  <p>An update marks the index as unfinished before it starts and removes the mark last. If it crashes halfway, running it again finds the mark and completes the job. The code graph is simply rebuilt. That takes about three seconds, and a change in one file can alter what a call in another file means.</p>
+  <h3>The nightly job</h3>
+  <p>It runs on GitHub's machines, which start empty each time. What the site serves is recorded in one place only: two settings on Railway, the address of an archive and its checksum. Pick a situation to see how far the job gets.</p>
+  <div class="figure" id="fig-nightly"><div class="paths" role="group" aria-label="Situations"></div><div class="scroll"></div><div class="below" aria-live="polite"></div></div>
+  <p>Everything before the switch leaves the site alone. It is scheduled for 05:07 in Israel, but GitHub starts such jobs when it can: the first scheduled run, on 24 December, began at 12:04.</p>
+  <h3>The first real update, and why it failed twice</h3>
+  <p>This is worth knowing, because both mistakes were in places the tests could not see.</p>
+  <ol>
+    <li><strong>Two systems waited for each other.</strong> Railway was set to deploy only after GitHub's checks had finished. The nightly job is itself one of those checks, and it was waiting for Railway. The setting is now off for the API, and the job recognizes this case.</li>
+    <li><strong>The label said one thing and the contents another.</strong> When Qdrant restores a copy over an existing collection, it replaces the entries but keeps the old description. The API saw the old release's name and refused to serve. Going back trusted the same label and restored nothing. The rehearsal had missed it because it restored into an empty collection. Now the old collection is deleted first, and the API also compares the number of entries.</li>
+  </ol>
+  <p>After the fix, the site moved to 0.168.4 in a run of 92 seconds. The update itself had cost $0.068.</p>
+  <h3>What runs on the live site</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Railway service</th><th>What it is</th><th>Reachable from</th><th>When it is redeployed</th></tr></thead>
+    <tbody>
+      <tr><th><code>ui</code></th><td>The NiceGUI interface</td><td>The Internet</td><td>Everyone is signed out</td></tr>
+      <tr><th><code>api</code></th><td>The API and the agent, with the bundle on its disk</td><td>The other services</td><td>Answers in progress get 30 seconds to finish, then it is away for a moment</td></tr>
+      <tr><th><code>qdrant</code></th><td>The search index</td><td>The other services</td><td>Search is away for a moment</td></tr>
+      <tr><th><code>db-backup</code></th><td>A copy of the database every night, the last 7 kept</td><td>Nothing</td><td>Nothing is interrupted</td></tr>
+    </tbody>
+  </table></div>
+  <p>Merging to <code>main</code> starts a deployment. CI must be green before you merge, since the API does not wait for it. When the API starts, it checks that it has the archive its settings name. If not, it downloads it, verifies the checksum, restores the index into Qdrant, and only then starts answering.</p>
+  <p class="sources">Code: <a href="../src/codegraph/incremental.py"><code>incremental.py</code></a>, <a href="../src/codegraph/serving/nightly.py"><code>serving/nightly.py</code></a>, <a href="../src/codegraph/serving/bootstrap.py"><code>serving/bootstrap.py</code></a>, <a href="../.github/workflows/nightly-index.yml"><code>nightly-index.yml</code></a>. Every setting on Railway: <a href="../deploy/railway.md"><code>deploy/railway.md</code></a>. What to do when the job fails: <a href="serving.md">the runbook</a>.</p>
+</section>
+
+<section id="places" data-title="Where things are">
+  <h2>Where things are</h2>
+  <p>Type a word to narrow the list, such as "budget", "rerank" or "citation".</p>
+  <label for="find" class="meta">Find</label>
+  <input class="find" id="find" type="search" autocomplete="off">
+  <p class="meta" id="found" aria-live="polite"></p>
+  <div class="tablewrap"><table><thead><tr><th>What</th><th>Code</th><th>Tests</th><th>Decided in</th><th>Try it</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <p class="sources">Commands start with <code>uv run codegraph</code>. Those marked "paid" call AI services and cost a little. All settings and their defaults are in <a href="../src/codegraph/config/settings.py"><code>config/settings.py</code></a>.</p>
+</section>
+</main>
+</div>
+<div class="tip" role="status"></div>
+<!-- Written by scripts/walkthrough_example.py; do not edit by hand. -->
+<script type="application/json" id="example">
+{"id":"multi_hop-014","trace":"f8b29403ca449bead19a2019ac5f26ab","question":"My auth dependency takes a SecurityScopes parameter. When it is reached through a chain of Security(..., scopes=[...]) declarations, how does FastAPI work out the list of scopes it receives?","status":"partial","ms":19115,"usd":0.008671544,"gold":["fastapi.dependencies.utils.get_dependant","fastapi.dependencies.models._get_oauth_scopes","fastapi.dependencies.utils.solve_dependencies#part2"],"correctness":1.0,"visits":[{"node":"route","round":0,"ms":3,"usd":0.0,"cached":true,"route":"both","probabilities":{"lookup":0.02,"structural":0.01,"both":0.97},"entities":[{"text":"SecurityScopes","kind":"name","status":"resolved","resolved_to":"fastapi.security.oauth2.SecurityScopes","candidates":[]},{"text":"Security","kind":"name","status":"resolved","resolved_to":"fastapi.param_functions.Security","candidates":[]},{"text":"the code that combines the scopes from nested security dependencies into the list passed to a dependency","kind":"description","status":"unchecked","resolved_to":null,"candidates":[]}]},{"node":"graph_search","round":0,"ms":4949,"usd":0.00063716,"cached":false,"calls":[{"tool":"find_entity","arguments":{"name":"code that combines the scopes from nested security dependencies into the list passed to a dependency"},"chunks":0,"outline":["find_entity('code that combines the scopes from nested security dependencies into the list passed to a dependency'): best match first.","  1. fastapi.openapi.utils._get_openapi_security_definitions (function, fastapi/openapi/utils.py:132-156)","  2. fastapi.dependencies.models._get_oauth_scopes (function, fastapi/dependencies/models.py:76-84)","  3. fastapi.openapi.utils._get_openapi_dependency_data (function, fastapi/openapi/utils.py:99-129)"]},{"tool":"get_callers","arguments":{"name":"fastapi.security.oauth2.SecurityScopes","contexts":["signature","body","module"]},"chunks":2,"outline":["get_callers('fastapi.security.oauth2.SecurityScopes')","  start → fastapi.security.oauth2.SecurityScopes (class, fastapi/security/oauth2.py:653-693), by exact name","  depth 1; min_confidence=medium, contexts=['signature', 'body', 'module']. 1 callers.","  fastapi.dependencies.utils.solve_dependencies  fastapi/dependencies/utils.py:817  calls it [high, scope]: values[dependant.security_scopes_param_name] = SecurityScopes("]},{"tool":"get_callees","arguments":{"name":"fastapi.dependencies.utils.solve_dependencies","contexts":["body"]},"chunks":14,"outline":["get_callees('fastapi.dependencies.utils.solve_dependencies')","  start → fastapi.dependencies.utils.solve_dependencies (function, fastapi/dependencies/utils.py:668-826), by exact name","  depth 1; min_confidence=medium, contexts=['body']. 16 callees; 1 more at low confidence.","  fastapi.background.BackgroundTasks  fastapi/dependencies/utils.py:812  called [high, scope]: background_tasks = BackgroundTasks()","  fastapi.dependencies.models._get_cache_key  fastapi/dependencies/utils.py:739  called [high, scope]: sub_dependant_cache_key = _get_cache_key(","  fastapi.dependencies.models._get_oauth_scopes  fastapi/dependencies/utils.py:718, 818  called [high, scope]: parent_oauth_scopes=_get_oauth_scopes(dependant=sub_dependant),","  fastapi.dependencies.models._is_async_gen_callable  fastapi/dependencies/utils.py:745  called [high, scope]: elif _is_gen_callable(use_sub_dependant.call) or _is_async_gen_callable(","  fastapi.dependencies.models._is_coroutine_callable  fastapi/dependencies/utils.py:757  called [high, scope]: elif _is_coroutine_callable(use_sub_dependant.call):"]},{"tool":"get_path","arguments":{"source":"fastapi.param_functions.Security","target":"fastapi.security.oauth2.SecurityScopes"},"chunks":0,"outline":["get_path('fastapi.param_functions.Security' → 'fastapi.security.oauth2.SecurityScopes')","  source → fastapi.param_functions.Security (function, fastapi/param_functions.py:2517-2605), by exact name","  target → fastapi.security.oauth2.SecurityScopes (class, fastapi/security/oauth2.py:653-693), by exact name","  at most 6 hops; min_confidence=medium. 0 shortest paths.","  No path within 6 hops at these filters.","  None exists at any length or confidence in the code graph."]}],"found":["fastapi.security.oauth2.SecurityScopes","fastapi.dependencies.utils.solve_dependencies#part2","fastapi.dependencies.utils.solve_dependencies#part1","fastapi.background.BackgroundTasks","fastapi.dependencies.models._get_cache_key","fastapi.dependencies.models._get_oauth_scopes","fastapi.dependencies.models._is_async_gen_callable","fastapi.dependencies.models._is_coroutine_callable","fastapi.dependencies.models._is_gen_callable","fastapi.dependencies.utils.SolvedDependency","fastapi.dependencies.utils._solve_generator","fastapi.dependencies.utils.get_dependant","fastapi.dependencies.utils.request_body_to_args","fastapi.dependencies.utils.request_params_to_args"]},{"node":"hybrid_search","round":0,"ms":54,"usd":0.0,"cached":false,"query":"My auth dependency takes a SecurityScopes parameter. When it is reached through a chain of Security(..., scopes=[...]) declarations, how does FastAPI work out the list of scopes it receives?","found":[["docs/en/docs/advanced/security/oauth2-scopes.md#dependency-tree-and-scopes",0.8641,5],["fastapi.dependencies.models._get_oauth_scopes",0.8485,45],["docs/en/docs/advanced/security/oauth2-scopes.md#more-details-about-securityscopes",0.8348,6],["fastapi.security.oauth2.SecurityScopes",0.8325,1],["fastapi.security.oauth2.SecurityScopes.__init__",0.8311,3],["fastapi.openapi.utils._get_openapi_security_definitions",0.8195,12],["fastapi.dependencies.utils.solve_dependencies#part2",0.8089,23],["tests.test_security_scopes_dont_propagate",0.8041,2],["fastapi.openapi.utils._get_openapi_dependency_data",0.7936,9],["fastapi.dependencies.utils.get_parameterless_sub_dependant",0.7923,11]]},{"node":"merge","round":0,"ms":417,"usd":0.0,"cached":false,"kept":["docs/en/docs/advanced/security/oauth2-scopes.md#dependency-tree-and-scopes","fastapi.dependencies.models._get_oauth_scopes","docs/en/docs/advanced/security/oauth2-scopes.md#more-details-about-securityscopes","fastapi.security.oauth2.SecurityScopes","fastapi.security.oauth2.SecurityScopes.__init__","fastapi.openapi.utils._get_openapi_security_definitions","fastapi.dependencies.utils.solve_dependencies#part2","tests.test_security_scopes_dont_propagate","fastapi.openapi.utils._get_openapi_dependency_data","fastapi.dependencies.utils.get_parameterless_sub_dependant","fastapi.dependencies.utils.get_dependant","fastapi.dependencies.models._get_cache_key","fastapi.dependencies.utils.solve_dependencies#part1","fastapi.dependencies.utils.request_params_to_args","fastapi.dependencies.utils._solve_generator","fastapi.dependencies.utils.request_body_to_args","fastapi.dependencies.utils.SolvedDependency","fastapi.dependencies.models._is_gen_callable","fastapi.dependencies.models._is_coroutine_callable","fastapi.dependencies.models._is_async_gen_callable"],"cut":["fastapi.background.BackgroundTasks"],"both":["fastapi.dependencies.models._get_oauth_scopes","fastapi.security.oauth2.SecurityScopes","fastapi.dependencies.utils.solve_dependencies#part2"],"bridges":[]},{"node":"grade_context","round":0,"ms":270,"usd":0.00048354600000000006,"cached":false,"grades":{"docs/en/docs/advanced/security/oauth2-scopes.md#dependency-tree-and-scopes":"relevant","fastapi.dependencies.models._get_oauth_scopes":"relevant","docs/en/docs/advanced/security/oauth2-scopes.md#more-details-about-securityscopes":"relevant","fastapi.security.oauth2.SecurityScopes":"partial","fastapi.security.oauth2.SecurityScopes.__init__":"partial","fastapi.openapi.utils._get_openapi_security_definitions":"partial","fastapi.dependencies.utils.solve_dependencies#part2":"relevant","tests.test_security_scopes_dont_propagate":"partial","fastapi.openapi.utils._get_openapi_dependency_data":"partial","fastapi.dependencies.utils.get_parameterless_sub_dependant":"partial","fastapi.dependencies.utils.get_dependant":"relevant","fastapi.dependencies.models._get_cache_key":"partial","fastapi.dependencies.utils.solve_dependencies#part1":"partial","fastapi.dependencies.utils.request_params_to_args":"irrelevant","fastapi.dependencies.utils._solve_generator":"irrelevant","fastapi.dependencies.utils.request_body_to_args":"irrelevant","fastapi.dependencies.utils.SolvedDependency":"irrelevant","fastapi.dependencies.models._is_gen_callable":"irrelevant","fastapi.dependencies.models._is_coroutine_callable":"irrelevant","fastapi.dependencies.models._is_async_gen_callable":"irrelevant"},"p":0.89},{"node":"rewrite_query","round":0,"ms":1073,"usd":0.00013543000000000002,"cached":false,"query":"SecurityScopes scopes accumulated from parent dependencies Security dependant scopes merged in get_dependant","entity":"fastapi.dependencies.models._get_oauth_scopes"},{"node":"hybrid_search","round":1,"ms":709,"usd":0.0007446700000000003,"cached":false,"query":"SecurityScopes scopes accumulated from parent dependencies Security dependant scopes merged in get_dependant","found":[["docs/en/docs/advanced/security/oauth2-scopes.md#dependency-tree-and-scopes",0.7777,22],["fastapi.openapi.utils._get_openapi_security_definitions",0.7667,8],["fastapi.dependencies.utils.get_dependant",0.7599,1],["docs/en/docs/advanced/security/oauth2-scopes.md#more-details-about-securityscopes",0.7305,16],["fastapi.dependencies.models._get_oauth_scopes",0.7176,2],["tests.test_dependency_models.test_derived_values_follow_dependency_state",0.7043,5],["fastapi.dependencies.utils.get_parameterless_sub_dependant",0.7021,6],["fastapi.openapi.utils._get_openapi_dependency_data",0.693,3],["fastapi.security.oauth2.SecurityScopes",0.6908,7],["tests.test_security_scopes_dont_propagate",0.6699,13]]},{"node":"graph_search","round":1,"ms":2034,"usd":0.0005878599999999999,"cached":false,"calls":[{"tool":"get_callers","arguments":{"name":"fastapi.dependencies.models._get_oauth_scopes","contexts":["body","signature"],"depth":2},"chunks":12,"outline":["get_callers('fastapi.dependencies.models._get_oauth_scopes')","  start → fastapi.dependencies.models._get_oauth_scopes (function, fastapi/dependencies/models.py:76-84), by exact name","  depth 2; min_confidence=medium, contexts=['body', 'signature']. 10 callers.","  fastapi.dependencies.models._get_cache_key  fastapi/dependencies/models.py:93  calls it [high, scope]: tuple(sorted(set(_get_oauth_scopes(dependant=dependant))))","  fastapi.dependencies.utils.solve_dependencies  fastapi/dependencies/utils.py:718, 818  calls it [high, scope]: parent_oauth_scopes=_get_oauth_scopes(dependant=sub_dependant),","  fastapi.openapi.utils._get_openapi_dependency_data  fastapi/openapi/utils.py:118  calls it [high, scope]: for scope in _get_oauth_scopes(dependant=current_dependant):","  tests.test_dependency_models.test_derived_values_are_not_stored_on_dependant  tests/test_dependency_models.py:145  calls it [high, scope]: assert _get_oauth_scopes(dependant=dependant) == []","  tests.test_dependency_models.test_derived_values_follow_dependency_state  tests/test_dependency_models.py:179  calls it [high, scope]: assert _get_oauth_scopes(dependant=dependant) == [\"parent\", \"own\"]"]},{"tool":"get_callees","arguments":{"name":"fastapi.dependencies.utils.get_dependant","depth":1},"chunks":11,"outline":["get_callees('fastapi.dependencies.utils.get_dependant')","  start → fastapi.dependencies.utils.get_dependant (function, fastapi/dependencies/utils.py:302-380), by exact name","  depth 1; min_confidence=medium. 11 callees.","  fastapi.dependencies.models.Dependant  fastapi/dependencies/utils.py:313  called [high, scope]: dependant = Dependant(","  fastapi.dependencies.models._get_computed_scope  fastapi/dependencies/utils.py:341  called [high, scope]: and _get_computed_scope(dependant=dependant) == \"request\"","  fastapi.dependencies.models._is_async_gen_callable  fastapi/dependencies/utils.py:339  called [high, scope]: or _is_async_gen_callable(dependant.call)","  fastapi.dependencies.models._is_gen_callable  fastapi/dependencies/utils.py:338  called [high, scope]: _is_gen_callable(dependant.call)","  fastapi.dependencies.utils.add_non_field_param_to_dependency  fastapi/dependencies/utils.py:366  called [high, scope]: if add_non_field_param_to_dependency("]},{"tool":"get_callees","arguments":{"name":"fastapi.dependencies.utils.solve_dependencies","depth":1},"chunks":14,"outline":["get_callees('fastapi.dependencies.utils.solve_dependencies')","  start → fastapi.dependencies.utils.solve_dependencies (function, fastapi/dependencies/utils.py:668-826), by exact name","  depth 1; min_confidence=medium. 16 callees; 1 more at low confidence.","  fastapi.background.BackgroundTasks  fastapi/dependencies/utils.py:812  called [high, scope]: background_tasks = BackgroundTasks()","  fastapi.dependencies.models._get_cache_key  fastapi/dependencies/utils.py:739  called [high, scope]: sub_dependant_cache_key = _get_cache_key(","  fastapi.dependencies.models._get_oauth_scopes  fastapi/dependencies/utils.py:718, 818  called [high, scope]: parent_oauth_scopes=_get_oauth_scopes(dependant=sub_dependant),","  fastapi.dependencies.models._is_async_gen_callable  fastapi/dependencies/utils.py:745  called [high, scope]: elif _is_gen_callable(use_sub_dependant.call) or _is_async_gen_callable(","  fastapi.dependencies.models._is_coroutine_callable  fastapi/dependencies/utils.py:757  called [high, scope]: elif _is_coroutine_callable(use_sub_dependant.call):"]}],"found":["fastapi.dependencies.models._get_oauth_scopes","fastapi.dependencies.models._get_cache_key","fastapi.dependencies.utils.solve_dependencies#part1","fastapi.dependencies.utils.solve_dependencies#part2","fastapi.openapi.utils._get_openapi_dependency_data","tests.test_dependency_models.test_derived_values_are_not_stored_on_dependant","tests.test_dependency_models.test_derived_values_follow_dependency_state","fastapi.dependencies.utils.get_flat_params","fastapi.openapi.utils.get_openapi_path#part1","fastapi.routing._FrontendRouteGroup._solve_dependencies","fastapi.routing.get_request_handler.<locals>.app#part1","fastapi.routing.get_websocket_app.<locals>.app","fastapi.dependencies.utils.get_dependant","fastapi.dependencies.models.Dependant","fastapi.dependencies.models._get_computed_scope","fastapi.dependencies.models._is_async_gen_callable","fastapi.dependencies.models._is_gen_callable","fastapi.dependencies.utils.add_non_field_param_to_dependency","fastapi.dependencies.utils.add_param_to_fields","fastapi.dependencies.utils.analyze_param#part1","fastapi.dependencies.utils.get_typed_signature","fastapi.exceptions.DependencyScopeError","fastapi.utils.get_path_param_names","fastapi.background.BackgroundTasks","fastapi.dependencies.models._is_coroutine_callable","fastapi.dependencies.utils.SolvedDependency","fastapi.dependencies.utils._solve_generator","fastapi.dependencies.utils.request_body_to_args","fastapi.dependencies.utils.request_params_to_args","fastapi.security.oauth2.SecurityScopes"]},{"node":"merge","round":1,"ms":291,"usd":0.00030904999999999995,"cached":false,"kept":["docs/en/docs/advanced/security/oauth2-scopes.md#dependency-tree-and-scopes","fastapi.dependencies.models._get_oauth_scopes","fastapi.dependencies.utils.solve_dependencies#part2","docs/en/docs/advanced/security/oauth2-scopes.md#more-details-about-securityscopes","fastapi.dependencies.utils.get_dependant","tests.test_dependency_models.test_derived_values_follow_dependency_state","fastapi.dependencies.models.Dependant","fastapi.dependencies.utils.add_non_field_param_to_dependency","fastapi.dependencies.utils.get_flat_params","fastapi.dependencies.models._get_computed_scope","fastapi.openapi.utils.get_openapi_path#part1","tests.test_dependency_models.test_derived_values_are_not_stored_on_dependant","fastapi.dependencies.utils.analyze_param#part1","fastapi.dependencies.utils._solve_generator","fastapi.routing._FrontendRouteGroup._solve_dependencies","fastapi.routing.get_websocket_app.<locals>.app","fastapi.routing.get_request_handler.<locals>.app#part1","fastapi.exceptions.DependencyScopeError","fastapi.dependencies.utils.add_param_to_fields","fastapi.dependencies.models._get_cache_key"],"cut":["fastapi.dependencies.utils.request_params_to_args","fastapi.dependencies.utils.SolvedDependency","fastapi.dependencies.utils.request_body_to_args","fastapi.dependencies.utils.get_typed_signature","fastapi.dependencies.models._is_coroutine_callable","fastapi.dependencies.models._is_gen_callable","fastapi.dependencies.models._is_async_gen_callable","fastapi.utils.get_path_param_names","fastapi.background.BackgroundTasks","fastapi.security.oauth2.SecurityScopes","fastapi.openapi.utils._get_openapi_security_definitions","fastapi.dependencies.utils.solve_dependencies#part1","fastapi.security.oauth2.SecurityScopes.__init__","fastapi.openapi.utils._get_openapi_dependency_data","fastapi.dependencies.utils.get_parameterless_sub_dependant","tests.test_security_scopes_dont_propagate"],"both":["fastapi.dependencies.models._get_oauth_scopes","fastapi.dependencies.utils.solve_dependencies#part2","fastapi.dependencies.utils.get_dependant","tests.test_dependency_models.test_derived_values_follow_dependency_state"],"bridges":[{"node":"fastapi.dependencies.models._get_cache_key","chunk_id":"fastapi.dependencies.models._get_cache_key","from":"fastapi.dependencies.utils.get_flat_params","to":"fastapi.dependencies.models._get_computed_scope","lines":[210,100],"added":false}]},{"node":"grade_context","round":1,"ms":263,"usd":0.000548436,"cached":false,"grades":{"docs/en/docs/advanced/security/oauth2-scopes.md#dependency-tree-and-scopes":"relevant","fastapi.dependencies.models._get_oauth_scopes":"relevant","fastapi.dependencies.utils.solve_dependencies#part2":"relevant","docs/en/docs/advanced/security/oauth2-scopes.md#more-details-about-securityscopes":"relevant","fastapi.dependencies.utils.get_dependant":"relevant","tests.test_dependency_models.test_derived_values_follow_dependency_state":"relevant","fastapi.dependencies.models.Dependant":"partial","fastapi.dependencies.utils.add_non_field_param_to_dependency":"partial","fastapi.dependencies.utils.get_flat_params":"irrelevant","fastapi.dependencies.models._get_computed_scope":"irrelevant","fastapi.openapi.utils.get_openapi_path#part1":"irrelevant","tests.test_dependency_models.test_derived_values_are_not_stored_on_dependant":"partial","fastapi.dependencies.utils.analyze_param#part1":"partial","fastapi.dependencies.utils._solve_generator":"irrelevant","fastapi.routing._FrontendRouteGroup._solve_dependencies":"partial","fastapi.routing.get_websocket_app.<locals>.app":"partial","fastapi.routing.get_request_handler.<locals>.app#part1":"partial","fastapi.exceptions.DependencyScopeError":"irrelevant","fastapi.dependencies.utils.add_param_to_fields":"irrelevant","fastapi.dependencies.models._get_cache_key":"partial"},"p":0.89},{"node":"generate","round":1,"ms":5307,"usd":0.0022287,"cached":false,"status":"partial","tokens":10539},{"node":"grounding_check","round":1,"ms":250,"usd":0.00036409800000000004,"cached":false,"answer":"Each dependency is built with the scopes of the dependencies above it. In `get_dependant`, the scopes a dependency inherits are the parent scopes plus its own (utils.py:323). When a sub-dependency is declared with `Security(..., scopes=[...])`, its own scopes are taken from that declaration (utils.py:350-353), and its parent scopes are set to the current level's combined list (utils.py:354-359). At solve time, `_get_oauth_scopes` copies the parent scopes and appends each own scope that is not already present, which keeps the order (models.py:77-83). `solve_dependencies` then wraps that list in `SecurityScopes` for the parameter that asks for it (utils.py:816-819). The docs give the result for the example tree: `read_own_items` receives `[\"me\", \"items\"]`, `read_users_me` receives `[\"me\"]`, and `read_system_status` receives `[]` (oauth2-scopes.md:213-216). Because the list is built per path operation, the same dependency can receive different scopes depending on the route (oauth2-scopes.md:220-222).\n\nNot found in the context: the lines of `solve_dependencies` that make the recursive call and pass the parent scopes into each sub-dependency, so I could not confirm that step from the shown code.","outside":["utils.py:323","utils.py:350-353","utils.py:354-359","models.py:77-83","utils.py:816-819","oauth2-scopes.md:213-216","oauth2-scopes.md:220-222"],"sentences":[["Each dependency is built with the scopes of the dependencies above it.",0.84],["In `get_dependant`, the scopes a dependency inherits are the parent scopes plus its own (utils.py:323).",0.71],["When a sub-dependency is declared with `Security(..., scopes=[...])`, its own scopes are taken from that declaration (utils.py:350-353), and its parent scopes are set to the current level's combined list (utils.py:354-359).",0.71],["At solve time, `_get_oauth_scopes` copies the parent scopes and appends each own scope that is not already present, which keeps the order (models.py:77-83).",0.93],["`solve_dependencies` then wraps that list in `SecurityScopes` for the parameter that asks for it (utils.py:816-819).",0.76],["The docs give the result for the example tree: `read_own_items` receives `[\"me\", \"items\"]`, `read_users_me` receives `[\"me\"]`, and `read_system_status` receives `[]` (oauth2-scopes.md:213-216).",0.82],["Because the list is built per path operation, the same dependency can receive different scopes depending on the route (oauth2-scopes.md:220-222).",0.82]]},{"node":"generate","round":1,"ms":3995,"usd":0.0022648,"cached":false,"status":"partial","tokens":10539},{"node":"grounding_check","round":1,"ms":237,"usd":0.00036779400000000006,"cached":false,"answer":"Each dependency is built with the scopes of the dependencies above it. In `get_dependant`, the scopes a dependency inherits are the parent scopes plus its own (fastapi/dependencies/utils.py:323). When a sub-dependency is declared with `Security(..., scopes=[...])`, its own scopes are taken from that declaration (fastapi/dependencies/utils.py:350-353), and its parent scopes are set to the current level's combined list (fastapi/dependencies/utils.py:354-359). At solve time, `_get_oauth_scopes` copies the parent scopes and appends each own scope that is not already present, which keeps the order (fastapi/dependencies/models.py:77-83). `solve_dependencies` then wraps that list in `SecurityScopes` for the parameter that asks for it (fastapi/dependencies/utils.py:816-819). The docs give the result for the example tree: `read_own_items` receives `[\"me\", \"items\"]`, `read_users_me` receives `[\"me\"]`, and `read_system_status` receives `[]` (docs/en/docs/advanced/security/oauth2-scopes.md:213-216). Because the list is built per path operation, the same dependency can receive different scopes depending on the route (docs/en/docs/advanced/security/oauth2-scopes.md:220-222).\n\nNot found in the context: the lines of `solve_dependencies` that make the recursive call and pass the parent scopes into each sub-dependency, so I could not confirm that step from the shown code.","outside":[],"sentences":[["Each dependency is built with the scopes of the dependencies above it.",0.85],["In `get_dependant`, the scopes a dependency inherits are the parent scopes plus its own (fastapi/dependencies/utils.py:323).",0.63],["When a sub-dependency is declared with `Security(..., scopes=[...])`, its own scopes are taken from that declaration (fastapi/dependencies/utils.py:350-353), and its parent scopes are set to the current level's combined list (fastapi/dependencies/utils.py:354-359).",0.69],["At solve time, `_get_oauth_scopes` copies the parent scopes and appends each own scope that is not already present, which keeps the order (fastapi/dependencies/models.py:77-83).",0.93],["`solve_dependencies` then wraps that list in `SecurityScopes` for the parameter that asks for it (fastapi/dependencies/utils.py:816-819).",0.73],["The docs give the result for the example tree: `read_own_items` receives `[\"me\", \"items\"]`, `read_users_me` receives `[\"me\"]`, and `read_system_status` receives `[]` (docs/en/docs/advanced/security/oauth2-scopes.md:213-216).",0.83],["Because the list is built per path operation, the same dependency can receive different scopes depending on the route (docs/en/docs/advanced/security/oauth2-scopes.md:220-222).",0.89]]}]}
+</script>
+
+<script>
+"use strict";
+const $ = (q, el = document) => el.querySelector(q), $$ = (q, el = document) => [...el.querySelectorAll(q)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* --- Diagrams ------------------------------------------------------------------------------
+   node: {id, x, y, w, h, t: title, s: [small lines], c: text|graph|model|"" }
+   edge: {a, b, from, to: side (l r t b) with an optional shift, via: [[x, y]...], l: label, at: [x, y], c, dash, two}
+   With onPick, nodes are buttons. Returns the svg. */
+let drawn = 0;
+function side(n, s) {
+  const k = s[0], d = parseFloat(s.slice(1)) || 0;
+  return k === "l" ? [n.x, n.y + n.h / 2 + d] : k === "r" ? [n.x + n.w, n.y + n.h / 2 + d]
+    : k === "t" ? [n.x + n.w / 2 + d, n.y] : [n.x + n.w / 2 + d, n.y + n.h];
+}
+function rounded(points, r = 9) {
+  let d = `M${points[0]}`;
+  for (let i = 1; i < points.length - 1; i++) {
+    const [p, c, q] = [points[i - 1], points[i], points[i + 1]];
+    const cut = (u) => { const L = Math.hypot(u[0] - c[0], u[1] - c[1]) || 1, m = Math.min(r, L / 2) / L; return [c[0] + (u[0] - c[0]) * m, c[1] + (u[1] - c[1]) * m]; };
+    d += `L${cut(p)}Q${c} ${cut(q)}`;
+  }
+  return d + `L${points[points.length - 1]}`;
+}
+function diagram(host, {w, h, label, zones = [], nodes, edges = [], onPick}) {
+  const id = "d" + (++drawn), by = Object.fromEntries(nodes.map(n => [n.id, n]));
+  const head = (name, c) => `<marker id="${id}${name}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrow ${c}" d="M0 0L8 4L0 8z"/></marker>`;
+  let out = `<svg viewBox="0 0 ${w} ${h}" role="group" aria-label="${esc(label)}"><defs>${head("a", "")}${head("g", "graph")}</defs>`;
+  for (const z of zones) out += `<g class="zone"><rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="9"/><text x="${z.x + 14}" y="${z.y + 22}">${esc(z.t)}</text></g>`;
+  for (const e of edges) {
+    const pts = [side(by[e.a], e.from), ...(e.via || []), side(by[e.b], e.to)], m = `url(#${id}${e.c === "graph" ? "g" : "a"})`;
+    out += `<g class="e ${e.c || ""} ${e.dash ? "dash" : ""}" data-a="${e.a}" data-b="${e.b}"><path d="${rounded(pts)}" marker-end="${m}"${e.two ? ` marker-start="${m}"` : ""}/>`;
+    if (e.l) { const at = e.at || [(pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2 - 7]; out += `<text x="${at[0]}" y="${at[1]}" text-anchor="${e.anchor || "middle"}">${esc(e.l)}</text>`; }
+    out += "</g>";
+  }
+  for (const n of nodes) {
+    const small = n.s || [], top = n.y + n.h / 2 - (small.length * 15) / 2 + 5;
+    out += `<g class="n ${n.c || ""}" data-id="${n.id}"${onPick ? ` role="button" tabindex="0" aria-label="${esc(n.t)}"` : ""}><rect class="box" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="7"/><rect class="tab" x="${n.x}" y="${n.y + 9}" width="4" height="${n.h - 18}" rx="2"/>`;
+    out += `<text x="${n.x + 15}" y="${top}">${esc(n.t)}</text>` + small.map((s, i) => `<text class="s" x="${n.x + 15}" y="${top + 17 + i * 15}">${esc(s)}</text>`).join("") + "</g>";
+  }
+  host.innerHTML = out + "</svg>";
+  if (onPick) for (const g of $$(".n", host)) {
+    const pick = () => { $$(".n", host).forEach(x => x.classList.toggle("on", x === g)); onPick(g.dataset.id); };
+    g.addEventListener("click", pick);
+    g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); } });
+  }
+  return $("svg", host);
+}
+const chapterLink = c => c && document.getElementById(c) ? ` <a href="#${c}">Read the chapter.</a>` : "";
+
+/* --- Chapter 1 ----------------------------------------------------------------------------- */
+const PARTS = {
+  source: {t: "FastAPI's source", c: "", at: [20, 88, 150, 66], s: {all: ["library, tests, docs"], local: ["pinned to 0.165.2"], prod: ["newest release"]}, ch: "ingestion",
+    d: "The code the questions are about. The evaluation is pinned to release 0.165.2 so that scores stay comparable. The live site follows FastAPI's new releases and served 0.168.4 on 24 December 2026.", code: "codegraph.ingestion.repo"},
+  chunker: {t: "Chunker", c: "text", at: [222, 48, 158, 64], s: {all: ["cuts code into units"]}, ch: "ingestion",
+    d: "Cuts every file into pieces that mean something on their own: one function, one method, one class outline, one documentation section. Each keeps its exact file and lines, which is what makes precise citations possible.", code: "codegraph.ingestion"},
+  builder: {t: "Graph builder", c: "graph", at: [222, 134, 158, 64], s: {all: ["finds what calls what"]}, ch: "ingestion",
+    d: "Reads the same files and works out imports, calls, inheritance and dependencies. It is a parser with rules, not an AI model, so it costs nothing, gives the same result every time, and can be checked.", code: "codegraph.graph.build"},
+  index: {t: "Search index", c: "text", at: [452, 48, 164, 64], s: {all: ["Qdrant, 4 vectors each"], local: ["Qdrant, port 6335"], prod: ["Qdrant on Railway"]}, ch: "ingestion",
+    d: "A Qdrant database with one entry per chunk. Each entry can be found by meaning (embeddings) or by its exact words (BM25). On your Mac the evaluation's collection and the app's collection are separate, so serving can never disturb the measurements.", code: "codegraph.retrieval"},
+  graph: {t: "Code graph", c: "graph", at: [452, 134, 164, 64], s: {all: ["NetworkX, in memory"]}, ch: "graphs",
+    d: "9,151 nodes and 26,666 edges in one JSON file, loaded into memory at start. A graph database such as Neo4j was considered and not needed: it fits in memory, and a small interface keeps the choice reversible.", code: "codegraph.graph.store"},
+  bundle: {t: "Serving bundle", c: "", at: [688, 90, 146, 66], s: {all: ["one release, sealed"], prod: ["a GitHub release"]}, ch: "nightly",
+    d: "Everything the app needs for one FastAPI release: the chunks, the code graph, the source files, a copy of the search index, and a checksum for each file. The app reads it and never changes it. Swapping releases means swapping bundles.", code: "codegraph.serving.bundle"},
+  nightly: {t: "Nightly update", c: "", at: [876, 90, 130, 66], s: {all: ["GitHub Actions"]}, ch: "nightly", only: "prod",
+    d: "Once a night, a GitHub Action asks whether FastAPI has a newer release. If so, it updates the index, tests it, publishes a new bundle and switches the site to it. If the switch fails, it switches back.", code: "codegraph.serving.nightly"},
+  you: {t: "You", c: "", at: [20, 332, 92, 64], s: {all: ["a browser"]}, ch: "request",
+    d: "On the live site a visitor first asks for access and is approved by the admin. The landing page shows six recorded answers to anyone.", code: null},
+  ui: {t: "UI", c: "", at: [160, 332, 128, 64], s: {all: ["NiceGUI"], local: ["Docker, port 8080"], prod: ["Railway, public"]}, ch: "request",
+    d: "Shows answers with citations you can click, the part of the code graph that was used, and the steps as they happen. It is a separate project that knows the API only through a published contract, so it could be replaced without touching anything else.", code: "ui/src/codegraph_ui"},
+  api: {t: "API", c: "", at: [336, 332, 128, 64], s: {all: ["FastAPI"], local: ["Docker, port 8000"], prod: ["Railway, private"]}, ch: "request",
+    d: "Owns every rule: who may ask, how often, and how much they may spend. It runs each question on its own thread and streams progress back. On the live site it cannot be reached from the Internet, only from the UI.", code: "codegraph.api"},
+  agent: {t: "Agent", c: "", at: [520, 324, 156, 80], s: {all: ["LangGraph workflow:", "search, check, answer"]}, ch: "rules",
+    d: "Eight steps that choose how to search, search, judge whether enough was found, try once more if not, write the answer, and check it against the code. It is the same agent on your Mac, in the evaluation and on the live site.", code: "codegraph.agent"},
+  voyage: {t: "Voyage", c: "model", at: [812, 250, 194, 58], s: {all: ["embeddings and reranking"]}, ch: "question",
+    d: "voyage-code-4 turns code and questions into vectors. rerank-3 reads the best 50 candidates and puts them in order, which was the single largest gain in search quality: recall went from 60.9 to 78.9.", code: "codegraph.retrieval.rerank"},
+  jev: {t: "Jev", c: "model", at: [812, 335, 194, 58], s: {all: ["quick decisions"]}, ch: "question",
+    d: "A model that only decides, and writes no text. It picks the route, grades the code that was found, and checks each sentence of the answer, in about 0.2 seconds a decision. If it fails, Claude Haiku decides instead.", code: "codegraph.decider"},
+  haiku: {t: "Claude Haiku", c: "model", at: [812, 420, 194, 58], s: {all: ["plans, rewrites, answers"]}, ch: "question",
+    d: "Does everything that needs language: picks names out of the question, plans the code-graph lookups, rewrites a weak search, and writes the answer. Claude Sonnet can be switched on for the answer; it stays closer to its citations but costs much more.", code: "codegraph.agent.answer"},
+  db: {t: "App database", c: "", at: [336, 548, 148, 64], s: {all: ["people, budgets, chats"], local: ["SQLite file"], prod: ["Supabase Postgres"]}, ch: "access",
+    d: "Who has access, what each person has spent, and their conversations. The code works with either a local SQLite file or Postgres, and the same tests run against both.", code: "codegraph.api.store"},
+  email: {t: "Email", c: "", at: [160, 548, 128, 64], s: {all: ["Resend"], prod: ["Resend"]}, ch: "access", only: "prod",
+    d: "Sends sign-in links to people and notices to the admin. During development, emails are written to the log instead.", code: "codegraph.api.mail"},
+  traces: {t: "Langfuse", c: "", at: [534, 548, 148, 64], s: {all: ["a record of each run"], local: ["your own, port 3000"], prod: ["Langfuse Cloud"]}, ch: "measure",
+    d: "Records every step of every question: what was decided, which code was found, what it cost. The evaluation writes to your own Langfuse and the live site to Langfuse Cloud, so the two never mix.", code: "codegraph.tracing"},
+  evals: {t: "Evaluation and gate", c: "", at: [756, 548, 176, 64], s: {all: ["78 cases, checked in CI"]}, ch: "measure", only: "local",
+    d: "Runs the agent on questions with known answers and scores it. The result is committed, and CI refuses a change to the agent until a new passing result is committed with it.", code: "codegraph.evaluation"},
+};
+(() => {
+  const fig = $("#fig-map"), below = $(".below", fig);
+  let where = "all", chosen = "agent";
+  const E = [
+    {a: "source", b: "chunker", from: "r-12", to: "l", via: [[196, 109], [196, 80]]}, {a: "source", b: "builder", from: "r12", to: "l", via: [[196, 133], [196, 166]]},
+    {a: "chunker", b: "index", from: "r", to: "l"}, {a: "builder", b: "graph", from: "r", to: "l", c: "graph"},
+    {a: "index", b: "bundle", from: "r", to: "l-14", via: [[650, 80], [650, 109]]}, {a: "graph", b: "bundle", from: "r", to: "l14", via: [[650, 166], [650, 137]], c: "graph"},
+    {a: "nightly", b: "bundle", from: "l", to: "r"},
+    {a: "you", b: "ui", from: "r", to: "l", two: true}, {a: "ui", b: "api", from: "r", to: "l", two: true}, {a: "api", b: "agent", from: "r", to: "l", two: true},
+    {a: "agent", b: "index", from: "t-34", to: "l20", via: [[564, 232], [416, 232], [416, 100]], l: "searches", at: [424, 250], anchor: "start"},
+    {a: "agent", b: "graph", from: "t14", to: "b78", via: [[612, 270], [612, 270]], c: "graph", l: "looks up", at: [622, 268], anchor: "start"},
+    {a: "agent", b: "voyage", from: "r-20", to: "l", via: [[744, 344], [744, 279]]}, {a: "agent", b: "jev", from: "r", to: "l"}, {a: "agent", b: "haiku", from: "r20", to: "l", via: [[744, 384], [744, 449]]},
+    {a: "api", b: "db", from: "b10", to: "t"}, {a: "api", b: "email", from: "b-26", to: "t", via: [[374, 470], [224, 470]]}, {a: "agent", b: "traces", from: "b10", to: "t"},
+    {a: "evals", b: "agent", from: "t-40", to: "b46", via: [[804, 500], [644, 500]], l: "runs it on known questions", at: [724, 518]},
+  ];
+  const text = p => p.s[where] || p.s.all;
+  function show(id) {
+    chosen = id; const p = PARTS[id];
+    below.innerHTML = `<h4>${esc(p.t)}</h4><p>${esc(p.d)}${chapterLink(p.ch)}</p>${p.code ? `<p>Code: <code>${esc(p.code)}</code></p>` : ""}`;
+  }
+  function draw() {
+    const svg = diagram($(".scroll", fig), {w: 1026, h: 640, label: "Map of the system", onPick: show,
+      zones: [{x: 6, y: 6, w: 1014, h: 208, t: "Prepared before any question"}, {x: 6, y: 288, w: 690, h: 146, t: "Runs for every question"}, {x: 6, y: 510, w: 940, h: 120, t: "Stores, records, measures"}],
+      nodes: Object.entries(PARTS).map(([id, p]) => ({id, x: p.at[0], y: p.at[1], w: p.at[2], h: p.at[3], t: p.t, s: text(p), c: p.c})), edges: E});
+    const hidden = id => where !== "all" && PARTS[id].only && PARTS[id].only !== where;
+    $$(".n", svg).forEach(n => { n.classList.toggle("off", !!hidden(n.dataset.id)); n.classList.toggle("on", n.dataset.id === chosen); });
+    $$(".e", svg).forEach(e => e.classList.toggle("off", !!(hidden(e.dataset.a) || hidden(e.dataset.b))));
+  }
+  $$("[data-where]", fig).forEach(b => b.addEventListener("click", () => { where = b.dataset.where; $$("[data-where]", fig).forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); }));
+  draw(); show(chosen);
+})();
+
+/* --- Chapter 2 ----------------------------------------------------------------------------- */
+const STAGES = [
+  ["0", "7 Dec", "Foundations", "The project skeleton, and a check that every outside service answers.", {
+    Built: "A uv project, settings read from one place, Qdrant in Docker, tracing to Langfuse from the first day, CI, and FastAPI cloned at one fixed commit. <code>codegraph doctor</code> tests each service with one cheap call.",
+    Why: "A fixed commit means a score today and a score in a month are about the same code."}, "stage-00-foundations"],
+  ["1", "8 Dec", "Parsing and chunking", "10,160 chunks, each with exact file and line numbers.", {
+    Built: "The chunker: one chunk per function, method or class outline, plus documentation sections, each with a short header saying where it comes from.",
+    Measured: "Nine automatic checks, including that Python's own parser finds the same 7,240 definitions at the same lines. All pass.",
+    Decided: "Classes and modules are outlines; long definitions are split at syntax boundaries; tests are indexed and labeled as tests."}, "stage-01-parsing-chunking"],
+  ["2", "8 Dec", "The evaluation dataset", "70 questions with known evidence, written before search existed.", {
+    Built: "20 lookup, 18 explanation, 16 structural and 16 multi-hop questions. Each names the exact code that proves its answer. 20 are for tuning (dev) and 50 are kept back (test). Claude, the assistant that built this project with you, wrote each one and checked it against the source.",
+    Decided: "Structural answers were checked with <code>grep</code> and Python's parser, never with the project's own code graph, so the graph could later be judged fairly.",
+    Dropped: "A generator that drafts questions in bulk. It was built, but version 1 was written question by question instead."}, "stage-02-eval-dataset"],
+  ["3", "9 Dec", "Text search", "Reranking lifts recall from 60.9 to 78.9.", {
+    Built: "Search by meaning and by exact words, a rule that merges the two lists, and a reranker that reorders the best 50.",
+    Measured: "Recall at 10 on the test questions, the share of the needed evidence found in the first ten results: 44.6 for words alone, 62.1 for meaning, 60.9 merged, 78.9 with the reranker. Multi-hop questions stayed at 46.5, which is the case for a code graph.",
+    Dropped: "Hiding test code unless the question is about tests: it lost 19 points on questions that only a test answers. The custom word splitter for code did no better than Qdrant's standard one, a result worth being honest about."}, "stage-03-hybrid-retrieval"],
+  ["4", "9 Dec", "The code graph", "47 of 48 sampled edges are correct.", {
+    Built: "The three-pass builder, with a confidence level and a source line on every edge.",
+    Measured: "Claude checked a random sample edge by edge against the source. Beyond that, all 805 imported names and 124 base classes that could be compared agree with FastAPI actually running. Checking found three mistakes in the builder; each was fixed and measured again.",
+    Dropped: "Jedi, a heavier analysis tool. The rule set in advance was to use it only if more than 15% of library calls were unresolved. The figure was 14.3%."}, "stage-04-code-graph"],
+  ["5", "9 Dec", "Graph tools", "97.7 recall on structural questions, against 82.9 for text search.", {
+    Built: "Seven tools the agent can call: find a name, callers, callees, subclasses, bases, what a change could break, and the path between two functions.",
+    Measured: "On 11 structural test questions, with the ideal tool calls written in advance. This tests the tools, not yet the agent's choice of them.",
+    Decided: "Names are resolved by fixed rules, with no AI model. A <code>Depends</code> declaration counts as a call."}, "stage-05-graph-tools"],
+  ["6", "10 Dec", "Decisions", "Jev routes 86% of questions correctly in about 0.2 seconds.", {
+    Built: "One interface for three decisions, with two models behind it: which search to use, whether the code found is enough, and whether each sentence of an answer is supported.",
+    Measured: "Jev and Claude Haiku are close on accuracy, but Jev is 10 to 16 times faster and about a fifth of the cost. It became the first choice, with Haiku as the fallback.",
+    Dropped: "Letting the model exclude test code. Every mistake it made hid an answer that was in the tests."}, "stage-06-decision-layer"],
+  ["7", "10 Dec", "The agent", "The parts become one workflow, 93.4 on the tuning questions.", {
+    Built: "The LangGraph workflow, answers with citations checked by code, a refusal when nothing relevant is found, and a trace of every step.",
+    Measured: "Rewriting the answer prompt after reading its failures raised grounded answers from 88.9% to 100%. A typical question cost 3.6 cents and took 13.9 seconds, with Claude Sonnet answering."}, "stage-07-langgraph-agent"],
+  ["8", "17 Dec", "Full evaluation", "On 50 held-back questions, 91.6 against 84.9 for one plain search.", {
+    Built: "An automatic judge, checked against 24 answers you graded blind (it agrees on 95.8%), experiments on every setting, and a gate in CI. The winning settings are called D*.",
+    Measured: "The gain is clearest on multi-hop questions: 10.6 points. One retry is worth having; a second is not.",
+    Dropped: "Haiku as the decider, searching both ways when unsure, down-weighting tests, a shallower rerank, and a second retry. Each was run and lost or cost more.",
+    Decided: "Haiku writes the answers instead of Sonnet: as correct, far cheaper, less faithful to its citations."}, "stage-08-full-evaluation"],
+  ["9", "19 Dec", "Incremental indexing", "Moving to a new release costs 8–15% of a full build.", {
+    Built: "An update that reads the changes from git, re-embeds only new text, and can resume after a crash.",
+    Measured: "On five real updates the result matched a full rebuild exactly. $0.03 to $0.06 instead of $0.41.",
+    Dropped: "Taking line numbers out of chunk headers, which would make updates cheaper still but did not help search. Updating the graph in pieces: a full rebuild takes about 3 seconds and cannot drift."}, "stage-09-incremental-indexing"],
+  ["10", "20 Dec", "API and UI", "A service with keys, limits and streaming, and a separate UI.", {
+    Built: "The FastAPI service, the NiceGUI interface, follow-up questions, Docker images, metrics and a runbook.",
+    Measured: "Follow-up questions score 6.3 points below the same question asked on its own. The target was 5, so it is recorded as missed.",
+    Skipped: "The load test, the live-update test and the failure drills on the real stack (10.13), to save time and money. Unit tests are all that covers them."}, "stage-10-serving-ui"],
+  ["Fix 1", "21 Dec", "Evidence lost at the merge", "The graph found the right code, and the merge threw it away.", {
+    Built: "The merge now orders new code by relevance instead of the order it was found, and can keep a piece that links two important ones. A second dataset of 20 questions, written outside the project, checks the result.",
+    Measured: "On the test questions, overall correctness did not change (91.5). For multi-hop questions, 13.9 points more of the needed evidence reached the agent.",
+    Decided: "The linking rule was tightened after it was seen keeping code that did not matter."}, "fix-01-graph-merge"],
+  ["Eval 1", "21 Dec", "One release test", "78 cases, one run, one pass or fail.", {
+    Built: "One evaluation in place of three, with a minimum score for each ability, so a good average cannot hide a weak spot.",
+    Measured: "91.1 overall, and every minimum held. A run costs about 40 cents."}, "eval-01-release-dataset"],
+  ["11", "Skipped", "A second codebase", "Planned, and skipped for now.", {
+    Skipped: "The idea was to run everything on another library without tuning. Until that is done, nothing shows that the scores carry over to other code."}, "stage-11-generalization"],
+  ["12", "22 Dec", "The public site", "Live at codegraph.autofiy.app, for up to 10 approved people.", {
+    Built: "Access requests, admin approval, sign-in by emailed link, a $0.30 budget for each person, and hosting on Railway with a nightly database backup. The agent did not change.",
+    Then: "On 23 December the nightly update was added, and it moved the site to FastAPI 0.168.4. The first two tries failed; both causes were fixed the same day."}, "stage-12-public-demo"],
+  ["13", "Now", "Documentation", "The README for others, and this page for you.", {
+    Found: "While checking the facts for this page: the costs and times reported for D* came from runs that reused stored results, so they looked better than they were. They have been corrected."}, "stage-13-documentation"],
+];
+$("#stagelist").innerHTML = STAGES.map(([n, when, name, gist, more, file]) => `<li><details${n === "11" ? ' class="skipped"' : ""}><summary><span class="when">${when}</span><span class="name">${/^\d/.test(n) ? "Stage " + n : n}: ${name}</span><span class="gist">${gist}</span></summary><div class="more"><dl>${Object.entries(more).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl><a href="stages/${file}.md">The stage file</a></div></details></li>`).join("");
+
+const tip = $(".tip");
+function bars(host, {title, what, rows, series, note}) {
+  const L = 84, R = 46, W = 310, one = series.length === 1, bh = one ? 20 : 13, gap = 2, rowH = one ? 38 : 46, top = 6, H = top + rows.length * rowH + 24;
+  const x = v => L + (W - L - R) * v / 100;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">`;
+  for (const v of [0, 50, 100]) s += `<line class="${v ? "" : "base"}" x1="${x(v)}" x2="${x(v)}" y1="${top}" y2="${H - 22}"/><text class="t" x="${x(v)}" y="${H - 7}" text-anchor="middle">${v}</text>`;
+  rows.forEach(([name, vals], i) => {
+    const y0 = top + i * rowH, full = vals.length * bh + (vals.length - 1) * gap, y1 = y0 + (rowH - full) / 2;
+    s += `<text x="${L - 9}" y="${y0 + rowH / 2 + 4.5}" text-anchor="end">${esc(name)}</text>`;
+    vals.forEach((v, j) => {
+      const y = y1 + j * (bh + gap), w = x(v) - L;
+      s += `<path d="M${L} ${y}h${w - 4}q4 0 4 4v${bh - 8}q0 4 -4 4h${4 - w}z" style="fill:${series[j].c}"/><text class="v" x="${x(v) + 6}" y="${y + bh / 2 + 4.5}">${v.toFixed(1)}</text>`;
+    });
+    s += `<rect class="hit" x="0" y="${y0}" width="${W}" height="${rowH}" data-tip="${esc(name + ": " + vals.map((v, j) => (one ? "" : series[j].n + " ") + v.toFixed(1)).join(", "))}"/>`;
+  });
+  host.innerHTML = `<h4>${esc(title)}</h4><p class="what">${esc(what)}</p>${one ? "" : `<div class="legend">${series.map(k => `<span class="key" style="--c:${k.c}"><i></i>${esc(k.n)}</span>`).join("")}</div>`}${s}</svg>`
+    + `<details><summary>Show as a table</summary><table><thead><tr><th></th>${series.map(k => `<th class="num">${esc(k.n)}</th>`).join("")}</tr></thead><tbody>${rows.map(([n, v]) => `<tr><th>${esc(n)}</th>${v.map(a => `<td class="num">${a.toFixed(1)}</td>`).join("")}</tr>`).join("")}</tbody></table></details>`;
+  hover(host);
+}
+function hover(host) {
+  $$(".hit", host).forEach(r => {
+    r.addEventListener("pointermove", ev => { tip.textContent = r.dataset.tip; tip.classList.add("show"); tip.style.left = Math.min(ev.clientX + 14, innerWidth - 230) + "px"; tip.style.top = ev.clientY + 16 + "px"; });
+    r.addEventListener("pointerleave", () => tip.classList.remove("show"));
+  });
+}
+const BLUE = "var(--text-side)", ORANGE = "var(--graph-side)";
+bars($("#c-recall"), {title: "Finding the evidence", what: "Recall at 10, 48 test questions with an answer", series: [{n: "Recall at 10", c: BLUE}], rows: [["Words only", [44.6]], ["Meaning", [62.1]], ["Both", [60.9]], ["Reranked", [78.9]]]});
+bars($("#c-dev"), {title: "Answers, as parts were added", what: "Correctness, 20 dev questions, Sonnet answering", series: [{n: "Correctness", c: BLUE}], rows: [["Meaning", [69.8]], ["Both", [74.5]], ["Reranked", [85.7]], ["The agent", [93.4]]]});
+bars($("#c-test"), {title: "The final agent against one search", what: "Correctness, 50 test questions, Haiku answering", series: [{n: "One search", c: BLUE}, {n: "The agent (D*)", c: ORANGE}], rows: [["Lookup", [100, 100]], ["Explanation", [84.6, 97.4]], ["Structural", [84.5, 88.2]], ["Multi-hop", [68.1, 78.6]], ["All", [84.9, 91.6]]]});
+
+/* --- Chapter 3 ----------------------------------------------------------------------------- */
+(() => {
+  const lang = diagram($("#fig-lang .scroll"), {w: 460, h: 560, label: "The agent's workflow", nodes: [
+    {id: "route", x: 150, y: 14, w: 160, h: 48, t: "route", s: ["choose the search"]},
+    {id: "hybrid_search", x: 30, y: 110, w: 164, h: 48, t: "hybrid_search", s: ["search the text"]},
+    {id: "graph_search", x: 262, y: 110, w: 168, h: 48, t: "graph_search", s: ["ask the code graph"]},
+    {id: "merge", x: 150, y: 206, w: 160, h: 48, t: "merge", s: ["keep the best 20"]},
+    {id: "grade_context", x: 150, y: 298, w: 160, h: 48, t: "grade_context", s: ["is it enough?"]},
+    {id: "rewrite_query", x: 14, y: 390, w: 152, h: 48, t: "rewrite_query", s: ["at most once"]},
+    {id: "generate", x: 214, y: 390, w: 150, h: 48, t: "generate", s: ["write the answer"]},
+    {id: "grounding_check", x: 205, y: 490, w: 168, h: 48, t: "grounding_check", s: ["is it supported?"]},
+  ], edges: [
+    {a: "route", b: "hybrid_search", from: "b-30", to: "t", via: [[200, 86], [112, 86]]}, {a: "route", b: "graph_search", from: "b30", to: "t", via: [[260, 86], [346, 86]]},
+    {a: "hybrid_search", b: "merge", from: "b", to: "t-30", via: [[112, 182], [200, 182]]}, {a: "graph_search", b: "merge", from: "b", to: "t30", via: [[346, 182], [260, 182]]},
+    {a: "merge", b: "grade_context", from: "b", to: "t"},
+    {a: "grade_context", b: "rewrite_query", from: "b-40", to: "t", via: [[190, 368], [90, 368]], l: "no", at: [140, 362]}, {a: "grade_context", b: "generate", from: "b40", to: "t", via: [[270, 368], [289, 368]], l: "yes", at: [300, 362]},
+    {a: "rewrite_query", b: "hybrid_search", from: "l22", to: "l", via: [[5, 436], [5, 134]]},
+    {a: "generate", b: "grounding_check", from: "b", to: "t"}, {a: "grounding_check", b: "generate", from: "r", to: "r", via: [[420, 514], [420, 414]], l: "revise once", at: [418, 462], anchor: "middle"},
+  ]});
+  const callers = [["http.HTTPBase", 98], ["http.HTTPBasic", 208], ["http.HTTPBearer", 309], ["http.HTTPDigest", 412], ["oauth2.OAuth2PasswordBearer", 538], ["oauth2.OAuth2AuthorizationCodeBearer", 644]];
+  const code = diagram($("#fig-code .scroll"), {w: 460, h: 560, label: "Who calls get_authorization_scheme_param", nodes: [
+    {id: "mod", x: 226, y: 14, w: 220, h: 48, t: "fastapi.security.utils", s: ["module"], c: ""},
+    {id: "fn", x: 196, y: 486, w: 254, h: 54, t: "get_authorization_scheme_param", s: ["function, utils.py lines 1 to 7"], c: "graph"},
+    ...callers.map(([n], i) => ({id: "c" + i, x: 14, y: 84 + i * 64, w: 262, h: 48, t: n.split(".")[1] + (n.length > 30 ? "" : ".__call__"), s: [n.length > 30 ? ".__call__, method, security/oauth2.py" : `method, security/${n.split(".")[0]}.py`]})),
+  ], edges: [
+    {a: "mod", b: "fn", from: "b90", to: "t103", l: "contains", at: [418, 76], anchor: "end"},
+    ...callers.map(([, line], i) => ({a: "c" + i, b: "fn", from: "r", to: "t-17", via: [[306, 108 + i * 64]], c: "graph", l: `line ${line}`, at: [326, 104 + i * 64], anchor: "start"})),
+  ]});
+  const button = $("#meet"), meets = ["route", "graph_search", "merge"];
+  button.addEventListener("click", () => {
+    const on = button.getAttribute("aria-pressed") !== "true"; button.setAttribute("aria-pressed", on);
+    $$(".n", lang).forEach(n => { const hit = meets.includes(n.dataset.id); n.classList.toggle("graph", on && hit); n.classList.toggle("off", on && !hit); });
+    $$(".e", lang).forEach(e => e.classList.toggle("off", on));
+  });
+})();
+
+/* --- Chapter 4 ----------------------------------------------------------------------------- */
+(() => {
+  const fig = $("#fig-ingest"), below = $(".below", fig);
+  const N = {
+    files: [["1,358 files"], "The settings list which files count: the library, its tests, the example apps used by the docs, and the English documentation. Maintenance scripts and translations are left out.", 14, 96, 128, 60, "Files", ""],
+    parse: [["one syntax tree each"], "tree-sitter turns a Python file into a tree of its syntax, so the code is cut at real function and class boundaries. It also copes with files that contain errors.", 186, 96, 158, 60, "Parse", ""],
+    chunk: [["10,160 chunks"], "One chunk per function, method, class outline or documentation section, with its exact lines, signature, decorators and whether it is library, test, example or documentation.", 398, 26, 140, 60, "Chunk", "text"],
+    header: [["where it comes from"], "A few lines in front of the code that say which file, class and function it belongs to. Without them, the third part of a long method would be an anonymous block of text. Stored apart from the source so its effect could be measured.", 584, 26, 156, 60, "Add a header", "text"],
+    vectors: [["2 by meaning, 2 by words"], "Voyage turns the text into a list of 1,024 numbers that captures its meaning. BM25 keeps the words themselves. Each is stored with and without the header, which is why there are four.", 786, 26, 188, 60, "Make vectors", "text"],
+    qdrant: [["10,160 points"], "One entry per chunk, holding the four vectors and the chunk itself. A fingerprint records exactly which commit, model and settings made the index, so a mismatch is refused instead of giving quietly wrong results.", 1020, 26, 128, 60, "Qdrant", "text"],
+    p1: [["what exists"], "Pass 1. A node for every module, class, function and method. It uses the chunker's own walk through the file, so both sides give a definition the same name.", 398, 168, 140, 60, "Definitions", "graph"],
+    p2: [["where names lead"], "Pass 2. Every import is followed to the place the name is really defined, through as many re-exports as it takes.", 584, 168, 156, 60, "Imports", "graph"],
+    p3: [["calls, bases, Depends"], "Pass 3. With every name resolved, calls, inheritance and dependencies can be connected. What cannot be resolved is written down as unresolved, with the reason.", 786, 168, 188, 60, "References", "graph"],
+    json: [["26,666 edges"], "One sorted JSON file, small enough to load into memory. The same source always gives the same file, byte for byte.", 1020, 168, 128, 60, "Code graph", "graph"],
+  };
+  diagram($(".scroll", fig), {w: 1162, h: 250, label: "How files become the index and the code graph",
+    nodes: Object.entries(N).map(([id, [s, , x, y, w, h, t, c]]) => ({id, x, y, w, h, t, s, c})),
+    edges: [["files", "parse"], ["chunk", "header"], ["header", "vectors"], ["vectors", "qdrant"], ["p1", "p2", "graph"], ["p2", "p3", "graph"], ["p3", "json", "graph"]].map(([a, b, c]) => ({a, b, c, from: "r", to: "l"})).concat([
+      {a: "parse", b: "chunk", from: "r-10", to: "l", via: [[371, 116], [371, 56]]}, {a: "parse", b: "p1", from: "r10", to: "l", via: [[371, 136], [371, 198]], c: "graph"},
+      {a: "chunk", b: "p1", from: "b", to: "t", dash: true, two: true, l: "same names", at: [478, 131], anchor: "start"}]),
+    onPick: id => { below.innerHTML = `<h4>${esc(N[id][6])}</h4><p>${esc(N[id][1])}</p>`; }});
+  below.innerHTML = "<h4>Two paths from the same files</h4><p>Blue is the text side, orange is the code graph. Select a step to see what it does. The dashed line is the link that matters most: both sides use the same names.</p>";
+
+  const SRC = `def get_authorization_scheme_param(
+    authorization_header_value: str | None,
+) -> tuple[str, str]:
+    if not authorization_header_value:
+        return "", ""
+    scheme, _, param = authorization_header_value.partition(" ")
+    return scheme, param.strip()`;
+  const HEAD = `# fastapi/security/utils.py:1-7
+# function get_authorization_scheme_param in module fastapi.security.utils
+# def get_authorization_scheme_param(authorization_header_value) -> tuple[str, str]`;
+  const steps = [
+    ["The source", `<h4>Seven lines in fastapi/security/utils.py</h4><p>The file matches the pattern <code>fastapi/**/*.py</code>, so it is labeled <code>library</code>. The parser finds one function in it, on lines 1 to 7.</p><pre>${esc(SRC)}</pre>`],
+    ["The chunk", `<h4>One chunk, with everything known about it</h4><p>The source is kept exactly as written. The name follows Python's own rules, and the line range is what a citation will point at.</p><pre>chunk_id        fastapi.security.utils.get_authorization_scheme_param
+kind            function
+location        fastapi/security/utils.py, lines 1 to 7
+source_kind     library
+short_signature def get_authorization_scheme_param(authorization_header_value) -&gt; tuple[str, str]
+is_async, is_test, is_private    false, false, false
+content_hash    13d608a1ecfe1f69...
+token_estimate  66</pre><p>This file has no module chunk: it holds nothing besides the function.</p>`],
+    ["The header", `<h4>Three lines that give it context</h4><p>The function never mentions "security" itself. The header does, so a search for "security" can now find it.</p><pre><mark>${esc(HEAD)}</mark>\n${esc(SRC)}</pre>`],
+    ["The words", `<h4>For exact matches, its words are counted</h4><p>Names are kept whole and also split, so both <code>get_authorization_scheme_param</code> and "authorization scheme" will match.</p><pre>get_authorization_scheme_param  get  authorization  scheme  param
+authorization_header_value  authorization  header  value  partition  strip ...</pre><p>These are the weights stored for some of them, header included. Repeats raise a weight, but each one counts for less.</p><pre>authorization                    1.97
+scheme                           1.89
+get_authorization_scheme_param   1.73
+security                         1.56   (only from the header)</pre>`],
+    ["The meaning", `<h4>For similar meaning, it becomes 1,024 numbers</h4><p>The embedding model places texts about similar things close together, even when they share no words. The numbers mean nothing one by one; only distances between them do. These are the first four of each.</p><pre>with the header      -0.0069  -0.0581  -0.0079  -0.0769 ...
+the source alone     -0.0046  -0.0398  -0.0021  -0.0587 ...</pre><p>Embedding all 10,160 chunks both ways costs about $0.41 at list price.</p>`],
+    ["Its place in the graph", `<h4>Meanwhile, the code graph records who uses it</h4><p>The same function is a node with the same name. These are all nine of its edges, each with the line that proves it.</p><pre>CONTAINS  fastapi.security.utils                       line 1
+IMPORTS   fastapi.security.http                        line 10
+IMPORTS   fastapi.security.oauth2                      line 9
+CALLS     HTTPBase.__call__                            line 98
+CALLS     HTTPBasic.__call__                           line 208
+CALLS     HTTPBearer.__call__                          line 309
+CALLS     HTTPDigest.__call__                          line 412
+CALLS     OAuth2PasswordBearer.__call__                line 538
+CALLS     OAuth2AuthorizationCodeBearer.__call__       line 644</pre><p>Its own calls, <code>partition</code> and <code>strip</code>, get no edge. The parser cannot tell what kind of object they are called on, so both are recorded as unresolved.</p>`],
+  ];
+  const walk = $("#walk"), row = $(".steps", walk), body = $(".stepbody", walk); let at = 0;
+  row.innerHTML = steps.map(([t], i) => `<button type="button" data-i="${i}">${i + 1}. ${t}</button>`).join("");
+  const show = i => { at = i; body.innerHTML = steps[i][1]; $$("button", row).forEach((b, j) => j === i ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current")); $("[data-go='-1']", walk).disabled = i === 0; $("[data-go='1']", walk).disabled = i === steps.length - 1; };
+  row.addEventListener("click", e => { const b = e.target.closest("button"); if (b) show(+b.dataset.i); });
+  $$("[data-go]", walk).forEach(b => b.addEventListener("click", () => show(at + +b.dataset.go)));
+  show(0);
+})();
+
+/* --- Chapter 5 ----------------------------------------------------------------------------- */
+(() => {
+  const X = JSON.parse($("#example").textContent), V = X.visits, gold = new Set(X.gold);
+  const short = id => id.startsWith("docs/") ? "docs: " + id.split("#")[1].replace(/-/g, " ") : id.replace(/^fastapi\./, "").replace(/^tests\./, "tests: ");
+  const name = id => `<code>${esc(short(id))}</code>`;
+  /* where each piece was found, up to a visit */
+  const foundBy = i => { const by = {}; V.slice(0, i + 1).forEach(v => { if (v.found) v.found.forEach(f => { const id = Array.isArray(f) ? f[0] : f; (by[id] = by[id] || new Set()).add(v.node === "graph_search" ? "g" : "t"); }); }); return by; };
+  const pool = (ids, i, tag = () => "", gone = () => false) => { const by = foundBy(i); return `<ul class="pool">` + ids.map(id => { const b = by[id] || new Set(["g"]); return `<li class="${gold.has(id) ? "need " : ""}${gone(id) ? "gone" : ""}"><span class="by">${b.has("t") ? `<i style="--c:var(--text-side)"></i>` : ""}${b.has("g") ? `<i style="--c:var(--graph-side)"></i>` : ""}</span><span class="nm">${esc(short(id)).replace(/([._])(?=[a-zA-Z])/g, "$1<wbr>")}</span><span class="tag">${esc(tag(id))}</span></li>`; }).join("") + "</ul>"; };
+  const key = `<p class="meta"><span class="key" style="--c:var(--text-side)"><i></i>found by text search</span> &nbsp; <span class="key" style="--c:var(--graph-side)"><i></i>found in the code graph</span> &nbsp; Heavy border: one of the three pieces the answer needs</p>`;
+  const cites = t => esc(t).replace(/((?:[\w.-]+\/)*[\w.-]+\.(?:py|md):\d+(?:-\d+)?)/g, "<mark>$1</mark>");
+  const count = (v, l) => Object.values(v.grades).filter(g => g === l).length;
+  const callTable = v => `<div class="tablewrap"><table><thead><tr><th>Lookup</th><th>Asked about</th><th class="num">Pieces of code</th></tr></thead><tbody>${v.calls.map(c => `<tr><th><code>${c.tool}</code></th><td>${c.arguments.source ? `from ${name(c.arguments.source)} to ${name(c.arguments.target)}` : c.tool === "find_entity" ? `"${esc(c.arguments.name)}"` : name(c.arguments.name)}</td><td class="num">${c.chunks}</td></tr>`).join("")}</tbody></table></div>`;
+  const rankTable = v => `<div class="tablewrap"><table><thead><tr><th>Result</th><th class="num">Place before reranking</th><th class="num">Score</th></tr></thead><tbody>${v.found.map(([id, sc, was], i) => `<tr><td>${i + 1}. ${name(id)}${gold.has(id) ? " <strong>needed</strong>" : ""}</td><td class="num">${was}</td><td class="num">${sc.toFixed(2)}</td></tr>`).join("")}</tbody></table></div>`;
+  const grades = (v, i) => ["relevant", "partial", "irrelevant"].map(l => `<p><strong>${count(v, l)} ${l}</strong></p>` + pool(Object.keys(v.grades).filter(k => v.grades[k] === l), i, () => "", () => l === "irrelevant")).join("");
+  const T = [
+    ["Choose the search", v => `<p>The question:</p><p class="answer">${esc(X.question)}</p><p>Jev decides that both kinds of search are needed, with a probability of ${v.probabilities.both}. At the same time Claude Haiku picks out what the question names, and the code graph turns each name into an exact place:</p><ul>${v.entities.map(e => `<li>"${esc(e.text)}" ${e.resolved_to ? `is <code>${esc(e.resolved_to)}</code>` : "is a description, not a name, so it is kept as it is"}</li>`).join("")}</ul>`],
+    ["Ask the code graph", v => `<p>Haiku plans four lookups. The project's code runs them and collects the source behind each result.</p>${callTable(v)}<p>Two of the four return no code, for different reasons. <code>find_entity</code> only suggests names. <code>get_path</code> finds no chain of calls from <code>Security</code> to <code>SecurityScopes</code>, and that is true: <code>Security</code> only writes the scopes down, and other code reads them later. The third lookup starts from what the second one found.</p>`],
+    ["Search the text", v => `<p>At the same moment, the question is searched as text: 100 candidates by meaning, 100 by words, merged, and the best 50 reranked.</p>${rankTable(v)}<p>Look at the second row. <code>_get_oauth_scopes</code> is where the list is really put together, and it was only 45th before the reranker read it. Without that step it would not have been among the ten.</p>`],
+    ["Merge", (v, i) => `<p>Text search found 10 pieces and the code graph 14. Three were found by both, which leaves 21. The limit is 20, so the least relevant one is cut: ${name(v.cut[0])}.</p>${key}${pool(v.kept, i)}`],
+    ["Is it enough?", (v, i) => `<p>Jev reads the question with all 20 pieces, grades each one, and gives the chance that they are enough together: <strong>${v.p}</strong>. The bar is 0.90, so by one hundredth the answer is no. All three needed pieces are already here and graded relevant, but the agent has no way to know that.</p>${key}${grades(v, i)}<p>The irrelevant pieces are dropped. ${20 - count(v, "irrelevant")} stay.</p>`],
+    ["Try a better search", v => `<p>Haiku sees the question, the grades and the search already tried, and writes a new search aimed at what seems to be missing:</p><p class="answer">${esc(v.query)}</p><p>It also names a place for the code graph to start from: ${name(v.entity)}. What was found so far is kept. The next round only adds to it.</p>`],
+    ["Search the text again", v => `<p>The new search uses the code's own words, so it brings <code>get_dependant</code> into the text results for the first time.</p>${rankTable(v)}`],
+    ["Ask the code graph again", v => `<p>Three more lookups, starting from the suggested function.</p>${callTable(v)}<p>Together they return ${v.found.length} different pieces, more than can be kept.</p>`],
+    ["Merge again", (v, i) => `<p>Now ${v.kept.length + v.cut.length} pieces compete for 20 places. Those already graded relevant come first, then this round's new ones by relevance, then the partly useful ones from before.</p>${key}${pool(v.kept, i, id => v.bridges.some(b => b.chunk_id === id) ? "pinned" : "")}<p>One piece is <strong>pinned</strong>. ${name(v.bridges[0].node)} was about to be cut, but the code graph shows that ${name(v.bridges[0].from)} calls it and it calls ${name(v.bridges[0].to)}, so it links two pieces that were kept.</p><p>${v.cut.length} are cut. One of them will be missed:</p>${pool(v.cut, i, id => id.endsWith("solve_dependencies#part1") ? "missed later" : "", () => true)}`],
+    ["Is it enough now?", (v, i) => `<p>The chance is <strong>${v.p}</strong> again. The one retry is used up, so the agent goes on to answer. Because the bar was not reached, the answer will be labeled <code>partial</code> and must say what it could not find.</p>${key}${grades(v, i)}`],
+    ["Write the answer", (v, i) => `<p>Claude Haiku gets the 14 remaining pieces with their line numbers, about ${v.tokens.toLocaleString("en")} tokens, and must cite the lines behind every claim. The first draft:</p><p class="answer">${cites(V[i + 1].answer)}</p>`],
+    ["Check it", v => `<p>Two checks. Jev judges each sentence against the code, and all ${v.sentences.length} pass: the least certain has a probability of ${Math.min(...v.sentences.map(x => x[1]))}, and the bar is 0.50.</p><p>Then ordinary code checks the citations, and <strong>all ${v.outside.length} fail</strong>. The draft says <code>utils.py:323</code>, and FastAPI has several files called <code>utils.py</code>. A citation that does not name one exact place cannot be verified, so the draft goes back with the list of problems.</p>`],
+    ["Correct it", (v, i) => `<p>The same facts, now with full paths. The last sentence is there because the answer is partial: it admits what was not seen. That is the piece cut in the second merge.</p><p class="answer">${cites(V[i + 1].answer)}</p>`],
+    ["Check it again", v => `<p>Every sentence passes and every citation points at lines the model was shown. The answer is returned. A second failure would not have caused a third draft: the answer would have been returned and marked.</p><p>Later, the judge compared it with the three facts a right answer must contain and found all three. Correctness: <strong>${100 * X.correctness}</strong>.</p>`],
+  ];
+  const fig = $("#fig-q"), body = $(".stepbody", fig), row = $(".path", fig); let at = 0;
+  const groups = [["First round", 0, 5], ["Second round", 5, 10], ["The answer", 10, 14]];
+  row.innerHTML = groups.map(([g, a, b]) => `<div><b>${g}</b><span>${T.slice(a, b).map(([t], j) => `<button type="button" data-i="${a + j}">${t}</button>`).join("")}</span></div>`).join("");
+  const show = i => {
+    at = i; const v = V[i], money = v.usd ? `$${v.usd.toFixed(4)}` : "no charge";
+    body.innerHTML = `<h4>${T[i][0]}</h4><p class="meta"><code>${v.node}</code>, ${v.ms < 100 ? "under 0.1" : (v.ms / 1000).toFixed(1)} s, ${money}${i === 0 || i === 2 ? " (read from stored results)" : ""}</p>` + T[i][1](v, i);
+    $$("button", row).forEach((b, j) => j === i ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current"));
+    $("[data-go='-1']", fig).disabled = i === 0; $("[data-go='1']", fig).disabled = i === T.length - 1;
+  };
+  row.addEventListener("click", e => { const b = e.target.closest("button"); if (b) show(+b.dataset.i); });
+  $$("[data-go]", fig).forEach(b => b.addEventListener("click", () => { show(at + +b.dataset.go); if (fig.getBoundingClientRect().top < 0) fig.scrollIntoView(); }));
+  show(0);
+})();
+
+/* --- Chapter 6 ----------------------------------------------------------------------------- */
+(() => {
+  const fig = $("#fig-rules"), below = $(".below", fig);
+  const svg = diagram($(".scroll", fig), {w: 1026, h: 340, label: "The agent's workflow and its exits", nodes: [
+    {id: "route", x: 10, y: 116, w: 132, h: 50, t: "route", s: ["Jev, Haiku"], c: "model"},
+    {id: "graph", x: 196, y: 40, w: 150, h: 50, t: "graph_search", s: ["Haiku plans"], c: "graph"},
+    {id: "text", x: 196, y: 166, w: 150, h: 50, t: "hybrid_search", s: ["text, reranked"], c: "text"},
+    {id: "merge", x: 412, y: 116, w: 124, h: 50, t: "merge", s: ["keep 20"]},
+    {id: "grade", x: 584, y: 116, w: 140, h: 50, t: "grade_context", s: ["Jev, 0.90"], c: "model"},
+    {id: "rewrite", x: 584, y: 266, w: 140, h: 50, t: "rewrite_query", s: ["Haiku, once"], c: "model"},
+    {id: "write", x: 774, y: 116, w: 128, h: 50, t: "generate", s: ["Haiku"], c: "model"},
+    {id: "check", x: 768, y: 266, w: 140, h: 50, t: "grounding_check", s: ["Jev, and code"], c: "model"},
+    {id: "refused", x: 940, y: 40, w: 78, h: 40, t: "Refused"}, {id: "done", x: 940, y: 271, w: 78, h: 40, t: "Answer"},
+  ], edges: [
+    {a: "route", b: "graph", from: "r-8", to: "l", via: [[168, 133], [168, 65]]}, {a: "route", b: "text", from: "r8", to: "l", via: [[168, 149], [168, 191]]},
+    {a: "graph", b: "merge", from: "r", to: "l-8", via: [[378, 65], [378, 133]]}, {a: "text", b: "merge", from: "r", to: "l8", via: [[378, 191], [378, 149]]},
+    {a: "merge", b: "grade", from: "r", to: "l"}, {a: "grade", b: "write", from: "r", to: "l"}, {a: "grade", b: "rewrite", from: "b", to: "t", l: "not enough", at: [662, 222], anchor: "start"},
+    {a: "rewrite", b: "text", from: "l", to: "b", via: [[271, 291]]}, {a: "rewrite", b: "graph", from: "l-14", to: "b-50", via: [[172, 277], [172, 108], [221, 108]], dash: true},
+    {a: "write", b: "check", from: "b-14", to: "t-14"}, {a: "check", b: "write", from: "t26", to: "b26", l: "once", at: [872, 222], anchor: "start"},
+    {a: "write", b: "refused", from: "t", to: "l", via: [[838, 60]]}, {a: "check", b: "done", from: "r", to: "l"},
+  ]});
+  const S = [
+    ["Enough at once", "route>text text>merge merge>grade grade>write write>check check>done", "The simplest path: one text search, a confident grade, an answer that passes its check. In the release run, 18 of 78 questions needed no second round. They end as <strong>answered</strong>."],
+    ["One more try", "route>text route>graph text>merge graph>merge merge>grade grade>rewrite rewrite>text rewrite>graph grade>write write>check check>done", "The usual path: 60 of 78 questions. After the second round the agent answers whatever the grade says. If the bar is reached the answer is <strong>answered</strong>, if not it is <strong>partial</strong>. The dashed line is used only when the rewrite names a place in the code to start from."],
+    ["Nothing relevant", "route>text text>merge merge>grade grade>rewrite rewrite>text grade>write write>refused", "If no piece is graded relevant after the second round, no model is asked to write anything. The reply is a fixed sentence saying that FastAPI does not appear to provide this. It happened 3 times in the release run."],
+    ["A claim does not hold", "route>text text>merge merge>grade grade>write write>check check>write check>done", "An unsupported sentence, or a citation the model was not shown, sends the draft back with the exact problems listed. The second version is checked too, and then returned whatever the result, marked if it still fails. About one answer in six was revised."],
+    ["Jev is down", "route>text route>graph text>merge graph>merge merge>grade grade>rewrite rewrite>text grade>write write>check check>done", "The path does not change. Each decision Jev cannot make goes to Claude Haiku, with its own bar of 0.80 for \"enough\". Expect two to four seconds more for each decision."],
+    ["Both deciders are down", "route>text route>graph text>merge graph>merge merge>grade grade>write write>check check>done", "With no route, both searches run. With no grade, the answer uses everything found and is marked <strong>partial</strong>. With no final check, it is returned as unchecked. This covers a failure of the decisions alone: if Claude cannot be reached at all, no answer can be written and the run ends with an error."],
+  ];
+  const row = $(".paths", fig);
+  row.innerHTML = S.map(([t], i) => `<button type="button" data-i="${i}" aria-pressed="false">${t}</button>`).join("");
+  const show = i => {
+    const used = new Set(S[i][1].split(" ")), nodes = new Set([...used].flatMap(e => e.split(">")));
+    $$(".e", svg).forEach(e => e.classList.toggle("off", !used.has(e.dataset.a + ">" + e.dataset.b)));
+    $$(".n", svg).forEach(n => n.classList.toggle("off", !nodes.has(n.dataset.id)));
+    $$("button", row).forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+    below.innerHTML = `<h4>${S[i][0]}</h4><p>${S[i][2]}</p>`;
+  };
+  row.addEventListener("click", e => { const b = e.target.closest("button"); if (b) show(+b.dataset.i); });
+  show(1);
+})();
+
+/* --- Chapter 7 ----------------------------------------------------------------------------- */
+(() => {
+  const fig = $("#fig-measure"), below = $(".below", fig);
+  const N = {
+    set: ["Questions", ["78, with known answers"], "", 10, 60, 154, 60, "Frozen files with a checksum. If a question or its evidence changes, the release test refuses to run until a new version is made, so scores from different days stay comparable."],
+    agent: ["The agent", ["the same code as live"], "", 214, 60, 158, 60, "Each question goes through the same function the live site calls. The reference answers and evidence are never passed to it; only the scoring code reads them."],
+    trace: ["Trace check", ["every step recorded?"], "", 424, 10, 172, 50, "Every run is read back from Langfuse and compared with what the agent says it did. A missing step, cost or decision fails the run, so the records can be relied on when something goes wrong."],
+    code: ["Evidence check", ["found and cited?"], "", 424, 76, 172, 50, "Compares the code the agent found and cited with the code the question lists as proof. Plain comparison, no model."],
+    judge: ["The judge", ["correct? supported?"], "model", 424, 142, 172, 50, "Claude Haiku marks each required fact as covered, missing or contradicted, and each sentence as supported or not. It scores a saved answer, so judging again never runs the agent again."],
+    file: ["Saved run", ["in the repository"], "", 648, 60, 150, 60, "One JSON file with every answer, step, cost and score, plus the prompts and settings that produced them. The numbers in the documentation come from these files."],
+    gate: ["The gate", ["17 minimums, in CI"], "", 852, 60, 160, 60, "Runs on every pull request in a few seconds, with no keys and no cost, because it only reads files. It passes when the saved run matches the code and every minimum holds."],
+  };
+  diagram($(".scroll", fig), {w: 1026, h: 204, label: "From a question to the gate",
+    nodes: Object.entries(N).map(([id, [t, s, c, x, y, w, h]]) => ({id, t, s, c, x, y, w, h})),
+    edges: [{a: "set", b: "agent", from: "r", to: "l"}, {a: "agent", b: "trace", from: "r-14", to: "l", via: [[398, 76], [398, 35]]}, {a: "agent", b: "code", from: "r11", to: "l"}, {a: "agent", b: "judge", from: "r24", to: "l", via: [[398, 114], [398, 167]]},
+      {a: "trace", b: "file", from: "r", to: "l-14", via: [[622, 35], [622, 76]]}, {a: "code", b: "file", from: "r", to: "l11"}, {a: "judge", b: "file", from: "r", to: "l24", via: [[622, 167], [622, 114]]}, {a: "file", b: "gate", from: "r", to: "l"}],
+    onPick: id => { below.innerHTML = `<h4>${N[id][0]}</h4><p>${N[id][7]}</p>`; }});
+  below.innerHTML = "<h4>From a question to a pass or a fail</h4><p>Select a step to see what it does.</p>";
+
+  const G = [["Correctness, all cases", 91.1, 85], ["Correctness, lookup", 94.6, 90], ["Correctness, multi-hop", 88.5, 81], ["Correctness, verified set", 91.7, 82], ["Correctness, follow-ups", 92.9, 71], ["Correctness, false premises", 86.1, 52],
+    ["Evidence found", 84.0, 81], ["Evidence found, multi-hop", 81.0, 76], ["Evidence found, verified set", 74.5, 70], ["Evidence cited", 83.2, 80], ["Citations into the library", 70.5, 66], ["Faithfulness", 87.4, 85], ["Citations that show the claim", 99.1, 97], ["Answers passing their own check", 100, 95], ["Right route", 83.7, 81], ["Questions passed on unchanged", 83.3, 83], ["Names kept in follow-ups", 77.8, 66]];
+  const L = 214, W = 720, R = 52, H = 30, top = 8, x = v => L + (W - L - R) * (v - 40) / 60, bottom = top + G.length * H;
+  let g = `<svg viewBox="0 0 ${W} ${bottom + 24}" role="img" aria-label="The release run against the gate's minimums">`;
+  for (const v of [40, 60, 80, 100]) g += `<line x1="${x(v)}" x2="${x(v)}" y1="${top}" y2="${bottom}"/><text class="t" x="${x(v)}" y="${bottom + 17}" text-anchor="middle">${v}</text>`;
+  G.forEach(([n, v, m], i) => { const y = top + i * H + H / 2; g += `<text x="${L - 14}" y="${y + 4.5}" text-anchor="end">${n}</text><line x1="${x(m)}" x2="${x(v)}" y1="${y}" y2="${y}" style="stroke:var(--text-side);stroke-width:2"/><line x1="${x(m)}" x2="${x(m)}" y1="${y - 8}" y2="${y + 8}" style="stroke:var(--muted);stroke-width:2.5"/><circle cx="${x(v)}" cy="${y}" r="5.5" style="fill:var(--text-side);stroke:var(--panel);stroke-width:2"/><text class="v" x="${x(v) + 11}" y="${y + 4.5}">${v.toFixed(1)}</text><rect class="hit" x="0" y="${y - H / 2}" width="${W}" height="${H}" data-tip="${n}: ${v.toFixed(1)}, minimum ${m}"/>`; });
+  const host = $("#c-gate");
+  host.innerHTML = `<h4>The release run of 21 December against its minimums</h4><p class="what">Percent. The scale starts at 40.</p><div class="legend"><span class="key" style="--c:var(--text-side)"><i style="border-radius:50%"></i>Measured</span><span class="key" style="--c:var(--muted)"><i style="width:.2rem"></i>Minimum</span></div>${g}</svg><details><summary>Show as a table</summary><table><thead><tr><th></th><th class="num">Measured</th><th class="num">Minimum</th></tr></thead><tbody>${G.map(([n, v, m]) => `<tr><th>${n}</th><td class="num">${v.toFixed(1)}</td><td class="num">${m}</td></tr>`).join("")}</tbody></table></details>`;
+  hover(host);
+})();
+
+/* --- Chapter 8 ----------------------------------------------------------------------------- */
+(() => {
+  const fig = $("#fig-seq"), below = $(".below", fig);
+  const lanes = [["Browser", 70], ["UI", 245], ["API", 440], ["Database", 625], ["Agent", 790], ["AI models", 950]];
+  const M = [
+    [0, 1, "the question", "The question is typed", "The page keeps an open connection to the UI's server, so text travels both ways without reloading."],
+    [1, 2, "question, key, session", "The UI passes it on", "It sends three things with the question: its own key, which proves it is the UI; the visitor's session, which says who is asking; and the visitor's address, used only for limits. The visitor never sees the key."],
+    [2, 2, "eight checks", "May this run?", "The checks in the table below, in order. The first that fails ends the request with a clear reason, before anything is spent. The two about the person's own money are made together with the next step, so nothing can slip in between."],
+    [2, 3, "hold $0.03", "Hold the money", "The database holds $0.03 of the person's budget in one indivisible step. A second question from the same person finds the hold and is refused. This works even if two arrive in the same instant, because the database itself allows only one hold for each person."],
+    [2, 5, "complete the follow-up", "Make a follow-up complete", "Only when there are earlier questions in the conversation. Claude Haiku sees the last three and replaces words like \"it\" with what they stand for."],
+    [2, 1, "how it was understood", "Say how it was understood", "The completed question is shown right away, so a misunderstanding is visible before the answer arrives."],
+    [2, 4, "start, on its own thread", "Start the agent", "Each question runs on one thread from start to end. If the visitor closes the tab, or two minutes pass, the reply stops but the run finishes. That way its cost is known and its record is complete."],
+    [4, 5, "search, grade, write, check", "The agent works", "The workflow from the earlier chapters. This is where nearly all the time and money goes."],
+    [4, 1, "a line after each step", "Show progress", "\"Choosing a route\", \"Querying the code graph\", \"Writing the answer\". The API sends a message as each step ends, over the same open reply."],
+    [2, 3, "save it, charge the real cost", "Save and settle", "The question and answer are saved, the hold is released, and the real cost is charged. This happens before the answer is sent, so the balance shown next to it is already right."],
+    [2, 1, "the answer", "Send the answer", "The text, its status, each citation with the code it points at, the part of the code graph that was used, the cost and the time."],
+    [1, 0, "text, citations, graph", "Show it", "Selecting a citation asks the API for those exact lines, from the same release the answer was written about. Only files in the index can be opened this way."],
+  ];
+  const top = 58, H = 37, h = top + M.length * H + 14;
+  let g = `<svg viewBox="0 0 1026 ${h}" role="group" aria-label="One question through the system"><defs><marker id="seqa" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="arrow" d="M0 0L8 4L0 8z"/></marker></defs>`;
+  g += lanes.map(([n, x]) => `<g class="lane"><line x1="${x}" x2="${x}" y1="40" y2="${h - 6}"/><rect x="${x - 58}" y="8" width="116" height="30" rx="6"/><text x="${x}" y="28" text-anchor="middle">${n}</text></g>`).join("");
+  g += M.map(([a, b, t, title], i) => {
+    const y = top + i * H, x1 = lanes[a][1], x2 = lanes[b][1], own = a === b, dir = x2 > x1 ? 1 : -1;
+    const line = own ? `M${x1} ${y + 14}h26v14h-22` : `M${x1 + 3 * dir} ${y + 26}H${x2 - 3 * dir}`;
+    return `<g class="m" role="button" tabindex="0" aria-label="${title}" data-i="${i}"><rect class="row" x="4" y="${y}" width="1018" height="${H - 1}" rx="5"/><path d="${line}" marker-end="url(#seqa)"/><text x="${own ? x1 + 36 : (x1 + x2) / 2}" y="${own ? y + 25 : y + 18}" text-anchor="${own ? "start" : "middle"}">${t}</text></g>`;
+  }).join("");
+  $(".scroll", fig).innerHTML = g + "</svg>";
+  const show = i => { $$(".m", fig).forEach((m, j) => m.classList.toggle("on", i === j)); below.innerHTML = `<h4>${M[i][3]}</h4><p>${M[i][4]}</p>`; };
+  $$(".m", fig).forEach(m => { m.addEventListener("click", () => show(+m.dataset.i)); m.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(+m.dataset.i); } }); });
+  show(3);
+
+  const P = $("#fig-purse"), pb = $(".below", P), row = $(".paths", P);
+  const S = [ /* title, spent, held, text */
+    ["Before", 120, 0, "Nothing is running. $0.18 can be used."],
+    ["While it runs", 120, 30, "The hold makes only $0.15 available. If less than $0.03 were left, the question would be refused."],
+    ["It ends normally", 129, 0, "The question cost $0.009. The hold is gone and only the real price is charged."],
+    ["The tab is closed", 129, 0, "Nothing special happens. The run finishes, and it is charged what it cost, because the models were paid either way."],
+    ["Two at once", 120, 30, "The second question is refused with \"Another question of yours is still being answered\". The first is not affected."],
+    ["The server crashes", 150, 0, "The real cost is lost. After twelve minutes the hold is taken for lost and charged in full, $0.03. The rule is that doubt is never free, since otherwise crashes would be."],
+    ["The price is unknown", 150, 0, "If a model reports a name that has no price in the settings, the hold is charged and the admin gets an email, at most once a day."],
+  ];
+  const usd = m => "$" + (m / 1000).toFixed(m % 10 ? 3 : 2);
+  row.innerHTML = S.map(([t], i) => `<button type="button" data-i="${i}">${t}</button>`).join("");
+  const pay = i => {
+    const [t, spent, held, d] = S[i], left = 300 - spent - held, parts = [["spent", spent, "var(--text-side)"], ["held", held, "var(--graph-side)"], ["left", left, "var(--line)"]].filter(x => x[1]);
+    $(".purse", P).innerHTML = `<div class="whole" role="img" aria-label="${parts.map(([n, v]) => `${usd(v)} ${n}`).join(", ")}">${parts.map(([, v, c]) => `<i style="--c:${c};flex:${v}"></i>`).join("")}</div><ul>${parts.map(([n, v, c]) => `<li class="key" style="--c:${c}"><i></i>${usd(v)} ${n}</li>`).join("")}</ul>`;
+    pb.innerHTML = `<h4>${t}</h4><p>${d}</p>`; $$("button", row).forEach((b, j) => b.setAttribute("aria-pressed", i === j));
+  };
+  row.addEventListener("click", e => { const b = e.target.closest("button"); if (b) pay(+b.dataset.i); }); pay(1);
+})();
+
+/* --- Chapter 9 ----------------------------------------------------------------------------- */
+(() => {
+  const fig = $("#fig-access"), below = $(".below", fig);
+  const N = {
+    none: ["Unknown", ["no record"], 14, 130, 130, 54, "Anyone. They can read the landing page and its six recorded answers, and send one request with their address."],
+    pending: ["Waiting", ["asked for access"], 230, 130, 150, 54, "The address is stored and you get one email with a link to the admin page. Asking again changes nothing. The person is told only that the request was received."],
+    approved: ["Approved", ["has a place, $0.30"], 500, 130, 168, 54, "They have one of the 10 places and get an email with a link that works for 7 days. Counting the places and taking one is a single step, so two approvals at the same moment cannot both take the last."],
+    session: ["Signed in", ["for 30 days"], 830, 130, 150, 54, "Pressing the button on the link's page starts a session. When it ends, they ask for a new link themselves, with no help from you. Signing out ends it at once."],
+    rejected: ["Rejected", ["gets a short email"], 230, 254, 150, 54, "They are told by email. The record stays, so asking again does not bring a new notice to you. You can still approve them later."],
+    revoked: ["Revoked", ["access withdrawn"], 500, 254, 168, 54, "Their sessions and unused links stop working at once, and no email is sent. Their history stays. Restoring gives the place back if one is free, and they then ask for a sign-in link."],
+  };
+  const E = [["none", "pending", "asks", "r", "l"], ["pending", "approved", "you approve", "r", "l"], ["approved", "session", "uses a link", "r-10", "l-10"], ["session", "approved", "ends", "l12", "r12"], ["pending", "rejected", "you reject", "b", "t"], ["approved", "revoked", "you revoke", "b-24", "t-24"], ["revoked", "approved", "you restore", "t30", "b30"]];
+  const labels = {"none>pending": [187, 148, "middle"], "pending>approved": [440, 148, "middle"], "approved>session": [749, 138, "middle"], "session>approved": [749, 186, "middle"], "pending>rejected": [313, 224, "start"], "approved>revoked": [552, 224, "end"], "revoked>approved": [622, 224, "start"]};
+  diagram($(".scroll", fig), {w: 1000, h: 322, label: "The states of a person's access", nodes: Object.entries(N).map(([id, [t, s, x, y, w, h]]) => ({id, t, s, x, y, w, h})),
+    edges: E.map(([a, b, l, from, to]) => ({a, b, l, from, to, at: labels[a + ">" + b].slice(0, 2), anchor: labels[a + ">" + b][2]})).concat([
+      {a: "none", b: "approved", from: "t", to: "t", via: [[79, 60], [584, 60]], l: "you invite someone directly", at: [330, 52]},
+      {a: "rejected", b: "approved", from: "r", to: "l18", via: [[440, 281], [440, 175]], dash: true, l: "approve later", at: [388, 300], anchor: "start"}]),
+    onPick: id => { below.innerHTML = `<h4>${N[id][0]}</h4><p>${N[id][6]}</p>`; }});
+  below.innerHTML = "<h4>Six states, and you decide between them</h4><p>The visitor asks, signs in and signs out. Every other change is yours, and each one is written to a history.</p>";
+})();
+
+/* --- Chapter 10 ---------------------------------------------------------------------------- */
+(() => {
+  /* one whole, split into parts (0.165.2 to 0.166.0, measurements-9.7.json) */
+  const parts = [["Unchanged", 9157, "var(--line)"], ["Only moved", 879, "var(--text-side)"], ["Changed", 102, "var(--graph-side)"], ["New", 66, "var(--model-side)"]], all = 10204;
+  $("#c-update").innerHTML = `<h4>What a release changes</h4><p class="what">The 10,204 chunks of FastAPI 0.166.0, compared with 0.165.2. Another 22 were removed.</p><div style="display:flex;gap:2px;height:28px" role="img" aria-label="${parts.map(([n, v]) => n + " " + v).join(", ")}">${parts.map(([n, v, c]) => `<i class="hit" data-tip="${n}: ${v.toLocaleString("en")} chunks" style="flex:${v};min-width:5px;background:${c};border-radius:4px"></i>`).join("")}</div><div class="legend" style="margin:.7rem 0 0">${parts.map(([n, v, c]) => `<span class="key" style="--c:${c}"><i></i>${n}: ${v.toLocaleString("en")} (${(100 * v / all).toFixed(1)}%)</span>`).join("")}</div><p class="what" style="margin:.7rem 0 0">Embedded again: 1,157 texts for $0.056, against 19,431 texts and $0.41 for a full build.</p>`;
+  hover($("#c-update"));
+
+  const fig = $("#fig-nightly"), below = $(".below", fig);
+  const svg = diagram($(".scroll", fig), {w: 1026, h: 290, label: "The nightly job and its exits", nodes: [
+    {id: "check", x: 8, y: 110, w: 122, h: 54, t: "Compare", s: ["newer release?"]}, {id: "price", x: 162, y: 110, w: 122, h: 54, t: "Price it", s: ["limit $0.25"]},
+    {id: "update", x: 316, y: 110, w: 122, h: 54, t: "Update", s: ["a working copy"], c: "text"}, {id: "test", x: 470, y: 110, w: 122, h: 54, t: "Test", s: ["restore, search"]},
+    {id: "publish", x: 624, y: 110, w: 122, h: 54, t: "Publish", s: ["GitHub release"]}, {id: "switch", x: 778, y: 110, w: 108, h: 54, t: "Switch", s: ["two settings"]},
+    {id: "live", x: 916, y: 110, w: 102, h: 54, t: "Live", s: ["email to you"]},
+    {id: "quiet", x: 8, y: 14, w: 122, h: 44, t: "Stop", s: ["no email, $0"]}, {id: "stop", x: 316, y: 226, w: 276, h: 48, t: "Stop, email to you", s: ["the site was never touched"]}, {id: "back", x: 758, y: 226, w: 190, h: 48, t: "Switch back, email", s: ["the old release returns"]},
+  ], edges: [["check", "price"], ["price", "update"], ["update", "test"], ["test", "publish"], ["publish", "switch"], ["switch", "live"]].map(([a, b]) => ({a, b, from: "r", to: "l"})).concat([
+    {a: "check", b: "quiet", from: "t", to: "b"}, {a: "price", b: "stop", from: "b", to: "l", via: [[223, 250]]}, {a: "update", b: "stop", from: "b", to: "t-77"}, {a: "test", b: "stop", from: "b", to: "t77"},
+    {a: "switch", b: "back", from: "b", to: "t-21"}, {a: "check", b: "switch", from: "t40", to: "t", via: [[109, 82], [832, 82]], dash: true, l: "retry, by hand", at: [470, 76]}])});
+  const S = [
+    ["Nothing new", "check>quiet", "Most nights. The job compares the newest FastAPI release with the one in the live archive's name, and ends in under half a minute."],
+    ["A normal update", "check>price price>update update>test test>publish publish>switch switch>live", "The live archive is restored on GitHub's machine and moved to the new release. The result is packed, unpacked again and searched with four questions whose answers are known. Three must succeed. Then it is published, the two settings change, Railway restarts the API, and the job asks the public site which release it serves."],
+    ["Too expensive", "check>price price>stop", "An update costs a few cents. If the price comes to more than $0.25, something is unusual, most likely a change to the chunker that makes every chunk new. Nothing is paid, and a person decides."],
+    ["Something looks wrong", "check>price price>update update>test test>stop", "The new index has far more or far fewer entries than the old one, cannot be loaded, or fails its test questions. It is never published."],
+    ["The site does not come up", "check>price price>update update>test test>publish publish>switch switch>back", "If Railway's deployment fails, or the site does not report the new release within five minutes of it, the old settings go back and the job waits until the old release is confirmed. If that fails too, the email says so in capitals."],
+    ["Trying again", "check>switch switch>live", "An archive that was published but did not go live is left alone on later nights. Otherwise a bad one would take the site down every night. Once you know why, you start the job by hand with \"retry\", and it uses the archive that is already there."],
+  ];
+  const row = $(".paths", fig); row.innerHTML = S.map(([t], i) => `<button type="button" data-i="${i}">${t}</button>`).join("");
+  const show = i => {
+    const used = new Set(S[i][1].split(" ")), nodes = new Set([...used].flatMap(e => e.split(">")));
+    $$(".e", svg).forEach(e => e.classList.toggle("off", !used.has(e.dataset.a + ">" + e.dataset.b))); $$(".n", svg).forEach(n => n.classList.toggle("off", !nodes.has(n.dataset.id)));
+    $$("button", row).forEach((b, j) => b.setAttribute("aria-pressed", i === j)); below.innerHTML = `<h4>${S[i][0]}</h4><p>${S[i][2]}</p>`;
+  };
+  row.addEventListener("click", e => { const b = e.target.closest("button"); if (b) show(+b.dataset.i); }); show(1);
+})();
+
+/* --- Chapter 11 ---------------------------------------------------------------------------- */
+(() => {
+  /* what, module under src/codegraph (or a path from the repo's root with /), tests, stage file, command, extra words to find it by */
+  const R = [
+    ["Cutting code into chunks", "ingestion/python_chunker.py", "test_python_chunker, test_splitting", "stage-01-parsing-chunking", "chunk --check", "tree-sitter parse split part"],
+    ["Cutting documentation", "ingestion/markdown_chunker.py", "test_markdown_chunker", "stage-01-parsing-chunking", "", "markdown docs headings"],
+    ["The header in front of a chunk", "ingestion/header.py", "test_header", "stage-01-parsing-chunking", "", "context line numbers"],
+    ["Counting words (BM25)", "retrieval/bm25.py", "test_bm25", "stage-03-hybrid-retrieval", "", "tokens keyword sparse"],
+    ["Embeddings", "retrieval/embeddings.py", "test_embeddings", "stage-03-hybrid-retrieval", "", "voyage vectors dense cache"],
+    ["The search index", "retrieval/index.py", "test_index", "stage-03-hybrid-retrieval", "index --dry-run", "qdrant collection fingerprint"],
+    ["Text search", "retrieval/retriever.py", "test_retriever", "stage-03-hybrid-retrieval", "", "hybrid rrf fusion"],
+    ["Reranking", "retrieval/rerank.py", "test_rerank", "stage-03-hybrid-retrieval", "", "voyage rerank-3 order"],
+    ["Building the code graph", "graph/build.py", "test_graph_build, test_graph_references", "stage-04-code-graph", "graph build --check", "networkx calls imports inherits"],
+    ["Depends and Security in the graph", "graph/depends.py", "test_graph_depends", "stage-04-code-graph", "", "references dependencies"],
+    ["Looking at one node", "graph/show.py", "test_graph_store", "stage-04-code-graph", "graph show get_dependant", "edges confidence"],
+    ["The seven graph tools", "graph/tools.py", "test_graph_tools, test_graph_traverse", "stage-05-graph-tools", "graph query get_callers get_dependant", "callers callees impact path"],
+    ["Finding what a name means", "graph/entities.py", "test_graph_entities", "stage-05-graph-tools", "", "resolve entity ambiguous"],
+    ["The three decisions", "decider/frame.py", "test_decider_frame, test_decider_jev", "stage-06-decision-layer", "", "jev haiku fallback route grade grounding"],
+    ["The agent's workflow", "agent/graph.py", "test_agent_e2e, test_agent_core", "stage-07-langgraph-agent", "ask \"QUESTION\" (paid)", "langgraph nodes edges"],
+    ["Search steps and the merge", "agent/retrieve.py", "test_agent_retrieve, test_agent_merge", "fix-01-graph-merge", "", "pin bridge planner pool"],
+    ["Grading and the retry", "agent/loop.py", "test_agent_loop", "stage-08-full-evaluation", "", "sufficient threshold rewrite"],
+    ["Writing the answer", "agent/answer.py", "test_agent_answer", "stage-08-full-evaluation", "", "generate status partial refused"],
+    ["Checking citations", "agent/citations.py", "test_agent_answer", "stage-07-langgraph-agent", "", "lines path outside context"],
+    ["The final check", "agent/grounding.py", "test_agent_grounding", "stage-07-langgraph-agent", "", "grounded sentences revise"],
+    ["Every prompt the agent uses", "agent/prompts.py", "test_agent_answer", "stage-07-langgraph-agent", "", "system prompt version"],
+    ["Recording each step", "agent/node.py", "test_agent_core, test_tracing", "stage-07-langgraph-agent", "trace test", "langfuse span trace contract"],
+    ["The questions", "/evals/README.md", "test_dataset, test_eval_build", "stage-02-eval-dataset", "eval check", "dataset gold dev test"],
+    ["The judge", "evaluation/judge.py", "test_judge, test_judge_check", "stage-08-full-evaluation", "eval judge RUN (paid)", "correctness faithfulness key points"],
+    ["The release test", "evaluation/release.py", "test_release", "eval-01-release-dataset", "eval release --dry-run", "78 cases"],
+    ["The gate", "evaluation/gate.py", "test_gate", "stage-08-full-evaluation", "eval gate", "ci minimum threshold"],
+    ["The API", "api/app.py", "test_api, test_api_hardening", "stage-10-serving-ui", "serve api", "fastapi routes admission"],
+    ["Budgets", "api/budget.py", "test_budget_api", "stage-12-public-demo", "", "money reserve hold settle cost spend"],
+    ["Limits and queues", "api/limits.py", "test_api_hardening", "stage-10-serving-ui", "", "rate slots overloaded"],
+    ["People and links", "api/accounts.py", "test_accounts_api, test_admin_api", "stage-12-public-demo", "users list", "access approve revoke magic link session sign in"],
+    ["The app's database", "api/store.py", "test_store", "stage-12-public-demo", "", "postgres sqlite supabase migrations"],
+    ["Emails", "api/mail.py", "test_mail", "stage-12-public-demo", "users test-email", "resend"],
+    ["Follow-up questions", "conversation/condenser.py", "test_conversation_condenser", "stage-10-serving-ui", "eval conversation --dry-run", "condense history"],
+    ["The web page", "/ui/src/codegraph_ui/page.py", "ui/tests/test_page", "stage-10-serving-ui", "", "nicegui chat interface"],
+    ["What the UI knows about the API", "/contracts/openapi-v1.json", "ui/tests/test_contract", "stage-10-serving-ui", "serve openapi --check", "contract schema"],
+    ["Updating an index", "retrieval/update.py", "test_index_update, test_incremental", "stage-09-incremental-indexing", "index --update --to REF --collection NAME --dry-run", "incremental release"],
+    ["The archive the site serves", "serving/bundle.py", "test_serving_bundle", "stage-10-serving-ui", "serve check", "bundle manifest checksum"],
+    ["Starting on an empty machine", "serving/bootstrap.py", "test_bootstrap", "stage-12-public-demo", "", "railway download restore"],
+    ["The nightly update", "serving/nightly.py", "test_nightly", "stage-12-public-demo", "", "github action schedule switch rollback"],
+    ["Railway, step by step", "/deploy/railway.md", "", "stage-12-public-demo", "", "deploy hosting variables secrets domain"],
+    ["Checking every service", "doctor.py", "test_doctor", "stage-00-foundations", "doctor", "health problem"],
+    ["All settings", "config/settings.py", "test_settings", "stage-00-foundations", "", "environment env defaults models"],
+  ];
+  const file = m => m.startsWith("/") ? [".." + m, m.slice(1)] : ["../src/codegraph/" + m, m];
+  const stage = f => { const [k, n] = f.split("-"); return k === "stage" ? "Stage " + +n : (k === "fix" ? "Fix " : "Eval ") + +n; };
+  $("#rows").innerHTML = R.map(([what, m, tests, st, cmd, words]) => { const [href, shown] = file(m); return `<tr data-words="${esc((what + " " + m + " " + words + " " + cmd).toLowerCase())}"><th>${esc(what)}</th><td><a href="${href}"><code>${esc(shown)}</code></a></td><td>${tests.split(", ").filter(Boolean).map(t => `<code>${esc(t)}</code>`).join("<br>")}</td><td><a href="stages/${st}.md">${stage(st)}</a></td><td>${cmd ? `<code>${esc(cmd)}</code>` : ""}</td></tr>`; }).join("");
+  const box = $("#find"), rows = $$("#rows tr");
+  const filter = () => { const q = box.value.trim().toLowerCase().split(/\s+/).filter(Boolean); let n = 0; rows.forEach(t => { const hit = q.every(w => t.dataset.words.includes(w)); t.hidden = !hit; n += hit; }); $("#found").textContent = n ? `${n} of ${rows.length} places` : "Nothing matches. Try a shorter or simpler word."; };
+  box.addEventListener("input", filter); filter();
+})();
+
+/* --- The page ------------------------------------------------------------------------------ */
+(() => {
+  const chapters = $$("section[data-title]");
+  $("#toc").innerHTML = chapters.map(s => `<li><a href="#${s.id}">${esc(s.dataset.title)}</a></li>`).join("");
+  const links = $$("#toc a");
+  const mark = () => { const y = innerHeight * .3; let now = null; for (const s of chapters) if (s.getBoundingClientRect().top <= y) now = s.id; links.forEach(a => a.getAttribute("href") === "#" + now ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current")); };
+  addEventListener("scroll", mark, {passive: true}); mark();
+  const root = document.documentElement, store = {get() { try { return localStorage.getItem("theme"); } catch { return null; } }, set(v) { try { localStorage.setItem("theme", v); } catch { /* a file:// page may not store */ } }};
+  if (store.get()) root.dataset.theme = store.get();
+  $("#theme").addEventListener("click", () => { const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; root.dataset.theme = dark ? "light" : "dark"; store.set(root.dataset.theme); });
+})();
+</script>
+</body>
+</html>

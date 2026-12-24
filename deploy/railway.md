@@ -44,7 +44,8 @@ The service names matter: the private addresses are made from them.
 
 ## 3. GitHub (the served index)
 A Railway volume cannot be copied into, so the API downloads the index at its first start from a
-release of this private repo, and refuses it unless its SHA-256 is the pinned one.
+release of this repository, and refuses it unless its SHA-256 is the pinned one. (The token below is
+needed while the repository is private. Keep it in any case: the address is GitHub's API.)
 
 1. Pack it (needs the local Qdrant with the served collection):
    `uv run codegraph serve bundle --out DIR --snapshot`, then

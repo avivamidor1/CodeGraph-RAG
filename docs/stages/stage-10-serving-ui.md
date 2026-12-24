@@ -1,6 +1,6 @@
 # Stage 10: Serving and UI
 
-**Status:** Done (2026-12-21), pull request open. Planned and agreed with the user (2026-12-19): D1–D13 and the $1.30 budget. 10.1–10.12 and 10.14 done (progress notes below); **10.13 deferred** (the user's decision, 2026-12-21: to save budget and time). Spend $0.85 of $1.30.
+**Status:** Done (2026-12-21), merged (PR #11). Planned and agreed with the user (2026-12-19): D1–D13 and the $1.30 budget. 10.1–10.12 and 10.14 done (progress notes below); **10.13 deferred** (the user's decision, 2026-12-21: to save budget and time). Spend $0.85 of $1.30.
 
 ## Goal
 A FastAPI backend and a thin UI showing answers with clickable citations, a view of the part of the code graph used, the route that was taken, and a link to the Langfuse trace. Package them as Docker images built with uv, and provide one Compose file (Qdrant, the API and the UI) that connects to the existing Langfuse.

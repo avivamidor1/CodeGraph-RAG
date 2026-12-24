@@ -266,6 +266,8 @@ a, .cg-link {{ color: var(--cg-accent) !important; }}
   border-radius: 16px !important;
   padding: 12px 16px !important;
 }}
+/* Quasar colors the text of a sent message black, on the element inside the bubble. */
+.q-message-text-content {{ color: var(--cg-text) !important; }}
 .q-message-text:before {{ display: none !important; }}
 .q-message-text--sent {{
   background: linear-gradient(

@@ -236,6 +236,9 @@ or a failure, and none on a quiet night. The API is down for a moment; nobody is
 - **"THE SITE MAY BE DOWN":** set both variables on Railway's `api` back by hand. A release's SHA-256
   is on its GitHub release page; its address is found as in deploy/railway.md, section 3.
 - **Stop it:** GitHub → **Actions → Nightly index update → ⋯ → Disable workflow**.
+- **It may stop by itself.** In a public repository GitHub disables scheduled workflows after 60 days
+  without repository activity. It does not say what counts, so do not rely on the job's own releases:
+  look at the Actions page now and then, and press **Enable workflow** if it was disabled.
 - The evaluation stays on 0.165.2. The site says so whenever it serves another release.
 
 ## Metrics and traces
