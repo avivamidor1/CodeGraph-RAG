@@ -1180,15 +1180,17 @@ def _eval_release_compare(args, settings) -> int:  # type: ignore[no-untyped-def
 
     try:
         before, after = [load(n) for n in args.before], [load(n) for n in args.after]
-        text = bl.compare_systems(before, after, (args.names[0], args.names[1]))
+        names = (args.names[0], args.names[1])
+        text = bl.compare_systems(before, after, names)
+        saved = bl.compare_systems(before, after, names, name_cases=False)
     except (FileNotFoundError, ValueError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 1
     print(text)
     if args.write:
         path = rl.results_dir(v1) / f"{args.write}.{model}.md"
-        path.write_text(text, encoding="utf-8")
-        print(f"Wrote {path}")
+        path.write_text(saved, encoding="utf-8")
+        print(f"Wrote {path}, with the changed cases counted and not named")
     return 0
 
 

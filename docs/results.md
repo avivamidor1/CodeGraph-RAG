@@ -11,7 +11,7 @@ Every number here comes from a run file committed in [evals/](../evals/) or from
 - **Answers with a wrong claim: 6.9% by Haiku, 16.7% by Sonnet.** Haiku misses many, so the true rate is probably nearer the second.
 - **It invented no feature** in 60 answers about things FastAPI does not have.
 - **It says "not found" too often:** in 57.9% of answers, about something it had or was not asked for.
-- **The agent beats one search** with the same answer model by 6.7 points [+0.9, +13.6] on 50 held-out questions, and by 10.6 [+2.8, +20.0] on multi-hop ones (older scoring).
+- **The agent beats one search** with the same answer model on 50 held-out questions: 75.5% fully correct against 63.3, +12.2 [+2.0, +22.4]. **It also says "not found" without need far more often:** 46.9% of answers against 14.3.
 - **It costs $5.05 per 1,000 questions, and a typical one takes 8.8 seconds,** measured with nothing cached ([Cost and time](#cost-and-time)).
 
 ## The questions
@@ -80,15 +80,28 @@ Three runs on 24 December 2026 of the same agent, with every cache off, judged b
 Sonnet finds a wrong claim in a third of the multi-hop answers, where Haiku finds one in an eighth. Every number: [Haiku's report](../evals/fastapi-0124309/release/results/release-v2-baseline.claude-haiku-5-5.md), [Sonnet's](../evals/fastapi-0124309/release/results/release-v2-baseline.claude-sonnet-5-6.md).
 
 ## The agent against one search
-**Older scoring, so only the differences are given.** v1 test split, 50 questions, Haiku 5.5 answering both. "One search" is hybrid search with reranking, then the agent's own answer step.
+v1 test split, 50 questions, Haiku 5.5 answering both. "One search" is hybrid search with reranking, then the agent's own answer step. The answers are Stage 8's, judged again with the new scoring on 2026-12-24 by Haiku. One run each; one question is left out because the judge failed on it. Bold differences are clear of the noise.
 
-| | The agent covers more of the needed facts by |
-|---|---|
-| **All** | **+6.7 [+0.9, +13.6]** |
-| lookup (14) | 0 |
-| explanation (13) | +12.8 [−5.1, +35.9] |
-| structural (11) | +3.6 [−5.5, +16.4] |
-| multi-hop (12) | **+10.6 [+2.8, +20.0]** |
+| All (49) | One search | The agent | Difference |
+|---|---|---|---|
+| Fully correct | 63.3 | 75.5 | **+12.2 [+2.0, +22.4]** |
+| Completeness | 70.1 | 77.0 | **+6.9 [+0.9, +13.6]** |
+| Wrong claims (lower is better) | 2.0 | 6.1 | +4.1 [−4.1, +12.2] |
+| Unneeded "not found" (lower is better) | 14.3 | 46.9 | **+32.7 [+16.3, +49.0]** |
+
+| Fully correct, by category | One search | The agent | Difference |
+|---|---|---|---|
+| lookup (14) | 100.0 | 100.0 | 0 |
+| explanation (12) | 75.0 | 100.0 | +25.0 [0, +50.0] |
+| structural (11) | 72.7 | 72.7 | 0 [−27.3, +27.3] |
+| multi-hop (12) | 0.0 | 25.0 | +25.0 [0, +50.0] |
+
+- **The gain is real but small in questions:** seven became fully correct and one stopped being so.
+- **Multi-hop stays hard:** the agent covers more of the needed points (62.5 against 50.4, **+12.1 [+1.5, +22.9]**), but only 3 of 12 answers are fully correct.
+- **The cost is new:** the older scoring did not count unneeded "not found" remarks, so it did not show that the agent makes far more of them.
+- **Whether the agent makes more wrong claims is open:** 3 answers against 1, and Haiku misses many.
+
+The older scoring gave +6.7 [+0.9, +13.6] in needed facts covered. Every number: [the comparison](../evals/fastapi-0124309/release/results/one-search-comparison.claude-haiku-5-5.md).
 
 It also found more of the evidence, which ordinary code checks: 86.5 against 78.9, clear. A later fix to how the agent merges results ([Fix 1](stages/fix-01-graph-merge.md)) left its answers' score unchanged and brought more evidence to multi-hop questions: +13.9 [+4.9, +24.3].
 

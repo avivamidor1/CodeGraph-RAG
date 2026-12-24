@@ -200,6 +200,12 @@ Two separate things, both by reading the code; the first was reproduced offline.
 
 **What it says about the agent** (for later work, nothing was changed): multi-hop answers are the weak spot, and the closing "Not found in the context" sentence, which the prompt demands for every `partial` answer, is unneeded more often than not.
 
+**The plain-search comparison under the new scoring (2026-12-24).** Stage 8's saved answers of one search (C) and the agent (D\*), v1 test split, one run each, judged by Haiku; 49 of 50 scored in both (explanation-017 failed on C's side).
+- **The agent's lead holds:** fully correct 75.5 against 63.3 (+12.2 [+2.0, +22.4]), completeness 77.0 against 70.1 (+6.9 [+0.9, +13.6]).
+- **It has a price the older scoring did not count:** unneeded "not found" in 46.9% of answers against 14.3 (+32.7 [+16.3, +49.0]).
+- **Wrong claims are not settled:** 6.1 against 2.0 (+4.1 [−4.1, +12.2]), by a judge that misses many.
+- The saved report ([one-search-comparison](../../evals/fastapi-0124309/release/results/one-search-comparison.claude-haiku-5-5.md)) counts the changed cases without naming them, because 4 of the 12 answers still to be graded blind are from these runs. `eval release-compare` names them on screen.
+
 ## Budget: $6 in total (the user's limit)
 Stop and ask before anything would pass it. Input tokens were counted on real requests with the free token-count endpoint; output tokens are assumed (1,500 an answer). Judging goes through the Batch API at half the price. The agent cannot: each of its calls depends on the one before.
 
@@ -223,7 +229,8 @@ Stop and ask before anything would pass it. Input tokens were counted on real re
 | Phase 3: Sonnet 5.6 on the 48 answers | $0.815 |
 | Phase 5: the agent, three runs | $1.869 |
 | Phase 5: Haiku on all three, Sonnet on the first | $1.944 |
-| **Total** | **$4.79 of $6** |
+| The plain-search comparison, both systems by Haiku (limit $0.10) | $0.085 |
+| **Total** | **$4.87 of $6** |
 
 ## Decisions (approved 2026-12-24)
 | # | Decision | Chosen |

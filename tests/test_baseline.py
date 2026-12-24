@@ -80,6 +80,12 @@ def test_a_change_is_judged_on_the_same_cases() -> None:
     changed["cases"] = changed["cases"][:-1]  # a case only one of them has is left out
     text = bl.compare_systems(before, [changed], ("a", "b"))
     assert "**All** (101)" in text and "clear |" in text and "**Less often** (0): none." in text
+    assert "release-v1's" not in text and "(0)\n\n|" not in text  # no empty or repeated group
+    one = changed["cases"][0]["case"]
+    alone = {**before[0], "cases": [r for r in before[0]["cases"] if r["case"] == one]}
+    assert ", clear" not in bl.compare_systems([alone], [changed], ("a", "b"))  # one case
+    unnamed = bl.compare_systems(before, [changed], ("a", "b"), name_cases=False)
+    assert "**Less often** (0)\n" in unnamed and "conv-" not in unnamed
     _, sonnet = load(NAMES[0], "claude-sonnet-5-6")
     with pytest.raises(ValueError, match="one judge"):
         bl.compare_systems(before, [sonnet], ("a", "b"))

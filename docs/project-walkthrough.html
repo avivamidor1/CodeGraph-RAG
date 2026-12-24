@@ -211,7 +211,7 @@ button:disabled { opacity: .4; cursor: default; }
     <figure class="chart" id="c-dev" style="margin:0"></figure>
     <figure class="chart" id="c-test" style="margin:0"></figure>
   </div>
-  <p>The middle chart rests on only 20 questions and an older scoring, so read its direction and not its decimals. The right-hand chart is the one to quote: 102 questions, three runs, nothing cached, judged by Claude Haiku. The stricter Claude Sonnet, on the first run, found 59.8% fully correct and a wrong claim in 16.7% of the answers, not 6.9%. On 50 held-back questions the agent also beat one plain search by 6.7 points (95% interval 0.9 to 13.6), measured with the older scoring.</p>
+  <p>The middle chart rests on only 20 questions and an older scoring, so read its direction and not its decimals. The right-hand chart is the one to quote: 102 questions, three runs, nothing cached, judged by Claude Haiku. The stricter Claude Sonnet, on the first run, found 59.8% fully correct and a wrong claim in 16.7% of the answers, not 6.9%. On 50 held-back questions, scored the new way by Haiku, the agent got 75.5% fully correct and one plain search 63.3%: 12.2 points more (95% interval 2.0 to 22.4). It also added a needless “not found” to 46.9% of its answers, against 14.3%.</p>
   <p class="sources">Run files: <code>evals/fastapi-0124309/results/</code>. Tables and intervals: <a href="stages/stage-03-hybrid-retrieval.md">Stage 3</a> and <a href="stages/stage-08-full-evaluation.md">Stage 8</a>. D* costs and times are left out here because those runs were partly cached; see "Facts" in the <a href="stages/stage-13-documentation.md">Stage 13 file</a>.</p>
 </section>
 
@@ -696,9 +696,9 @@ const STAGES = [
   ["7", "10 Dec", "The agent", "The parts become one workflow.", {
     Built: "The LangGraph workflow, answers with citations checked by code, a refusal when nothing relevant is found, and a trace of every step.",
     Measured: "Rewriting the answer prompt after reading its failures raised grounded answers from 88.9% to 100%. A typical question cost 3.6 cents and took 13.9 seconds, with Claude Sonnet answering."}, "stage-07-langgraph-agent"],
-  ["8", "17 Dec", "Full evaluation", "On 50 held-back questions, 6.7 points better than one plain search.", {
+  ["8", "17 Dec", "Full evaluation", "On 50 held-back questions, clearly better than one plain search.", {
     Built: "An automatic judge, checked against 24 answers you graded blind (it agrees on 95.8%), experiments on every setting, and a gate in CI. The winning settings are called D*.",
-    Measured: "The gain is clearest on multi-hop questions: 10.6 points. One retry is worth having; a second is not.",
+    Measured: "The agent covered 6.7 points more of the needed facts, 10.6 on multi-hop questions (older scoring; the new one agrees that it is better). One retry is worth having; a second is not.",
     Dropped: "Haiku as the decider, searching both ways when unsure, down-weighting tests, a shallower rerank, and a second retry. Each was run and lost or cost more.",
     Decided: "Haiku writes the answers instead of Sonnet: as correct, far cheaper, less faithful to its citations."}, "stage-08-full-evaluation"],
   ["9", "19 Dec", "Incremental indexing", "Moving to a new release costs 8–15% of a full build.", {

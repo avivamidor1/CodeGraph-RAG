@@ -228,10 +228,15 @@ def _averaged(judgments: Sequence[Mapping[str, Any]], name: str) -> dict[str, fl
 
 
 def compare_systems(
-    before: Sequence[Mapping[str, Any]], after: Sequence[Mapping[str, Any]], names: tuple[str, str]
+    before: Sequence[Mapping[str, Any]],
+    after: Sequence[Mapping[str, Any]],
+    names: tuple[str, str],
+    *,
+    name_cases: bool = True,
 ) -> str:
     """The four numbers of two systems on the cases both have, as paired differences. This is
-    how to judge a change: the gate catches only large drops."""
+    how to judge a change: the gate catches only large drops. ``name_cases=False`` counts the
+    changed cases without naming them, for a file someone may read before grading blind."""
     models = {(j["judge"]["model"], j["judge"]["prompt_version"]) for j in (*before, *after)}
     if len(models) != 1:
         raise ValueError(f"both systems need one judge, these have {sorted(models)}")
@@ -240,8 +245,12 @@ def compare_systems(
     other = judged(after[0])
     shared = [c for c in first if c in other]
     kinds = groups({c: first[c] for c in shared}, [])
-    if not kinds["All missing features"]:
-        del kinds["All missing features"]
+    # a run of another dataset is all "new" to release-v1: say it once, under "All"
+    kinds = {
+        g: cases
+        for g, cases in kinds.items()
+        if cases and (g == "All" or not g.startswith("The ") or len(cases) < len(shared))
+    }
     out = [
         f"# {names[1]} against {names[0]}",
         "",
@@ -259,7 +268,7 @@ def compare_systems(
                 continue
             moved = [b[c] - a[c] for c in both]
             low, high = bootstrap_ci(moved) if len(moved) > 1 else (moved[0], moved[0])
-            clear = ", clear" if low > 0 or high < 0 else ""
+            clear = ", clear" if len(moved) > 1 and (low > 0 or high < 0) else ""
             out.append(
                 f"| {SAID[name]} | {len(both)} | {statistics.mean(a[c] for c in both):.1f} | "
                 f"{statistics.mean(b[c] for c in both):.1f} | "
@@ -268,10 +277,7 @@ def compare_systems(
     a, b = _averaged(before, "fully_correct"), _averaged(after, "fully_correct")
     both = [c for c in shared if c in a and c in b]
     better, worse = [c for c in both if b[c] > a[c]], [c for c in both if b[c] < a[c]]
-    out += [
-        "",
-        f"**Fully correct more often** ({len(better)}): {', '.join(better) or 'none'}.",
-        "",
-        f"**Less often** ({len(worse)}): {', '.join(worse) or 'none'}.",
-    ]
+    for said, changed in (("Fully correct more often", better), ("Less often", worse)):
+        listed = f": {', '.join(changed) or 'none'}." if name_cases else ""
+        out += ["", f"**{said}** ({len(changed)}){listed}"]
     return "\n".join(out) + "\n"

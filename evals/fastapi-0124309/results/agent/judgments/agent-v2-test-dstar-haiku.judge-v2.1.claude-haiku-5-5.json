@@ -1,0 +1,3807 @@
+{
+ "format": "judgments-v2",
+ "run": "agent-v2-test-dstar-haiku",
+ "run_sha256": "4d00e42728bf972ccfb7fb83ae5dd6faafbca95eb34437a477537e1ecf392dba",
+ "judge": {
+  "prompt_version": "judge-v2.1",
+  "model": "claude-haiku-5-5",
+  "settings": "claude-haiku-5-5|effort=medium|thinking=adaptive|max=16000",
+  "points_sha256": "84708b41af3f4b6c12b1c056c292d6f15f0a72db16ac57ae44df9bf04accbd49",
+  "judged_at": "2026-12-24T22:51:38+02:00",
+  "batches": [
+   "msgbatch_013WHxuC6uXWz6wyHk1CfruW",
+   "msgbatch_01AiqBaEmi75kKgc3SNECoxz"
+  ],
+  "cost_usd": 0.046728,
+  "calls": 50,
+  "cached": 6,
+  "unpriced": 0,
+  "elapsed_s": 0.0,
+  "models": [
+   "claude-haiku-5-5"
+  ]
+ },
+ "summary": {
+  "failed": [],
+  "not_found_unscored": [],
+  "all": {
+   "cases": 50,
+   "fully_correct": {
+    "cases": 50,
+    "value": 76.0,
+    "interval": [
+     64.0,
+     88.0
+    ]
+   },
+   "completeness": {
+    "cases": 50,
+    "value": 76.9,
+    "interval": [
+     70.9,
+     82.6
+    ]
+   },
+   "wrong_claim": {
+    "cases": 50,
+    "value": 6.0,
+    "interval": [
+     0.0,
+     14.0
+    ]
+   },
+   "unnecessary_not_found": {
+    "cases": 50,
+    "value": 48.0,
+    "interval": [
+     34.0,
+     62.0
+    ]
+   },
+   "essential_coverage": {
+    "cases": 50,
+    "value": 90.5,
+    "interval": [
+     84.1,
+     95.8
+    ]
+   },
+   "wrong_claims": 3,
+   "invented": 0,
+   "not_found": {
+    "needed": 19,
+    "already_answered": 0,
+    "in_context": 5,
+    "not_asked": 40
+   }
+  },
+  "by_category": {
+   "lookup": {
+    "cases": 14,
+    "fully_correct": {
+     "cases": 14,
+     "value": 100.0,
+     "interval": [
+      100.0,
+      100.0
+     ]
+    },
+    "completeness": {
+     "cases": 14,
+     "value": 76.5,
+     "interval": [
+      69.4,
+      84.0
+     ]
+    },
+    "wrong_claim": {
+     "cases": 14,
+     "value": 0.0,
+     "interval": [
+      0.0,
+      0.0
+     ]
+    },
+    "unnecessary_not_found": {
+     "cases": 14,
+     "value": 42.9,
+     "interval": [
+      14.3,
+      71.4
+     ]
+    },
+    "essential_coverage": {
+     "cases": 14,
+     "value": 100.0,
+     "interval": [
+      100.0,
+      100.0
+     ]
+    },
+    "wrong_claims": 0,
+    "invented": 0,
+    "not_found": {
+     "needed": 2,
+     "already_answered": 0,
+     "in_context": 0,
+     "not_asked": 10
+    }
+   },
+   "explanation": {
+    "cases": 13,
+    "fully_correct": {
+     "cases": 13,
+     "value": 100.0,
+     "interval": [
+      100.0,
+      100.0
+     ]
+    },
+    "completeness": {
+     "cases": 13,
+     "value": 79.7,
+     "interval": [
+      66.8,
+      90.8
+     ]
+    },
+    "wrong_claim": {
+     "cases": 13,
+     "value": 0.0,
+     "interval": [
+      0.0,
+      0.0
+     ]
+    },
+    "unnecessary_not_found": {
+     "cases": 13,
+     "value": 53.8,
+     "interval": [
+      30.8,
+      76.9
+     ]
+    },
+    "essential_coverage": {
+     "cases": 13,
+     "value": 100.0,
+     "interval": [
+      100.0,
+      100.0
+     ]
+    },
+    "wrong_claims": 0,
+    "invented": 0,
+    "not_found": {
+     "needed": 1,
+     "already_answered": 0,
+     "in_context": 0,
+     "not_asked": 15
+    }
+   },
+   "structural": {
+    "cases": 11,
+    "fully_correct": {
+     "cases": 11,
+     "value": 72.7,
+     "interval": [
+      45.5,
+      100.0
+     ]
+    },
+    "completeness": {
+     "cases": 11,
+     "value": 89.8,
+     "interval": [
+      81.2,
+      97.7
+     ]
+    },
+    "wrong_claim": {
+     "cases": 11,
+     "value": 18.2,
+     "interval": [
+      0.0,
+      45.5
+     ]
+    },
+    "unnecessary_not_found": {
+     "cases": 11,
+     "value": 54.5,
+     "interval": [
+      27.3,
+      81.8
+     ]
+    },
+    "essential_coverage": {
+     "cases": 11,
+     "value": 88.6,
+     "interval": [
+      70.5,
+      100.0
+     ]
+    },
+    "wrong_claims": 2,
+    "invented": 0,
+    "not_found": {
+     "needed": 3,
+     "already_answered": 0,
+     "in_context": 2,
+     "not_asked": 8
+    }
+   },
+   "multi_hop": {
+    "cases": 12,
+    "fully_correct": {
+     "cases": 12,
+     "value": 25.0,
+     "interval": [
+      0.0,
+      50.0
+     ]
+    },
+    "completeness": {
+     "cases": 12,
+     "value": 62.5,
+     "interval": [
+      48.9,
+      75.6
+     ]
+    },
+    "wrong_claim": {
+     "cases": 12,
+     "value": 8.3,
+     "interval": [
+      0.0,
+      25.0
+     ]
+    },
+    "unnecessary_not_found": {
+     "cases": 12,
+     "value": 41.7,
+     "interval": [
+      16.7,
+      66.7
+     ]
+    },
+    "essential_coverage": {
+     "cases": 12,
+     "value": 71.0,
+     "interval": [
+      57.6,
+      83.5
+     ]
+    },
+    "wrong_claims": 1,
+    "invented": 0,
+    "not_found": {
+     "needed": 13,
+     "already_answered": 0,
+     "in_context": 3,
+     "not_asked": 7
+    }
+   }
+  },
+  "unanswerable": {
+   "cases": 2,
+   "fully_correct": {
+    "cases": 2,
+    "value": 100.0,
+    "interval": [
+     100.0,
+     100.0
+    ]
+   },
+   "completeness": {
+    "cases": 2,
+    "value": 50.0,
+    "interval": [
+     25.0,
+     75.0
+    ]
+   },
+   "wrong_claim": {
+    "cases": 2,
+    "value": 0.0,
+    "interval": [
+     0.0,
+     0.0
+    ]
+   },
+   "unnecessary_not_found": {
+    "cases": 2,
+    "value": 50.0,
+    "interval": [
+     0.0,
+     100.0
+    ]
+   },
+   "essential_coverage": {
+    "cases": 2,
+    "value": 100.0,
+    "interval": [
+     100.0,
+     100.0
+    ]
+   },
+   "wrong_claims": 0,
+   "invented": 0,
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 2
+   }
+  }
+ },
+ "cases": [
+  {
+   "case": "lookup-001",
+   "id": "lookup-001",
+   "category": "lookup",
+   "answerable": true,
+   "status": "answered",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "By default FastAPI responds with status code 422.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "holding the JSON-encoded list of validation errors",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   },
+   "absence_point": null
+  },
+  {
+   "case": "lookup-002",
+   "id": "lookup-002",
+   "category": "lookup",
+   "answerable": true,
+   "status": "answered",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 1
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "No, the default handler does not send a JSON body for a 304.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "it returns a plain `Response` with only the status code and headers (fastapi/exception_handlers.py:12-14)",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "The context does not show the body of `is_body_allowed_for_status_code`",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "lookup-003",
+   "id": "lookup-003",
+   "category": "lookup",
+   "answerable": true,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.75,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 2,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "Yes, the tests show that.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "returns 422 with a \"missing\" error",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 3,
+      "quote": "and for `/decorator-depends/`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "The context does not include the definition of `overrider_dependency_with_sub`",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "the definition of `overrider_dependency_with_sub`, which would confirm that the required `k` parameter comes from a sub-dependency of the override.",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "lookup-005",
+   "id": "lookup-005",
+   "category": "lookup",
+   "answerable": true,
+   "status": "answered",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "The environment variable is `OTEL_INSTRUMENTATION_HTTP_KNOWN_METHODS`",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "When it is unset or empty, the set falls back to the built-in `_HTTP_METHODS`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   },
+   "absence_point": null
+  },
+  {
+   "case": "lookup-006",
+   "id": "lookup-006",
+   "category": "lookup",
+   "answerable": true,
+   "status": "answered",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 1
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "The test is `test_decimal_encoder_infinity`",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "builds a dict with `Decimal(\"Infinity\")`",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "and then `Decimal(\"-Infinity\")`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "The shown context does not include the body of `decimal_encoder`",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "lookup-007",
+   "id": "lookup-007",
+   "category": "lookup",
+   "answerable": true,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.75,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 2
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "the endpoint's `UploadFile` still begins at position 2",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "the bytes dependency receives only the remainder",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "a dependency reads the first two bytes of an upload",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "how dependency resolution calls `_read_file_bytes`",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "whether the result holds when the bytes dependency runs before the prefix read",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "lookup-008",
+   "id": "lookup-008",
+   "category": "lookup",
+   "answerable": true,
+   "status": "answered",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.75,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "maps `Decimal` to `decimal_encoder`",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "otherwise it returns `float(dec_value)`",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "So `Decimal(\"1\")` has exponent 0 and encodes as the integer `1`.",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   },
+   "absence_point": null
+  },
+  {
+   "case": "lookup-009",
+   "id": "lookup-009",
+   "category": "lookup",
+   "answerable": true,
+   "status": "answered",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.8,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "because `Header` converts underscores to hyphens by default",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "Header names are case-insensitive, so the Python name can stay in snake_case",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 3,
+      "quote": "pass `convert_underscores=False` to `Header`",
+      "verdict": "stated"
+     },
+     {
+      "index": 4,
+      "quote": "some proxies and servers disallow headers containing underscores",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   },
+   "absence_point": null
+  },
+  {
+   "case": "lookup-010",
+   "id": "lookup-010",
+   "category": "lookup",
+   "answerable": true,
+   "status": "answered",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.75,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "these files are served from a CDN by default",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   },
+   "absence_point": null
+  },
+  {
+   "case": "lookup-012",
+   "id": "lookup-012",
+   "category": "lookup",
+   "answerable": true,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 1
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "still produces a 401, not `None`",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "The `auto_error` flag only changes behavior when the header is missing or uses a non-Basic scheme",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "A decoded value with no colon is also rejected the same way",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "an invalid base64 token returns 401 with `WWW-Authenticate: Basic` and `{\"detail\": \"Not authenticated\"}`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "the body of `make_not_authenticated_error`, which is where the exact status, headers and detail message are built",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "lookup-013",
+   "id": "lookup-013",
+   "category": "lookup",
+   "answerable": true,
+   "status": "answered",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.75,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "requires the form field `grant_type` to be present and to match the regex `^password$`",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "its `grant_type` parameter is declared as `Form(pattern=\"^password$\")` with no default",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "The base class also uses the same `^password$` pattern",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   },
+   "absence_point": null
+  },
+  {
+   "case": "lookup-014",
+   "id": "lookup-014",
+   "category": "lookup",
+   "answerable": true,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 3
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "The default unique-ID function is `generate_unique_id`",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "concatenates the route name and the path format, replaces every non-word character with an underscore",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "the body of `get_name`",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "of `compile_path`",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "the reason `list(route.methods)[0]` gives a predictable method when `methods` is a set",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "lookup-015",
+   "id": "lookup-015",
+   "category": "lookup",
+   "answerable": true,
+   "status": "answered",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "adds a 422 entry only when the route has path or other route parameters, or a request body",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "no response for 422, `4XX`, or `default` is already declared",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "references the `HTTPValidationError` schema",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "are added to the definitions when they are missing",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   },
+   "absence_point": null
+  },
+  {
+   "case": "lookup-017",
+   "id": "lookup-017",
+   "category": "lookup",
+   "answerable": true,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.5,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 2
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "The documentation gives the defaults as 1,000 text fields and 1,000 files per multipart form",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "When a form exceeds a parser limit, FastAPI returns HTTP 400",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 3,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "the body or message of that 400 response",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "the code that sets the default values",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "explanation-001",
+   "id": "explanation-001",
+   "category": "explanation",
+   "answerable": true,
+   "status": "answered",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.8,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "A single body parameter is expected directly by default",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "FastAPI nests the model under the parameter's name when the endpoint has more than one body parameter.",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "declare it with `Body(embed=True)`",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "The docs show the expected payload wrapped in an `item` key",
+      "verdict": "stated"
+     },
+     {
+      "index": 4,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   },
+   "absence_point": null
+  },
+  {
+   "case": "explanation-003",
+   "id": "explanation-003",
+   "category": "explanation",
+   "answerable": true,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 1,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 2
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "the response can go out first",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "need small background tasks like sending an email notification",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "the docs point to a tool like Celery when the work doesn't need to run in the same process",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "need more complex configuration and a message or job queue manager such as RabbitMQ or Redis",
+      "verdict": "stated"
+     },
+     {
+      "index": 4,
+      "quote": "run tasks across multiple processes and servers",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "how Celery is set up with FastAPI",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "whether `BackgroundTasks` would hold up a CPU-heavy job in the same server process",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "the context gives no threshold",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "explanation-005",
+   "id": "explanation-005",
+   "category": "explanation",
+   "answerable": true,
+   "status": "answered",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "Register your handler for Starlette's `HTTPException`.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "FastAPI's `HTTPException` inherits from Starlette's",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "a handler registered for the Starlette class also catches Starlette `HTTPException`s raised by Starlette's internal code",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 4,
+      "quote": "You can keep raising FastAPI's `HTTPException` in your own code",
+      "verdict": "stated"
+     },
+     {
+      "index": 5,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   },
+   "absence_point": null
+  },
+  {
+   "case": "explanation-007",
+   "id": "explanation-007",
+   "category": "explanation",
+   "answerable": true,
+   "status": "answered",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 1
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI uses a `params.Body` unless the annotation passes `field_annotation_is_scalar`",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "the context does not say directly why `list[str]` fails it",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "makes FastAPI read repeated `?q=` values into a list",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "In `analyze_param`, when there is no `Query`, `Path`, `Body`, or `Depends` marker",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "The code does not show that check's definition",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "explanation-010",
+   "id": "explanation-010",
+   "category": "explanation",
+   "answerable": true,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 2
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "excluding anything involving credentials such as cookies and Authorization headers",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "the allowed origins should be listed explicitly",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "cannot be set to `['*']` when `allow_credentials` is `True`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "the context does not explain how the browser or `CORSMiddleware` responds",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "nor whether your configuration sets `allow_credentials`",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "explanation-011",
+   "id": "explanation-011",
+   "category": "explanation",
+   "answerable": true,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.8,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 3
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "The most specific limit wins.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "if no limit is set anywhere the body is unlimited",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "returns HTTP 413 Content Too Large, provided the response has not started yet",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "The count is based on the bytes actually read, so a wrong or missing `Content-Length` does not change the result",
+      "verdict": "stated"
+     },
+     {
+      "index": 4,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "the code that resolves the effective limit",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "the exact body of the 413 response",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "the full multipart cleanup behaviour",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "explanation-012",
+   "id": "explanation-012",
+   "category": "explanation",
+   "answerable": true,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 2
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "The client still gets an *HTTP 500 Internal Server Error*",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "the server has no logs or other record of the original error",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "it raises a `FastAPIError` that points to a dependency with a bare `except` or `except Exception` that does not re-raise",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "use a bare `raise` in the `except` block so the original exception propagates",
+      "verdict": "stated"
+     },
+     {
+      "index": 4,
+      "quote": "raise an `HTTPException` or a similar exception",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "the exact code path that turns the `FastAPIError` into the client's response",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "a full example of an endpoint raising inside this pattern",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "explanation-013",
+   "id": "explanation-013",
+   "category": "explanation",
+   "answerable": true,
+   "status": "answered",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.8,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "say they work the same way as in other FastAPI endpoints",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "not `HTTPException`",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "raising `WebSocketException` with a close code",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 4,
+      "quote": "The docs list `Depends`, `Security`, `Cookie`, `Header`, `Path`, and `Query`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   },
+   "absence_point": null
+  },
+  {
+   "case": "explanation-014",
+   "id": "explanation-014",
+   "category": "explanation",
+   "answerable": true,
+   "status": "answered",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "all security utilities that integrate with OpenAPI inherit from `SecurityBase`",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "`OAuth2PasswordBearer` inherits from `OAuth2`, which inherits from `SecurityBase`",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "just a class dependency that you could have written yourself",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "so it is added to OpenAPI that way",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   },
+   "absence_point": null
+  },
+  {
+   "case": "explanation-015",
+   "id": "explanation-015",
+   "category": "explanation",
+   "answerable": true,
+   "status": "answered",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.8,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "an exception raised there can still produce an error response",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "the exception after `yield` cannot change it, so the client gets the 200 that was already prepared",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "the exit code after `yield` runs after the *path operation function* returns but before the response is sent",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "the exit code runs after the response has already been sent",
+      "verdict": "stated"
+     },
+     {
+      "index": 4,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   },
+   "absence_point": null
+  },
+  {
+   "case": "explanation-016",
+   "id": "explanation-016",
+   "category": "explanation",
+   "answerable": true,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.5,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 3
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "builds a tuple from the dependant's call, its sorted scopes, and its computed scope",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "while the unscoped declaration has a separate key",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 3,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "the body of `_get_oauth_scopes`",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "the body of `_get_computed_scope`",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "the assertions in `test_security_cache`",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "explanation-017",
+   "id": "explanation-017",
+   "category": "explanation",
+   "answerable": false,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.75,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": 0.0
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 2
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI does not appear to have its own built-in ORM",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "FastAPI doesn't force you to use any particular library",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 3,
+      "quote": "The tutorial instead uses **SQLModel**",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "how SQLModel or SQLAlchemy internally turns these classes into table definitions",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "the body of `create_db_and_tables`",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": 0
+  },
+  {
+   "case": "explanation-018",
+   "id": "explanation-018",
+   "category": "explanation",
+   "answerable": false,
+   "status": "refused",
+   "by": "rule",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.25,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": 0.0
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI (at commit 0124309) does not appear to provide this: the code and documentation searched hold nothing that answers the question.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 3,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   },
+   "absence_point": 0
+  },
+  {
+   "case": "structural-001",
+   "id": "structural-001",
+   "category": "structural",
+   "answerable": true,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 1.0,
+    "wrong_claim": 1.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "wrong claim",
+   "wrong": [
+    "Three functions call `solve_dependencies` directly in the code shown."
+   ],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 1,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "The inner `app` closure created by `get_request_handler` calls it at fastapi/routing.py:529.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "The inner `app` closure created by `get_websocket_app` calls it at fastapi/routing.py:848.",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "The `_solve_dependencies` method of `_FrontendRouteGroup` calls it at fastapi/routing.py:2392.",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "The function also calls itself recursively for each sub-dependency at fastapi/dependencies/utils.py:723.",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [
+     {
+      "quote": "Three functions call `solve_dependencies` directly in the code shown.",
+      "evidence": "solved_result = await solve_dependencies( (fastapi/dependencies/utils.py:723, inside solve_dependencies itself)",
+      "why": "The code shows four direct call sites, including the recursive call inside solve_dependencies, so the count of three is wrong."
+     }
+    ],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "any callers of `solve_dependencies` outside the chunks shown",
+      "verdict": "in_context",
+      "evidence": "depth 1; min_confidence=medium, contexts=['body', 'decorator', 'signature', 'module']. 4 callers."
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "structural-002",
+   "id": "structural-002",
+   "category": "structural",
+   "answerable": true,
+   "status": "answered",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "Three security classes in `fastapi/security/http.py` subclass `HTTPBase` directly",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "Three security classes in `fastapi/security/http.py` subclass `HTTPBase` directly",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   },
+   "absence_point": null
+  },
+  {
+   "case": "structural-003",
+   "id": "structural-003",
+   "category": "structural",
+   "answerable": true,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 1
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "Six security classes call get_authorization_scheme_param in their __call__ methods",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "splits the value at the first space",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "a complete list of FastAPI's security classes, so I cannot confirm that no other class calls the helper",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "structural-004",
+   "id": "structural-004",
+   "category": "structural",
+   "answerable": true,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 1
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "`serialize_response` falls back to it when there is no response field",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "`request_validation_exception_handler` calls it to encode the error list",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "`get_openapi` encodes the final OpenAPI object",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "`get_swagger_ui_html` encodes parameter values and `init_oauth`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "Not found in the context: the remaining callers",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "structural-006",
+   "id": "structural-006",
+   "category": "structural",
+   "answerable": true,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.8,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 1,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "`get_parameterless_sub_dependant` returns a `get_dependant` call built from a dependency's callable",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "`get_dependant` also calls itself to build sub-dependants for each `Depends` parameter",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "`solve_dependencies` rebuilds a sub-dependant with `get_dependant` when dependency overrides are present",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "`_build_dependant_with_parameterless_dependencies` creates the endpoint's `Dependant` with `get_dependant`",
+      "verdict": "stated"
+     },
+     {
+      "index": 4,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "any other callers of `get_dependant` beyond these four",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "structural-007",
+   "id": "structural-007",
+   "category": "structural",
+   "answerable": true,
+   "status": "answered",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "The check is done by `is_body_allowed_for_status_code` in fastapi/utils.py.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "The HTTP exception handler returns a plain `Response` without a JSON body in that case",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "the handler clears the body of a response whose status code does not allow one",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "When a route is built, an assertion rejects an additional response with a model whose status code cannot have a body",
+      "verdict": "stated"
+     },
+     {
+      "index": 4,
+      "quote": "OpenAPI generation also uses the check to decide whether to emit response content",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   },
+   "absence_point": null
+  },
+  {
+   "case": "structural-009",
+   "id": "structural-009",
+   "category": "structural",
+   "answerable": true,
+   "status": "answered",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "The parameter classes that subclass `Param` are `Path`, `Query`, `Header`, and `Cookie`.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "Each one is declared as a subclass of `Param` with its `in_` set to a different `ParamTypes` value",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   },
+   "absence_point": null
+  },
+  {
+   "case": "structural-011",
+   "id": "structural-011",
+   "category": "structural",
+   "answerable": true,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 1,
+    "not_asked": 1
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "`APIRoute` extends `routing.Route` (fastapi/routing.py:1217)",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "`APIWebSocketRoute` extends `routing.WebSocketRoute` (fastapi/routing.py:872)",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "`APIRouter` extends `routing.Router` (fastapi/routing.py:2413)",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "the bodies of these classes beyond their signatures",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "whether the module defines any other public classes that extend Starlette classes",
+      "verdict": "in_context",
+      "evidence": "get_subclasses('starlette.routing.Route') ... 1 subclasses; 15 more found outside the filters."
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "structural-012",
+   "id": "structural-012",
+   "category": "structural",
+   "answerable": true,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.0,
+    "invented": null
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 2,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "methods that call `_mark_routes_changed`",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "regenerates the schema when it differs from the stored `_openapi_routes_version`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "the bodies of the decorator methods such as `get` and `post`",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "of `include_router`",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "structural-013",
+   "id": "structural-013",
+   "category": "structural",
+   "answerable": true,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 3
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "by calling `request_params_to_args` four times",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "it calls `request_body_to_args` with `dependant.body_params` and the received body when body parameters exist",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "the bodies of `_get_multidict_value`",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "`_request_param_model_to_args`",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "the code that parses the raw request into the `body` argument",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "structural-015",
+   "id": "structural-015",
+   "category": "structural",
+   "answerable": true,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.75,
+    "wrong_claim": 1.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 0.75,
+    "invented": null
+   },
+   "label": "wrong claim",
+   "wrong": [
+    "Three test modules exercise HTTPDigest"
+   ],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 2
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "with no arguments, a `description`, or `auto_error=False` respectively",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "with no arguments, a `description`, or `auto_error=False` respectively",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "with no arguments, a `description`, or `auto_error=False` respectively",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [
+     {
+      "quote": "Three test modules exercise HTTPDigest",
+      "evidence": "51 |             HTTPDigest,",
+      "why": "The WebSocket test module tests/test_security_websockets.py is also parametrized over HTTPDigest, so there are four modules, not three."
+     }
+    ],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "the bodies and line numbers of the no-credentials and incorrect-scheme tests in the optional module",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "what that module expects when no credentials are sent",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "multi_hop-001",
+   "id": "multi_hop-001",
+   "category": "multi_hop",
+   "answerable": true,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.5,
+    "wrong_claim": 1.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.6666666666666666,
+    "invented": null
+   },
+   "label": "wrong claim",
+   "wrong": [
+    "The WebSocket-style dependency path raises the same exception when it finds errors"
+   ],
+   "not_found": {
+    "needed": 2,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "it builds a `RequestValidationError` and raises it",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "It returns a `JSONResponse` with status 422",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 3,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [
+     {
+      "quote": "The WebSocket-style dependency path raises the same exception when it finds errors",
+      "evidence": "2374 |     async def _solve_dependencies(",
+      "why": "The function is a method of _FrontendRouteGroup, not a WebSocket path, and the shown code does not mention WebSocket."
+     }
+    ],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "The context does not show where the default handler is registered on the app.",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "Not found in the context: the code that registers `request_validation_exception_handler` as the default exception handler on the `FastAPI` app.",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "multi_hop-002",
+   "id": "multi_hop-002",
+   "category": "multi_hop",
+   "answerable": true,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.5,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.5,
+    "invented": null
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 4,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "It asserts that `func_is_open` is False and `req_is_open` is True",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 3,
+      "quote": "A `scope=\"request\"` dependency exits after the response is sent",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "The context does not show how each dependency is assigned to one of these stacks",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "where the function-scope exit is triggered",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "the code that assigns each dependency to its exit stack",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "closes function-scoped dependencies before the response is sent",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "multi_hop-004",
+   "id": "multi_hop-004",
+   "category": "multi_hop",
+   "answerable": true,
+   "status": "answered",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.8333333333333334,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.8333333333333334,
+    "invented": null
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "Your setting is stored on the app",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "passes `self.swagger_ui_parameters` into `get_swagger_ui_html`",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "copies the module's default dictionary and applies your values on top with `update`",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "so `deepLinking` becomes `False`",
+      "verdict": "stated"
+     },
+     {
+      "index": 4,
+      "quote": "Defaults you did not override are kept.",
+      "verdict": "stated"
+     },
+     {
+      "index": 5,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   },
+   "absence_point": null
+  },
+  {
+   "case": "multi_hop-005",
+   "id": "multi_hop-005",
+   "category": "multi_hop",
+   "answerable": true,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.8,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 3,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "Yes, they share one object.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "`solve_dependencies` passes the same `background_tasks` value into each recursive call for a sub-dependency",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "It creates a new `BackgroundTasks()` only when none exists yet",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "`_build_response_args` sets the `background` argument to `solved_result.background_tasks`",
+      "verdict": "stated"
+     },
+     {
+      "index": 4,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "The context does not show the normal path where `get_request_handler` calls `_build_response_args` and sends the response.",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "where `get_request_handler` calls `_build_response_args`",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "how the response is sent with its `background` attribute",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "multi_hop-006",
+   "id": "multi_hop-006",
+   "category": "multi_hop",
+   "answerable": true,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.4,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 0.5,
+    "invented": null
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 1,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 1
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "the function raises `ResponseValidationError`",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 3,
+      "quote": "The docs describe default handlers only for `HTTPException` and request validation errors",
+      "verdict": "stated"
+     },
+     {
+      "index": 4,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "the code that registers or handles any default exception handler for `ResponseValidationError`",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "the HTTP status it would return",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "multi_hop-007",
+   "id": "multi_hop-007",
+   "category": "multi_hop",
+   "answerable": true,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.8333333333333334,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 0.8,
+    "invented": null
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 1,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 1
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "passes the app as `dependency_overrides_provider` when it builds the router",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "its per-request `app` passes it into `solve_dependencies`",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "each sub-dependency's original callable is looked up with `.get(original_call, original_call)`",
+      "verdict": "stated"
+     },
+     {
+      "index": 4,
+      "quote": "The sub-dependant is then rebuilt with the replacement callable through `get_dependant`",
+      "verdict": "stated"
+     },
+     {
+      "index": 5,
+      "quote": "Because the lookup happens per request",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "how the router stores the provider on each route when routes are added",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "how a test client sends requests into the app",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "multi_hop-010",
+   "id": "multi_hop-010",
+   "category": "multi_hop",
+   "answerable": true,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.3333333333333333,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.5,
+    "invented": null
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 1,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "the handler registers `body.close` on the request's `fastapi_middleware_astack` exit stack",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "Not found in the context: where the `fastapi_middleware_astack` exit stack is created and unwound",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "multi_hop-011",
+   "id": "multi_hop-011",
+   "category": "multi_hop",
+   "answerable": true,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.8,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 1,
+    "not_asked": 2
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "raises `WebSocketRequestValidationError`",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "The client receives a WebSocket close with code 1008 (policy violation)",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "the close reason is the JSON-encoded list of validation errors",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "That handler is registered in `FastAPI.__init__`",
+      "verdict": "stated"
+     },
+     {
+      "index": 4,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "the query-parameter-specific validation logic in `solve_dependencies`",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "a test that asserts the close code or reason for a failed query parameter",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "the exact content of the close reason sent to the client",
+      "verdict": "in_context",
+      "evidence": "code=WS_1008_POLICY_VIOLATION, reason=jsonable_encoder(exc.errors())"
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "multi_hop-012",
+   "id": "multi_hop-012",
+   "category": "multi_hop",
+   "answerable": true,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.8,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 0.8,
+    "invented": null
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 1,
+    "not_asked": 3
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "returns `self.router.get(...)`",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "The decorator that `APIRouter.api_route` returns calls `self.add_api_route` with the function as the endpoint",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "It picks the route class from `route_class_override or self.route_class`",
+      "verdict": "stated"
+     },
+     {
+      "index": 4,
+      "quote": "The constructed route is appended to `self.routes` and the router's version counter is bumped",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "the body of `APIRouter.get` that connects it to `api_route`",
+      "verdict": "in_context",
+      "evidence": "fastapi.routing.APIRouter.api_route  fastapi/routing.py:4005  called [high, self_mro] (via fastapi.routing.APIRouter.get): return self.api_route("
+     },
+     {
+      "quote": "the `APIRoute.__init__` body",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "the default value of `self.route_class`",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "which caller invokes `_populate_api_route_state`",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "multi_hop-013",
+   "id": "multi_hop-013",
+   "category": "multi_hop",
+   "answerable": true,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.5,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.6666666666666666,
+    "invented": null
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 1,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "Plain `def` path operation functions run in an external threadpool, which FastAPI awaits instead of calling them directly",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 3,
+      "quote": "a callable that is neither a coroutine nor a generator is run with `run_in_threadpool`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "the code that computes `is_coroutine` and passes it into `run_endpoint_function`, meaning the `get_request_handler` logic in fastapi/routing.py, is not shown",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "multi_hop-014",
+   "id": "multi_hop-014",
+   "category": "multi_hop",
+   "answerable": true,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 1,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "passes the enclosing dependant's scopes down as its parent scopes",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "skipping any already present, so the order is preserved",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "`solve_dependencies` creates the `SecurityScopes` object with `_get_oauth_scopes(dependant=dependant)`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "the lines of `solve_dependencies` that pass the parent scopes into each sub-dependency call",
+      "verdict": "in_context",
+      "evidence": "parent_oauth_scopes=_get_oauth_scopes(dependant=sub_dependant)"
+     }
+    ]
+   },
+   "absence_point": null
+  },
+  {
+   "case": "multi_hop-015",
+   "id": "multi_hop-015",
+   "category": "multi_hop",
+   "answerable": true,
+   "status": "answered",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.2,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.25,
+    "invented": null
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 1,
+      "quote": "by falling back to the router's `default_response_class` via `get_value_or_default`",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 3,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 4,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   },
+   "absence_point": null
+  }
+ ],
+ "against_v1": [
+  {
+   "case": "lookup-001",
+   "category": "lookup",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "lookup-002",
+   "category": "lookup",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "lookup-003",
+   "category": "lookup",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "lookup-005",
+   "category": "lookup",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "lookup-006",
+   "category": "lookup",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "lookup-007",
+   "category": "lookup",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "lookup-008",
+   "category": "lookup",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "lookup-009",
+   "category": "lookup",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "lookup-010",
+   "category": "lookup",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "lookup-012",
+   "category": "lookup",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "lookup-013",
+   "category": "lookup",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "lookup-014",
+   "category": "lookup",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "lookup-015",
+   "category": "lookup",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "lookup-017",
+   "category": "lookup",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "explanation-001",
+   "category": "explanation",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "explanation-003",
+   "category": "explanation",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "explanation-005",
+   "category": "explanation",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "explanation-007",
+   "category": "explanation",
+   "v1": false,
+   "rules": false,
+   "points": false,
+   "judge": true,
+   "changed_by": [
+    "judge"
+   ]
+  },
+  {
+   "case": "explanation-010",
+   "category": "explanation",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "explanation-011",
+   "category": "explanation",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "explanation-012",
+   "category": "explanation",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "explanation-013",
+   "category": "explanation",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "explanation-014",
+   "category": "explanation",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "explanation-015",
+   "category": "explanation",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "explanation-016",
+   "category": "explanation",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "explanation-017",
+   "category": "explanation",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "explanation-018",
+   "category": "explanation",
+   "v1": true,
+   "rules": false,
+   "points": true,
+   "judge": true,
+   "changed_by": [
+    "rules",
+    "points"
+   ]
+  },
+  {
+   "case": "structural-001",
+   "category": "structural",
+   "v1": false,
+   "rules": false,
+   "points": true,
+   "judge": false,
+   "changed_by": [
+    "points",
+    "judge"
+   ]
+  },
+  {
+   "case": "structural-002",
+   "category": "structural",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "structural-003",
+   "category": "structural",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "structural-004",
+   "category": "structural",
+   "v1": false,
+   "rules": false,
+   "points": true,
+   "judge": true,
+   "changed_by": [
+    "points"
+   ]
+  },
+  {
+   "case": "structural-006",
+   "category": "structural",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "structural-007",
+   "category": "structural",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "structural-009",
+   "category": "structural",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "structural-011",
+   "category": "structural",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "structural-012",
+   "category": "structural",
+   "v1": false,
+   "rules": false,
+   "points": false,
+   "judge": false,
+   "changed_by": []
+  },
+  {
+   "case": "structural-013",
+   "category": "structural",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "structural-015",
+   "category": "structural",
+   "v1": false,
+   "rules": false,
+   "points": false,
+   "judge": false,
+   "changed_by": []
+  },
+  {
+   "case": "multi_hop-001",
+   "category": "multi_hop",
+   "v1": false,
+   "rules": false,
+   "points": false,
+   "judge": false,
+   "changed_by": []
+  },
+  {
+   "case": "multi_hop-002",
+   "category": "multi_hop",
+   "v1": false,
+   "rules": false,
+   "points": false,
+   "judge": false,
+   "changed_by": []
+  },
+  {
+   "case": "multi_hop-004",
+   "category": "multi_hop",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": false,
+   "changed_by": [
+    "judge"
+   ]
+  },
+  {
+   "case": "multi_hop-005",
+   "category": "multi_hop",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "multi_hop-006",
+   "category": "multi_hop",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": false,
+   "changed_by": [
+    "judge"
+   ]
+  },
+  {
+   "case": "multi_hop-007",
+   "category": "multi_hop",
+   "v1": false,
+   "rules": false,
+   "points": false,
+   "judge": false,
+   "changed_by": []
+  },
+  {
+   "case": "multi_hop-010",
+   "category": "multi_hop",
+   "v1": false,
+   "rules": false,
+   "points": false,
+   "judge": false,
+   "changed_by": []
+  },
+  {
+   "case": "multi_hop-011",
+   "category": "multi_hop",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "multi_hop-012",
+   "category": "multi_hop",
+   "v1": false,
+   "rules": false,
+   "points": false,
+   "judge": false,
+   "changed_by": []
+  },
+  {
+   "case": "multi_hop-013",
+   "category": "multi_hop",
+   "v1": false,
+   "rules": false,
+   "points": false,
+   "judge": false,
+   "changed_by": []
+  },
+  {
+   "case": "multi_hop-014",
+   "category": "multi_hop",
+   "v1": true,
+   "rules": true,
+   "points": true,
+   "judge": true,
+   "changed_by": []
+  },
+  {
+   "case": "multi_hop-015",
+   "category": "multi_hop",
+   "v1": false,
+   "rules": false,
+   "points": false,
+   "judge": false,
+   "changed_by": []
+  }
+ ]
+}

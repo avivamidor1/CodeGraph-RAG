@@ -23,7 +23,7 @@ Measured on a frozen release test of 102 cases, with nothing cached (24 December
 - **The true rate of wrong claims is probably nearer Sonnet's.** In a graded sample, Haiku found only 2 of the 5 answers with one.
 - **It varies from run to run:** the three runs gave 65.7, 69.6 and 60.4% fully correct.
 - **It invented no feature:** 20 of the cases ask about something FastAPI does not have, and no answer in any run treated it as real.
-- **Against one well-tuned search:** on 50 questions, the agent covered 6.7 points more of the needed facts (0.9 to 13.6), and 10.6 more on questions that span several files. That was measured with an older, more lenient scoring and has not been repeated with this one.
+- **Against one well-tuned search,** on the same 50 held-out questions: 75.5% fully correct against 63.3%, a gain of 12.2 points (2.0 to 22.4). The gain has a price: the agent adds an unneeded "not found" to 46.9% of its answers, against 14.3%. One run each, judged by Haiku.
 - **Cost and speed:** $5.05 per 1,000 questions and 8.8 seconds for a typical one, measured with nothing cached.
 - **The search underneath:** reranking lifted recall at 10 from 60.9 to 78.9. On questions about code structure, the graph tools reach 97.7, against 82.9 for search.
 
