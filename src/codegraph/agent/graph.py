@@ -192,7 +192,9 @@ def compile_workflow(
 def name_lookup(toolkit: Any) -> NameLookup | None:
     """The lookup on the toolkit's code graph and source (None for a test's fake toolkit)."""
     store, chunks = getattr(toolkit, "store", None), getattr(toolkit, "chunks", None)
-    return NameLookup(store, chunks) if store is not None and chunks is not None else None
+    if store is None or chunks is None:
+        return None
+    return NameLookup(store, chunks, getattr(toolkit, "dependencies", None))
 
 
 def _reranker(retriever: Any) -> Any:

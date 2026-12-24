@@ -36,6 +36,7 @@ from codegraph.graph.context import (
     resolution_context,
     traversal_context,
 )
+from codegraph.graph.dependencies import DependencyNames, dependencies_path
 from codegraph.graph.entities import EntityResolver, NameSearcher
 from codegraph.graph.paths import PathFinder
 from codegraph.graph.schema import CallContext, Confidence, NodeKind
@@ -223,7 +224,9 @@ class GraphToolkit:
         *,
         searcher: NameSearcher | None = None,
         langfuse: Any = None,
+        dependencies: DependencyNames | None = None,
     ) -> None:
+        self.dependencies = dependencies  # the locked dependencies' names, for the name lookup
         self.store = store
         self.chunks = chunks
         self.resolver = EntityResolver(store, searcher)
@@ -260,6 +263,7 @@ class GraphToolkit:
             ChunkStore.from_path(target.chunks_path, target.source_root),
             searcher=searcher,
             langfuse=langfuse,
+            dependencies=DependencyNames.load(dependencies_path(target.graph_path)),
         )
 
     # --- the calls ---------------------------------------------------------------------

@@ -178,13 +178,11 @@ def make_generate(
             documents = list(pool.values())
         ids = tuple(chunk_id(d) for d in documents)
         findings = names.check(state["question"]) if names is not None else ()
-        facts = tuple(f.text for f in findings if f.verdict != "found")
+        facts = tuple(f.text for f in findings if f.text)
         looked_up = [{"name": f.name, "role": f.role, "verdict": f.verdict} for f in findings]
         if status == "refused":
-            outside = [(f.name, f.dependency, f.mention) for f in findings if f.dependency]
-            draft = Draft(
-                text=refusal(commit[:7], outside), status="refused", chunk_ids=ids, lookup=facts
-            )
+            text = refusal(commit[:7], findings)
+            draft = Draft(text=text, status="refused", chunk_ids=ids, lookup=facts)
             return NodeOutcome(
                 update={"drafts": [draft]},
                 decision={"status": "refused", "model_call": False, "lookup": looked_up},

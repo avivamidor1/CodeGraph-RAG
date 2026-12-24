@@ -38,6 +38,7 @@ class Router(Mixin):
 class App(Base):
     def __init__(self, title: str = "", **extra: Any) -> None:
         self.title = title
+        self.io = None
         self.router = Router()
 
     def get(self, path: str, *, name: str | None = None) -> Any:
@@ -231,6 +232,13 @@ def test_an_argument_is_never_said_to_be_mentioned(lookup: NameLookup) -> None:
 def test_a_dependencys_name_that_nobody_mentions_has_no_mention(lookup: NameLookup) -> None:
     (cron,) = lookup.check("@app.cron")
     assert (cron.verdict, cron.mention) == ("outside", None)
+
+
+def test_a_method_that_looks_like_a_file_ending_is_still_found(tmp_path: Path) -> None:
+    """request.json was read as a file name."""
+    chunks, store = build_repo(tmp_path)
+    names = NameLookup(store, ChunkStore(chunks, tmp_path))
+    assert verdicts(names, "What is app.io, and where is app.py or app.json?") == {"io": "found"}
 
 
 def test_without_source_files_nothing_is_said(tmp_path: Path) -> None:

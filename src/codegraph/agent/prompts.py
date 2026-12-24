@@ -4,13 +4,14 @@
 to the text that produced it. Change the version whenever any text here changes."""
 
 from collections.abc import Iterable, Sequence
+from typing import Any
 
 from codegraph.decider.models import ResolvedEntity
 
 # v1: 7.3 and 7.5; v2: the answer rules changed in 7.8 (dev); v3 (R1, retrieval-v2): "not found"
 # only for a real gap, and the gaps as a hidden list; v4 (R2): what does not exist is said as a
-# fact; v5: and what the real thing does, in one sentence
-AGENT_PROMPT_VERSION = "v5"
+# fact; v5: and what the real thing does, in one sentence; v6: names that a dependency defines
+AGENT_PROMPT_VERSION = "v6"
 
 PLANNER_SYSTEM = """\
 You collect code from FastAPI's code graph so that another model can answer a question about \
@@ -105,7 +106,8 @@ the context holds the whole definition without it (every parameter, every key, o
 constant where a setting would be), or when the name lookup says that it is not there.
 - You cannot tell when only part of a definition is shown, or when the name lookup says that the \
 name may come from a dependency. Then never say that it does not exist. Say that FastAPI itself \
-does not define it, and name the dependency that may.
+does not define it, and name the dependency that may. When the lookup says that a dependency \
+defines the name, it exists: say so.
 - What the name lookup says needs no citation. Do not mention the lookup itself."""
 
 # A partial answer's closing sentence about what is missing. It states an absence, which no
@@ -138,8 +140,8 @@ REFUSAL = (
 
 
 LOOKUP_HEAD = (
-    "Every code name in the question was looked up exactly in the repository's source. These "
-    "were not found where the question uses them:"
+    "Every code name in the question was looked up exactly, in the repository's source and among "
+    "the names its locked dependencies define. What that shows:"
 )
 
 
@@ -164,30 +166,47 @@ REFUSAL_MENTIONED = (
 )
 
 
-def refusal(commit: str, outside: Sequence[tuple[str, str, str | None]] = ()) -> str:
-    """The fixed refusal; ``outside``: the names it must not deny, each with the dependency that
-    may define it and where the repository mentions it (None: nowhere)."""
-    if not outside:
+# A name that a locked dependency's own names confirm (``codegraph.graph.dependencies``).
+REFUSAL_DEFINED = (
+    "The search found nothing that answers the question. {names} {verb} defined by {package}, "
+    "which FastAPI uses, not by FastAPI itself (at commit {commit}). Only the names in {package} "
+    "were looked up, not its code, so I cannot say more."
+)
+
+
+def refusal(commit: str, findings: Sequence[Any] = ()) -> str:
+    """The fixed refusal. ``findings``: the name lookup's (``NameFinding``). A name that a
+    dependency defines or may define is not denied; what each sentence says is what is known."""
+    elsewhere = [f for f in findings if f.dependency]
+    if not elsewhere:
         return REFUSAL.format(commit=commit)
 
     def listed(names: Iterable[str]) -> str:
         return " and ".join(f"`{n}`" for n in dict.fromkeys(names))
 
-    parts = [
-        REFUSAL_MENTIONED.format(
-            commit=commit, mention=mention, name=f"`{name}`", dependency=f"`{dependency}`"
+    parts = []
+    for package in dict.fromkeys(f.defined_by for f in elsewhere if f.defined_by):
+        names = list(dict.fromkeys(f.name for f in elsewhere if f.defined_by == package))
+        verb = "is" if len(names) == 1 else "are"
+        parts.append(
+            REFUSAL_DEFINED.format(names=listed(names), verb=verb, package=package, commit=commit)
         )
-        for name, dependency, mention in outside
-        if mention is not None
+    parts += [
+        REFUSAL_MENTIONED.format(
+            commit=commit, mention=f.mention, name=f"`{f.name}`", dependency=f"`{f.dependency}`"
+        )
+        for f in elsewhere
+        if f.mention and not f.defined_by
     ]
-    unknown = [(name, dependency) for name, dependency, mention in outside if mention is None]
+    unknown = [f for f in elsewhere if not f.mention and not f.defined_by]
     if unknown:
         text = REFUSAL_OUTSIDE.format(
             commit=commit,
-            names=listed(n for n, _ in unknown),
-            dependencies=listed(d for _, d in unknown),
+            names=listed(f.name for f in unknown),
+            dependencies=listed(f.dependency for f in unknown),
         )
         parts.append(text)
+    parts += [f.text for f in findings if f.verdict == "absent"]
     return "\n\n".join(parts)
 
 

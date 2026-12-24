@@ -1,12 +1,14 @@
-"""Ask the name lookup (R2) about everything the pinned FastAPI really has. Free.
+"""Ask the name lookup (R2) about everything that really exists. Free.
 
-    uv run python scripts/check_names.py [--part K --of N]
+    uv run --with starlette==1.7.0 python scripts/check_names.py [--dependencies] [--part K --of N]
 
-The pinned clone is imported beside this environment's Starlette and Pydantic, and every
-parameter, attribute, model field and exported name it holds is asked about as a question
-writes it: ``fastapi.APIRouter(prefix=1)``, ``request.is_disconnected``, ``Depends(use_cache=1)``.
-All of them exist, so one ``absent`` is a false denial and fails the check. Parts can run side
-by side.
+The pinned clone is imported beside the Starlette and Pydantic that its ``uv.lock`` names (the
+script stops at any other version), and every parameter, attribute, model field and exported name
+it holds is asked about as a question writes it: ``fastapi.APIRouter(prefix=1)``,
+``request.is_disconnected``, ``Depends(use_cache=1)``. With ``--dependencies``, the public names
+of Starlette and Pydantic themselves: ``SessionMiddleware(secret_key=1)``. All of them exist, so
+one ``absent`` is a false denial and fails the check. ``silent`` counts the names about which the
+lookup says nothing: nothing then stops a refusal from denying them. Parts can run side by side.
 """
 
 import argparse
@@ -17,6 +19,7 @@ import pkgutil
 import sys
 from collections import Counter
 from collections.abc import Iterator
+from importlib.metadata import version
 from typing import Any
 
 from codegraph.config import get_settings
@@ -90,8 +93,51 @@ def questions() -> set[str]:
     return asked | {f"What does ConfigDict({k}=1) do?" for k in config.__annotations__}
 
 
+def dependency_questions() -> set[str]:
+    """The public classes and functions of Starlette and Pydantic, with their public parameters,
+    attributes and method parameters. Pydantic's v1 copy and private modules are left out."""
+    asked: set[str] = set()
+    for package in ("starlette", "pydantic"):
+        root = importlib.import_module(package)
+        modules = [root]
+        for found in pkgutil.walk_packages(root.__path__, f"{package}."):
+            parts = found.name.split(".")
+            if any(p.startswith("_") for p in parts) or parts[1] in ("v1", "deprecated", "mypy"):
+                continue
+            try:
+                modules.append(importlib.import_module(found.name))
+            except Exception as err:
+                print(f"skipped {found.name}: {err}", file=sys.stderr)
+        for module in modules:
+            for name in getattr(module, "__all__", None) or [
+                n for n in vars(module) if not n.startswith("_")
+            ]:
+                obj = getattr(module, name, None)
+                owner = getattr(obj, "__module__", None) or ""
+                if inspect.ismodule(obj) or not callable(obj) or not owner.startswith(package):
+                    continue
+                asked.add(f"What does {name}() do?")
+                asked |= {f"What does {name}({k}=1) do?" for k in _public(keywords(obj))}
+                if not inspect.isclass(obj):
+                    continue
+                for attribute in _public(vars(obj)):
+                    asked.add(f"What does {name}.{attribute} do?")
+                    if inspect.isfunction(method := getattr(obj, attribute, None)):
+                        asked |= {
+                            f"What does {name}.{attribute}({k}=1) do?"
+                            for k in _public(keywords(method, 1))
+                        }
+    config = importlib.import_module("pydantic").ConfigDict
+    return asked | {f"What does ConfigDict({k}=1) do?" for k in config.__annotations__}
+
+
+def _public(names: Any) -> list[str]:
+    return [n for n in names if not n.startswith("_")]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dependencies", action="store_true", help="their own public names")
     parser.add_argument("--part", type=int, default=0)
     parser.add_argument("--of", type=int, default=1)
     args = parser.parse_args()
@@ -102,17 +148,31 @@ def main() -> int:
         parser.error("the pinned clone is missing: uv run codegraph repo clone")
     lookup = NameLookup(toolkit.store, toolkit.chunks)
     lookup._mention = functools.cache(lookup._mention)  # type: ignore[method-assign]
+    if toolkit.dependencies is None:
+        parser.error("no dependency names: uv run codegraph graph dependencies")
+    for name, wanted in toolkit.dependencies.packages.items():
+        if version(name) != wanted:
+            parser.error(f"{name} {version(name)} is installed and {wanted} is locked")
+    lookup.dependencies = toolkit.dependencies
     sys.path.insert(0, str(root))
-    asked = sorted(questions())[args.part :: args.of]
+    every = dependency_questions() if args.dependencies else questions()
+    asked = sorted(every)[args.part :: args.of]
     verdicts: Counter[str] = Counter()
-    denied = []
+    denied, silent = [], []
     for question in asked:
         findings = lookup.check(question)
         verdicts.update(f.verdict for f in findings)
+        if not findings:
+            silent.append(question)
         denied += [(question, f.text) for f in findings if f.verdict == "absent"]
-    print(f"{len(asked)} real names asked; verdicts {dict(verdicts)}; false denials {len(denied)}")
+    print(
+        f"{len(asked)} real names asked; false denials {len(denied)}; silent {len(silent)}; "
+        f"verdicts {dict(verdicts)}"
+    )
     for question, text in denied[:20]:
         print(f"  {question}\n    {text}")
+    for question in silent[:: max(1, len(silent) // 12)]:
+        print(f"  silent: {question}")
     return 1 if denied else 0
 
 

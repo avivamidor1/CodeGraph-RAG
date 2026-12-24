@@ -364,6 +364,23 @@ Correcting both sides by one standard does not remove the drop (67.5 to 57.5): r
 3. **The test:** the 14 missing-feature cases that reach the model, R2 with and without the change, three runs each, Haiku as judge and every answer read: about $0.25. To settle real-02, real-04 and real-18: ten answers each with the old and the new prompt, read by one standard without a judge: about $0.13. **Together about $0.40.**
 4. **For the silent names,** bring forward the idea below: look names up in the locked Starlette and Pydantic sources. Building it costs nothing.
 
+### R2: three free changes (2026-12-25, approved by the user, not measured with a model yet)
+1. **The `TypeError`.** For an argument that a complete signature without `**kwargs` does not take, the lookup adds "so a call with it raises a `TypeError`". Called for real on 0.165.2, all 8 such calls of the panel do.
+2. **"In one sentence."** The prompt asks for what the real thing does "in one sentence" (v5).
+3. **The locked dependencies' names.** `codegraph graph dependencies` reads the versions and hashes in FastAPI's `uv.lock`, fetches those wheels, and keeps only their names (`codegraph.graph.dependencies`; Starlette 1.7.0, Pydantic 2.14.4; `TARGET_DEPENDENCIES`). Nothing is imported, run or indexed. A name is ruled out only when every base class is known, with no `__getattr__` or metaclass. The answer and the refusal now say "is defined by Starlette 1.7.0" where that is confirmed (v6).
+
+| `scripts/check_names.py`, all names real | Asked | Denied | Silent |
+|---|---|---|---|
+| FastAPI 0.165.2, with what it re-exports | 15,200 | **0** | 8 (0.05%) |
+| Starlette 1.7.0 and Pydantic 2.14.4 | 2,062 | **0** | 107 (5%; before, 56%) |
+
+- **`@app.cron` and `enable_jwt`** are now ruled out: neither `FastAPI` nor Starlette's class defines them. **`iter_json`** is confirmed as Starlette's.
+- **What is still silent:** FastAPI has two classes named `OAuth2` and two named `OpenIdConnect`; the rest is mostly `pydantic_core`, whose names are not read.
+- **The check found five faults in the first version** (22 false denials), now tests: named tuples, a class whose first base is unknown, a function with a method's name, a dataclass with its own `__init__`, and `request.json`, read as a file name.
+- **The other way round:** of 514 invented names, none counts as found.
+- The counts differ from before (15,214 and 2,077) because the check now runs beside the locked Starlette 1.7.0 and asks each question once.
+- **Before a deployment:** the live bundle does not hold the names file yet. Without it the lookup says "may come from", as before.
+
 ## Sub-tasks
 | # | Sub-task | Details | Effort |
 |---|---|---|---|

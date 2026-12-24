@@ -446,12 +446,12 @@ def test_generate_trims_long_test_chunks_and_outlines_when_configured() -> None:
 
 
 class Names:
-    """Findings as (name, verdict, text[, dependency[, mention]])."""
+    """Findings as (name, verdict, text[, dependency[, mention[, defined_by]]])."""
 
     def __init__(self, *found: tuple[str | None, ...]) -> None:
         self.found = []
         for f in found:
-            name, verdict, text, dependency, mention = (*f, None, None)[:5]
+            name, verdict, text, dependency, mention, defined_by = (*f, *[None] * 3)[:6]
             self.found.append(
                 SimpleNamespace(
                     name=name,
@@ -460,6 +460,7 @@ class Names:
                     text=text,
                     dependency=dependency,
                     mention=mention,
+                    defined_by=defined_by,
                 )
             )
 
@@ -539,3 +540,31 @@ def test_a_refusal_says_only_what_the_lookup_knows_about_a_name_the_docs_mention
     for guess in ("does not define", "is defined by", "hold nothing", "does not exist"):
         assert guess not in mentioned
     assert "does not define `ttl_x`" in other and "iter_x" not in other
+
+
+def test_a_refusal_confirms_what_the_dependencys_own_names_confirm() -> None:
+    where = "outside.sockets.Socket"
+    names = Names(
+        ("Socket", "found", "", where, None, "Outside 2.1.0"),
+        ("iter_x", "found", "", where, "documentation (docs/ws.md:43)", "Outside 2.1.0"),
+        ("ttl", "absent", "`ttl` is not a parameter of it."),
+    )
+    outcome = make_generate(ScriptedModel("unused"), LINES, commit=COMMIT, names=names)(
+        answer_state({"h": "partial"}, False), node_call()
+    )
+    text = outcome.update["drafts"][0].text
+    assert "`Socket` and `iter_x` are defined by Outside 2.1.0" in text
+    assert text.endswith("`ttl` is not a parameter of it.")
+    for wrong in ("appears", "may come", "does not appear to provide"):
+        assert wrong not in text
+
+
+def test_a_name_that_a_dependency_defines_is_told_to_the_model() -> None:
+    fact = "`iter_x` exists: `outside.Socket` (Outside 2.1.0) defines it."
+    model = ScriptedModel(SAID)
+    names = Names(("iter_x", "found", fact, "outside.Socket", None, "Outside 2.1.0"))
+    make_generate(model, LINES, commit=COMMIT, names=names)(
+        answer_state({"h": "relevant"}, True), node_call()
+    )
+    assert f"- {fact}" in model.seen[0][1].content
+    assert "it exists: say so" in model.seen[0][0].content

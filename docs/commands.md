@@ -15,6 +15,7 @@ Run every command with `uv run`, for example `uv run codegraph doctor`. `--help`
 | `codegraph chunk` | Cuts the repo into `data/chunks/`. `--check` also validates the chunks against Python's `ast` |
 | `codegraph index` $ | Embeds the chunks and builds the Qdrant collection. `--dry-run` prints the cost, `--recreate` rebuilds |
 | `codegraph graph build` | Builds the code graph into `data/graph/`. `--check` validates it and checks that a rebuild is identical |
+| `codegraph graph dependencies` | Reads the names (no code) that the target's locked dependencies define, at the versions and hashes in its `uv.lock`, for the name lookup |
 | `codegraph ask "QUESTION"` $ | Answers a question and shows its citations, route, steps, cost and trace. `--show-context`, `--json`, `--max-rewrites N` |
 | `codegraph trace test` | Sends one test trace to Langfuse and prints its link |
 

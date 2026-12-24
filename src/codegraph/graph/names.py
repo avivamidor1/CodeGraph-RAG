@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from codegraph.graph.context import ChunkStore
+from codegraph.graph.dependencies import DependencyNames, standard_names
 from codegraph.graph.entities import EntityResolver
 from codegraph.graph.schema import Node
 from codegraph.graph.store import GraphStore
@@ -71,6 +72,7 @@ class NameFinding:
     # What may define it but was not searched; with "found", the repository only mentions it.
     dependency: str | None = None
     mention: str | None = None  # where the repository writes it: "documentation (docs/a.md:4)"
+    defined_by: str | None = None  # the dependency that does define it: "Starlette 1.7.0"
 
 
 @dataclass(frozen=True)
@@ -87,12 +89,14 @@ class _Place:
     node: Node | None
     label: str
     outside: str | None = None
+    guess: bool = False  # only a dependency has a class of this name; it may be the reader's own
 
 
 @dataclass
 class NameLookup:
     store: GraphStore
     chunks: ChunkStore
+    dependencies: DependencyNames | None = None  # the names of the locked dependencies
     _trees: dict[str, ast.Module | None] = field(default_factory=dict, repr=False)
     _bound: dict[str, Node] | None = field(default=None, repr=False)
     _imports: dict[str, Node] | None = field(default=None, repr=False)
@@ -121,10 +125,15 @@ class NameLookup:
                 for key in keys:
                     self._add(findings, self._key(place, argument, key))
         for match in _DOTTED.finditer(rest):
-            if match.group(1).rsplit(".", 1)[-1] not in _FILE_ENDINGS:
-                place = self._follow(match.group(1), findings)
-                if place is not None:
-                    places.append(place)
+            maybe_file = match.group(1).rsplit(".", 1)[-1] in _FILE_ENDINGS
+            seen: dict[str, NameFinding] = {}
+            place = self._follow(match.group(1), seen)
+            if maybe_file and any(f.verdict != "found" for f in seen.values()):
+                continue  # app.py, openapi.json
+            for finding in seen.values():
+                self._add(findings, finding)
+            if place is not None:
+                places.append(place)
         for name in dict.fromkeys(_ARGUMENT.findall(rest)):
             options = [f for f in (self._parameter(p, name) for p in places) if f is not None]
             if options:
@@ -145,8 +154,12 @@ class NameLookup:
         head, *rest = dotted.split(".")
         if head in self.packages and rest:
             return self._import(dotted, findings)
+        if rest and self.dependencies is not None and self.dependencies.holds(head):
+            return self._dependency_import(dotted, findings)
         bound = self._variables().get(head)
         place = _place(bound, bound.name) if bound is not None else self._class_or_function(head)
+        if bound is None:
+            self._add(findings, self._defined(head, place))
         if place is None:
             return None
         for name in rest:
@@ -170,9 +183,31 @@ class NameLookup:
         nodes = [
             c.node
             for c in self.resolver.resolve(name).candidates
-            if c.node.kind == "external" or _library(c.node)
+            if _library(c.node) or (c.node.kind == "external" and not self._is_method(c.node.id))
         ]
-        return _callable_place(nodes[0], name) if len(nodes) == 1 else None
+        if self.dependencies and nodes and all(n.kind == "external" for n in nodes):
+            places = {self.dependencies.resolve(n.id) or n.id: n for n in nodes}
+            nodes = list(places.values())  # one class can have two import paths
+        if len(nodes) == 1:
+            return _callable_place(nodes[0], name)
+        found = self.dependencies.public(name) if self.dependencies and not nodes else None
+        return _Place(None, name, found, guess=True) if found else None
+
+    def _is_method(self, dotted: str) -> bool:
+        """Whether a dependency's dotted name is an attribute of a class: a bare name is not."""
+        owner = dotted.rpartition(".")[0]
+        found = self.dependencies.definition(owner) if self.dependencies and owner else None
+        return found is not None and found[1]["kind"] == "class"
+
+    def _defined(self, name: str, place: _Place | None) -> NameFinding | None:
+        """A class or function that a dependency defines, so that a refusal does not deny it."""
+        if self.dependencies is None or (place is not None and place.outside is None):
+            return None
+        where = place.outside if place is not None else self.dependencies.public(name)
+        if where is None or self.dependencies.definition(where) is None:
+            return None
+        version = self.dependencies.version(where)
+        return NameFinding(name, "import", "found", "", where, defined_by=version)
 
     def _imported(self) -> dict[str, Node]:
         """What the examples' imports bind each name to, most often."""
@@ -201,8 +236,10 @@ class NameLookup:
         parts = dotted.split(".")
         resolution = self.resolver.resolve(dotted)
         if resolution.candidates and (resolution.top or resolution.status == "tie"):
-            self._add(findings, _found(dotted, "import"))
-            return _place(resolution.candidates[0].node, dotted)
+            place = _place(resolution.candidates[0].node, dotted)
+            defined = self._defined(dotted, place) if place.outside else None
+            self._add(findings, defined or _found(dotted, "import"))
+            return place
         for cut in range(len(parts) - 1, 0, -1):
             prefix = ".".join(parts[:cut])
             owner = self.resolver.resolve(prefix)
@@ -234,14 +271,49 @@ class NameLookup:
             return place
         return None
 
+    def _dependency_import(self, dotted: str, findings: dict[str, NameFinding]) -> _Place | None:
+        assert self.dependencies is not None
+        parts = dotted.split(".")
+        for cut in range(len(parts), 0, -1):
+            prefix = ".".join(parts[:cut])
+            found = self.dependencies.resolve(prefix)
+            if found is None:
+                continue
+            version = self.dependencies.version(prefix)
+            module = self.dependencies.modules.get(found)
+            if cut < len(parts) and module is not None:
+                sure = "__getattr__" not in module["defs"] and all(
+                    self.dependencies.holds(star) for star in module["stars"]
+                )
+                if sure:
+                    text = f"`{dotted}` does not exist: `{prefix}` ({version}) has no "
+                    text += f"`{parts[cut]}`."
+                    self._add(findings, NameFinding(dotted, "import", "absent", text))
+                return None
+            place = _Place(None, prefix, found)
+            self._add(findings, self._defined(prefix, place))
+            for name in parts[cut:]:
+                finding, after = self._attribute(place, name)
+                self._add(findings, finding)
+                if after is None:
+                    return None
+                place = after
+            return place
+        return None
+
     # --- attributes ----------------------------------------------------------------------
 
     def _attribute(self, place: _Place, name: str) -> tuple[NameFinding | None, _Place | None]:
         label = f"{place.label}.{name}"
         if place.node is None or place.node.kind == "external":
             outside = place.outside or place.label
+            settled = self._settled(place, name, [outside])
+            if settled is not None:
+                return settled
             if (mention := self._mention(name)) is not None:
-                return _found(name, "attribute", outside, mention), _Place(None, label, outside)
+                return _found(name, "attribute", outside, mention), _Place(
+                    None, label, f"{outside}.{name}"
+                )
             text = f"`{name}` is not mentioned in this repository's code or documentation. "
             text += f"`{outside}` belongs to a dependency whose code was not searched, so it may "
             text += "define it."
@@ -263,13 +335,60 @@ class NameLookup:
             text = f"`{name}` is not an attribute, method or decorator of {where}: neither the "
             text += "class nor its base classes, which were all searched, define it."
             return NameFinding(name, "attribute", "absent", text), None
+        settled = self._settled(place, name, outside_bases)
+        if settled is not None:
+            return settled
         if (mention := self._mention(name)) is not None:
             base = outside_bases[0]
-            return _found(name, "attribute", base, mention), _Place(None, label, base)
+            found = _found(name, "attribute", base, mention)
+            return found, _Place(None, label, f"{base}.{name}")
         text = f"`{name}` is not defined by {where}, and this repository's code and documentation "
         text += f"never mention it. The class extends `{outside_bases[0]}`, a dependency whose "
         text += "code was not searched, so it may come from there."
         return NameFinding(name, "attribute", "outside", text, outside_bases[0]), None
+
+    def _settled(
+        self, place: _Place, name: str, owners: list[str]
+    ) -> tuple[NameFinding | None, _Place | None] | None:
+        """What the dependencies' own names say about ``place``'s attribute ``name``, which its
+        class in the repository (if any) does not define: ``owners`` are the classes outside."""
+        if self.dependencies is None:
+            return None
+        versions: list[str] = []
+        sure = True
+        for owner in owners:
+            if not self.dependencies.holds(owner):
+                standard = standard_names(owner)
+                sure &= standard is not None and name not in standard
+                continue
+            answer, where = self.dependencies.attribute(owner, name)
+            version = self.dependencies.version(owner)
+            if answer == "found":
+                mention = self._mention(name)
+                text = "" if mention else self._elsewhere(name, where, version)
+                after = _Place(None, f"{place.label}.{name}", f"{where}.{name}", place.guess)
+                return NameFinding(name, "attribute", "found", text, where, mention, version), after
+            sure &= answer == "absent"
+            versions.append(version)
+        if not sure or not versions:
+            return None
+        if place.guess:
+            return None, None
+        if place.node is not None and place.node.kind != "external":
+            text = f"`{name}` is not an attribute, method or decorator of `{place.node.id}` "
+            text += f"({place.node.location}): neither the class nor its base classes, those in "
+            text += f"{' and '.join(dict.fromkeys(versions))} included, define it."
+        else:
+            text = f"`{name}` is not an attribute or method of `{owners[0]}` ({versions[0]}): "
+            text += "neither the class nor its base classes define it."
+        return NameFinding(name, "attribute", "absent", text), None
+
+    @staticmethod
+    def _elsewhere(name: str, where: str, version: str) -> str:
+        return (
+            f"`{name}` exists: `{where}` ({version}) defines it. Only its name is known here; its "
+            "code is not indexed."
+        )
 
     def _family(self, node: Node, outside: list[str]) -> Iterator[Node]:
         """The class and its bases in the repository; bases outside it go into ``outside``."""
@@ -294,11 +413,17 @@ class NameLookup:
                 else:
                     queue.append(base)
 
+    def _bases(self, node: Node) -> list[Node | None]:
+        return [self.store.node(e.target) for e in self.store.out_edges(node.id, ["INHERITS"])]
+
     # --- parameters ----------------------------------------------------------------------
 
     def _parameter(self, place: _Place, name: str) -> NameFinding | None:
         found = self._signature(place)
         if isinstance(found, str):
+            settled = self._dependency_parameter(place, found, name)
+            if settled is not None:
+                return settled if settled.verdict == "found" or not place.guess else None
             text = f"`{name}` could not be checked as a parameter of `{place.label}`: its "
             text += f"parameters are defined in `{found}`, a dependency whose code was not "
             text += "searched. This does not show that the parameter is missing."
@@ -315,6 +440,31 @@ class NameLookup:
         if extra:
             text += f" It also takes any other keyword as `**{extra}`, so `{name}` is accepted "
             text += "there and handled as that code handles extra keywords."
+            return NameFinding(name, "parameter", "open", text)
+        text += f" It takes no others, so a call with `{name}` raises a `TypeError`."
+        return NameFinding(name, "parameter", "absent", text)
+
+    def _dependency_parameter(self, place: _Place, asked: str, name: str) -> NameFinding | None:
+        if self.dependencies is None or not self.dependencies.holds(asked):
+            return None
+        found = self.dependencies.signature(asked)
+        if found is None:
+            return None
+        where, names, extra, raises = found
+        where = where.removesuffix(".__init__")
+        version = self.dependencies.version(where)
+        if name in names:
+            text = self._elsewhere(name, where, version)
+            return NameFinding(name, "parameter", "found", text, where, defined_by=version)
+        listed = ", ".join(names[:MAX_LISTED]) or "none"
+        if not raises:
+            text = f"`{name}` is not a key of `{where}` ({version}). Its keys are: {listed}."
+            return NameFinding(name, "key", "absent", text)
+        text = (
+            f"`{name}` is not a parameter of `{where}` ({version}). Its parameters are: {listed}."
+        )
+        if extra:
+            text += f" It also takes any other keyword as `**{extra}`."
             return NameFinding(name, "parameter", "open", text)
         text += f" It takes no others, so a call with `{name}` raises a `TypeError`."
         return NameFinding(name, "parameter", "absent", text)
@@ -353,6 +503,8 @@ class NameLookup:
                 if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name)
             ]
             if outside:
+                if any(b is not None and b.kind != "external" for b in self._bases(cls)):
+                    return f"the bases of {cls.id}"  # which __init__ comes first is not followed
                 break
         if outside:
             # Declared fields are parameters of a model or dataclass; the rest is unknown.

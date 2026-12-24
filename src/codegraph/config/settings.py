@@ -172,6 +172,9 @@ class Settings(BaseSettings):
     target_repo_url: str = "https://github.com/fastapi/fastapi.git"
     target_repo_ref: str = "0.165.2"  # release tag
     target_repo_commit: str = "0124309edd2a59c8413716739e267c4f4e6e2d14"  # commit of that tag
+    # Dependencies whose names (not code) the name lookup reads, at the versions in the target's
+    # uv.lock: 'codegraph graph dependencies' (R2, codegraph.graph.dependencies)
+    target_dependencies: list[str] = ["starlette", "pydantic"]
     data_dir: Path = Path("data")
     eval_dir: Path = Path("evals")  # evaluation datasets, committed (unlike data/)
     graph_dir: Path = Path("data/graph")  # the code graph and its stats (Stage 4)

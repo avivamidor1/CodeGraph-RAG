@@ -41,6 +41,8 @@ Commands:
                             them, the hand labels and the grounding variants included.
     codegraph index         Embed the chunks and build the Qdrant collection (--dry-run: cost only).
     codegraph graph build   Build the code graph into data/graph/ (--check: validate it with ast).
+    codegraph graph dependencies
+                            The names that the target's locked Starlette and Pydantic define.
     codegraph graph show NAME
                             A node's edges in and out, with sites, rules and confidence.
     codegraph graph query TOOL NAME [--to NAME] [--depth N] [--within P] ...
@@ -2586,6 +2588,25 @@ def _graph_build(args: argparse.Namespace) -> int:
     return 0 if all(r.passed for r in results) else 1
 
 
+def _graph_dependencies(_: argparse.Namespace) -> int:
+    """The names that the target's locked dependencies define, beside its code graph."""
+    from codegraph.graph.dependencies import LockError, build, dependencies_path
+    from codegraph.target import IndexTarget
+
+    settings = get_settings()
+    try:
+        info = ensure_repo(settings)
+        data = build(info.path / "uv.lock", settings.target_dependencies)
+    except (RepoPinError, LockError, OSError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    path = dependencies_path(IndexTarget.evaluation(settings).graph_path)
+    path.write_text(json.dumps(data, separators=(",", ":")) + "\n", encoding="utf-8")
+    versions = ", ".join(f"{name} {version}" for name, version in data["packages"].items())
+    print(f"Wrote {path}: the names of {versions}, {len(data['modules'])} modules")
+    return 0
+
+
 def _graph_show(args: argparse.Namespace) -> int:
     from codegraph.graph.show import format_node, load_graph
     from codegraph.ingestion.repo import repo_name
@@ -3714,6 +3735,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-trace", action="store_true", help="do not send a trace to Langfuse"
     )
     graph_build.set_defaults(handler=_graph_build)
+    graph_dependencies = graph_commands.add_parser(
+        "dependencies", help="the names the target's locked dependencies define (R2)"
+    )
+    graph_dependencies.set_defaults(handler=_graph_dependencies)
     graph_show = graph_commands.add_parser(
         "show", help="a node's edges in and out, with sites, rules and confidence"
     )
