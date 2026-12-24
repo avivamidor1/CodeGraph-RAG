@@ -1,0 +1,130 @@
+# The dialogues release-v2 adds (Eval 2, Phase 4), in the format of conversations-v1.yaml. Each
+# target is a question of questions-v2.yaml that no other set has. Frozen with the release set.
+version: v2
+reviewed_by: the user (2026-12-24)
+dialogues:
+  - id: conv-101
+    kind: follow_up
+    history:
+      - What does response_model_exclude_unset do?
+    question: And if I set a field explicitly to its default value, is it left out too?
+    target: explanation-032
+    expect_standalone: false
+    entities_any:
+      - exclude_unset
+    notes: ''
+    target_question: With response_model_exclude_unset=True, is a field left out if I set it explicitly
+      to the same value as its default?
+  - id: conv-102
+    kind: follow_up
+    history:
+      - How can I change the status code of a response from inside my endpoint without returning a Response
+        object?
+    question: If a dependency does that too, whose value does the client get, and does it beat the one
+      in the decorator?
+    target: multi_hop-018
+    expect_standalone: false
+    entities_any:
+      - status_code
+      - status code
+    notes: ''
+    target_question: If a dependency and my endpoint both set response.status_code, which one does the
+      client get, and does it beat the status_code in the decorator?
+  - id: conv-103
+    kind: follow_up
+    history:
+      - Can a dependency set a cookie on the response?
+    question: What if my endpoint returns its own JSONResponse, does the client still get it, and why?
+    target: multi_hop-019
+    expect_standalone: false
+    entities_any:
+      - cookie
+    notes: ''
+    target_question: A dependency sets a cookie on its Response parameter, but my endpoint returns its
+      own JSONResponse. Does the client get the cookie, and why?
+  - id: conv-104
+    kind: follow_up
+    history:
+      - What is root_path for when my app runs behind a proxy?
+      - How do I set the title of my API docs?
+    question: 'Going back to the proxy setting: what does it put in the servers list of the OpenAPI schema,
+      and how do I stop that?'
+    target: explanation-033
+    expect_standalone: false
+    entities_any:
+      - root_path
+    notes: refers to the first of two turns
+    target_question: My app runs behind a proxy with a root_path. What does FastAPI put in the servers
+      list of the OpenAPI schema, and how do I stop that?
+  - id: conv-105
+    kind: follow_up
+    history:
+      - How do I document webhooks in my OpenAPI schema with FastAPI?
+    question: If I declare one named "new-subscription" that way, can a client send a POST request to
+      it on my app?
+    target: explanation-034
+    expect_standalone: false
+    entities_any:
+      - webhook
+    notes: ''
+    target_question: If I declare @app.webhooks.post("new-subscription"), can a client send a POST request
+      to /new-subscription on my app?
+  - id: conv-106
+    kind: follow_up
+    history:
+      - What does max_concurrency do in Depends()?
+      - Does waiting for a free slot block a worker thread?
+    question: If two routes each write their own Depends(get_session, ...) with that limit set to 5, how
+      many sessions can be open at once in one process?
+    target: explanation-036
+    expect_standalone: false
+    entities_any:
+      - max_concurrency
+    notes: refers to the first of two turns
+    target_question: If two routes each write Depends(get_session, max_concurrency=5), how many sessions
+      can be open at once in one process?
+  - id: conv-107
+    kind: switch
+    history:
+      - How do I return a custom status code from an endpoint?
+    question: If I mount a second FastAPI app at /subapi, do its endpoints show up in the main app's /docs?
+    target: explanation-035
+    expect_standalone: true
+    entities_any: []
+    notes: ''
+    target_question: If I mount a second FastAPI app at /subapi, do its endpoints show up in the main
+      app's /docs?
+  - id: conv-108
+    kind: switch
+    history:
+      - Does FastAPI support Server-Sent Events?
+    question: Does my lifespan function run when a test calls TestClient(app).get("/") directly?
+    target: lookup-032
+    expect_standalone: true
+    entities_any: []
+    notes: ''
+    target_question: Does my lifespan function run when a test calls TestClient(app).get("/") directly?
+  - id: conv-109
+    kind: standalone
+    history:
+      - How does FastAPI build the default operationId of a path operation?
+    question: generate_unique_id_function can be set on a route, on its router and in include_router.
+      Which one is used when several are set?
+    target: multi_hop-020
+    expect_standalone: true
+    entities_any: []
+    notes: ''
+    target_question: generate_unique_id_function can be set on a route, on its router and in include_router.
+      Which one is used when several are set?
+  - id: conv-110
+    kind: standalone
+    history:
+      - What does HTTPBearer return to my endpoint when the header is present?
+    question: What status code does HTTPBearer return when the Authorization header is missing, and how
+      do I get the 403 that older versions returned?
+    target: multi_hop-021
+    expect_standalone: true
+    entities_any: []
+    notes: ''
+    target_question: What status code does HTTPBearer return when the Authorization header is missing,
+      and how do I get the 403 that older versions returned?

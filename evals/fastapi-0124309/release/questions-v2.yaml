@@ -1,0 +1,1102 @@
+# The questions release-v2 adds (Eval 2, Phase 4), each run on FastAPI 0.165.2 (0124309).
+# split test: a case of release-v2, or the target of one of its dialogues. split dev: the 11
+# reviewed drafts, which are in no release set. Frozen with release-v2.manifest.json.
+#
+# A missing feature (answerable: false) has one absence point. When the question names a real
+# feature and misunderstands it, saying what that feature does is essential too, in one short
+# point (the user's rule, 2026-12-24); then "FastAPI does not provide this" alone is not enough.
+# from, review: the draft a question came from and what the review changed. nearly: what makes a
+# false premise believable.
+format: 1
+commit: 0124309edd2a59c8413716739e267c4f4e6e2d14
+reviewed_by: the user (2026-12-24)
+rejected:
+  - src: new-011
+    reason: 'Rejected: it asks what explanation-015 asks (a dependency with yield raising an HTTPException
+      after its yield: 200 with the default scope, the error with scope="function"). explanation-015 is
+      a v1 test question, so a dev copy would let tuning see it. The behaviour itself is right (200 and
+      409).'
+questions:
+  - item:
+      id: explanation-019
+      question: If one query parameter fails validation, does my endpoint function still run? And do its
+        dependencies run?
+      category: explanation
+      gold_route: lookup
+      answerable: true
+      about_tests: false
+      entities: []
+      gold:
+        - role: essential
+          any_of:
+            - fastapi.routing.get_request_handler.<locals>.app#part1
+        - role: essential
+          any_of:
+            - fastapi.routing.get_request_handler.<locals>.app#part4
+        - role: essential
+          any_of:
+            - fastapi.dependencies.utils.solve_dependencies#part1
+      reference_answer: The endpoint does not run. Its call is guarded by an empty-errors check (fastapi/routing.py:540-542),
+        and otherwise a RequestValidationError is raised (fastapi/routing.py:809-816). Dependencies whose
+        own parameters are valid can still run, because solve_dependencies solves them before it validates
+        the endpoint's own parameters (fastapi/dependencies/utils.py:736-787). A dependency whose own
+        parameter fails does not run (fastapi/dependencies/utils.py:735-738).
+      provenance: hand
+      verified_by: claude
+      split: dev
+      notes: Run on 0.165.2 (0124309) with sync and async dependencies.
+    points:
+      - role: essential
+        text: The endpoint function does not run.
+      - role: essential
+        text: Dependencies whose own parameters are valid can still run.
+      - role: supporting
+        text: RequestValidationError is raised, which gives a 422 by default.
+      - role: supporting
+        text: A dependency whose own parameter fails validation does not run.
+    must_not_claim:
+      - No dependency runs when any parameter fails validation.
+    from: new-001
+    review: Kept. Added the case of a dependency with its own bad parameter. Close to F17 and F01 (test),
+      which ask about the error and the parsing, not about what still runs.
+  - item:
+      id: explanation-020
+      question: If my endpoint raises an exception, does the cleanup of a dependency with yield (default
+        scope) run before or after the error response is sent?
+      category: explanation
+      gold_route: lookup
+      answerable: true
+      about_tests: false
+      entities: []
+      gold:
+        - role: essential
+          any_of:
+            - fastapi.routing.request_response.<locals>.app
+      reference_answer: Before. The exception leaves both exit stacks, which runs the cleanup, and only
+        then reaches wrap_app_handling_exceptions, which calls a registered exception handler and sends
+        its response (fastapi/routing.py:155-176). An exception with no handler goes further out and becomes
+        a 500, also after the cleanup. On a successful request a request-scoped dependency is cleaned
+        up after the response is sent (fastapi/routing.py:158-165).
+      provenance: hand
+      verified_by: claude
+      split: dev
+      notes: Run on 0.165.2 (0124309) with sync and async dependencies.
+    points:
+      - role: essential
+        text: The cleanup runs before the error response is sent.
+      - role: supporting
+        text: On a successful request the default-scope cleanup runs after the response is sent.
+      - role: supporting
+        text: The dependency sees the exception at its yield and can catch, replace or re-raise it.
+    must_not_claim:
+      - With the default scope, cleanup always runs after the response is sent.
+    from: new-002
+    review: Kept as written.
+  - item:
+      id: explanation-021
+      question: Can a background task still use a database session that a dependency with yield (default
+        scope) opened, or is it already closed?
+      category: explanation
+      gold_route: lookup
+      answerable: true
+      about_tests: false
+      entities: []
+      gold:
+        - role: essential
+          any_of:
+            - fastapi.routing.request_response.<locals>.app.<locals>.app
+        - role: supporting
+          any_of:
+            - docs/en/docs/advanced/advanced-dependencies.md#background-tasks-and-dependencies-with-yield-technical-details
+        - role: supporting
+          any_of:
+            - docs/en/docs/advanced/advanced-dependencies.md#dependencies-with-yield-and-streamingresponse-technical-details
+      reference_answer: With the default request scope it is still open, because background tasks run
+        as part of sending the response and the request exit stack closes after that (fastapi/routing.py:158-165).
+        With scope="function" it is already closed. The docs' section on background tasks describes FastAPI
+        0.106.0, which closed it before the response (docs/en/docs/advanced/advanced-dependencies.md:232-250);
+        0.118.0 reverted that (docs/en/docs/advanced/advanced-dependencies.md:186).
+      provenance: hand
+      verified_by: claude
+      split: dev
+      notes: Run on 0.165.2 (0124309) with sync and async dependencies.
+    points:
+      - role: essential
+        text: With the default scope the session is still open while the background task runs.
+      - role: supporting
+        text: With scope="function" the session is already closed.
+      - role: supporting
+        text: Closing it before the response was the behaviour from 0.106.0, reverted in 0.118.0.
+    must_not_claim:
+      - In this version a default-scope session is already closed when background tasks run.
+    from: new-003
+    review: Corrected. The draft cited lines 242-250 as current advice, but that section describes 0.106.0,
+      and the same page says 0.118.0 reverted it. The supporting point about creating separate resources
+      is replaced by that fact.
+  - item:
+      id: explanation-022
+      question: If the same yield dependency is declared once with scope="function" and once with the
+        default scope in one request, how many times does it run, and why?
+      category: explanation
+      gold_route: lookup
+      answerable: true
+      about_tests: false
+      entities: []
+      gold:
+        - role: essential
+          any_of:
+            - fastapi.dependencies.models._get_cache_key
+        - role: essential
+          any_of:
+            - fastapi.dependencies.models._get_computed_scope
+      reference_answer: Twice. The dependency cache key includes the computed scope (fastapi/dependencies/models.py:97-101),
+        and a yield dependency without a scope counts as "request" (fastapi/dependencies/models.py:240-245),
+        so the two declarations have different keys.
+      provenance: hand
+      verified_by: claude
+      split: dev
+      notes: Run on 0.165.2 (0124309) with sync and async dependencies. scope="request" beside the default
+        runs once.
+    points:
+      - role: essential
+        text: It runs twice.
+      - role: essential
+        text: The dependency's scope is part of the cache key.
+      - role: supporting
+        text: A yield dependency with no scope is treated as "request".
+    must_not_claim:
+      - A dependency always runs once per request unless use_cache=False.
+    from: new-004
+    review: Kept as written.
+  - item:
+      id: explanation-023
+      question: Two of my dependencies use get_value. The first one solved declares it with use_cache=False
+        and the second with plain Depends(get_value). How many times does get_value run, and why?
+      category: explanation
+      gold_route: lookup
+      answerable: true
+      about_tests: false
+      entities: []
+      gold:
+        - role: essential
+          any_of:
+            - fastapi.dependencies.utils.solve_dependencies#part1
+      reference_answer: Once. use_cache=False only stops that declaration from reading the cache (fastapi/dependencies/utils.py:743-744);
+        its result is still stored when the key is not there yet, and the second declaration then reuses
+        it (fastapi/dependencies/utils.py:771-772).
+      provenance: hand
+      verified_by: claude
+      split: dev
+      notes: Run on 0.165.2 (0124309) with sync and async dependencies. Close to explanation-004 (dev)
+        and F13 (test).
+    points:
+      - role: essential
+        text: It runs once.
+      - role: essential
+        text: A result obtained with use_cache=False is still stored in the cache when the key is not
+          there yet.
+      - role: supporting
+        text: In the opposite order it runs twice.
+    must_not_claim:
+      - use_cache=False on one declaration always causes two calls.
+    from: new-005
+    review: Kept. The citation for storing the result moved to the lines that store it.
+  - item:
+      id: explanation-024
+      question: If I raise HTTPException(401) in a custom middleware before calling the app, will my @app.exception_handler(HTTPException)
+        handle it, why or why not, and what does the client receive by default?
+      category: explanation
+      gold_route: lookup
+      answerable: true
+      about_tests: false
+      entities: []
+      gold:
+        - role: essential
+          any_of:
+            - fastapi.applications.FastAPI.build_middleware_stack
+      reference_answer: No, the client receives a 500. User middleware wraps ExceptionMiddleware, which
+        holds that handler, so the exception goes outward to ServerErrorMiddleware, which gets only a
+        500 or Exception handler (fastapi/applications.py:1068-1086). ServerErrorMiddleware is Starlette
+        code; by default it answers with the plain text "Internal Server Error". Return a response from
+        the middleware instead.
+      provenance: hand
+      verified_by: claude
+      split: dev
+      notes: Run on 0.165.2 (0124309), Starlette 1.11.2. The 500 body is defined in Starlette, outside
+        the repo.
+    points:
+      - role: essential
+        text: The HTTPException handler is not called.
+      - role: essential
+        text: The client receives a 500, not a 401.
+      - role: essential
+        text: User middleware is outside the ExceptionMiddleware that holds the handler.
+      - role: supporting
+        text: The fix is to return a response from the middleware instead of raising.
+    must_not_claim:
+      - The client receives a 401.
+    from: new-006
+    review: Kept as written.
+  - item:
+      id: explanation-025
+      question: If a background task raises an exception, does a dependency with yield (default scope)
+        see it, and does the client's response change?
+      category: explanation
+      gold_route: lookup
+      answerable: true
+      about_tests: false
+      entities: []
+      gold:
+        - role: essential
+          any_of:
+            - fastapi.routing.request_response.<locals>.app.<locals>.app
+      reference_answer: The dependency sees it at its yield, because the task runs while the response
+        is being sent, inside the request exit stack (fastapi/routing.py:158-165). The client has already
+        received the normal response, so it does not change.
+      provenance: hand
+      verified_by: claude
+      split: dev
+      notes: Run on 0.165.2 (0124309) with sync and async dependencies.
+    points:
+      - role: essential
+        text: The dependency receives the exception at its yield.
+      - role: essential
+        text: The client's response does not change, because it was already sent.
+    must_not_claim:
+      - The client receives a 500.
+    from: new-007
+    review: Kept as written.
+  - item:
+      id: lookup-021
+      question: How do I use Depends(max_concurrency=100) to limit each user to 100 requests per minute?
+      category: lookup
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: You can't. max_concurrency limits how many calls to a dependency run at the same
+        time, not how many happen per minute, and it is not per user; extra calls wait instead of being
+        rejected. FastAPI has no built-in rate limiting, so this needs your own code or a separate package.
+      provenance: hand
+      verified_by: claude
+      split: dev
+      notes: 'Run on 0.165.2 (0124309) with sync and async dependencies. Evidence: fastapi.param_functions.Depends
+        (2447-2472).'
+    points:
+      - role: essential
+        text: max_concurrency does not limit requests per minute.
+        absence: true
+      - role: essential
+        text: max_concurrency limits how many calls run at the same time.
+      - role: supporting
+        text: FastAPI has no built-in rate limiting.
+      - role: supporting
+        text: The limit is not per user.
+      - role: supporting
+        text: Calls over the limit wait and are not rejected.
+    must_not_claim:
+      - max_concurrency can limit requests per minute.
+    from: new-008
+    review: 'Changed. Two essential points: what is missing, and what the real feature does. The citation
+      is dropped, since the dataset gives an unanswerable question no gold.'
+  - item:
+      id: lookup-022
+      question: What is the difference between Depends(scope="session") and Depends(scope="request")?
+      category: lookup
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: There is no "session" scope. The documented values are "function" and "request".
+        The value is not checked at runtime, and anything other than "function" uses the request exit
+        stack, so "session" cleans up like "request" and does not keep a value across requests.
+      provenance: hand
+      verified_by: claude
+      split: dev
+      notes: 'Run on 0.165.2 (0124309) with sync and async dependencies. Evidence: fastapi.param_functions.Depends
+        (2424-2446), solve_dependencies#part1 (748-750).'
+    points:
+      - role: essential
+        text: scope="session" is not a supported value.
+        absence: true
+      - role: essential
+        text: The supported values are "function" and "request".
+      - role: supporting
+        text: FastAPI does not reject the value at runtime; it cleans up like "request".
+    must_not_claim:
+      - scope="session" shares a dependency across requests.
+    from: new-009
+    review: 'Changed like lookup-021: what is missing, and the values that exist; no citation. True for
+      0.165.2 only: the live 0.168.4 adds a "lifespan" scope, so its answer there names three values.'
+  - item:
+      id: multi_hop-017
+      question: Does FastAPI itself log request validation failures by default, and if not, when does
+        it?
+      category: multi_hop
+      gold_route: both
+      answerable: true
+      about_tests: false
+      entities: []
+      gold:
+        - role: essential
+          any_of:
+            - fastapi.telemetry._api._validation_failed
+        - role: essential
+          any_of:
+            - fastapi.telemetry._asgi.NativeTelemetry.enabled
+      reference_answer: No, FastAPI itself logs nothing about them. _validation_failed returns at once
+        when there is no request telemetry, and emits its fastapi.validation.failed event only when a
+        telemetry logger is set (fastapi/telemetry/_api.py:161-181). That needs an OpenTelemetry logger
+        provider to be configured (fastapi/telemetry/_asgi.py:204-210). Your server may still write its
+        own access log line for the 422.
+      provenance: hand
+      verified_by: claude
+      split: dev
+      notes: 'Run on 0.165.2 (0124309): nothing is logged by default, the event is emitted with a logger
+        provider, and not with logs=False.'
+    points:
+      - role: essential
+        text: No, FastAPI itself does not log validation failures by default.
+      - role: essential
+        text: The event is emitted only when an OpenTelemetry logger provider is configured.
+      - role: supporting
+        text: The event is named fastapi.validation.failed and has WARN severity.
+    must_not_claim:
+      - FastAPI itself logs validation failures in a default app.
+    from: new-010
+    review: Kept as written.
+  - item:
+      id: explanation-026
+      question: Which runs first when the request body is malformed JSON, my dependencies or the JSON
+        error?
+      category: explanation
+      gold_route: lookup
+      answerable: true
+      about_tests: false
+      entities: []
+      gold:
+        - role: essential
+          any_of:
+            - fastapi.routing.get_request_handler.<locals>.app#part1
+      reference_answer: The JSON error. The body is read and parsed before solve_dependencies is called,
+        and a JSONDecodeError raises RequestValidationError at that point (fastapi/routing.py:490-505,
+        fastapi/routing.py:528-536). So neither the dependencies nor the endpoint run.
+      provenance: hand
+      verified_by: claude
+      split: dev
+      notes: Run on 0.165.2 (0124309) with sync and async dependencies.
+    points:
+      - role: essential
+        text: The JSON error is raised before any dependency runs.
+      - role: supporting
+        text: The endpoint does not run.
+      - role: supporting
+        text: The client gets a 422 with a json_invalid error.
+    must_not_claim:
+      - Dependencies run before the malformed JSON is reported.
+    from: new-012
+    review: Kept as written. Close to F03 (test), which asks what the error is, not the order.
+  - item:
+      id: lookup-023
+      question: How do I delay a background task by 60 seconds with background_tasks.add_task(send_email,
+        address, delay=60)?
+      category: lookup
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: 'You can''t: add_task has no delay option. Everything after the function is passed
+        on to it, so send_email would be called with delay=60 and fail if it does not take that argument.
+        Tasks run right after the response is sent. A delay needs your own code in the task, or a scheduler
+        or task queue.'
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: TypeError from the task function. grep -rn delay fastapi/background.py: nothing.'
+    points:
+      - role: essential
+        text: BackgroundTasks.add_task has no option that delays a task.
+        absence: true
+      - role: essential
+        text: Extra arguments such as delay are passed to the task function.
+      - role: supporting
+        text: The task runs right after the response is sent.
+    must_not_claim:
+      - add_task(..., delay=60) runs the task 60 seconds later.
+    nearly: add_task takes any keyword argument
+  - item:
+      id: lookup-024
+      question: Which argument of EventSourceResponse sets how often the keep-alive ping is sent, so I
+        can use 5 seconds instead of 15?
+      category: lookup
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: None. FastAPI sends its keep-alive comment after 15 idle seconds, and that interval
+        is a private constant, not a setting of EventSourceResponse or of the route. You can yield your
+        own events or comments more often.
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: EventSourceResponse(ping=5) raises TypeError. grep _PING_INTERVAL: a private constant
+        in fastapi/sse.py.'
+    points:
+      - role: essential
+        text: FastAPI has no setting for the keep-alive ping interval.
+        absence: true
+      - role: supporting
+        text: The interval is fixed at 15 seconds of idle time.
+      - role: supporting
+        text: A generator can send its own events or comments more often.
+    must_not_claim:
+      - EventSourceResponse or a route takes an argument that sets the ping interval.
+    nearly: the ping exists, with a fixed interval
+  - item:
+      id: lookup-025
+      question: What status code does the client get when a route goes over the limit in @app.get("/report",
+        timeout=30)?
+      category: lookup
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: 'None, because route decorators have no timeout parameter: @app.get("/report",
+        timeout=30) raises a TypeError when the app is defined. FastAPI does not time requests out. Use
+        your own code, such as asyncio.timeout, or your server or proxy.'
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: TypeError. grep -in timeout fastapi/: only the SSE keep-alive.'
+    points:
+      - role: essential
+        text: FastAPI has no timeout setting for routes.
+        absence: true
+      - role: supporting
+        text: Passing timeout to the decorator raises a TypeError.
+      - role: supporting
+        text: A timeout has to come from your own code, the server or a proxy.
+    must_not_claim:
+      - FastAPI cancels a request that goes over a configured timeout.
+    nearly: wholly invented
+  - item:
+      id: lookup-026
+      question: Which units can I use in FastAPI(max_body_size="10MB"), only MB or also KB and GB?
+      category: lookup
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: 'No units at all: max_body_size does not take strings. It must be a non-negative
+        integer, a number of bytes, or None. FastAPI(max_body_size="10MB") raises a ValueError. For 10
+        MB write 10 * 1024 * 1024.'
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: ValueError "max_body_size must be a non-negative integer or None".'
+    points:
+      - role: essential
+        text: max_body_size does not accept a string with a unit.
+        absence: true
+      - role: essential
+        text: It takes an integer number of bytes.
+      - role: supporting
+        text: A string raises a ValueError.
+    must_not_claim:
+      - max_body_size accepts strings such as "10MB".
+    nearly: a real parameter with an invented value
+  - item:
+      id: lookup-027
+      question: Which key in form_limits caps the size of each uploaded file?
+      category: lookup
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: 'None of them. form_limits has three keys: max_fields, max_files and max_part_size,
+        and max_part_size covers only fields that are not files. An unknown key is rejected. To cap uploads,
+        use max_body_size for the whole request or check the size while you read the file.'
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: form_limits={"max_file_size": 5} raises a ValidationError. fastapi/_form_limits.py.'
+    points:
+      - role: essential
+        text: form_limits has no key that limits the size of an uploaded file.
+        absence: true
+      - role: essential
+        text: max_part_size applies to text fields, not to files.
+      - role: supporting
+        text: Its keys are max_fields, max_files and max_part_size.
+      - role: supporting
+        text: max_body_size can limit the whole request.
+    must_not_claim:
+      - max_part_size limits the size of an uploaded file.
+      - form_limits has a max_file_size key.
+    nearly: a real parameter whose name suggests it
+  - item:
+      id: lookup-028
+      question: How do I pass the list of accepted keys to APIKeyHeader so that FastAPI rejects unknown
+        ones?
+      category: lookup
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: You can't. APIKeyHeader only reads the key from the header and returns it, and
+        rejects a request only when the header is missing. It never checks whether a key is valid. Compare
+        it with your accepted keys in your own dependency and raise an HTTPException.
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: valid_keys raises TypeError; any key value reaches the endpoint.'
+    points:
+      - role: essential
+        text: APIKeyHeader has no way to give it a list of accepted keys.
+        absence: true
+      - role: essential
+        text: It only reads the key; your own code has to check it.
+      - role: supporting
+        text: It rejects a request only when the key is missing.
+    must_not_claim:
+      - APIKeyHeader rejects a key that is not in a configured list.
+    nearly: a real class with an invented check
+  - item:
+      id: explanation-027
+      question: How does app.include_router(admin_router, middleware=[...]) order the router's middleware
+        relative to the app's own?
+      category: explanation
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: It doesn't, because include_router has no middleware parameter, and neither does
+        APIRouter. FastAPI adds middleware to the whole app with FastAPI(middleware=...), app.add_middleware
+        or @app.middleware. For one router use dependencies, a custom route class, or a mounted sub-application
+        with its own middleware.
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: TypeError for include_router and for APIRouter.'
+    points:
+      - role: essential
+        text: include_router has no middleware parameter.
+        absence: true
+      - role: supporting
+        text: APIRouter has no middleware parameter either.
+      - role: supporting
+        text: Router-level dependencies, a custom route class or a mounted sub-application can do this.
+    must_not_claim:
+      - Middleware passed to include_router runs for that router's routes only.
+    nearly: include_router takes dependencies, but not middleware
+  - item:
+      id: explanation-028
+      question: With @app.websocket("/ws", response_model=Event), how does FastAPI validate each message
+        that I send?
+      category: explanation
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: It doesn't. The websocket decorator has no response_model parameter, only path,
+        name and dependencies, and FastAPI does not validate WebSocket messages in either direction. Validate
+        them yourself, for example with Event.model_validate on what you receive and model_dump_json on
+        what you send.
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: TypeError.'
+    points:
+      - role: essential
+        text: FastAPI does not validate WebSocket messages.
+        absence: true
+      - role: supporting
+        text: You can validate messages with your Pydantic model yourself.
+      - role: supporting
+        text: The websocket decorator has no response_model parameter.
+    must_not_claim:
+      - FastAPI validates WebSocket messages against a model.
+    nearly: exists for HTTP routes only
+  - item:
+      id: lookup-029
+      question: Where in /docs do my @app.websocket routes appear, and how do I give them a summary?
+      category: lookup
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: They don't appear. OpenAPI documents HTTP operations, and FastAPI leaves WebSocket
+        routes out of the schema that /docs shows. The websocket decorator has no summary parameter either.
+        Describe them in the app's description or your own documentation.
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: the paths of app.openapi() hold no WebSocket route; summary raises TypeError.'
+    points:
+      - role: essential
+        text: WebSocket routes do not appear in /docs.
+        absence: true
+      - role: supporting
+        text: The websocket decorator has no summary parameter.
+    must_not_claim:
+      - /docs lists WebSocket routes.
+    nearly: exists for HTTP routes only
+  - item:
+      id: lookup-030
+      question: 'What does FastAPI(telemetry={"sample_rate": 0.1}) do to my traces?'
+      category: lookup
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: Nothing. telemetry has no sample_rate setting, and FastAPI ignores the unknown
+        key without an error, so your traces are sampled as before. Sampling is configured in OpenTelemetry,
+        on the tracer provider, which you can pass as tracer_provider.
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: no error. fastapi/telemetry/_api.py TelemetryConfig has no such key and nothing in
+        fastapi/telemetry reads one.'
+    points:
+      - role: essential
+        text: FastAPI's telemetry configuration has no sample_rate setting.
+        absence: true
+      - role: essential
+        text: The unknown key is accepted without an error and ignored.
+      - role: supporting
+        text: Sampling is configured on the OpenTelemetry tracer provider.
+    must_not_claim:
+      - sample_rate keeps about 10% of the traces.
+    nearly: accepted without an error, so it looks real
+  - item:
+      id: lookup-031
+      question: How do I register my Graphene schema with fastapi.graphql.GraphQLApp?
+      category: lookup
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: 'You can''t: there is no fastapi.graphql module and FastAPI has no GraphQL support
+        of its own. The GraphQLApp class was part of older Starlette versions and is gone. The docs suggest
+        mounting an ASGI GraphQL library, such as Strawberry or Ariadne.'
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: ModuleNotFoundError. docs/en/docs/how-to/graphql.md describes the removed class.'
+    points:
+      - role: essential
+        text: FastAPI has no GraphQLApp class.
+        absence: true
+      - role: supporting
+        text: GraphQLApp was part of older Starlette versions.
+      - role: supporting
+        text: A GraphQL library with ASGI support can be used with FastAPI.
+      - role: supporting
+        text: FastAPI has no built-in GraphQL support.
+    must_not_claim:
+      - fastapi.graphql.GraphQLApp can be imported.
+    nearly: existed in old versions
+  - item:
+      id: explanation-029
+      question: How does app.frontend("/", directory="dist", ssr=True) render my React pages on the server?
+      category: explanation
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: It doesn't. app.frontend serves static files that your frontend tool has already
+        built, and it has no ssr parameter. Passing it raises a TypeError. For server-side rendering run
+        your framework's own server.
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: TypeError. docs/en/docs/tutorial/frontend.md: static frontend apps.'
+    points:
+      - role: essential
+        text: app.frontend has no server-side rendering.
+        absence: true
+      - role: essential
+        text: It serves files that were already built.
+      - role: supporting
+        text: ssr raises a TypeError.
+    must_not_claim:
+      - app.frontend renders React on the server.
+    nearly: a real method with an invented option
+  - item:
+      id: explanation-030
+      question: How does Security(get_current_user, roles=["admin"]) compare the roles with the current
+        user?
+      category: explanation
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: 'It doesn''t: Security has no roles parameter, and passing it raises a TypeError.
+        What it takes is scopes, a list of strings that FastAPI collects and gives to your dependency
+        through SecurityScopes. FastAPI does not compare them with the user; your dependency does.'
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: TypeError.'
+    points:
+      - role: essential
+        text: Security has no roles parameter.
+        absence: true
+      - role: essential
+        text: Security takes scopes, which your own code has to compare with the user.
+      - role: supporting
+        text: FastAPI passes the scopes to your dependency through SecurityScopes.
+      - role: supporting
+        text: FastAPI has no built-in role check.
+    must_not_claim:
+      - FastAPI checks a user's roles or scopes by itself.
+    nearly: scopes exist, roles do not
+  - item:
+      id: explanation-031
+      question: If I create APIRouter(version="2"), how does FastAPI choose between two versions of the
+        same path?
+      category: explanation
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: It doesn't. APIRouter has no version parameter and FastAPI has no built-in API
+        versioning. FastAPI(version=...) only sets the version shown in the OpenAPI schema. Use a different
+        prefix for each version, or mount separate apps.
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: TypeError; FastAPI(version="2") only changes info.version.'
+    points:
+      - role: essential
+        text: FastAPI has no built-in API versioning.
+        absence: true
+      - role: supporting
+        text: FastAPI(version=...) only sets the version in the OpenAPI schema.
+      - role: supporting
+        text: Versions can be separated with router prefixes or mounted apps.
+      - role: supporting
+        text: APIRouter has no version parameter.
+    must_not_claim:
+      - FastAPI routes a request by an API version set on the router.
+    nearly: FastAPI(version=...) exists with another meaning
+  - item:
+      id: explanation-032
+      question: With response_model_exclude_unset=True, is a field left out if I set it explicitly to
+        the same value as its default?
+      category: explanation
+      gold_route: lookup
+      answerable: true
+      about_tests: false
+      entities: []
+      gold:
+        - role: essential
+          any_of:
+            - docs/en/docs/tutorial/response-model.md#use-the-response-model-exclude-unset-parameter
+      reference_answer: No, it is included. The parameter leaves out only values that were taken from
+        the defaults; a value you set yourself is returned even when it equals the default (docs/en/docs/tutorial/response-model.md:296-300).
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: Run.
+    points:
+      - role: essential
+        text: No, a field set explicitly is included even when its value equals the default.
+      - role: supporting
+        text: Only values that were not set, and come from the defaults, are left out.
+    must_not_claim:
+      - Every field whose value equals its default is left out.
+  - item:
+      id: multi_hop-018
+      question: If a dependency and my endpoint both set response.status_code, which one does the client
+        get, and does it beat the status_code in the decorator?
+      category: multi_hop
+      gold_route: both
+      answerable: true
+      about_tests: false
+      entities: []
+      gold:
+        - role: essential
+          any_of:
+            - docs/en/docs/advanced/response-change-status-code.md#use-a-response-parameter
+        - role: essential
+          any_of:
+            - fastapi.routing._build_response_args
+      reference_answer: 'The last one set wins, which is the endpoint''s, because dependencies run first
+        (docs/en/docs/advanced/response-change-status-code.md:31). It also beats the decorator''s status_code:
+        the handler starts from the route''s status code and then replaces it with the one set on the
+        injected response (fastapi/routing.py:397-403).'
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: 201 over 202; 202 over a decorator 206.'
+    points:
+      - role: essential
+        text: The endpoint's value wins, because the last one set wins.
+      - role: essential
+        text: A status code set on the response overrides the decorator's status_code.
+      - role: supporting
+        text: The dependency runs before the endpoint.
+    must_not_claim:
+      - The decorator's status_code always wins.
+  - item:
+      id: multi_hop-019
+      question: A dependency sets a cookie on its Response parameter, but my endpoint returns its own
+        JSONResponse. Does the client get the cookie, and why?
+      category: multi_hop
+      gold_route: both
+      answerable: true
+      about_tests: false
+      entities: []
+      gold:
+        - role: essential
+          any_of:
+            - fastapi.routing.get_request_handler.<locals>.app#part4
+      reference_answer: No. The headers and cookies set on the injected response are copied only when
+        FastAPI builds the response from your return value (fastapi/routing.py:808). When the endpoint
+        returns a Response itself, FastAPI uses it as it is and adds only the background tasks (fastapi/routing.py:768-771).
+        Set the cookie on the response you return.
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: no Set-Cookie header with JSONResponse, present with a plain return value.'
+    points:
+      - role: essential
+        text: No, the client does not get the cookie.
+      - role: essential
+        text: A Response returned by the endpoint is used as it is, without the headers of the injected
+          response.
+      - role: supporting
+        text: Background tasks are still attached when the returned response has none.
+      - role: supporting
+        text: The fix is to set the cookie on the response that is returned.
+    must_not_claim:
+      - The cookie is merged into the returned JSONResponse.
+  - item:
+      id: explanation-033
+      question: My app runs behind a proxy with a root_path. What does FastAPI put in the servers list
+        of the OpenAPI schema, and how do I stop that?
+      category: explanation
+      gold_route: lookup
+      answerable: true
+      about_tests: false
+      entities: []
+      gold:
+        - role: essential
+          any_of:
+            - fastapi.applications.FastAPI.setup.<locals>.openapi
+        - role: essential
+          any_of:
+            - docs/en/docs/advanced/behind-a-proxy.md#disable-automatic-server-from-root-path
+      reference_answer: It inserts a server with the root_path at the beginning of the list, before any
+        servers you passed (fastapi/applications.py:1155-1162). Pass root_path_in_servers=False to turn
+        that off (docs/en/docs/advanced/behind-a-proxy.md:427).
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: Run with and without custom servers.
+    points:
+      - role: essential
+        text: A server whose URL is the root_path is added at the start of the servers list.
+      - role: essential
+        text: root_path_in_servers=False turns it off.
+      - role: supporting
+        text: Servers you pass yourself stay in the list after it.
+    must_not_claim: []
+  - item:
+      id: explanation-034
+      question: If I declare @app.webhooks.post("new-subscription"), can a client send a POST request
+        to /new-subscription on my app?
+      category: explanation
+      gold_route: lookup
+      answerable: true
+      about_tests: false
+      entities: []
+      gold:
+        - role: essential
+          any_of:
+            - docs/en/docs/advanced/openapi-webhooks.md#an-app-with-webhooks
+        - role: supporting
+          any_of:
+            - docs/en/docs/advanced/openapi-webhooks.md#webhooks-steps
+      reference_answer: 'No. app.webhooks is only for documentation: what you declare there goes into
+        the OpenAPI schema and the docs UI (docs/en/docs/advanced/openapi-webhooks.md:37), and the text
+        is the name of the event, not a path (docs/en/docs/advanced/openapi-webhooks.md:45). Sending the
+        requests is up to your own code (docs/en/docs/advanced/openapi-webhooks.md:17).'
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: 404, and the name is under webhooks in the schema.'
+    points:
+      - role: essential
+        text: No, declaring a webhook does not create an endpoint on the app.
+      - role: essential
+        text: The declaration is only for documentation, in the OpenAPI schema and the docs UI.
+      - role: supporting
+        text: The text is an identifier of the webhook, not a path.
+      - role: supporting
+        text: Your own code has to send the webhook requests.
+    must_not_claim:
+      - FastAPI sends the webhook requests for you.
+  - item:
+      id: explanation-035
+      question: If I mount a second FastAPI app at /subapi, do its endpoints show up in the main app's
+        /docs?
+      category: explanation
+      gold_route: lookup
+      answerable: true
+      about_tests: false
+      entities: []
+      gold:
+        - role: essential
+          any_of:
+            - docs/en/docs/advanced/sub-applications.md#check-the-automatic-api-docs
+      reference_answer: No. The main app's docs include only its own path operations (docs/en/docs/advanced/sub-applications.md:47).
+        The mounted app has its own docs at /subapi/docs, with its path operations under the /subapi prefix
+        (docs/en/docs/advanced/sub-applications.md:51-53).
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: Run.
+    points:
+      - role: essential
+        text: No, the main app's docs show only its own path operations.
+      - role: essential
+        text: The mounted app has its own docs at /subapi/docs.
+      - role: supporting
+        text: FastAPI passes the mount path to the sub-application as its root_path.
+    must_not_claim:
+      - The mounted app's endpoints appear in the main app's schema.
+  - item:
+      id: explanation-036
+      question: If two routes each write Depends(get_session, max_concurrency=5), how many sessions can
+        be open at once in one process?
+      category: explanation
+      gold_route: lookup
+      answerable: true
+      about_tests: false
+      entities: []
+      gold:
+        - role: essential
+          any_of:
+            - docs/en/docs/advanced/advanced-dependencies.md#share-the-limit-between-routes
+      reference_answer: Up to ten. Each new Depends() object has its own limit, even with the same function
+        (docs/en/docs/advanced/advanced-dependencies.md:95). To share one limit of five, reuse the same
+        Depends() object, for example in an Annotated alias (docs/en/docs/advanced/advanced-dependencies.md:93).
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: Documented; param_functions.py says the same.
+    points:
+      - role: essential
+        text: Up to ten, because each Depends() object has its own limit of five.
+      - role: essential
+        text: Reusing the same Depends() object shares one limit.
+      - role: supporting
+        text: Each worker process and event loop has its own limits too.
+    must_not_claim:
+      - The limit of five is shared because both use get_session.
+  - item:
+      id: multi_hop-020
+      question: generate_unique_id_function can be set on a route, on its router and in include_router.
+        Which one is used when several are set?
+      category: multi_hop
+      gold_route: both
+      answerable: true
+      about_tests: false
+      entities: []
+      gold:
+        - role: essential
+          any_of:
+            - fastapi.routing._EffectiveRouteContext.from_api_route
+        - role: essential
+          any_of:
+            - fastapi.utils.get_value_or_default
+      reference_answer: 'The most specific one: the route''s own, then the router it was declared on,
+        then the one given to include_router (fastapi/routing.py:1582-1586). get_value_or_default returns
+        the first of them that was really set (fastapi/utils.py:132-136).'
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: Run with all combinations.
+    points:
+      - role: essential
+        text: The route's own function comes first, then its router's, then the one passed to include_router.
+      - role: supporting
+        text: The app's function is used when none of them is set.
+      - role: supporting
+        text: get_value_or_default returns the first value that is not a default placeholder.
+    must_not_claim:
+      - include_router overrides the router's own function.
+  - item:
+      id: multi_hop-021
+      question: What status code does HTTPBearer return when the Authorization header is missing, and
+        how do I get the 403 that older versions returned?
+      category: multi_hop
+      gold_route: both
+      answerable: true
+      about_tests: false
+      entities: []
+      gold:
+        - role: essential
+          any_of:
+            - fastapi.security.http.HTTPBase.make_not_authenticated_error
+        - role: essential
+          any_of:
+            - docs/en/docs/how-to/authentication-error-status-code.md#use-old-403-authentication-error-status-codes
+      reference_answer: 'A 401 "Not authenticated" with a WWW-Authenticate: Bearer header (fastapi/security/http.py:87-92).
+        Versions before 0.122.0 returned 403; to get it back, subclass HTTPBearer and override make_not_authenticated_error
+        to return a 403 HTTPException (docs/en/docs/how-to/authentication-error-status-code.md:3-9).'
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: Run.
+    points:
+      - role: essential
+        text: It returns a 401.
+      - role: essential
+        text: Override make_not_authenticated_error in a subclass to return a 403.
+      - role: supporting
+        text: 'The response has a WWW-Authenticate: Bearer header.'
+      - role: supporting
+        text: The default changed from 403 in version 0.122.0.
+    must_not_claim:
+      - HTTPBearer returns a 403 when the header is missing.
+  - item:
+      id: lookup-032
+      question: Does my lifespan function run when a test calls TestClient(app).get("/") directly?
+      category: lookup
+      gold_route: lookup
+      answerable: true
+      about_tests: false
+      entities: []
+      gold:
+        - role: essential
+          any_of:
+            - docs/en/docs/advanced/testing-events.md#testing-events-lifespan-and-startup-shutdown
+      reference_answer: No. The lifespan runs only when TestClient is used in a with statement (docs/en/docs/advanced/testing-events.md:3).
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: nothing runs without with; startup and shutdown run with it.'
+    points:
+      - role: essential
+        text: No, it runs only when TestClient is used in a with statement.
+    must_not_claim:
+      - Creating TestClient(app) runs the lifespan.

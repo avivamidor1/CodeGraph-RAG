@@ -182,7 +182,7 @@ def _eval(args: argparse.Namespace) -> int:
         return (_eval_judge_v2 if args.judge == "v2" else _eval_judge)(args, settings)
     if args.eval_command == "conversation":
         return _eval_conversation(args, settings)
-    if args.eval_command in ("release", "release-build"):
+    if args.eval_command in ("release", "release-build", "release-drift"):
         return _eval_release(args, settings)
     if args.eval_command == "judge-check":
         return _eval_judge_check(args, settings)
@@ -1025,14 +1025,29 @@ def _eval_release(args, settings) -> int:  # type: ignore[no-untyped-def]
 
     v1 = _dataset_paths(settings)
     try:
+        version = args.set
         if args.eval_command == "release-build":
-            manifest = rl.build_manifest(v1)
+            if version == "v2" and not rl.manifest_path(v1, version).exists():
+                info = ensure_repo(settings)
+                chunks = list(
+                    iter_chunks(
+                        output_paths(
+                            settings.chunks_dir,
+                            repo_name(settings.target_repo_url),
+                            settings.target_repo_commit,
+                        )[0]
+                    )
+                )
+                print(f"Built {rl.build_new_items(v1, chunks, info.path)} new items")
+            manifest = rl.build_manifest(v1, version)
             print(
                 f"Release set {manifest['set']}: {manifest['cases']} cases {manifest['categories']}"
-                f", sha256 {manifest['sha256'][:12]}; wrote {rl.manifest_path(v1)}"
+                f", sha256 {manifest['sha256'][:12]}; wrote {rl.manifest_path(v1, version)}"
             )
             return 0
-        cases, manifest = rl.read_release(v1)
+        cases, manifest = rl.read_release(v1, version)
+        if args.eval_command == "release-drift":
+            return _release_drift(args, settings, cases)
         if args.case:
             cases = [c for c in cases if c.id in set(args.case)]
         runs = {
@@ -1042,7 +1057,12 @@ def _eval_release(args, settings) -> int:  # type: ignore[no-untyped-def]
     except (DatasetError, SetError, FileNotFoundError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 1
-    plan = rl.estimate(cases, runs, references=not args.no_references)
+    if version == "v1":
+        plan = rl.estimate(cases, runs, references=not args.no_references)
+    else:  # judged by judge-v2 afterwards, so only the agent is priced here
+        folder, name = rl.UNCACHED_RUN
+        uncached = ae.read_run(v1.root / folder / f"{name}.json")
+        plan = rl.estimate_uncached(cases, uncached, references=not args.no_references)
     print(json.dumps(plan, indent=1))
     if args.dry_run:
         return 0
@@ -1088,7 +1108,7 @@ def _eval_release(args, settings) -> int:  # type: ignore[no-untyped-def]
             for qid, found in ae.check_traces(langfuse, run["questions"]).items():
                 for problem in found:
                     print(f"  trace {qid}: {problem}")
-        if not args.no_judge:
+        if version == "v1" and not args.no_judge:
             print("\nJudging the answers ...", flush=True)
             info = ensure_repo(settings)
             judge = jd.Judge.from_settings(settings, langfuse=langfuse, use_cache=not args.no_cache)
@@ -1102,10 +1122,35 @@ def _eval_release(args, settings) -> int:  # type: ignore[no-untyped-def]
         if langfuse is not None:
             langfuse.flush()
     run["summary"] = rl.summarize(run)
-    path = rl.run_path(v1, args.tag)
+    path = rl.run_path(v1, args.tag, version)
     ae.write_run(path, run)
     print(f"\nWrote {path}\n")
     print(rl.format_summary(run))
+    if version != "v1":
+        print(f"\nNext: codegraph eval judge {path.stem} --dataset release --judge v2 --batch")
+    return 0
+
+
+def _release_drift(args, settings, cases) -> int:  # type: ignore[no-untyped-def]
+    """Eval 2 (D4): the cases whose essential gold a newer release changed. Free."""
+    import subprocess
+
+    from codegraph.evaluation import release as rl
+
+    repo = ensure_repo(settings).path
+    base = settings.target_repo_commit
+    found = subprocess.run(
+        ["git", "-C", str(repo), "diff", "-U0", "--no-color", base, args.to, "--"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if found.returncode:
+        print(f"error: {found.stderr.strip()}", file=sys.stderr)
+        return 1
+    ids = rl.drifted(cases, rl.changed_lines(found.stdout))
+    print(f"{len(ids)} of {len(cases)} cases rest on code or docs that {args.to[:12]} changed:")
+    print("  " + ", ".join(ids))
     return 0
 
 
@@ -1125,6 +1170,8 @@ def _eval_judge(args, settings) -> int:  # type: ignore[no-untyped-def]
                 name = args.run if args.run.endswith(".json") else f"{args.run}.json"
                 run_file = rl.results_dir(v1) / name
             run = ae.read_run(run_file)
+            if (run.get("dataset") or {}).get("version") != "v1":
+                raise DatasetError("a release-v2 run is judged with --judge v2 only")
             cases, _ = rl.read_release(v1)
             items, points = list(rl.items_by_id(cases).values()), rl.key_points(v1)
         else:
@@ -1195,6 +1242,7 @@ def _eval_judge_v2(args, settings) -> int:  # type: ignore[no-untyped-def]
     from codegraph.evaluation import release as rl
     from codegraph.evaluation.dataset import DatasetError
     from codegraph.graph.context import ChunkStore
+    from codegraph.retrieval.cache import BytesCache
     from codegraph.target import IndexTarget
 
     v1 = _dataset_paths(settings)
@@ -1209,7 +1257,11 @@ def _eval_judge_v2(args, settings) -> int:  # type: ignore[no-untyped-def]
         items = {**v1_items, **verified_items}
         v1_points = rl.key_points(v1)
         edits = p2.read_edits(v1.root)
-        points = p2.apply_edits(v1_points, edits)
+        version = (run.get("dataset") or {}).get("version") if args.dataset == "release" else "v1"
+        if version == "v2":
+            rl.read_release(v1, "v2")  # refused when a file is not the frozen one
+            items |= rl.load_new(v1)[0]
+        points = rl.points_v2(v1, version)
         info = ensure_repo(settings)
     except (DatasetError, FileNotFoundError, ValueError, RepoPinError) as err:
         print(f"error: {err}", file=sys.stderr)
@@ -1259,6 +1311,8 @@ def _eval_judge_v2(args, settings) -> int:  # type: ignore[no-untyped-def]
         judge = j2.JudgeV2.from_settings(
             settings, langfuse=langfuse, use_cache=not args.no_cache, model=model
         )
+        if args.no_cache:  # a batch needs a store: one of this run's own, never shared
+            judge.cache = BytesCache(settings.cache_dir / f"judge-only-{run_file.stem}.sqlite")
         judge.max_usd = args.max_usd
         judgments = j2.judge_saved(
             run,
@@ -3394,6 +3448,13 @@ def build_parser() -> argparse.ArgumentParser:
         "release-build", help="resolve and freeze the release set's manifest (Eval 1)"
     )
     eval_release_build.set_defaults(handler=_eval)
+    eval_release_drift = eval_commands.add_parser(
+        "release-drift", help="the cases whose evidence a newer FastAPI release changed (Eval 2)"
+    )
+    eval_release_drift.add_argument("--to", required=True, help="a commit or tag in the clone")
+    eval_release_drift.set_defaults(handler=_eval)
+    for sub in (eval_release, eval_release_build, eval_release_drift):
+        sub.add_argument("--set", default="v1", choices=["v1", "v2"], help="which release set")
     eval_conversation = eval_commands.add_parser(
         "conversation", help="follow-up questions on the frozen conversation set (dev), judged"
     )

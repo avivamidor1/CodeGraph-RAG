@@ -2,7 +2,7 @@
 
 Every number here comes from a run file committed in [evals/](../evals/) or from the stage file named with it. All are for FastAPI 0.165.2 (commit `0124309`).
 
-**The live site answers from a newer version.** It follows FastAPI's releases and served 0.168.4 (commit `2d6a884`) on 24 December 2026. No score here was measured on that version. For 16 of the 78 release cases, the code that proves the answer has changed since 0.165.2, and nobody has checked whether their reference answers still hold there.
+**The live site answers from a newer version.** It follows FastAPI's releases and served 0.168.4 (commit `2d6a884`) on 24 December 2026. No score here was measured on that version. For 15 of the 78 release cases, code or docs that prove the answer have changed since 0.165.2 (`codegraph eval release-drift`), and nobody has checked whether their reference answers still hold there.
 
 **How to read them.** Scores are percentages. "Clear" means the 95% interval (paired bootstrap over the same questions) excludes zero. Running the same setup twice moves a question's correctness by 7.2 points on average, so differences of a few points on 20 questions mean little.
 

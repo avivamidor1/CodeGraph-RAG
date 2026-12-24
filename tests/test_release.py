@@ -444,3 +444,121 @@ def test_the_release_gate_reads_the_committed_set(settings: Settings) -> None:
 )
 def test_the_release_commands_parse(argv: list[str]) -> None:
     assert build_parser().parse_args(argv).eval_command in ("release", "release-build", "judge")
+
+
+# --- release-v2 (Eval 2) ------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def release_v2() -> tuple[list[rl.Case], dict[str, Any]]:
+    return rl.read_release(V1, "v2")
+
+
+def test_v2_is_v1_and_24_new_cases(release: Any, release_v2: Any) -> None:
+    old, new = [c.case for c in release[0]], [c.case for c in release_v2[0]]
+    assert len(new) == release_v2[1]["cases"] == 102 and new[:78] == old
+    assert [c.source for c in new[78:]] == ["new"] * 14 + ["conversation"] * 10
+    unanswerable = [c for c in release_v2[0] if not c.item.answerable]
+    assert len(unanswerable) == 20
+    v1_sources = release[1]["sources"]
+    assert {k: release_v2[1]["sources"][k] for k in v1_sources} == v1_sources
+
+
+def test_the_new_dialogues_have_targets_no_other_case_has(release_v2: Any) -> None:
+    new = [c for c in release_v2[0] if c.dialogue is not None and c.item.split == "test"]
+    targets = [c.item.id for c in new]
+    assert len(new) == len(set(targets)) == 10
+    assert not set(targets) & {c.item.id for c in release_v2[0] if c not in new}
+    for c in new:
+        history = " ".join(c.dialogue.history).lower()
+        if c.dialogue.kind == "follow_up":  # what it refers to is in the history's questions
+            assert any(e.lower() in history for e in c.dialogue.entities_any), c.id
+
+
+def test_the_reviewed_drafts_are_dev_and_in_no_release_set(release_v2: Any) -> None:
+    dev = [q for q in rl.read_new_questions(V1) if q.item.split == "dev"]
+    assert len(dev) == 11 and all(q.source for q in dev)
+    assert not {q.item.id for q in dev} & {c.item.id for c in release_v2[0]}
+
+
+def test_every_case_of_v2_has_key_points_for_judge_v2(release_v2: Any) -> None:
+    points = rl.points_v2(V1)
+    for c in release_v2[0]:
+        kp = points[c.item.id]
+        assert kp.reference_sha256 == jd.reference_sha256(c.item), c.id
+        assert sum(p.absence for p in kp.points) == int(not c.item.answerable), c.id
+
+
+# The user's rule: a question that misunderstands a real feature needs a second essential point.
+MISUNDERSTOOD = {
+    "lookup-021", "lookup-022", "lookup-023", "lookup-026", "lookup-027", "lookup-028",
+    "lookup-030", "explanation-029", "explanation-030",
+}  # fmt: skip
+
+
+def test_a_bare_refusal_is_enough_only_when_the_thing_does_not_exist() -> None:
+    from codegraph.agent.prompts import REFUSAL
+    from codegraph.evaluation.judge_v2 import refusal_marks, score
+
+    refusal = REFUSAL.format(commit="0124309")
+    for q in rl.read_new_questions(V1):
+        if q.item.answerable:
+            continue
+        essential = [p for p in q.points if p.role == "essential"]
+        assert len(essential) == (2 if q.item.id in MISUNDERSTOOD else 1), q.item.id
+        marks = refusal_marks(q.points, q.must_not_claim, refusal)
+        label = score(q.points, marks, answerable=False)["label"]
+        wanted = "incomplete" if q.item.id in MISUNDERSTOOD else "fully correct"
+        assert label == wanted, q.item.id
+
+
+def test_v2_refuses_a_changed_file_and_leaves_v1_alone(tmp_path: Path) -> None:
+    v1 = copy_dataset(tmp_path)
+    path = rl.release_root(v1) / rl.QUESTIONS_V2
+    path.write_text(path.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    with pytest.raises(DatasetError, match="questions_v2"):
+        rl.read_release(v1, "v2")
+    with pytest.raises(DatasetError, match="frozen"):
+        rl.build_manifest(v1, "v2")
+    with pytest.raises(DatasetError, match="frozen"):
+        rl.build_new_items(v1, [], tmp_path)
+    assert len(rl.read_release(v1)[0]) == 78
+
+
+def test_a_new_case_must_be_a_test_question() -> None:
+    v1_items, verified_items, dialogues = rl.load_sources(V1)
+    new_items = rl.load_new(V1)[0]
+    case = {"id": "lookup-021", "source": "new", "category": "false_premise"}  # a dev draft
+    bad = rl.ReleaseFile.model_validate({"version": "x", "status": "", "cases": [case]})
+    with pytest.raises(DatasetError, match="must be a test question"):
+        rl.resolve(bad, v1_items, verified_items, dialogues, new_items)
+
+
+def test_a_v2_run_says_so_and_is_priced_uncached(release_v2: Any) -> None:
+    cases, manifest = release_v2
+    pick = [c for c in cases if c.id in ("lookup-023", "conv-104")]
+    run = rl.run_release(pick, FakeAgent(), FakeCondenser(), CHUNKS, window=3,
+                         manifest=manifest, references=False, concurrency=1)  # fmt: skip
+    assert run["format"] == "release-v2" and run["dataset"]["version"] == "v2"
+    assert rl.run_path(V1, "x", "v2").name == "release-v2-x.json"
+    uncached = {"questions": [{"answer": {"cost_usd": c}} for c in (0.004, 0.006)]}
+    plan = rl.estimate_uncached(pick, uncached)
+    assert plan["agent_runs"] == 4 and plan["agent_usd"] == 0.02  # conv-104 has three turns
+
+
+def test_drift_lists_the_cases_whose_evidence_changed(release: Any) -> None:
+    diff = "\n".join(
+        [
+            "--- a/fastapi/exception_handlers.py",
+            "+++ b/fastapi/exception_handlers.py",
+            "@@ -20,2 +20,3 @@ async def x",
+            "--- /dev/null",
+            "+++ b/new.py",
+            "@@ -0,0 +1,9 @@",
+        ]
+    )
+    changed = rl.changed_lines(diff)
+    assert changed == {"fastapi/exception_handlers.py": [(20, 21)]}
+    found = rl.drifted(release[0], changed)
+    assert "lookup-001" in found and "lookup-010" not in found
+    assert rl.drifted(release[0], {}) == []

@@ -1,6 +1,6 @@
 # Eval 2: scores that reflect what users get (plan)
 
-**Status:** Phase 1 approved by the user (2026-12-24). Phase 2 is done. Phase 3: Haiku and Sonnet are compared with the sheet (graded by Claude with code checks; human review pending); the user chose Haiku for daily runs and Sonnet before a release, provisional until their 12 grades. Phase 4: the questions and gate limits are proposed and wait for the user's review. Branch `eval-02-honest-scoring`.
+**Status:** Phase 1 approved by the user (2026-12-24). Phase 2 is done. Phase 3: Haiku and Sonnet are compared with the sheet (graded by Claude with code checks; human review pending); the user chose Haiku for daily runs and Sonnet before a release, provisional until their 12 grades. Phase 4: release-v2 is frozen (102 cases). The baseline runs wait for the user's approval. Branch `eval-02-honest-scoring`.
 
 ## Goal
 The release score should say how often an answer is right and complete, how often it says something wrong, and how often it claims not to have found something it had. An external review found no wrong reference answers; the problem is the scoring.
@@ -33,7 +33,7 @@ Two separate things, both by reading the code; the first was reproduced offline.
 
 **Does the evaluation still describe the live site?** Only partly.
 - Between the two commits, `fastapi/` changed in 19 files, with `dependencies/utils.py` and `routing.py` among them.
-- 16 of the 78 cases have gold code that changed (12 multi-hop, 4 lookup). Their reference answers may still hold; nobody has checked.
+- 15 of the 78 cases have essential evidence that changed (`codegraph eval release-drift --to REF`; first counted as 16, with supporting evidence). Their reference answers may still hold; nobody has checked.
 - Some answers do change: 0.168.4 adds `Depends(scope="lifespan")`, so draft question new-009 is right for 0.165.2 and wrong for the live site.
 
 **Decided:** the refusal's commit is fixed in a separate change on its own branch from `main` (it is serving code, and the evaluated text stays the same). Here, keep release-v2 pinned to 0124309, and add a free check that lists, for the served release, the cases whose gold code changed.
@@ -122,18 +122,20 @@ Two separate things, both by reading the code; the first was reproduced offline.
 **A reference error, found by the grader and corrected in v2:** lookup-013 said OAuth2PasswordRequestForm "does not enforce its value". Run at 0124309, `grant_type=foo` returns 422 there too; only a missing value is accepted. The reference and point 2 are corrected in `key-points-v2.yaml` (v1 is untouched), and A25's K2 is left out of the comparison. Point 1 (the strict form's pattern) became supporting: both forms have it, so it is not a difference between them. The release answers were judged with the old reference; both points are now supporting, so only lookup-013's completeness could change.
 
 ### Phase 4: questions and gate
-**Proposed (2026-12-24), waiting for the user's review.** The files are in `release/proposed-v2/`. No set and no command reads them. Every behaviour was run on 0.165.2, and all 35 items pass the dataset's own build checks (gold ids exist, every citation lies inside its gold). No answer of this system was looked at while writing the new ones.
+**release-v2 is frozen (2026-12-24, approved by the user): 102 cases.** v1's 78, unchanged, and 24 new ones: 14 false premises and 10 dialogues. Files in `release/`: `release-v2.yaml` and its manifest (the hashes of v1's six sources, the v2 key points and the three files below), `questions-v2.yaml` (the 35 new questions with their points, 11 of them dev drafts that are in no release set), `items-v2.jsonl` (built from it) and `conversations-v2.yaml`. `release-build`, `release`, and `release-drift` take `--set v2`; v1 stays the default, runnable, with the same manifest. Every behaviour was run on 0.165.2, and the user had the 14 false premises and conv-106 run independently: all hold.
 
-- **The 12 drafts (`drafts.yaml`):** all 12 behaviours hold, with sync and async dependencies where that matters. 11 go to **dev**, with evidence mapped to chunk ids. 1 is rejected.
+**The absence rule, changed by the user:** "FastAPI does not provide this" is enough only when the named thing does not exist. When the question names a real feature and misunderstands it, saying what that feature does is essential too, in one short point. It applies to 9 new questions: the user's six (`max_concurrency`, `max_body_size`, `form_limits`, `APIKeyHeader`, `telemetry`, `add_task`) and three more that fit (`app.frontend(ssr=True)`, `Security(roles=...)`, `scope="session"`). The five older missing features name things that do not exist, so they keep one point. The agent's fixed refusal can no longer be fully correct on the nine (a test checks each).
+
+- **The 12 drafts:** all 12 behaviours hold, with sync and async dependencies where that matters. 11 go to **dev**, with evidence mapped to chunk ids. 1 is rejected.
   - **new-011 is rejected:** it asks what explanation-015 asks, a v1 test question, so a dev copy would show it to tuning.
   - **new-003 is corrected:** it cited a docs section as current advice, but the section describes 0.106.0, and the same page says 0.118.0 reverted it.
-  - **new-008 and new-009** have one essential point, like every other missing feature, and no citations, since the dataset gives an unanswerable question no gold.
+  - **new-008 and new-009** have two essential points (the rule above) and no citations, since the dataset gives an unanswerable question no gold.
   - **new-009** holds for 0.165.2 only: the live 0.168.4 adds a `"lifespan"` scope.
-- **14 false premises (`false-premises.yaml`)**, so release-v2 has 20 with the 6 of today. 12 of them are close to something real, such as a real parameter with an invented value; 2 are wholly invented or belong to old versions.
-- **10 dialogues (`dialogues.yaml`)**, each on a new target question that no set has: 6 follow-ups (2 refer to the first of two turns), 2 topic switches, 2 standalone. `release.resolve` must then accept a target outside dev.
+- **14 false premises**, so release-v2 has 20 with the 6 of today. 12 of them are close to something real, such as a real parameter with an invented value; 2 are wholly invented or belong to old versions.
+- **10 dialogues**, each on a new target question that no set has: 6 follow-ups (2 refer to the first of two turns), 2 topic switches, 2 standalone. `release.resolve` accepts them as targets because they are new test questions.
 - **30 to 40 held-out questions, not written here:** by the user, someone else, or a session that gets only FastAPI at the pinned commit and `evals/README.md`. They stay outside this repository; only the file's sha256 and size are committed. They are opened for a release, once, and an opened set moves to test. Suggested mix: 12 lookup or explanation, 14 multi-hop or structural, 8 missing features.
 
-**Gate limits, provisional.** The rule: the mean of the three baseline runs minus two standard deviations between runs (plus, for a maximum). Three runs measure that deviation poorly, so it is never taken as smaller than the estimate below. The numbers here come from the one run judged so far and will be replaced after the baseline.
+**Gate limits, provisional until the baseline** (approved so; zero invented features is fixed). The rule: the mean of the three baseline runs minus two standard deviations between runs (plus, for a maximum). Three runs measure that deviation poorly, so it is never taken as smaller than the estimate below. The numbers here come from the one run judged so far and will be replaced after the baseline.
 
 *The estimate:* 78 answers to the same questions from two saved runs, under judge-v1's labels, differ in 7 cases: 2.4 points for fully correct and 1.4 for completeness. The two runs differ slightly in one setting (Fix 1's strict bridges), so this is a little high if anything.
 
@@ -160,16 +162,15 @@ Three runs of release-v2 with the answer and judge caches off, reporting the fou
 ## Budget: $6 in total (the user's limit)
 Stop and ask before anything would pass it. Input tokens were counted on real requests with the free token-count endpoint; output tokens are assumed (1,500 an answer). Judging goes through the Batch API at half the price. The agent cannot: each of its calls depends on the one before.
 
-| Step | Expected | High |
+| Step (updated 2026-12-24, with measured costs) | Expected | High |
 |---|---|---|
-| E2.5: judge 75 saved answers with Haiku (3 refusals need no call) | $0.10 | $0.15 |
-| Phase 3: Haiku on the 48 graded answers (none is from the release run) | $0.06 | $0.08 |
-| Phase 3: Sonnet 5.6 on the 48 graded answers | $1.25 | $1.60 |
-| Phase 3, only if the prompt is revised: Haiku again on all, Sonnet on the held-out half | $0.79 | $1.05 |
-| Phase 5: three runs of about 105 cases, the agent's own cost | $2.00 | $2.40 |
-| Phase 5: judging them with Haiku | $0.42 | $0.60 |
-| **Total with Haiku as the judge** | **$4.62** | **$5.88** |
+| Spent so far | $0.98 | $0.98 |
+| Phase 5: the agent, three runs of 102 cases (131 agent runs each, at the $0.00505 measured with nothing cached) | $1.99 | $2.40 |
+| Phase 5: Haiku judges all three (about $0.0011 an answer) | $0.33 | $0.45 |
+| Phase 5: Sonnet judges one (about $0.017 an answer) | $1.73 | $2.10 |
+| **Total at the end of Phase 5** | **$5.03** | **$5.93** |
 
+- The follow-ups' targets asked alone (the reported gap) are left out of the baseline (`--no-references`): they would add about $0.21 for three runs.
 - **Sonnet for all three baseline runs does not fit.** Measured in Phase 3: $0.017 an answer, so about $1.80 a run of 105 cases and $5.40 for three, on top of $2.00 for the agent. Three runs judged by Haiku ($0.33) with one of them also judged by Sonnet ($1.80) fit: about $5.10 in total with what is spent.
 - **Saved answers are reused** in E2.5 and Phase 3. Only Phase 5 makes new ones, since its runs must have the caches off.
 
@@ -198,14 +199,14 @@ Stop and ask before anything would pass it. Input tokens were counted on real re
 | E2.4 ✅ | judge-v2 and the four numbers | Prompts, scoring rules, quote checks, tests with the named examples | high |
 | E2.5 ✅ | Judge the saved answers with v1 and v2 | Paid, approved first; every changed case listed | medium |
 | E2.6 | Blind sheet | Graded by Claude with code checks; human review pending. Both models compared; the judge choice is provisional until the user's 12 | high |
-| E2.7 | Questions | Proposed in `release/proposed-v2/`: 11 drafts for dev, 14 false premises, 10 dialogues, the held-out procedure. **Waits for the user's review** | high |
-| E2.8 | release-v2 and its gate | Frozen set, drift check, new bounds proposed from measured results | high |
+| E2.7 ✅ | Questions | 11 drafts for dev, 14 false premises, 10 dialogues, the held-out procedure; approved with the changed absence rule | high |
+| E2.8 | release-v2 and its gate | release-v2 frozen, with the drift check. The new bounds are provisional; `gate.yaml` still checks the v1 run until the baseline | high |
 | E2.9 | Baseline | Three uncached runs, paid, approved first; docs updated | medium |
 
 ## For later retrieval work (recorded, not fixed)
 **The code graph misses functions passed as arguments.** `FastAPI.__init__` gives `request_validation_exception_handler` to `self.exception_handlers.setdefault(...)` (fastapi/applications.py:1030-1032), but the graph has no edge between them: `get_path` finds no path at any length or confidence, and the handler's only edges are an import into `fastapi.applications`, its module, and an import and a call in one docs example. Seen in A14, whose answer could not say where the handler is registered. The two handlers registered beside it are passed the same way. A REFERENCES edge for a function named as a call's argument may close it.
 
 ## Not certain yet
-- Whether the 16 cases with changed gold code still have right reference answers on 0.168.4.
+- Whether the 15 cases with changed gold code still have right reference answers on 0.168.4.
 - How many wrong claims v2 will find: v1 could not look for most of them.
 - "Held out" is weaker than it sounds for v1 test and the verified set: both have been run and read several times.
