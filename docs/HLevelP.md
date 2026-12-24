@@ -123,7 +123,7 @@ Run the same pipeline on the second repo **without tuning**, using a small quest
 
 ### Stage 12: Public production demo and deployment
 **Done 2026-12-22** (approved 2026-12-21; decisions D1–D14 in [stage-12](stages/stage-12-public-demo.md)); hosting was revised to Railway in 12.1.
-**Outcome:** live at `https://codegraph.autofiy.app`. Request, approval, sign-in, a cited answer and its charge were seen on the live site; a backup was restored equal to the live database; a faked client address does not get past the limits. Reject, invite, revoke and a budget refusal rest on unit tests and the user's own checks. A security review leaves no high-severity finding open. The agent is unchanged, so the evaluation gate stands. Merged (PR #13). **12.13, the nightly update to new FastAPI releases:** built and rehearsed on `stage-12-nightly-update`; the first real update is left.
+**Outcome:** live at `https://codegraph.autofiy.app`. Request, approval, sign-in, a cited answer and its charge were seen on the live site; a backup was restored equal to the live database; a faked client address does not get past the limits. Reject, invite, revoke and a budget refusal rest on unit tests and the user's own checks. A security review leaves no high-severity finding open. The agent is unchanged, so the evaluation gate stands. Merged (PR #13). **12.13, the nightly update to new FastAPI releases:** merged (PRs #14 and #15); the site has served 0.168.4 since 2026-12-23.
 Run the existing app (the Stage 10 API and UI serving D\*, unchanged) as a live public demo for **at most 10 approved users**:
 - a visitor requests access with an email address, and the admin is notified by email;
 - the admin approves or rejects, and an approved user signs in with a personal magic link;
@@ -142,7 +142,9 @@ Railway was chosen over a Hetzner VM in 12.1: no server to administer, at about 
 **Done when:** the demo is live over HTTPS with only the proxy exposed, the whole flow works on the live stack, budgets hold under concurrent requests, and a security review is clean.
 
 ### Stage 13: Documentation and portfolio packaging
-A README with:
+**In progress** (approved 2026-12-24; decisions P1–P6 in [stage-13](stages/stage-13-documentation.md)).
+
+**A README for a stranger**, with the longer material in `docs/`:
 - the architecture diagram, and a note separating the two graphs (LangGraph's workflow graph and the code graph)
 - the results tables
 - trace screenshots and links
@@ -150,7 +152,9 @@ A README with:
 - honest limits (approximate call resolution, Python only)
 - a demo GIF
 
-**Done when:** a stranger can understand the project, run it and trust the results.
+**A project walkthrough for the user's own use**, a separate visual file the README does not link to: what each stage built, the architecture, and the real flows (ingestion, retrieval and answering, LangGraph against the code graph, serving, the nightly update and deployment).
+
+**Done when:** a stranger can understand the project, run it (tested on a fresh clone) and trust the results, and the walkthrough covers every flow, checked against the code.
 
 ## Timeline (about 4 weeks)
 | Week | Stages |
