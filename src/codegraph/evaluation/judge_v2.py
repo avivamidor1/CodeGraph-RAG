@@ -22,7 +22,7 @@ scores it: it states the question's absence point and nothing else. Any other re
 
 **The context** is rebuilt from the run record (``evaluation.replay``) and must have the size the
 run recorded. The saved run file is never changed: judgments go into a file of their own, named
-after the judge's model, so scores of different judges cannot mix. Batch and direct requests are
+after the prompt version and the judge's model, so scores of different judges cannot mix. Batch and direct requests are
 built by the same function, and a batch result goes into the same cache under the same key.
 """
 
@@ -122,12 +122,12 @@ class JudgeInput:
         if self.asked_as and self.asked_as != self.question:
             parts.append(("question_as_the_system_received_it", self.asked_as))
         parts.append(("reference_answer", self.reference))
+        if self.code:
+            parts.append(("reference_code", f"(The author never saw this.)\n{self.code}"))
         parts.append(("key_points", _numbered(p.text for p in self.points.points)))
         claims = _numbered(self.points.must_not_claim) or "(none: return an empty list)"
         parts.append(("must_not_claim", claims))
-        parts.append(("context", self.context or "(the answer was written without context)"))
-        if self.code:
-            parts.append(("more_code_the_reference_rests_on", self.code))
+        parts.append(("agent_context", self.context or "(the author was given nothing)"))
         parts.append(("answer", self.answer))
         if problems:
             text = "\n".join(f"- {p}" for p in problems)
@@ -245,7 +245,9 @@ def reply_problems(out: JudgeV2Output, given: JudgeInput) -> list[str]:
         source = {"already_answered": given.answer, "in_context": given.context}.get(n.verdict)
         if source is not None and not proves(n.evidence, source):
             found.append(
-                f"not_found {i}: the evidence for {n.verdict} is not there: {n.evidence!r}"
+                f"not_found {i}: the evidence for {n.verdict} is not in "
+                f"{'the answer' if n.verdict == 'already_answered' else '<agent_context>'}: "
+                f"{n.evidence!r}"
             )
     for sentence in absences:
         if not any(quoted_in(n.quote, sentence) for n in out.not_found):
@@ -770,7 +772,8 @@ def format_summary(judgments: Mapping[str, Any]) -> str:
 
 
 def judgments_path(run_file: Path, model: str) -> Path:
-    return run_file.parent / "judgments" / f"{run_file.stem}.judge-v2.{model}.json"
+    name = f"{run_file.stem}.{JUDGE_V2_PROMPT_VERSION}.{model}.json"
+    return run_file.parent / "judgments" / name
 
 
 def file_sha256(path: Path) -> str:

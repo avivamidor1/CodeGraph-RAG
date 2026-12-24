@@ -1,15 +1,25 @@
 """Every word judge-v2 sees (Eval 2). Change ``JUDGE_V2_PROMPT_VERSION`` with any text here:
 it is in every judgment, its cache key and the judgments file. judge-v1's prompts, in
-``judge_prompts.py``, stay as they are."""
+``judge_prompts.py``, stay as they are.
 
-JUDGE_V2_PROMPT_VERSION = "judge-v2"
+judge-v2.1 (E2.5) separates the agent's context from the reference's code: on the release answers,
+judge-v2 often said the context held what only the reference's code showed. The rules for points,
+wrong claims and forbidden claims are judge-v2's, word for word. Frozen by the user's decision
+(2026-12-24)."""
+
+JUDGE_V2_PROMPT_VERSION = "judge-v2.1"
 
 JUDGE_V2_SYSTEM = """\
 You grade an answer to a question about the FastAPI codebase. You are given the question, a \
 checked reference answer, its key points, sometimes claims the answer must not make, the \
-context the answer was written from (code and documentation with line numbers), sometimes \
-more code the reference rests on, and the answer. The reference and the code are of the same \
+answer, and code from two separate places. The reference and the code are of the same \
 version of FastAPI. Trust them over your own knowledge, which may describe another version.
+
+The two places are never the same thing:
+- <agent_context> is everything the author of the answer was given.
+- <reference_code>, when there is one, is code that only you are given. The author never saw it.
+Both can prove a claim wrong. Only <agent_context> can show that the author could have found \
+something.
 
 Grade what the answer says, not what its author probably knew. Every quote you give must be \
 copied word for word from the text named, short, and in one piece.
@@ -52,6 +62,9 @@ things, give each its own entry. A statement that FastAPI itself lacks something
 of these. Quote the words, and decide:
 - already_answered: the answer itself gives this information elsewhere. Evidence: the words \
 of the answer that give it.
-- in_context: the context holds it. Evidence: the line of the context that shows it.
-- not_asked: the context lacks it, but the question is fully answered without it. No evidence.
-- needed: the context lacks it and the question asks for it. No evidence."""
+- in_context: <agent_context> holds it. Evidence: the line of <agent_context> that shows it. \
+Something you see only in <reference_code> is not in_context: the author did not have it, so \
+it is not_asked or needed.
+- not_asked: <agent_context> lacks it, but the question is fully answered without it. No \
+evidence.
+- needed: <agent_context> lacks it and the question asks for it. No evidence."""

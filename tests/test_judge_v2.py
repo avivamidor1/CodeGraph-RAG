@@ -4,6 +4,7 @@ The marks are scripted: these tests fix what code does with a judge's reply. Whe
 marks these answers well is measured against hand grades, not here."""
 
 import copy
+import hashlib
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -20,6 +21,7 @@ from codegraph.evaluation import points_v2 as p2
 from codegraph.evaluation import release as rl
 from codegraph.evaluation.build import DatasetPaths
 from codegraph.evaluation.dataset import DatasetError
+from codegraph.evaluation.judge_prompts_v2 import JUDGE_V2_SYSTEM
 from codegraph.retrieval.cache import BytesCache, cache_key
 
 ROOT = Path(__file__).resolve().parents[1] / "evals/fastapi-0124309"
@@ -373,7 +375,7 @@ def test_failed_not_found_marks_leave_the_rest_scored(replies: Any, tmp_path: Pa
 
 
 def test_a_source_note_on_evidence_is_accepted_and_nothing_else() -> None:
-    context = """   90 |             detail="Not authenticated",\n  427 |     is_coroutine = check(call)"""
+    context = '  90 |     detail="Not authenticated",\n  427 |     is_coroutine = check(call)'
     note = '90 |   detail="Not authenticated", (fastapi/security/http.py:87-92, more code)'
     assert j2.proves(note, context)
     assert j2.proves("fastapi/routing.py:427: is_coroutine = check(call)", context)
@@ -439,7 +441,7 @@ def test_models_do_not_share_replies_or_files() -> None:
 
     assert key("claude-haiku-5-5") != key("claude-sonnet-5-6")
     paths = {j2.judgments_path(Path("r/run.json"), m).name for m in ("a", "b")}
-    assert paths == {"run.judge-v2.a.json", "run.judge-v2.b.json"}
+    assert paths == {"run.judge-v2.1.a.json", "run.judge-v2.1.b.json"}
     assert Settings(_env_file=None).judge_v2_llm_model == "claude-haiku-5-5"
 
 
@@ -554,6 +556,29 @@ def test_an_edit_must_name_the_v1_text() -> None:
         p2.apply_edits(V1_POINTS, file)
     with pytest.raises(ValueError, match="either drops"):
         p2.PointEdit.model_validate({**edit, "role": "essential"})
+
+
+# --- the frozen prompt ------------------------------------------------------------------------
+
+
+def test_v2_1_changed_nothing_about_how_correctness_is_judged() -> None:
+    text = JUDGE_V2_SYSTEM
+    rules = text[text.index("Grade what the answer says") : text.index("4. not_found:")]
+    judge_v2 = "cf8f77a68fb8a4cea812662ab6e147193f3af93bbd42d6f8b8556361a4ab7409"
+    assert hashlib.sha256(rules.encode()).hexdigest() == judge_v2
+
+
+def test_the_two_places_of_code_are_apart() -> None:
+    text = given("F15", context="the context", code="the code").render()
+    order = [
+        "<reference_answer>",
+        "<reference_code>",
+        "<key_points>",
+        "<agent_context>",
+        "<answer>",
+    ]
+    assert sorted(order, key=text.index) == order
+    assert "never saw this" in text and "<reference_code>" not in given("F15").render()
 
 
 # --- judge-v1 stays as it was -----------------------------------------------------------------
