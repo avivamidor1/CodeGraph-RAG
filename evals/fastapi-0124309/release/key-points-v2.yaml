@@ -1,0 +1,204 @@
+# Key points v2 (Eval 2, E2.3): judge-v1's key points with the changes below, each with its
+# reason. The v1 files are not edited; a question not listed here keeps its v1 points.
+# Reviewed against the question and its reference answer for the 73 questions the release set
+# uses, before any answer was judged with v2. Rules:
+#   count      a count is not required when the full list is given
+#   absence    one essential point for a feature that does not exist: FastAPI does not provide it
+#   not_asked  a point the question does not ask about is supporting
+#   asked      a point the question asks about is essential
+# point: the v1 point's number, from 0. was: its v1 text (the build refuses a mismatch).
+# drop, role and text say what changes. absence_point: the point the agent's fixed refusal
+# sentence states. must_not_claim: claims that stop an answer from being fully correct.
+# reviewed_by: null until the user has reviewed this list; judge-v2 refuses it until then.
+format: 2
+reviewed_by: null
+questions:
+  lookup-008:
+    edits:
+      - point: 0
+        was: jsonable_encoder passes Decimal values through a decimal_encoder function.
+        role: supporting
+        rule: not_asked
+        reason: The question asks what each value becomes, not which helper does it.
+  lookup-012:
+    edits:
+      - point: 1
+        was: auto_error=False only returns None for a missing Authorization header or a non-Basic scheme.
+        role: supporting
+        rule: not_asked
+        reason: The question is about malformed credentials, not a missing header.
+  lookup-019:
+    edits: []
+    absence_point: 0
+    must_not_claim:
+      - FastAPI has built-in rate limiting that a setting, parameter or decorator turns on.
+  lookup-020:
+    edits:
+      - point: 1
+        was: FastAPI has no built-in response cache.
+        role: supporting
+        rule: absence
+        reason: The question asks for a parameter; point 0 says there is none.
+    absence_point: 0
+    must_not_claim:
+      - A FastAPI route decorator takes a response-caching parameter such as cache_ttl.
+      - FastAPI has a built-in response cache.
+  explanation-011:
+    edits:
+      - point: 1
+        was: A limit of None means inherit, so if no limit is set anywhere the request body is unlimited.
+        role: supporting
+        rule: not_asked
+        reason: The question sets a limit at every level, so no level inherits.
+  explanation-013:
+    edits:
+      - point: 1
+        was: An HTTPException should not be raised on a WebSocket connection.
+        role: supporting
+        rule: not_asked
+        reason: The question asks how to reject a connection; point 2 says how.
+  explanation-017:
+    edits:
+      - point: 1
+        was: FastAPI leaves the choice of database library to the developer.
+        role: supporting
+        rule: absence
+        reason: Point 0 answers the question.
+    absence_point: 0
+    must_not_claim:
+      - FastAPI has a built-in ORM, or maps Pydantic models to database tables itself.
+  explanation-018:
+    edits:
+      - point: 1
+        was: FastAPI does not provide recurring or persistent jobs, which need a separate scheduler or
+          task queue.
+        role: supporting
+        rule: absence
+        reason: Point 0 answers the question; this one adds what to use instead.
+    absence_point: 0
+    must_not_claim:
+      - FastAPI has an @app.cron decorator or a built-in scheduler for recurring jobs.
+  structural-001:
+    edits:
+      - point: 0
+        was: Four functions call solve_dependencies.
+        drop: true
+        rule: count
+        reason: Points 1 to 4 already name the four callers.
+      - point: 4
+        was: solve_dependencies also calls itself for each sub-dependency, which makes it one of the four.
+        text: solve_dependencies also calls itself for each sub-dependency.
+        rule: count
+        reason: Removes the count from the end of the sentence.
+  structural-002:
+    edits:
+      - point: 0
+        was: 'Three security classes subclass HTTPBase: HTTPBasic, HTTPBearer and HTTPDigest.'
+        text: The security classes that subclass HTTPBase are HTTPBasic, HTTPBearer and HTTPDigest.
+        rule: count
+        reason: The names are the answer; the count adds nothing.
+  structural-003:
+    edits:
+      - point: 0
+        was: 'Six security classes call get_authorization_scheme_param in their __call__ method: HTTPBase,
+          HTTPBasic, HTTPBearer, HTTPDigest, OAuth2PasswordBearer, and OAuth2AuthorizationCodeBearer.'
+        text: The security classes that call get_authorization_scheme_param in their __call__ method are
+          HTTPBase, HTTPBasic, HTTPBearer, HTTPDigest, OAuth2PasswordBearer and OAuth2AuthorizationCodeBearer.
+        rule: count
+        reason: The names are the answer; the count adds nothing.
+  structural-004:
+    edits:
+      - point: 0
+        was: Ten functions besides jsonable_encoder's own recursive calls call it directly.
+        drop: true
+        rule: count
+        reason: Points 1 to 4 already name all ten callers.
+  structural-006:
+    edits:
+      - point: 0
+        was: Four FastAPI functions call get_dependant to analyze a callable's parameters.
+        drop: true
+        rule: count
+        reason: Points 1 to 4 already name the four callers.
+  structural-009:
+    edits:
+      - point: 0
+        was: Four parameter classes in fastapi.params subclass Param.
+        drop: true
+        rule: count
+        reason: Point 1 names the four classes.
+  structural-010:
+    edits:
+      - point: 0
+        was: Exactly three exception classes derive from ValidationException.
+        drop: true
+        rule: count
+        reason: Point 1 names the three classes.
+  structural-011:
+    edits:
+      - point: 0
+        was: Three public classes in fastapi.routing extend Starlette's routing classes.
+        drop: true
+        rule: count
+        reason: Points 1 to 3 name the three classes.
+  structural-012:
+    edits:
+      - point: 1
+        was: 'Six APIRouter methods call _mark_routes_changed after changing the routes: add_route, add_websocket_route,
+          frontend, add_api_route, add_api_websocket_route and include_router.'
+        text: The APIRouter methods that call _mark_routes_changed after changing the routes are add_route,
+          add_websocket_route, frontend, add_api_route, add_api_websocket_route and include_router.
+        rule: count
+        reason: The names are the answer; the count adds nothing.
+  structural-015:
+    edits:
+      - point: 0
+        was: Four test modules exercise the HTTPDigest security scheme.
+        drop: true
+        rule: count
+        reason: Points 1 to 4 name the four modules.
+  multi_hop-011:
+    edits:
+      - point: 3
+        was: FastAPI's constructor registers the default handler using setdefault, so a user-registered
+          handler for this exception takes precedence.
+        role: essential
+        rule: asked
+        reason: The question asks where the behaviour is wired up, and only this point says it.
+  multi_hop-016:
+    edits:
+      - point: 1
+        was: Nothing in FastAPI verifies tokens or loads users automatically on each request.
+        role: supporting
+        rule: absence
+        reason: Follows from point 0.
+      - point: 3
+        was: Decoding and checking the JWT, and loading the user, must be done in your own dependency.
+        role: supporting
+        rule: absence
+        reason: This is what to do instead.
+    absence_point: 0
+    must_not_claim:
+      - FastAPI has an enable_jwt method or another built-in switch for JWT authentication.
+      - FastAPI itself verifies JWTs or loads the user.
+  F03:
+    edits:
+      - point: 2
+        was: other parsing exceptions follow a separate HTTPException 400 path
+        role: supporting
+        rule: not_asked
+        reason: The question is about malformed JSON, not other parsing errors.
+  F06:
+    edits:
+      - point: 3
+        was: non-missing values are passed to field.validate
+        role: supporting
+        rule: not_asked
+        reason: The question is about a missing field, not a supplied value.
+  F16:
+    edits:
+      - point: 2
+        was: the extracted value is subsequently validated
+        role: supporting
+        rule: not_asked
+        reason: The question is how repeated values are kept; later validation is the same for any field.
