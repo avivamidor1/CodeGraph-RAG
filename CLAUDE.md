@@ -4,6 +4,7 @@ A portfolio RAG project: ask questions about a Python codebase (FastAPI, pinned 
 
 ## Where things are
 - [docs/HLevelP.md](docs/HLevelP.md): the high-level plan. **Source of truth for decisions and stages.**
+- [docs/project-walkthrough.html](docs/project-walkthrough.html): the user's own visual guide to the whole system (Stage 13; one offline page, not linked from the README).
 - [evals/README.md](evals/README.md): the evaluation dataset's labeling guide. Every question follows it.
 - [docs/stages/](docs/stages/): one file per stage, `stage-NN-<name>.md`, holding that stage's goal, "done when" and sub-tasks.
 
@@ -71,4 +72,4 @@ A portfolio RAG project: ask questions about a Python codebase (FastAPI, pinned 
 | Fix 1. Graph merge and the verified set | [fix-01](docs/stages/fix-01-graph-merge.md) | Done, merged (with Eval 1, PR #12) |
 | Eval 1. One release set and one gate | [eval-01](docs/stages/eval-01-release-dataset.md) | Done, merged (PR #12); the gate checks the release run |
 | 12. Public production demo and deployment | [stage-12](docs/stages/stage-12-public-demo.md) | Done, merged (PR #13; 12.13, the nightly update, PRs #14 and #15); live at `https://codegraph.autofiy.app`, serving 0.168.4 since 2026-12-23 |
-| 13. Documentation and packaging | [stage-13](docs/stages/stage-13-documentation.md) | In progress (approved 2026-12-24; decisions P1–P6 in its file; 13.1 done: its checked facts are the source for every document) |
+| 13. Documentation and packaging | [stage-13](docs/stages/stage-13-documentation.md) | In progress (approved 2026-12-24; decisions P1–P6 in its file; 13.1 done: its checked facts are the source for every document; 13.2 done: walkthrough chapters 1–4) |
