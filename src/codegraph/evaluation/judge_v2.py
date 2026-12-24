@@ -365,6 +365,7 @@ class JudgeV2(Judge):
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
+        self.max_usd: float | None = None  # no direct call once this much is spent
         self._fresh: set[str] = set()  # keys a batch of this run paid for
 
     @classmethod
@@ -411,6 +412,8 @@ class JudgeV2(Judge):
             if key not in self._fresh:  # a batch result of this run is already counted
                 self.spend.add(entry, cached=True)
             return JudgeV2Output.model_validate(entry["output"])
+        if self.max_usd is not None and self.spend.cost_usd >= self.max_usd:
+            raise JudgeError(f"not asked: ${self.spend.cost_usd:.4f} of ${self.max_usd} is spent")
         log = CallLog(self.model.name, langfuse=self.langfuse, prices=self.prices)
         try:
             parsed = self.model.ask(log, "answer", JUDGE_V2_SYSTEM, user, JudgeV2Output)

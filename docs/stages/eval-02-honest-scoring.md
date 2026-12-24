@@ -60,7 +60,15 @@ Two separate things, both by reading the code; the first was reproduced offline.
 - **Tests:** F15, F17, structural-004, structural-006, multi_hop-002, a refusal and a `must_not_claim` hit, on recorded judge replies.
 - **Then** judge the saved answers with v2 and list every case that changed, with the reason: rule, point list or judge.
 
-**What the free half of that comparison already shows** (`--dry-run`, judge-v1's saved verdicts): 59 of 78 fully correct as saved, 56 under the new scoring rules, 59 with the v2 points as well, though not the same 59. The rules cost three missing-feature cases: two refusals (explanation-018, conv-029) that got points they never state, and explanation-017, whose only denial is "FastAPI does not have a built-in ORM in the context shown". The points give the two refusals back and add structural-004 (the count). The other 21 edits change no verdict. **Corrected 2026-12-24:** this first said 57 and 61, with conv-021 as fully correct. That carried over judge-v1's verdict without applying the hedging rule; the user caught it. No sentence of conv-021 speaks of FastAPI itself, so it is not fully correct.
+**What the free half of that comparison already shows** (`--dry-run`, judge-v1's saved verdicts): 59 of 78 fully correct as saved, 56 under the new scoring rules, 61 with the v2 points as well.
+
+| Step | Fully correct | Cases that change |
+|---|---|---|
+| judge-v1 as saved | 59 | |
+| v2's scoring rules | 56 | Down: explanation-018 and conv-029 (refusals that got points they never state), explanation-017 (its only denial is "in the context shown") |
+| v2's key points | 61 | Up: explanation-018 and conv-029 (one essential point for a missing feature), structural-004 (no count needed), **F04 and F16** (points the question does not ask about became supporting) |
+
+**The point list raises the number, and this is a change in measurement, not in the system.** It makes the test easier: 17 essential points became supporting, 7 were dropped (counts) and 1 supporting point became essential, so 273 essential points are now 250. F04 and F16, from the verified set, count as fully correct only because of it: F04 does not say that values and errors are merged, and F16 does not say what scalar fields use or that the value is then validated. F16 is left with one essential point. The answers are the same as before. The verified set gives no roles of its own, so calling any of its points supporting is our decision, reviewed by the user. **Corrected 2026-12-24:** this first said 57 and 61, with conv-021 as fully correct. That carried over judge-v1's verdict without applying the hedging rule; the user caught it. No sentence of conv-021 speaks of FastAPI itself, so it is not fully correct. The 61 above is a different set of cases.
 
 **The judge model** (changed by the user, 2026-12-24, to keep costs low): it is a setting, `JUDGE_V2_LLM_MODEL`, and Haiku 5.5 comes first, with the new prompt and rules. Sonnet 5.6 is compared with it in Phase 3, before a judge is chosen. Each judge's scores go into a file named after its model, so they never mix.
 
@@ -118,7 +126,7 @@ Stop and ask before anything would pass it. Input tokens were counted on real re
 |---|---|---|---|
 | E2.1 ✅ | Plan | This file | high |
 | E2.2 ✅ | Versions side by side | Judge, points and release versions selectable; v1 replays from its cache byte for byte | high |
-| E2.3 | key-points-v2 | Built: 24 edits to 22 questions, `must_not_claim` for the 5 questions about missing features, in `release/key-points-v2.yaml`. **Waits for the user's review** (`reviewed_by` is null, and judge-v2 refuses to run until it is set) | high |
+| E2.3 ✅ | key-points-v2 | Built: 31 edits to 26 questions, `must_not_claim` for the 5 questions about missing features, in `release/key-points-v2.yaml`. Reviewed, corrected and confirmed by the user (2026-12-24) | high |
 | E2.4 ✅ | judge-v2 and the four numbers | Prompts, scoring rules, quote checks, tests with the named examples | high |
 | E2.5 | Judge the saved answers with v1 and v2 | Paid, approved first; every changed case listed | medium |
 | E2.6 | Blind sheet | 48 answers; stop for the user's grades, then the agreement report | high |

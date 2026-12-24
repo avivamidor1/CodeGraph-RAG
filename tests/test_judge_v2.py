@@ -388,6 +388,15 @@ def test_a_reply_that_cannot_be_parsed_is_paid_for_and_fails(tmp_path: Path) -> 
     assert judge.spend.cost_usd == pytest.approx(0.10)
 
 
+def test_no_direct_call_is_made_past_the_spending_limit(tmp_path: Path) -> None:
+    client = FakeClient(BAD, GOOD)  # each reply costs $0.10
+    judge = judge_with(client, tmp_path)
+    judge.max_usd = 0.10
+    with pytest.raises(jd.JudgeError, match="not asked"):
+        judge.answer(given("F15"))
+    assert len(client.direct) == 1
+
+
 def test_models_do_not_share_replies_or_files() -> None:
     def key(model: str) -> str:
         return j2.JudgeV2(j2.JudgeV2Model(None, model)).key("x")  # type: ignore[arg-type]
@@ -475,6 +484,29 @@ def test_every_unanswerable_question_has_one_essential_point_and_a_forbidden_cla
         essential = [p for p in points.points if p.role == "essential"]
         assert len(essential) == 1 and essential[0].absence, item.id
         assert points.must_not_claim, item.id
+
+
+def test_a_point_can_be_split_in_two() -> None:
+    last = POINTS["multi_hop-011"].points[-2:]
+    assert [(p.role, p.v1) for p in last] == [("essential", 3), ("supporting", 3)]
+    assert "setdefault" not in last[0].text and "setdefault" in last[1].text
+    with pytest.raises(ValueError, match="needs the text that stays"):
+        p2.PointEdit.model_validate(
+            {
+                "point": 0,
+                "was": "w",
+                "role": "essential",
+                "split": {"role": "supporting", "text": "t"},
+                "rule": "asked",
+                "reason": "r",
+            }
+        )
+
+
+def test_no_essential_point_asks_for_a_count_of_listed_names() -> None:
+    for qid in ("structural-009", "structural-010", "structural-012", "structural-015"):
+        for p in POINTS[qid].points:
+            assert not {"three", "four", "six"} & set(p.text.lower().split()), qid
 
 
 def test_an_edit_must_name_the_v1_text() -> None:

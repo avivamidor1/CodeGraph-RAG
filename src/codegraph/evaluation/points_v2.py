@@ -22,6 +22,13 @@ POINTS_V2_FILE = Path("release") / "key-points-v2.yaml"
 POINTS_V2_FORMAT = 2
 
 
+class NewPoint(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    role: Role
+    text: str
+
+
 class PointEdit(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -30,6 +37,7 @@ class PointEdit(BaseModel):
     drop: bool = False
     role: Role | None = None
     text: str | None = None
+    split: NewPoint | None = None  # the rest of the v1 point, as a point of its own after it
     rule: Literal["count", "absence", "not_asked", "asked"]
     reason: str = Field(min_length=1)
 
@@ -37,6 +45,8 @@ class PointEdit(BaseModel):
     def _one_change(self) -> "PointEdit":
         if self.drop == (self.role is not None or self.text is not None):
             raise ValueError("an edit either drops the point or changes its role or text")
+        if self.split is not None and self.text is None:
+            raise ValueError("a split point needs the text that stays")
         return self
 
 
@@ -118,6 +128,8 @@ def apply_edits(v1: Mapping[str, KeyPoints], file: PointsV2File) -> dict[str, Po
                     absence=q.absence_point == i,
                 )
             )
+            if found is not None and found.split is not None:
+                points.append(PointV2(role=found.split.role, text=found.split.text, v1=i))
         try:
             out[qid] = PointsV2(
                 reference_sha256=kp.reference_sha256,

@@ -1257,6 +1257,7 @@ def _eval_judge_v2(args, settings) -> int:  # type: ignore[no-untyped-def]
         judge = j2.JudgeV2.from_settings(
             settings, langfuse=langfuse, use_cache=not args.no_cache, model=model
         )
+        judge.max_usd = args.max_usd
         judgments = j2.judge_saved(
             run,
             records,
@@ -3181,6 +3182,9 @@ def build_parser() -> argparse.ArgumentParser:
     eval_judge.add_argument("--model", help="judge-v2: this model, not JUDGE_V2_LLM_MODEL")
     eval_judge.add_argument(
         "--batch", action="store_true", help="judge-v2: use the Batch API (half the price)"
+    )
+    eval_judge.add_argument(
+        "--max-usd", type=float, help="judge-v2: stop asking once this much is spent"
     )
     eval_judge.add_argument("--resume-batch", metavar="ID", help="judge-v2: pick up a sent batch")
     eval_judge.add_argument(
