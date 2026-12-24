@@ -185,6 +185,26 @@ def test_an_absent_parameter_lists_the_real_ones_with_their_place(lookup: NameLo
     assert "path, name" in finding.text and "lib/app.py:16" in finding.text
 
 
+def test_only_a_complete_signature_says_that_the_call_fails(lookup: NameLookup) -> None:
+    """The answer said "`timeout=30` has no effect" where the call raises a TypeError
+    (lookup-025, 2026-12-25). It is said only where Python guarantees it."""
+    said = {
+        question: any("raises a `TypeError`" in f.text for f in lookup.check(question))
+        for question in (
+            '@router.get("/a", ttl=60)',  # complete, no **kwargs
+            "Router(version=2)",
+            "App(debug_level=3)",  # **extra takes it
+            "Reply(speed=1)",  # the signature is a dependency's
+            "@router.cron",  # an attribute, not an argument
+            "lib.graphql.GraphApp",
+        )
+    }
+    assert [q for q, yes in said.items() if yes] == [
+        '@router.get("/a", ttl=60)',
+        "Router(version=2)",
+    ]
+
+
 def test_a_name_that_may_come_from_a_dependency_says_so(lookup: NameLookup) -> None:
     (finding,) = lookup.check("@app.cron")
     assert "outside.apps.Base" in finding.text and "was not searched" in finding.text

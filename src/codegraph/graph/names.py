@@ -316,7 +316,7 @@ class NameLookup:
             text += f" It also takes any other keyword as `**{extra}`, so `{name}` is accepted "
             text += "there and handled as that code handles extra keywords."
             return NameFinding(name, "parameter", "open", text)
-        text += " It takes no others."
+        text += f" It takes no others, so a call with `{name}` raises a `TypeError`."
         return NameFinding(name, "parameter", "absent", text)
 
     def _signature(self, place: _Place) -> tuple[Node, list[str], str | None] | str | None:
