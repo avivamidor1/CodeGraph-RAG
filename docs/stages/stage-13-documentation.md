@@ -1,6 +1,6 @@
 # Stage 13: Documentation and portfolio packaging
 
-**Status:** Done (2026-12-24), pull request open. One part is still open: the user's read-through of the walkthrough (13.4). Making the repository public is the user's step after the merge (13.9). **P1–P6 and sub-tasks 13.1–13.10 approved by the user (2026-12-24)**, all as recommended. Branch `stage-13-documentation`, from `main` after PR #16.
+**Status:** Done, merged (2026-12-24, PR #17). One part is still open: the user's read-through of the walkthrough (13.4). Making the repository public is the user's step after the merge (13.9). **P1–P6 and sub-tasks 13.1–13.10 approved by the user (2026-12-24)**, all as recommended. Branch `stage-13-documentation`, from `main` after PR #16.
 
 ## Goal
 Two readers, two documents:
