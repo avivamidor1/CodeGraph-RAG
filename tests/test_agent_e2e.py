@@ -1,6 +1,7 @@
 """Stage 7.7: the compiled agent end to end on fakes, one test per path, each trace checked
 against the trace contract."""
 
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -11,6 +12,7 @@ from codegraph.agent.node import CONTRACT_FIELDS, CONTRACT_METADATA, ROOT_SPAN
 from codegraph.agent.prompts import AGENT_PROMPT_VERSION
 from codegraph.config.settings import Settings
 from codegraph.decider import DeciderError
+from codegraph.target import IndexTarget
 from tests.decider_support import RecordingLangfuse
 from tests.test_agent_answer import LINES, PRICES
 from tests.test_agent_grounding import ScriptedChecker, TwoAnswers
@@ -221,6 +223,39 @@ def test_build_agent_uses_settings_and_the_given_components() -> None:
     assert agent.options == AgentOptions(max_rewrites=1)
     assert agent.config.top_k == 7 and agent.config.answer_model == "claude-haiku-5-5"
     assert agent.run(QUESTION).status == "answered"  # untraced
+
+
+def refusing_agent(settings: Settings, target: IndexTarget | None = None) -> Agent:
+    """``build_agent`` on fakes whose retrieved chunks are never relevant."""
+    _, _, parts = make_agent(grades=[(0.1, {"h": "partial", "x": "partial"}, "jev")])
+    return build_agent(
+        settings,
+        components=AgentComponents(**parts, lines=LINES),
+        options=AgentOptions(max_rewrites=0),
+        target=target,
+    )
+
+
+def test_a_refusal_names_the_commit_of_the_target() -> None:
+    """The app serves a newer release than the evaluation's pin; a refusal is about that one."""
+    settings = Settings(_env_file=None)
+    served = "2d6a884" + "0" * 33
+    target = replace(IndexTarget.evaluation(settings), collection="served", commit=served)
+    agent = refusing_agent(settings, target)
+    answer = agent.run(QUESTION)
+    assert answer.status == "refused" and "(at commit 2d6a884)" in answer.answer
+    assert settings.target_repo_commit[:7] not in answer.answer
+    # only the commit differs from the configuration the evaluation records
+    assert agent.config == replace(AgentConfig.from_settings(settings), commit=served)
+
+
+def test_a_refusal_names_the_pinned_commit_by_default() -> None:
+    settings = Settings(_env_file=None)
+    evaluation = IndexTarget.evaluation(settings)
+    for agent in (refusing_agent(settings), refusing_agent(settings, evaluation)):
+        answer = agent.run(QUESTION)
+        assert answer.status == "refused" and "(at commit 0124309)" in answer.answer
+        assert agent.config == AgentConfig.from_settings(settings)
 
 
 @pytest.mark.integration

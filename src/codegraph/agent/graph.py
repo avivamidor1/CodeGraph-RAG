@@ -23,7 +23,7 @@ one code path and one trace.
 
 import time
 from collections.abc import Iterator, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from langgraph.graph import END, START, StateGraph
@@ -509,8 +509,11 @@ def build_agent(
     use_cache: bool = True,
     target: IndexTarget | None = None,
 ) -> Agent:
-    """The agent as configured, over ``target`` (the evaluation's index unless named).
-    Real components unless ``components`` is given."""
+    """The agent as configured, over ``target`` (the evaluation's index unless named), whose
+    commit the refusals name. Real components unless ``components`` is given."""
+    config = AgentConfig.from_settings(settings)
+    if target is not None:
+        config = replace(config, commit=target.commit)
     if components is None:
         components = real_components(
             settings, langfuse=langfuse, use_cache=use_cache, target=target
@@ -522,7 +525,7 @@ def build_agent(
         callbacks = [CallbackHandler()]
     return Agent(
         components,
-        AgentConfig.from_settings(settings),
+        config,
         prices=Prices(settings.llm_prices_per_mtok),
         options=options or AgentOptions.from_settings(settings),
         langfuse=langfuse,
