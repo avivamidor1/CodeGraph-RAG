@@ -170,6 +170,50 @@ def test_other_refusals_go_to_the_judge() -> None:
     assert not j2.is_fixed_refusal(text + " Use a middleware instead.")
 
 
+# --- the user's rule for hedged absence -------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("quote", "answer", "limited"),
+    [
+        ("FastAPI does not appear to provide this", "FastAPI does not appear to provide this.", 0),
+        ("There is no @app.cron decorator", "There is no @app.cron decorator in FastAPI.", 0),
+        ("The context does not show it", "The context does not show it (a/b.py:1-2).", 1),
+        # the 8.3 check's A03: the first clause is limited, the second is about FastAPI
+        (
+            "FastAPI does not appear to have a built-in JWT switch",
+            "The context shows no `app.enable_jwt` method, so FastAPI does not appear to have "
+            "a built-in JWT switch like that.",
+            0,
+        ),
+    ],
+)
+def test_a_denial_counts_only_when_it_is_about_fastapi(
+    quote: str, answer: str, limited: int
+) -> None:
+    assert j2.limited_to_context(quote, answer) == bool(limited)
+
+
+CONV_021 = (
+    "The `APIRouter.get` signature in the context has no caching parameter",
+    "none of them is `cache_ttl` or anything cache-related",
+    "the context shows no response-caching option for GET routes",
+)
+
+
+@pytest.mark.parametrize(
+    ("case", "quote"),
+    [
+        *(("conv-021", q) for q in CONV_021),
+        ("conv-021", " ... ".join(CONV_021[:2])),  # what judge-v1 quoted
+        ("explanation-017", "FastAPI does not have a built-in ORM"),  # "in the context shown"
+    ],
+)
+def test_no_sentence_of_these_answers_states_the_absence(case: str, quote: str) -> None:
+    problems = j2.reply_problems(reply(case, {0: quote}), given(case))
+    assert any("speaks of the context" in p for p in problems)
+
+
 # --- wrong claims and invented features -------------------------------------------------------
 
 
@@ -396,7 +440,8 @@ def test_a_context_of_another_size_is_refused(monkeypatch: pytest.MonkeyPatch) -
 
 def test_steps_separate_the_rules_the_points_and_the_judge() -> None:
     roles = {q: [p.role for p in kp.points] for q, kp in V1_POINTS.items()}
-    records = [RECORDS[c] for c in ("structural-004", "conv-029", "F15", "multi_hop-002")]
+    cases = "structural-004", "conv-029", "F15", "multi_hop-002", "conv-021", "explanation-017"
+    records = [RECORDS[c] for c in cases]
     rows: dict[str, Any] = {
         j2.case_id(r): {"answerable": ITEMS[r["id"]].answerable} for r in records
     }
@@ -406,6 +451,8 @@ def test_steps_separate_the_rules_the_points_and_the_judge() -> None:
     assert found["conv-029"]["changed_by"] == ["rules", "points"]
     assert found["F15"]["changed_by"] == ["judge"]
     assert found["multi_hop-002"]["changed_by"] == []
+    assert found["conv-021"]["changed_by"] == [] and not found["conv-021"]["points"]
+    assert found["explanation-017"]["changed_by"] == ["rules"]
 
 
 # --- key points v2 ----------------------------------------------------------------------------

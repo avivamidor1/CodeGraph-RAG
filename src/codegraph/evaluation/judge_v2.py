@@ -163,6 +163,27 @@ def absence_sentences(answer: str) -> list[str]:
     return [s for s in split_sentences(answer) if s.startswith(NOT_FOUND)]
 
 
+_LIMITED = re.compile(r"\b(?:context|visible|shown)\b", re.IGNORECASE)
+
+
+def limited_to_context(quote: str, answer: str) -> bool:
+    """Whether a denial speaks only of what was seen (the user's rule, 2026-12-24): "FastAPI
+    does not appear to provide this" says that the feature does not exist; "the context does
+    not show it" does not. True when every clause of the answer that ``quote`` touches is
+    limited: it says so itself, or an earlier clause of its sentence does and it does not go
+    on to name FastAPI ("The context shows no X, so FastAPI does not appear to have X")."""
+    pieces = [p for p in (normalized(x) for x in re.split(r"\.\.\.|…", quote)) if p]
+    limits = []
+    for sentence in split_sentences(answer):
+        before = False
+        for clause in re.split(r"[,;:]\s", _CITATION.sub("", sentence)):
+            words, itself = normalized(clause), bool(_LIMITED.search(clause))
+            if words and any(p in words or words in p for p in pieces):
+                limits.append(itself or (before and "fastapi" not in words.split()))
+            before = before or itself
+    return bool(limits) and all(limits)
+
+
 def is_fixed_refusal(answer: str) -> bool:
     return _REFUSAL.fullmatch(answer.strip()) is not None
 
@@ -184,6 +205,16 @@ def reply_problems(out: JudgeV2Output, given: JudgeInput) -> list[str]:
             found.append(f"points {p.index}: the quote is not in the answer: {p.quote!r}")
         elif p.verdict == "stated" and not quoted_in(p.quote, rest):
             found.append(f"points {p.index}: a 'not found' sentence does not state a point")
+        elif (
+            p.verdict == "stated"
+            and points[p.index].absence
+            and limited_to_context(p.quote, given.answer)
+        ):
+            found.append(
+                f"points {p.index}: {p.quote!r} speaks of the context, not of FastAPI, so it "
+                "does not state that FastAPI lacks the feature; quote words that do, or mark "
+                "the point missing"
+            )
     proof = "\n".join(
         (given.reference, *(p.text for p in points), *claims, given.context, given.code)
     )
@@ -587,6 +618,7 @@ def judge_saved(
         else:
             row |= score(kp.points, out, answerable=item.answerable)
             row["marks"] = out.model_dump(mode="json")
+            row["absence_point"] = next((i for i, p in enumerate(kp.points) if p.absence), None)
         rows.append(row)
         if on_case is not None:
             on_case(row)
@@ -657,6 +689,10 @@ def format_summary(judgments: Mapping[str, Any]) -> str:
         f"wrong claims: {s['all'].get('wrong_claims')}; invented features: "
         f"{s['all'].get('invented')}; 'not found' items: {s['all'].get('not_found')}"
     )
+    for row in judgments["cases"]:  # the words behind every missing feature, to read by eye
+        if "marks" in row and row.get("absence_point") is not None:
+            mark = row["marks"]["points"][row["absence_point"]]
+            lines.append(f"  {row['case']}: absence {mark['verdict']}: {mark['quote']!r}")
     if s["failed"]:
         lines.append(f"NOT SCORED (the judge failed): {', '.join(s['failed'])}")
     lines.append(f"judge cost ${j['cost_usd']:.4f}, {j['calls']} calls, {j['cached']} cached")
@@ -691,11 +727,20 @@ def estimate(inputs: Sequence[JudgeInput], model: str, prices: Prices, *, batch:
 # --- v1 against v2, on the same answers -------------------------------------------------------
 
 
-def _v1_marks(record: Mapping[str, Any], *, rules: bool, answerable: bool) -> list[str]:
-    """The saved v1 verdicts; with ``rules``, a refusal states only the first point."""
-    verdicts = [p["verdict"] for p in record["judge"]["correctness"]["points"]]
-    if rules and record["judge"]["correctness"]["by"] == "rule" and not answerable:
-        return ["covered" if i == 0 else "missing" for i in range(len(verdicts))]
+def _v1_marks(record: Mapping[str, Any], points: PointsV2) -> list[str]:
+    """The saved v1 verdicts under v2's rules for a missing feature: a refusal states only the
+    absence point, and a denial limited to the context does not state it."""
+    marks = record["judge"]["correctness"]["points"]
+    verdicts = [p["verdict"] for p in marks]
+    absence = next((p.v1 for p in points.points if p.absence), None)
+    if absence is None:
+        return verdicts
+    if record["judge"]["correctness"]["by"] == "rule":
+        return ["covered" if i == absence else "missing" for i in range(len(verdicts))]
+    if verdicts[absence] == "covered" and limited_to_context(
+        marks[absence]["evidence"], record["answer"]["answer"]
+    ):
+        verdicts[absence] = "missing"
     return verdicts
 
 
@@ -705,7 +750,7 @@ def steps(
     """Fully correct or not, changing one thing at a time: judge-v1 as saved; its verdicts
     under v2's scoring rules; the same on v2's points; judge-v2's own verdicts."""
     correctness = record["judge"]["correctness"]
-    marks = _v1_marks(record, rules=True, answerable=bool(row["answerable"]))
+    marks = _v1_marks(record, points)
     clean = not correctness["errors"]
 
     def full(pairs: Sequence[tuple[str, str]]) -> bool:

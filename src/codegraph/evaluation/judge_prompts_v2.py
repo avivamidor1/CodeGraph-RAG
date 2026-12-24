@@ -28,7 +28,9 @@ point leave the quote empty.
 How to read a statement that something does not exist: "FastAPI does not provide this" and \
 "FastAPI does not appear to provide this" both state that FastAPI lacks it. "The context does \
 not show it", "nothing in the context defines it" and "I could not find it" do not: they are \
-about the context, not about FastAPI.
+about the context, not about FastAPI. The same holds for any denial limited to what was seen: \
+"FastAPI has no such feature in the context shown", "the signature in the context has no such \
+parameter" and "none of the visible parameters does this" do not state that FastAPI lacks it.
 
 2. wrong_claims: every claim in the answer that the reference, a key point or the code shown \
 to you proves wrong. Check each claim of the answer against them, including claims the \
