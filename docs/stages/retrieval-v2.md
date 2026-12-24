@@ -525,6 +525,16 @@ Unneeded "not found" falls by 23.3 [−33.3, −13.3]: Sonnet hedges less.
 
 Files: `evals/fastapi-0124309/retrieval-v2/model-experiment/` (answers, judgments, counts, blind sheet, verdicts, and the key, added after the verdicts).
 
+## The frozen agent (2026-12-25)
+**R1 and R2 are accepted, and the agent is frozen.** No agent, prompt or lookup change follows on this branch (the user).
+- **Commit `58d3c6e`:** the last one that changes agent code. Later commits add only evaluation code, results and docs.
+- **Settings:** the defaults; Haiku 5.5 answers; answer prompt v6.
+- **The names file** it reads, `data/graph/fastapi-0124309.dependencies.json` (built, not in git): SHA-256 `d43e8d447d802d5cb5bf486995b9027ddccb0b249dc7dc2f8fce4d63ed653853`.
+
+**Possible future work, not done here: R3 to R9** (see "Proposed fixes"), and what R1 left open: its remaining unneeded remarks and the "partial" badge.
+
+**Halving the wrong claims (goal 2) was not achieved,** unless the final check below shows otherwise. On the experiment's hard panel, R2 left them level: 9 of 60 answers before and after.
+
 ## Sub-tasks
 | # | Sub-task | Details | Effort |
 |---|---|---|---|
@@ -532,15 +542,18 @@ Files: `evals/fastapi-0124309/retrieval-v2/model-experiment/` (answers, judgment
 | RV.2 ✅ | R1: "not found" only for a real gap | Kept; see "Results". A test that shows the problem, the smallest fix, before and after, every case that improved or got worse, then stop | medium |
 | RV.3 ✅ | R2: missing features stated with evidence | Three free changes made (RV.3a to RV.3c); passed its four rules in RV.3d | high |
 | RV.3d ✅ | The answer-model experiment | R2 passes; Sonnet makes fewer wrong claims; Haiku stays the default (the user) | high |
-| RV.4 | R3: writing rules | As above | medium |
-| RV.5 | R5: look up named gaps | As above | high |
-| RV.6 | **Stop and re-estimate** | What the first four fixes gave, and new estimates for the rest. Also R1's remaining unneeded remarks, the "partial" badge, and looking names up in the locked dependencies. Nothing below starts before the user decides | medium |
-| RV.7 | R4: the self-check | Saved answers first; as above | high |
-| RV.8 | R6: no bare refusal while there are chunks | After R2; as above | medium |
-| RV.9 | R7: graph | As above | high |
-| RV.10 | R8: merge | As above | medium |
-| RV.11 | R9: follow-up rewriting | As above | medium |
-| RV.12 | Final check | Three uncached runs of release-v2, the comparison with the baseline, the docs, a pull request, then stop | medium |
+| RV.4 ⏭ | R3: writing rules | Possible future work; not done on this branch (the user, 2026-12-25) | medium |
+| RV.5 ⏭ | R5: look up named gaps | Possible future work; not done on this branch (the user, 2026-12-25) | high |
+| RV.6 ✅ | **Stop and re-estimate** | Done by the experiment: the user closed Phase 2 here | medium |
+| RV.7 ⏭ | R4: the self-check | Possible future work; not done on this branch (the user, 2026-12-25) | high |
+| RV.8 ⏭ | R6: no bare refusal while there are chunks | Possible future work; not done on this branch (the user, 2026-12-25) | medium |
+| RV.9 ⏭ | R7: graph | Possible future work; not done on this branch (the user, 2026-12-25) | high |
+| RV.10 ⏭ | R8: merge | Possible future work; not done on this branch (the user, 2026-12-25) | medium |
+| RV.11 ⏭ | R9: follow-up rewriting | Possible future work; not done on this branch (the user, 2026-12-25) | medium |
+| RV.12 | The answer score | A new metric from the saved marks; the formula is the user's, fixed before the experiment's results | medium |
+| RV.13 | Final check | One uncached run of release-v2 on the frozen agent, both judges, cap $2.45; compared with the baseline | medium |
+| RV.14 | Held-out questions | The user's own 36, outside the repo; priced and their format described, run only after the final check | medium |
+| RV.15 | Pull request and deployment | Steps written; nothing pushed before the user says so | medium |
 
 ## Ledger
 | Spent | |
