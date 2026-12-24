@@ -294,6 +294,9 @@ class Settings(BaseSettings):
     # AGENT_HYBRID_TOP_K). False and 0 give the merge before the fix.
     agent_merge_rerank: bool = True
     agent_bridge_pins: int = Field(default=2, ge=0)
+    # R2 (retrieval-v2): look the question's names up exactly in the parsed source, and tell the
+    # answer model which are not there (codegraph.graph.names)
+    agent_name_lookup: bool = True
     # Stage 8.8: one rewrite matched two at 2.5 s less a question; none lost 11 points.
     agent_max_rewrites: int = Field(default=1, ge=0)
     agent_graph_max_tool_calls: int = Field(default=4, ge=1)  # per graph search, all rounds

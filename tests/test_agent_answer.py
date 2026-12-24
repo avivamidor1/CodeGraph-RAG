@@ -440,3 +440,74 @@ def test_generate_trims_long_test_chunks_and_outlines_when_configured() -> None:
     assert len(cut) < len(full)
     assert outcome.update["drafts"][0].chunk_ids == ("h", "x")  # the same chunks, trimmed
     assert "line_windows" not in state["pool"]["h"].metadata  # the pool itself is unchanged
+
+
+# --- R2 (retrieval-v2): the question's names, looked up ----------------------------------------
+
+
+class Names:
+    """Findings as (name, verdict, text[, dependency])."""
+
+    def __init__(self, *found: tuple[str, ...]) -> None:
+        self.found = [
+            SimpleNamespace(
+                name=f[0], role="parameter", verdict=f[1], text=f[2], dependency=(*f, None)[3]
+            )
+            for f in found
+        ]
+
+    def check(self, question: str) -> list[Any]:
+        return self.found
+
+
+def test_names_that_were_not_found_reach_the_model_and_the_record() -> None:
+    names = Names(("ttl", "absent", "`ttl` is not a parameter of `get`."), ("path", "found", ""))
+    model = ScriptedModel(SAID)
+    outcome = make_generate(model, LINES, commit=COMMIT, names=names)(
+        answer_state({"h": "relevant"}, True), node_call()
+    )
+    system, human = model.seen[0]
+    lookup = human.content.split("# Name lookup\n")[1]
+    assert "- `ttl` is not a parameter of `get`." in lookup and "`path`" not in lookup
+    assert lookup.index("ttl") < lookup.index("# Task")
+    assert "never say that it does not exist" in system.content
+    (draft,) = outcome.update["drafts"]
+    assert draft.lookup == ("`ttl` is not a parameter of `get`.",)
+    assert outcome.decision["lookup"] == [
+        {"name": "ttl", "role": "parameter", "verdict": "absent"},
+        {"name": "path", "role": "parameter", "verdict": "found"},
+    ]
+
+
+def test_a_question_whose_names_all_exist_gets_no_lookup_block() -> None:
+    model = ScriptedModel(SAID)
+    make_generate(model, LINES, commit=COMMIT, names=Names(("path", "found", "")))(
+        answer_state({"h": "relevant"}, True), node_call()
+    )
+    assert "Name lookup" not in model.seen[0][1].content
+
+
+def test_a_refusal_does_not_deny_what_a_dependency_may_define() -> None:
+    """websocket.send_denial_response is real (Starlette's) and got "FastAPI does not appear to
+    provide this" (2026-12-25)."""
+    state = answer_state({"h": "partial"}, False)
+    names = Names(("send_x", "outside", "`send_x` ...", "outside.sockets.Socket"))
+    outcome = make_generate(ScriptedModel("unused"), LINES, commit=COMMIT, names=names)(
+        state, node_call()
+    )
+    (draft,) = outcome.update["drafts"]
+    assert draft.status == "refused" and outcome.decision["model_call"] is False
+    assert "does not appear to provide" not in draft.text
+    assert "itself (at commit 0124309) does not define `send_x`" in draft.text
+    assert "may come from `outside.sockets.Socket`" in draft.text
+    named = Names(("iter_x", "found", "", "outside.sockets.Socket"))  # only the docs mention it
+    outcome = make_generate(ScriptedModel("unused"), LINES, commit=COMMIT, names=named)(
+        state, node_call()
+    )
+    assert "does not define `iter_x`" in outcome.update["drafts"][0].text
+    # an absent name, or none at all, keeps the plain refusal
+    for other in (Names(("ttl", "absent", "...")), Names(), None):
+        plain = make_generate(ScriptedModel("unused"), LINES, commit=COMMIT, names=other)(
+            state, node_call()
+        )
+        assert "does not appear to provide this" in plain.update["drafts"][0].text

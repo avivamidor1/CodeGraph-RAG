@@ -235,3 +235,19 @@ def test_answer_records_each_grading_round() -> None:
     (grade,) = answer.grades
     assert grade["sufficient"] is True and grade["threshold"] == 0.9
     assert (grade["relevant"], grade["chunks"], grade["failed"]) == (1, 1, False)
+
+
+def test_what_the_name_lookup_said_is_evidence_for_the_check() -> None:
+    """R2: "FastAPI has no `ttl`" rests on the lookup, which no chunk holds."""
+    seen: list[list[str]] = []
+
+    class Checker(ScriptedChecker):
+        def check_grounding(self, question, answer, documents):  # type: ignore[no-untyped-def]
+            seen.append([d.page_content for d in documents])
+            return super().check_grounding(question, answer, documents)
+
+    for facts in ((), ("`ttl` is not a parameter of `get`.",)):
+        state = drafted("FastAPI has no `ttl` parameter here.")
+        state["drafts"] = [state["drafts"][-1].model_copy(update={"lookup": facts})]
+        make_grounding_check(Checker([[0.9]]), 0.5)(state, node_call())
+    assert len(seen[1]) == len(seen[0]) + 1 and "`ttl` is not a parameter" in seen[1][-1]

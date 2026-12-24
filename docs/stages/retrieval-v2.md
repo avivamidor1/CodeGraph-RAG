@@ -1,6 +1,6 @@
 # retrieval-v2: more complete answers, fewer wrong claims
 
-**Status:** Phase 1 (diagnosis) done, 2026-12-24. The plan is approved in this order: **R1, R2, R3, R5, then stop and re-estimate** before R4 and R6 to R9. Each fix and its paid run is approved on its own. R1 is done and measured (2026-12-25, results below); R2 waits for approval.
+**Status:** Phase 1 (diagnosis) done, 2026-12-24. The plan is approved in this order: **R1, R2, R3, R5, then stop and re-estimate** before R4 and R6 to R9. Each fix and its paid run is approved on its own. R1 is done and kept. **R2 is built and measured, and stopped at the user's condition** (2026-12-25): one refusal sentence is wrong about a real feature. It waits for the user's decision.
 
 ## Goals, in the user's order
 | # | Goal | Baseline (release-v2, 102 cases) |
@@ -265,15 +265,75 @@ Runs: y fully correct, n incomplete, w wrong claim, ? unscored (Haiku). Evidence
 
 The other 19 did not change on any number. One run each: single cases move by chance, so only the "not found" difference is a finding.
 
+### R2: missing features stated with evidence (2026-12-25, stopped)
+**Change.** `codegraph.graph.names` looks up every code name in the question in the parsed source, with no model: parameters, dictionary keys (of a `TypedDict`), attributes, decorators, modules and what they export. It answers *found*, *absent* (only where the definition is complete), *open* (the function takes `**kwargs`) or *outside* (a dependency that is not indexed may define it). What is not found goes to the answer model and to the self-check. The prompt (v4) says what does not exist as a fact and never denies an *outside* name. When the agent refuses, a name that may come from a dependency gets a sentence that says so. `AGENT_NAME_LOOKUP=false` turns it off.
+
+**Checked for free first**
+- **All real names of the running FastAPI 0.165.2:** 15,214 questions about its own and its re-exported parameters, attributes and modules (`scripts/check_names.py`). No false denial. The first version had 21, from two bugs, now tests.
+- **181 saved questions:** 10 of the 20 missing features are provably absent, 1 is open, 2 may come from Starlette, and 7 write no name that is missing. No answerable question got an *absent*.
+- **It found an existing fault:** today's agent, and so the live site, answers 5 of the 7 Starlette and Pydantic features with "FastAPI does not appear to provide this".
+
+**Measured** on the 20 missing features and 20 real ones (`r2-panel.yaml`), today's agent and the fix, two runs each, Haiku as judge. The answer step was replayed on fixed contexts, not run live as planned: cheaper, and with no noise from the search. The real questions got their contexts from one live run of today's agent.
+
+| Missing features (20) | Before | After | Difference [95%] |
+|---|---|---|---|
+| Fully correct | 62.5 | 70.0 | +7.5 [−10.0, +22.5] |
+| **Completeness** | 45.0 | 54.2 | **+9.2 [+2.1, +16.5], clear** |
+| Wrong claims | 0 | 5.0 | +5.0 [0, +12.5] |
+| Unneeded "not found" | 37.5 | 27.5 | −10.0 [−25.0, +7.5] |
+| Invented features | 0 | 0 | |
+
+| Real features (20) | Before | After | Difference [95%] |
+|---|---|---|---|
+| Fully correct | 70.0 | 60.0 | −10.0 [−22.5, 0] |
+| Wrong claims, denials included | 25.0 | 15.0 | −10.0 [−32.5, +12.5] |
+| Unneeded "not found" | 37.5 | 20.0 | **−17.5 [−27.5, −7.5], clear** |
+| Real features given "does not appear to provide this" | 5 | 0 | |
+
+**Why it stopped: real-19**, `websocket.iter_json()`, in both runs (fixed text, no model):
+
+> FastAPI itself (at commit 0124309) does not define `iter_json`: its own code and documentation searched hold nothing that answers the question. `iter_json` may come from `starlette.websockets.WebSocket`, whose code was not searched, so this does not show that it does not exist.
+
+The judge calls it a denial. Claude, reading it, does not, but the middle part is false: FastAPI's docs list `iter_json` (docs/en/docs/reference/websockets.md:43). real-20 (`delete_cookie`) has the same fault, unmarked. No other answer of the 80 denies a real feature or invents one; all were read.
+
+**Improved**
+| Case | What changed |
+|---|---|
+| conv-022 | Fully correct in both runs, in neither run before |
+| lookup-025, lookup-030, explanation-028 | Fully correct in one of two runs, in neither before; no unneeded remark in lookup-025 and lookup-030 |
+| real-14, real-15, real-16, real-20 | No longer denied (still not helpful: R6) |
+| lookup-027, explanation-030, explanation-031 | More complete, and no unneeded remark |
+| lookup-024, lookup-028, real-01, real-03, real-04, real-07 | Fewer unneeded remarks |
+
+**Got worse**
+| Case | What changed | Reading |
+|---|---|---|
+| explanation-018 | No longer fully correct, in both runs | `@app.cron` may come from Starlette for all the lookup knows, so the refusal no longer says that it does not exist |
+| lookup-025 | A wrong claim in one run: "`timeout=30` has no effect" | It raises an error |
+| conv-020 | A wrong claim in one run, about where the body limit is applied; more complete | A side detail |
+| real-02 | A wrong claim in both runs, about caching details | Narrow; the main point is right |
+| real-18 | A wrong claim in one run: an exception left out. It also says "the lookup says", which the rules forbid | R3's pattern |
+| real-08 | A wrong claim in one run | The judge misread "scheme description" |
+| lookup-026 | An unneeded remark in both runs instead of one | |
+
+- **lookup-024 and explanation-029** were run again, as asked. R1 did not harm them: explanation-029 is fully correct in all four answers, lookup-024 in one of two, before and after.
+- **New wrong claims are a warning:** outside refusals, 5 valid ones in 58 answers the model wrote, against none before. That may be chance, or the firmer tone. R3 is about these patterns and must measure it with Sonnet.
+- **conv-022's closing sentence** says "how the built-in `enable_jwt` method verifies tokens" after an opening that says it is not built in.
+- **Cost:** +$0.00008 an answer. Time: 6.1 s against 5.4 s.
+
+**Proposed to finish R2:** correct the sentence for names that the docs mention, for example: "`iter_json` is named in FastAPI's documentation, but it is defined by Starlette, whose code was not searched, so I cannot say what it does." It is fixed text, so only real-19 and real-20 need judging again (about $0.01).
+
+**For the stop after R5:** the repository's `uv.lock` names the exact versions (Starlette 1.7.0, Pydantic 2.14.4). Looking names up in those sources too would settle `@app.cron` and `enable_jwt` as absent and `iter_json` as real.
+
 ## Sub-tasks
 | # | Sub-task | Details | Effort |
 |---|---|---|---|
 | RV.1 ✅ | Diagnosis | This file | high |
 | RV.2 ✅ | R1: "not found" only for a real gap | Kept; see "Results". A test that shows the problem, the smallest fix, before and after, every case that improved or got worse, then stop | medium |
-| RV.3 | R2: missing features stated with evidence | As above | high |
+| RV.3 ⏸ | R2: missing features stated with evidence | Measured and stopped, not accepted yet; see "Results" | high |
 | RV.4 | R3: writing rules | As above | medium |
 | RV.5 | R5: look up named gaps | As above | high |
-| RV.6 | **Stop and re-estimate** | What the first four fixes gave, and new estimates for the rest. Nothing below starts before the user decides | medium |
+| RV.6 | **Stop and re-estimate** | What the first four fixes gave, and new estimates for the rest. Also R1's remaining unneeded remarks, the "partial" badge, and looking names up in the locked dependencies. Nothing below starts before the user decides | medium |
 | RV.7 | R4: the self-check | Saved answers first; as above | high |
 | RV.8 | R6: no bare refusal while there are chunks | After R2; as above | medium |
 | RV.9 | R7: graph | As above | high |
@@ -288,4 +348,9 @@ The other 19 did not change on any number. One run each: single cases move by ch
 | R1: one try on 11 dev questions | $0.026 |
 | R1: the panel, both arms | $0.166 |
 | R1: Haiku judges both arms | $0.072 |
-| **Total** | **$0.263** |
+| R2: the whole agent on 6 dev questions | $0.025 |
+| R2: the real questions once, for their contexts | $0.066 |
+| R2: a first attempt over the rate limit, answers lost | $0.144 |
+| R2: the panel, four runs | $0.242 |
+| R2: Haiku judges all of it | $0.098 |
+| **Total** | **$0.838** ($0.263 for R1, $0.574 of $1.00 for R2) |

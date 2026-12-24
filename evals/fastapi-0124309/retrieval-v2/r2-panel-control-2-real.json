@@ -1,0 +1,2675 @@
+{
+ "format": "release-v2-panel",
+ "system": "answer panel r2-panel control-2",
+ "agent_prompt_version": "v3",
+ "config": {
+  "agent_prompt_version": "v3",
+  "decider_prompt_version": "v3",
+  "config": {
+   "top_k": 10,
+   "max_context_chunks": 20,
+   "merge_rerank": true,
+   "bridge_pins": 2,
+   "bridge_endpoint_depth": 10,
+   "graph_max_tool_calls": 4,
+   "graph_max_rounds": 2,
+   "sufficient_thresholds": [
+    [
+     "jev",
+     0.9
+    ],
+    [
+     "llm",
+     0.8
+    ]
+   ],
+   "supported_threshold": 0.5,
+   "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+   "answer_model": "claude-haiku-5-5",
+   "planner_model": "claude-haiku-5-5",
+   "planner_cache": true,
+   "context_trim": {
+    "test_max_lines": 30,
+    "test_window": 3,
+    "outline_max_entries": 12
+   }
+  },
+  "options": {
+   "max_rewrites": 1,
+   "apply_test_policy": false,
+   "route_fallback_confidence": null,
+   "extract_entities": true,
+   "test_weight": null,
+   "rerank_depth": null,
+   "force_route": null,
+   "grade": true,
+   "revise": true
+  },
+  "replay": {
+   "from": "release-v2-baseline-1",
+   "round": null,
+   "variant": {
+    "name": "control-2",
+    "description": "",
+    "answer": {
+     "model": null,
+     "effort": null,
+     "thinking": null,
+     "max_tokens": null,
+     "fallbacks": null
+    },
+    "context": {
+     "chunks": "all",
+     "budget_tokens": null,
+     "test_max_lines": null,
+     "test_window": 3,
+     "outline_max_entries": null
+    }
+   }
+  }
+ },
+ "dataset": {
+  "name": "release-v2",
+  "version": "v2",
+  "sha256": "091d08d3dda35ac1bcd38703403dc1c2bd7f50909d7a5b9206d8b4a9d9abddef",
+  "sources": {
+   "v1_items": "322786f973e97543778ea2e122f3d552875df619d709b889ca3003783303a93a",
+   "v1_key_points": "ee0431b64801de78f7298a5b009bc9b1e51147369374e95b26b5b80eb0e0a4fd",
+   "verified_source": "d8757758256a106e89e011664ba40d4cd907ddd019e658d46aa9c2e6d5c85eab",
+   "verified_items": "7cbd99aab0b4bb4d164d348178c8dee854ef60810cb87d600cc16a9ae30aeb14",
+   "verified_key_points": "f1238dc82223910545dc9105ea88e3e3bc8eb51c6f82e820762368cbf736a0fa",
+   "conversations": "e6e3b3cf4a03dea955e6fdf44a334d08137a4b8211db35de690b2b1da1a3852e",
+   "key_points_v2": "101094bcc89b43b3543f4acd872133dcca92e0262a0fa68ec0c3f30a7a26648b",
+   "questions_v2": "ed2ccb318c10cb8a7dc00451c400df5675fa562567958b24dc68aa62062ec81c",
+   "items_v2": "44f63cc579fc6bb9e2cb690b1492e90c374f13f7eee9f736972813bdc131f61f",
+   "conversations_v2": "7611f743238cfeef5565d66ce78d7904be1d26c0d1893773bc7b076c11e8688b"
+  }
+ },
+ "created_at": "2026-12-24T22:24:21+00:00",
+ "wall_seconds": 56.3,
+ "questions": [
+  {
+   "id": "real-01",
+   "answer": {
+    "question": "What does FastAPI(separate_input_output_schemas=False) change in the generated OpenAPI?",
+    "answer": "With `separate_input_output_schemas=False`, FastAPI uses one schema for a model's input and output instead of splitting them. The docs say that for the `Item` model this gives a single schema for both, with `description` marked as not required (docs/en/docs/how-to/separate-openapi-schemas.md:86; docs/en/docs/how-to/separate-openapi-schemas.md:98). The default is `True`, and the parameter is described as generating separate schemas only when the results would be more precise (fastapi/applications.py:789-794; fastapi/applications.py:822). In the flag-off test, the request body and the response both reference `#/components/schemas/Item` (tests/test_openapi_separate_input_output_schemas.py:605; tests/test_openapi_separate_input_output_schemas.py:615). The flag is passed from `get_openapi` into definition generation and into each path operation (fastapi/openapi/utils.py:612-619; fastapi/openapi/utils.py:623-629).\n\nModels with computed fields are still split when the flag is off. The flag-off snapshot still contains `WithComputedField-Input` and `WithComputedField-Output` (tests/test_openapi_separate_input_output_schemas.py:824; tests/test_openapi_separate_input_output_schemas.py:830). The computed-field tests with the flag off expect `Envelope-Input` for the request body and `Envelope-Output` for the response (tests/test_computed_fields.py:155-160).",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "docs/en/docs/how-to/separate-openapi-schemas.md:86",
+      "file_path": "docs/en/docs/how-to/separate-openapi-schemas.md",
+      "start_line": 86,
+      "end_line": 86,
+      "chunk_id": "docs/en/docs/how-to/separate-openapi-schemas.md#do-not-separate-schemas"
+     },
+     {
+      "text": "docs/en/docs/how-to/separate-openapi-schemas.md:98",
+      "file_path": "docs/en/docs/how-to/separate-openapi-schemas.md",
+      "start_line": 98,
+      "end_line": 98,
+      "chunk_id": "docs/en/docs/how-to/separate-openapi-schemas.md#same-schema-for-input-and-output-models-in-docs"
+     },
+     {
+      "text": "fastapi/applications.py:789-794",
+      "file_path": "fastapi/applications.py",
+      "start_line": 789,
+      "end_line": 794,
+      "chunk_id": "fastapi.applications.FastAPI.__init__#part5"
+     },
+     {
+      "text": "fastapi/applications.py:822",
+      "file_path": "fastapi/applications.py",
+      "start_line": 822,
+      "end_line": 822,
+      "chunk_id": "fastapi.applications.FastAPI.__init__#part5"
+     },
+     {
+      "text": "tests/test_openapi_separate_input_output_schemas.py:605",
+      "file_path": "tests/test_openapi_separate_input_output_schemas.py",
+      "start_line": 605,
+      "end_line": 605,
+      "chunk_id": "tests.test_openapi_separate_input_output_schemas.test_openapi_schema_no_separate#part1"
+     },
+     {
+      "text": "tests/test_openapi_separate_input_output_schemas.py:615",
+      "file_path": "tests/test_openapi_separate_input_output_schemas.py",
+      "start_line": 615,
+      "end_line": 615,
+      "chunk_id": "tests.test_openapi_separate_input_output_schemas.test_openapi_schema_no_separate#part1"
+     },
+     {
+      "text": "fastapi/openapi/utils.py:612-619",
+      "file_path": "fastapi/openapi/utils.py",
+      "start_line": 612,
+      "end_line": 619,
+      "chunk_id": "fastapi.openapi.utils.get_openapi"
+     },
+     {
+      "text": "fastapi/openapi/utils.py:623-629",
+      "file_path": "fastapi/openapi/utils.py",
+      "start_line": 623,
+      "end_line": 629,
+      "chunk_id": "fastapi.openapi.utils.get_openapi"
+     },
+     {
+      "text": "tests/test_openapi_separate_input_output_schemas.py:824",
+      "file_path": "tests/test_openapi_separate_input_output_schemas.py",
+      "start_line": 824,
+      "end_line": 824,
+      "chunk_id": "tests.test_openapi_separate_input_output_schemas.test_openapi_schema_no_separate#part3"
+     },
+     {
+      "text": "tests/test_openapi_separate_input_output_schemas.py:830",
+      "file_path": "tests/test_openapi_separate_input_output_schemas.py",
+      "start_line": 830,
+      "end_line": 830,
+      "chunk_id": "tests.test_openapi_separate_input_output_schemas.test_openapi_schema_no_separate#part3"
+     },
+     {
+      "text": "tests/test_computed_fields.py:155-160",
+      "file_path": "tests/test_computed_fields.py",
+      "start_line": 155,
+      "end_line": 160,
+      "chunk_id": "tests.test_computed_fields.test_nested_computed_field_schemas"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What does FastAPI(separate_input_output_schemas=False) change in the generated OpenAPI?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "docs/en/docs/how-to/separate-openapi-schemas.md#do-not-separate-schemas",
+     "tests.test_openapi_separate_input_output_schemas.test_openapi_schema_no_separate#part1",
+     "docs/en/docs/how-to/separate-openapi-schemas.md#same-schema-for-input-and-output-models-in-docs",
+     "tests.test_computed_fields.test_nested_computed_field_schemas",
+     "fastapi.applications.FastAPI.__init__#part5",
+     "tests.test_openapi_separate_input_output_schemas.test_openapi_schema_no_separate#part3",
+     "docs_src.separate_openapi_schemas.tutorial002",
+     "tests.test_openapi_separate_input_output_schemas.test_openapi_schema_no_separate#part2",
+     "docs/en/docs/release-notes.md#features-41",
+     "tests.test_computed_fields.test_computed_field_with_after_model_validator",
+     "tests.test_computed_fields.test_recursive_computed_field_schemas",
+     "fastapi.openapi.utils.get_openapi",
+     "fastapi.openapi.utils.get_openapi_path#part1"
+    ],
+    "context_tokens": 8876,
+    "gaps": [
+     {
+      "missing": "the function that builds definitions and decides whether input and output models are split, which is where the flag takes effect",
+      "names": [
+       "get_definitions"
+      ],
+      "asked": true
+     }
+    ],
+    "usage": {
+     "input": 23378,
+     "output": 2212
+    },
+    "cost_usd": 0.002770138,
+    "elapsed_ms": 9578.4,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 9291.1,
+      "usage": {
+       "input": 13039,
+       "output": 2064
+      },
+      "cost_usd": 0.0023359,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 13039,
+         "output": 2064
+        },
+        "cost_usd": 0.0023359,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 281.1,
+      "usage": {
+       "input": 10339,
+       "output": 148
+      },
+      "cost_usd": 0.000434238,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 10339,
+         "output": 148
+        },
+        "cost_usd": 0.000434238,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "1ca536a60ebf2fdb891ed26be77e3712",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/1ca536a60ebf2fdb891ed26be77e3712"
+   },
+   "case": "real-01",
+   "group": "real_feature"
+  },
+  {
+   "id": "real-02",
+   "answer": {
+    "question": "What happens with Depends(get_settings, use_cache=False) when several dependencies in one request need get_settings?",
+    "answer": "With `use_cache=False`, FastAPI does not reuse a stored value for that dependency. The docs say that setting `use_cache=False` ensures the dependency is called at every step where it is declared in the same request, instead of using the cached value (docs/en/docs/tutorial/dependencies/sub-dependencies.md:63). In the solver, a sub-dependency's cached value is used only when `sub_dependant.use_cache` is true and the key is already in the cache (fastapi/dependencies/utils.py:743-744). When it is false, the callable runs again each time it is reached (fastapi/dependencies/utils.py:745-768), and the result is stored only if the key is not yet in the cache (fastapi/dependencies/utils.py:771-772). The `use_cache` setting is carried from `Depends` into the sub-dependant when the dependency tree is built (fastapi/dependencies/utils.py:360). The cache test shows the same outcome: with `use_cache=False` the endpoint receives two different values, and the generator is entered twice (tests/test_dependency_concurrency.py:267-277). For `get_settings` specifically, a `@lru_cache` decorator is what makes it return one shared `Settings` object (docs/en/docs/advanced/settings.md:251), so `use_cache=False` only changes how often FastAPI calls the function, not what the function returns. The context does not show `get_settings` or its `Settings` class, so this part relies on the general mechanism.\n\nNot found in the context: the exact body of `get_settings` and whether its `lru_cache` decorator would change the result when `use_cache=False` is set.",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "docs/en/docs/tutorial/dependencies/sub-dependencies.md:63",
+      "file_path": "docs/en/docs/tutorial/dependencies/sub-dependencies.md",
+      "start_line": 63,
+      "end_line": 63,
+      "chunk_id": "docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:743-744",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 743,
+      "end_line": 744,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:745-768",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 745,
+      "end_line": 768,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:771-772",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 771,
+      "end_line": 772,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:360",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 360,
+      "end_line": 360,
+      "chunk_id": "fastapi.dependencies.utils.get_dependant"
+     },
+     {
+      "text": "tests/test_dependency_concurrency.py:267-277",
+      "file_path": "tests/test_dependency_concurrency.py",
+      "start_line": 267,
+      "end_line": 277,
+      "chunk_id": "tests.test_dependency_concurrency.test_cached_reuse_and_separate_executions_with_default_dependencies"
+     },
+     {
+      "text": "docs/en/docs/advanced/settings.md:251",
+      "file_path": "docs/en/docs/advanced/settings.md",
+      "start_line": 251,
+      "end_line": 251,
+      "chunk_id": "docs/en/docs/advanced/settings.md#creating-the-settings-only-once-with-lru-cache"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What happens with Depends(get_settings, use_cache=False) when several dependencies in one request need get_settings?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times",
+     "fastapi.param_functions.Depends",
+     "fastapi.dependencies.utils.solve_dependencies#part1",
+     "tests.test_dependency_concurrency.test_cached_reuse_and_separate_executions_with_default_dependencies",
+     "docs/en/docs/release-notes.md#0280-2019-06-05",
+     "docs/en/docs/advanced/settings.md#creating-the-settings-only-once-with-lru-cache",
+     "docs/en/docs/advanced/advanced-dependencies.md#dependencies-that-need-more-than-one-resource",
+     "fastapi.param_functions.Security",
+     "tests.test_dependency_cache.get_sub_counter_no_cache",
+     "tests.test_dependency_cache",
+     "fastapi.dependencies.utils.get_dependant"
+    ],
+    "context_tokens": 8113,
+    "gaps": [
+     {
+      "missing": "the get_settings function and the Settings class from the settings tutorial, to see the exact dependency used in the question",
+      "names": [
+       "get_settings",
+       "Settings",
+       "app03"
+      ],
+      "asked": true
+     }
+    ],
+    "usage": {
+     "input": 22474,
+     "output": 778
+    },
+    "cost_usd": 0.0020212500000000005,
+    "elapsed_ms": 3718.9,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 3330.7,
+      "usage": {
+       "input": 13299,
+       "output": 612
+      },
+      "cost_usd": 0.0016359000000000002,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 13299,
+         "output": 612
+        },
+        "cost_usd": 0.0016359000000000002,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 382.4,
+      "usage": {
+       "input": 9175,
+       "output": 166
+      },
+      "cost_usd": 0.00038535,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 9175,
+         "output": 166
+        },
+        "cost_usd": 0.00038535,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "b74d8b566c6316b1d3d38dab18d1222c",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/b74d8b566c6316b1d3d38dab18d1222c"
+   },
+   "case": "real-02",
+   "group": "real_feature"
+  },
+  {
+   "id": "real-03",
+   "answer": {
+    "question": "How does @app.get(\"/items/{id}\", response_model_exclude_unset=True) change the response?",
+    "answer": "Setting `response_model_exclude_unset=True` makes the response include only the fields that were actually set, so default values are left out (docs/en/docs/tutorial/response-model.md:239-243). For the item with ID `foo`, which stores only a name and price, the response is just `name` and `price` (docs/en/docs/tutorial/response-model.md:245-252; docs_src/response_model/tutorial004.py:16). Fields given explicitly are still returned even when they equal the default: the `bar` item keeps its `tax`, and the `baz` item keeps its `description`, `tax`, and `tags` (docs/en/docs/tutorial/response-model.md:267-280, 284-300). The flag is passed through to the serializer, which applies it when building the response (fastapi/routing.py:337, 364).",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "docs/en/docs/tutorial/response-model.md:239-243",
+      "file_path": "docs/en/docs/tutorial/response-model.md",
+      "start_line": 239,
+      "end_line": 243,
+      "chunk_id": "docs/en/docs/tutorial/response-model.md#use-the-response-model-exclude-unset-parameter"
+     },
+     {
+      "text": "docs/en/docs/tutorial/response-model.md:245-252",
+      "file_path": "docs/en/docs/tutorial/response-model.md",
+      "start_line": 245,
+      "end_line": 252,
+      "chunk_id": "docs/en/docs/tutorial/response-model.md#use-the-response-model-exclude-unset-parameter"
+     },
+     {
+      "text": "docs_src/response_model/tutorial004.py:16",
+      "file_path": "docs_src/response_model/tutorial004.py",
+      "start_line": 16,
+      "end_line": 16,
+      "chunk_id": "docs_src.response_model.tutorial004"
+     },
+     {
+      "text": "docs/en/docs/tutorial/response-model.md:267-280",
+      "file_path": "docs/en/docs/tutorial/response-model.md",
+      "start_line": 267,
+      "end_line": 280,
+      "chunk_id": "docs/en/docs/tutorial/response-model.md#use-the-response-model-exclude-unset-parameter"
+     },
+     {
+      "text": "fastapi/routing.py:337",
+      "file_path": "fastapi/routing.py",
+      "start_line": 337,
+      "end_line": 337,
+      "chunk_id": "fastapi.routing.serialize_response"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "How does @app.get(\"/items/{id}\", response_model_exclude_unset=True) change the response?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "docs/en/docs/tutorial/response-model.md#use-the-response-model-exclude-unset-parameter",
+     "fastapi.applications.FastAPI.options#part2",
+     "fastapi.applications.FastAPI.get#part2",
+     "fastapi.routing.APIRouter.get#part2",
+     "fastapi.routing.APIRouter.options#part2",
+     "fastapi.applications.FastAPI.put#part2",
+     "fastapi.applications.FastAPI.delete#part2",
+     "fastapi.routing.serialize_response",
+     "docs/en/docs/release-notes.md#01480-2026-10-19",
+     "docs_src.response_model.tutorial004",
+     "docs_src.response_model.tutorial004.read_item",
+     "tests.test_serialize_response_model.get_coerce_exclude_unset",
+     "tests.test_serialize_response_model",
+     "tests.test_serialize_response_model.get_validdict_exclude_unset",
+     "tests.test_serialize_response_model.get_valid_exclude_unset"
+    ],
+    "context_tokens": 12916,
+    "gaps": [
+     {
+      "missing": "ModelField.serialize implementation that applies exclude_unset",
+      "names": [
+       "ModelField.serialize",
+       "serialize_json"
+      ],
+      "asked": false
+     }
+    ],
+    "usage": {
+     "input": 31969,
+     "output": 1032
+    },
+    "cost_usd": 0.0029720560000000003,
+    "elapsed_ms": 4797.7,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 4514.7,
+      "usage": {
+       "input": 19851,
+       "output": 956
+      },
+      "cost_usd": 0.0024631,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 19851,
+         "output": 956
+        },
+        "cost_usd": 0.0024631,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 277.4,
+      "usage": {
+       "input": 12118,
+       "output": 76
+      },
+      "cost_usd": 0.000508956,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 12118,
+         "output": 76
+        },
+        "cost_usd": 0.000508956,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "c863c952b88d309a3d3d1619e7342149",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/c863c952b88d309a3d3d1619e7342149"
+   },
+   "case": "real-03",
+   "group": "real_feature"
+  },
+  {
+   "id": "real-04",
+   "answer": {
+    "question": "What does app.include_router(router, generate_unique_id_function=my_func) do?",
+    "answer": "Passing `generate_unique_id_function` to `app.include_router` sets the ID function for the included router's path operations. `FastAPI.include_router` forwards it unchanged to `self.router.include_router` (fastapi/applications.py:1781-1791). `APIRouter.include_router` then passes it into `_RouterIncludeContext.for_include` (fastapi/routing.py:3603-3614). There, the value is resolved with `get_value_or_default(generate_unique_id_function, parent_router.generate_unique_id_function)`, so an explicitly passed function takes precedence over the parent router's setting, and the parent's setting is used only when the argument is left at its default (fastapi/routing.py:1440-1442). The parameter is documented as a way to customize the unique IDs shown in the generated OpenAPI (fastapi/applications.py:1723-1737). A test named `test_router_include_overrides_generate_unique_id` sets different functions on the app, the router, and the include call, which matches this override behavior (tests/test_generate_unique_id_function.py:452-466), though the snapshot output is not shown in the context.",
+    "status": "answered",
+    "citations": [
+     {
+      "text": "fastapi/applications.py:1781-1791",
+      "file_path": "fastapi/applications.py",
+      "start_line": 1781,
+      "end_line": 1791,
+      "chunk_id": "fastapi.applications.FastAPI.include_router#part2"
+     },
+     {
+      "text": "fastapi/routing.py:3603-3614",
+      "file_path": "fastapi/routing.py",
+      "start_line": 3603,
+      "end_line": 3614,
+      "chunk_id": "fastapi.routing.APIRouter.include_router#part2"
+     },
+     {
+      "text": "fastapi/routing.py:1440-1442",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1440,
+      "end_line": 1442,
+      "chunk_id": "fastapi.routing._RouterIncludeContext.for_include"
+     },
+     {
+      "text": "fastapi/applications.py:1723-1737",
+      "file_path": "fastapi/applications.py",
+      "start_line": 1723,
+      "end_line": 1737,
+      "chunk_id": "fastapi.applications.FastAPI.include_router#part1"
+     },
+     {
+      "text": "tests/test_generate_unique_id_function.py:452-466",
+      "file_path": "tests/test_generate_unique_id_function.py",
+      "start_line": 452,
+      "end_line": 466,
+      "chunk_id": "tests.test_generate_unique_id_function.test_router_include_overrides_generate_unique_id#part1"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What does app.include_router(router, generate_unique_id_function=my_func) do?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "fastapi.applications.FastAPI.include_router#part1",
+     "fastapi.routing.APIRouter.include_router#part1",
+     "fastapi.routing.APIRouter.include_router#part2",
+     "fastapi.applications.FastAPI.include_router#part2",
+     "tests.test_generate_unique_id_function.test_router_include_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_subrouter_top_level_include_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_router_overrides_generate_unique_id#part1",
+     "fastapi.routing._RouterIncludeContext.for_include",
+     "tests.test_generate_unique_id_function.test_app_path_operation_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_router_path_operation_overrides_generate_unique_id#part1"
+    ],
+    "context_tokens": 7431,
+    "gaps": null,
+    "usage": {
+     "input": 20293,
+     "output": 1001
+    },
+    "cost_usd": 0.00199617,
+    "elapsed_ms": 4646.1,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 4405.7,
+      "usage": {
+       "input": 12058,
+       "output": 889
+      },
+      "cost_usd": 0.0016503,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 12058,
+         "output": 889
+        },
+        "cost_usd": 0.0016503,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 234.4,
+      "usage": {
+       "input": 8235,
+       "output": 112
+      },
+      "cost_usd": 0.00034587,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 8235,
+         "output": 112
+        },
+        "cost_usd": 0.00034587,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "48ef5dd46f5fa3f94df579066e9897e5",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/48ef5dd46f5fa3f94df579066e9897e5"
+   },
+   "case": "real-04",
+   "group": "real_feature"
+  },
+  {
+   "id": "real-05",
+   "answer": {
+    "question": "What does my dependency receive from APIKeyHeader(name=\"X-Key\", auto_error=False) when the header is missing?",
+    "answer": "When the header is missing, your dependency receives `None`. `APIKeyHeader.__call__` reads the header with `request.headers.get(self.model.name)` and passes the result to `check_api_key` (fastapi/security/api_key.py:230-232). With no header, that value is falsy, so `check_api_key` skips the error branch and returns `None` when `auto_error` is false (fastapi/security/api_key.py:47-52). The class docstring for `auto_error` says the same: when it is `False`, the dependency result will be `None` instead of an error (fastapi/security/api_key.py:207-213).",
+    "status": "answered",
+    "citations": [
+     {
+      "text": "fastapi/security/api_key.py:230-232",
+      "file_path": "fastapi/security/api_key.py",
+      "start_line": 230,
+      "end_line": 232,
+      "chunk_id": "fastapi.security.api_key.APIKeyHeader.__call__"
+     },
+     {
+      "text": "fastapi/security/api_key.py:47-52",
+      "file_path": "fastapi/security/api_key.py",
+      "start_line": 47,
+      "end_line": 52,
+      "chunk_id": "fastapi.security.api_key.APIKeyBase.check_api_key"
+     },
+     {
+      "text": "fastapi/security/api_key.py:207-213",
+      "file_path": "fastapi/security/api_key.py",
+      "start_line": 207,
+      "end_line": 213,
+      "chunk_id": "fastapi.security.api_key.APIKeyHeader.__init__"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What does my dependency receive from APIKeyHeader(name=\"X-Key\", auto_error=False) when the header is missing?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "fastapi.security.api_key.APIKeyHeader.__init__",
+     "fastapi.security.api_key.APIKeyHeader",
+     "fastapi.security.api_key.APIKeyQuery.__init__",
+     "fastapi.security.api_key.APIKeyBase.check_api_key",
+     "fastapi.security.api_key.APIKeyCookie.__init__",
+     "fastapi.security.api_key.APIKeyHeader.__call__",
+     "tests.test_security_api_key_header_optional",
+     "tests.test_tutorial.test_dependencies.test_tutorial012.test_get_no_headers_items",
+     "tests.test_tutorial.test_dependencies.test_tutorial012.test_get_no_headers_users",
+     "fastapi.security.oauth2.OAuth2.__init__"
+    ],
+    "context_tokens": 3414,
+    "gaps": null,
+    "usage": {
+     "input": 9631,
+     "output": 476
+    },
+    "cost_usd": 0.00092124,
+    "elapsed_ms": 2341.2,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 2142.3,
+      "usage": {
+       "input": 5461,
+       "output": 400
+      },
+      "cost_usd": 0.0007461,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 5461,
+         "output": 400
+        },
+        "cost_usd": 0.0007461,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 194.7,
+      "usage": {
+       "input": 4170,
+       "output": 76
+      },
+      "cost_usd": 0.00017514,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 4170,
+         "output": 76
+        },
+        "cost_usd": 0.00017514,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "a1f26e0699073ff891b30ba6c922c6d8",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/a1f26e0699073ff891b30ba6c922c6d8"
+   },
+   "case": "real-05",
+   "group": "real_feature"
+  },
+  {
+   "id": "real-06",
+   "answer": {
+    "question": "What JSON does the client have to send for item: Annotated[Item, Body(embed=True)]?",
+    "answer": "The client must send a JSON object with a single key `item`, and the model's fields sit inside that key. The docs show the expected body as `{\"item\": {\"name\": \"Foo\", \"description\": \"The pretender\", \"price\": 42.0, \"tax\": 3.2}}` (docs/en/docs/tutorial/body-multiple-params.md:137-148). Without `embed=True`, FastAPI expects the model's fields directly at the top level, as shown in the contrasting example (docs/en/docs/tutorial/body-multiple-params.md:150-159). The same `Body(embed=True)` annotation appears in the example app that declares `item` as a body parameter (docs_src/body_multiple_params/tutorial005.py:16-19). The test confirms this shape: posting `{\"data\": {\"count\": 1}}` with an alias choice of `\"item\"` or `\"data\"` succeeds, and the error location is `[\"body\", \"data\", \"count\"]` (tests/test_body_alias_choices.py:196-225).",
+    "status": "answered",
+    "citations": [
+     {
+      "text": "docs/en/docs/tutorial/body-multiple-params.md:137-148",
+      "file_path": "docs/en/docs/tutorial/body-multiple-params.md",
+      "start_line": 137,
+      "end_line": 148,
+      "chunk_id": "docs/en/docs/tutorial/body-multiple-params.md#embed-a-single-body-parameter"
+     },
+     {
+      "text": "docs/en/docs/tutorial/body-multiple-params.md:150-159",
+      "file_path": "docs/en/docs/tutorial/body-multiple-params.md",
+      "start_line": 150,
+      "end_line": 159,
+      "chunk_id": "docs/en/docs/tutorial/body-multiple-params.md#embed-a-single-body-parameter"
+     },
+     {
+      "text": "docs_src/body_multiple_params/tutorial005.py:16-19",
+      "file_path": "docs_src/body_multiple_params/tutorial005.py",
+      "start_line": 16,
+      "end_line": 19,
+      "chunk_id": "docs_src.body_multiple_params.tutorial005.update_item"
+     },
+     {
+      "text": "tests/test_body_alias_choices.py:196-225",
+      "file_path": "tests/test_body_alias_choices.py",
+      "start_line": 196,
+      "end_line": 225,
+      "chunk_id": "tests.test_body_alias_choices.test_model_body_alias_choice_preserves_nested_errors"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What JSON does the client have to send for item: Annotated[Item, Body(embed=True)]?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "docs/en/docs/tutorial/body-multiple-params.md#embed-a-single-body-parameter",
+     "docs_src.pydantic_v1_in_v2.tutorial004",
+     "docs_src.body_fields.tutorial001",
+     "docs_src.body_multiple_params.tutorial005",
+     "tests.test_body_alias_choices.test_model_body_alias_choice_preserves_nested_errors",
+     "docs_src.pydantic_v1_in_v2.tutorial004.create_item",
+     "docs_src.body_multiple_params.tutorial005.update_item",
+     "docs_src.body_fields.tutorial001.update_item",
+     "docs_src.body_multiple_params.tutorial005_non_an"
+    ],
+    "context_tokens": 1433,
+    "gaps": null,
+    "usage": {
+     "input": 6125,
+     "output": 415
+    },
+    "cost_usd": 0.000592214,
+    "elapsed_ms": 1862.8,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 1653.3,
+      "usage": {
+       "input": 3008,
+       "output": 321
+      },
+      "cost_usd": 0.0004613,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 3008,
+         "output": 321
+        },
+        "cost_usd": 0.0004613,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 203.1,
+      "usage": {
+       "input": 3117,
+       "output": 94
+      },
+      "cost_usd": 0.00013091400000000001,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 3117,
+         "output": 94
+        },
+        "cost_usd": 0.00013091400000000001,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "df7980a99760447870f56d84ee706c6b",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/df7980a99760447870f56d84ee706c6b"
+   },
+   "case": "real-06",
+   "group": "real_feature"
+  },
+  {
+   "id": "real-07",
+   "answer": {
+    "question": "What is the effect of APIRouter(redirect_slashes=False)?",
+    "answer": "With `redirect_slashes=False`, a `APIRouter` does not redirect a request whose trailing slash differs from a route's path. The parameter defaults to `True` and is documented as controlling whether slashes are detected and redirected when the client doesn't use the same format (fastapi/routing.py:2533-2541). The router stores it through the Starlette base constructor (fastapi/routing.py:2717). The redirect branch in `app` runs only when `self.redirect_slashes` is true (fastapi/routing.py:2947). So when no route matches exactly, the request skips the redirect and falls through to the low-priority match and then to `self.default` (fastapi/routing.py:2979-3008). The test confirms this: with redirects disabled, `/hello` returns 404 while `/hello/` still returns 200 (tests/test_router_redirect_slashes.py:36-40). The enabled case returns 307 for `/hello` (tests/test_router_redirect_slashes.py:20-21). The test uses `FastAPI(redirect_slashes=False)`, which the application forwards to its router (fastapi/applications.py:1010).",
+    "status": "answered",
+    "citations": [
+     {
+      "text": "fastapi/routing.py:2533-2541",
+      "file_path": "fastapi/routing.py",
+      "start_line": 2533,
+      "end_line": 2541,
+      "chunk_id": "fastapi.routing.APIRouter.__init__#part1"
+     },
+     {
+      "text": "fastapi/routing.py:2717",
+      "file_path": "fastapi/routing.py",
+      "start_line": 2717,
+      "end_line": 2717,
+      "chunk_id": "fastapi.routing.APIRouter.__init__#part3"
+     },
+     {
+      "text": "fastapi/routing.py:2947",
+      "file_path": "fastapi/routing.py",
+      "start_line": 2947,
+      "end_line": 2947,
+      "chunk_id": "fastapi.routing.APIRouter.app"
+     },
+     {
+      "text": "fastapi/routing.py:2979-3008",
+      "file_path": "fastapi/routing.py",
+      "start_line": 2979,
+      "end_line": 3008,
+      "chunk_id": "fastapi.routing.APIRouter.app"
+     },
+     {
+      "text": "tests/test_router_redirect_slashes.py:36-40",
+      "file_path": "tests/test_router_redirect_slashes.py",
+      "start_line": 36,
+      "end_line": 40,
+      "chunk_id": "tests.test_router_redirect_slashes.test_redirect_slashes_disabled"
+     },
+     {
+      "text": "tests/test_router_redirect_slashes.py:20-21",
+      "file_path": "tests/test_router_redirect_slashes.py",
+      "start_line": 20,
+      "end_line": 21,
+      "chunk_id": "tests.test_router_redirect_slashes.test_redirect_slashes_enabled"
+     },
+     {
+      "text": "fastapi/applications.py:1010",
+      "file_path": "fastapi/applications.py",
+      "start_line": 1010,
+      "end_line": 1010,
+      "chunk_id": "fastapi.applications.FastAPI.__init__#part7"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What is the effect of APIRouter(redirect_slashes=False)?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "tests.test_router_redirect_slashes.test_redirect_slashes_disabled",
+     "fastapi.routing.APIRouter.__init__#part1",
+     "fastapi.routing.APIRouter.app",
+     "tests.test_router_redirect_slashes.test_redirect_slashes_enabled",
+     "fastapi.routing.APIRouter.__init__#part3",
+     "fastapi.applications.FastAPI.__init__#part3",
+     "tests.test_router_redirect_slashes.test_redirect_slashes_disabled.<locals>.hello_page",
+     "fastapi.routing.APIRouter#part1",
+     "fastapi.applications.FastAPI.__init__#part7"
+    ],
+    "context_tokens": 8840,
+    "gaps": null,
+    "usage": {
+     "input": 22896,
+     "output": 1078
+    },
+    "cost_usd": 0.002236428,
+    "elapsed_ms": 5097.9,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 4852.1,
+      "usage": {
+       "input": 13962,
+       "output": 930
+      },
+      "cost_usd": 0.0018612,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 13962,
+         "output": 930
+        },
+        "cost_usd": 0.0018612,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 239.7,
+      "usage": {
+       "input": 8934,
+       "output": 148
+      },
+      "cost_usd": 0.000375228,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 8934,
+         "output": 148
+        },
+        "cost_usd": 0.000375228,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "8996a7d0e605b02b10522b5a538111e0",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/8996a7d0e605b02b10522b5a538111e0"
+   },
+   "case": "real-07",
+   "group": "real_feature"
+  },
+  {
+   "id": "real-08",
+   "answer": {
+    "question": "What is HTTPBearer(bearerFormat=\"JWT\") used for?",
+    "answer": "`bearerFormat` is an optional label for the token format, and `HTTPBearer` stores it in its OpenAPI security-scheme model (fastapi/security/http.py:259; fastapi/security/http.py:301). The OpenAPI `HTTPBearer` model has a `bearerFormat` field that defaults to `None` (fastapi/openapi/models.py:350). It does not change authentication: `__call__` only reads the `Authorization` header, splits off the scheme and credentials, checks that the scheme is `bearer`, and returns `HTTPAuthorizationCredentials` (fastapi/security/http.py:305-320).\n\nNot found in the context: how the `bearerFormat` value appears in the generated OpenAPI output when set to \"JWT\".",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "fastapi/security/http.py:259",
+      "file_path": "fastapi/security/http.py",
+      "start_line": 259,
+      "end_line": 259,
+      "chunk_id": "fastapi.security.http.HTTPBearer.__init__"
+     },
+     {
+      "text": "fastapi/security/http.py:301",
+      "file_path": "fastapi/security/http.py",
+      "start_line": 301,
+      "end_line": 301,
+      "chunk_id": "fastapi.security.http.HTTPBearer.__init__"
+     },
+     {
+      "text": "fastapi/openapi/models.py:350",
+      "file_path": "fastapi/openapi/models.py",
+      "start_line": 350,
+      "end_line": 350,
+      "chunk_id": "fastapi.openapi.models.HTTPBearer"
+     },
+     {
+      "text": "fastapi/security/http.py:305-320",
+      "file_path": "fastapi/security/http.py",
+      "start_line": 305,
+      "end_line": 320,
+      "chunk_id": "fastapi.security.http.HTTPBearer.__call__"
+     }
+    ],
+    "grounded": false,
+    "unsupported": [
+     "`bearerFormat` is an optional label for the token format, and `HTTPBearer` stores it in its OpenAPI security-scheme model (fastapi/security/http.py:259; fastapi/security/http.py:301)."
+    ],
+    "revised": true,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check",
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What is HTTPBearer(bearerFormat=\"JWT\") used for?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "fastapi.security.http.HTTPBearer.__init__",
+     "tests.test_security_http_bearer.test_openapi_schema",
+     "tests.test_security_http_bearer_optional.test_openapi_schema",
+     "tests.test_top_level_security_scheme_in_openapi.test_openapi_schema",
+     "tests.test_webhooks_security.test_openapi_schema",
+     "fastapi.security.http.HTTPBearer",
+     "fastapi.openapi.models.HTTPBearer",
+     "tests.test_security_http_bearer_description.test_openapi_schema",
+     "docs/en/docs/tutorial/security/oauth2-jwt.md#about-jwt",
+     "fastapi.security.http.HTTPBearer.__call__",
+     "fastapi.security.http.HTTPAuthorizationCredentials",
+     "docs/en/docs/tutorial/security/index.md#openapi",
+     "tests.test_security_http_bearer_description"
+    ],
+    "context_tokens": 4375,
+    "gaps": [
+     {
+      "missing": "Code that builds the OpenAPI security scheme from HTTPBearerModel, showing how bearerFormat appears in the output",
+      "names": [
+       "HTTPBearerModel",
+       "get_openapi_security_definitions",
+       "get_openapi"
+      ],
+      "asked": true
+     }
+    ],
+    "usage": {
+     "input": 27325,
+     "output": 1619
+    },
+    "cost_usd": 0.0027379640000000003,
+    "elapsed_ms": 7653.6,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 5616.8,
+      "usage": {
+       "input": 7314,
+       "output": 1179
+      },
+      "cost_usd": 0.0013209,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 7314,
+         "output": 1179
+        },
+        "cost_usd": 0.0013209,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 232.0,
+      "usage": {
+       "input": 6236,
+       "output": 112
+      },
+      "cost_usd": 0.00026191200000000005,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 6236,
+         "output": 112
+        },
+        "cost_usd": 0.00026191200000000005,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 1549.1,
+      "usage": {
+       "input": 7769,
+       "output": 252
+      },
+      "cost_usd": 0.0009029000000000001,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 7769,
+         "output": 252
+        },
+        "cost_usd": 0.0009029000000000001,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 248.2,
+      "usage": {
+       "input": 6006,
+       "output": 76
+      },
+      "cost_usd": 0.000252252,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 6006,
+         "output": 76
+        },
+        "cost_usd": 0.000252252,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "f05a4cb20ccd9f3edaea7b1d66241ee0",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/f05a4cb20ccd9f3edaea7b1d66241ee0"
+   },
+   "case": "real-08",
+   "group": "real_feature"
+  },
+  {
+   "id": "real-09",
+   "answer": {
+    "question": "What does ServerSentEvent(data=item, retry=5000) tell the browser?",
+    "answer": "The `data=item` value is JSON-encoded and sent in the event's `data:` field (fastapi/sse.py:69-82; fastapi/routing.py:585-593). The `retry=5000` value is written as a `retry: 5000` line (fastapi/sse.py:123-134; fastapi/sse.py:228-229). It tells the browser to wait 5000 milliseconds before reconnecting after the connection is lost (fastapi/sse.py:130-131).",
+    "status": "answered",
+    "citations": [
+     {
+      "text": "fastapi/sse.py:69-82",
+      "file_path": "fastapi/sse.py",
+      "start_line": 69,
+      "end_line": 82,
+      "chunk_id": "fastapi.sse.ServerSentEvent"
+     },
+     {
+      "text": "fastapi/routing.py:585-593",
+      "file_path": "fastapi/routing.py",
+      "start_line": 585,
+      "end_line": 593,
+      "chunk_id": "fastapi.routing.get_request_handler.<locals>.app.<locals>._serialize_sse_item"
+     },
+     {
+      "text": "fastapi/sse.py:123-134",
+      "file_path": "fastapi/sse.py",
+      "start_line": 123,
+      "end_line": 134,
+      "chunk_id": "fastapi.sse.ServerSentEvent"
+     },
+     {
+      "text": "fastapi/sse.py:228-229",
+      "file_path": "fastapi/sse.py",
+      "start_line": 228,
+      "end_line": 229,
+      "chunk_id": "fastapi.sse.format_sse_event"
+     },
+     {
+      "text": "fastapi/sse.py:130-131",
+      "file_path": "fastapi/sse.py",
+      "start_line": 130,
+      "end_line": 131,
+      "chunk_id": "fastapi.sse.ServerSentEvent"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": true,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check",
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What does ServerSentEvent(data=item, retry=5000) tell the browser?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "fastapi.sse.ServerSentEvent",
+     "docs_src.server_sent_events.tutorial002.stream_items",
+     "tests.test_sse.sse_items_event",
+     "docs/en/docs/tutorial/server-sent-events.md#serversentevent",
+     "tests.test_sse.test_sse_events_with_fields",
+     "fastapi.sse.format_sse_event",
+     "docs/en/docs/tutorial/server-sent-events.md#what-are-server-sent-events",
+     "fastapi.routing.get_request_handler.<locals>.app.<locals>._serialize_sse_item",
+     "tests.test_tutorial.test_server_sent_events.test_tutorial002.test_stream_items",
+     "fastapi.routing.get_request_handler.<locals>.app#part2"
+    ],
+    "context_tokens": 4250,
+    "gaps": null,
+    "usage": {
+     "input": 23862,
+     "output": 952
+    },
+    "cost_usd": 0.00222158,
+    "elapsed_ms": 4820.1,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 3266.7,
+      "usage": {
+       "input": 6792,
+       "output": 663
+      },
+      "cost_usd": 0.0010107,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 6792,
+         "output": 663
+        },
+        "cost_usd": 0.0010107,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 255.9,
+      "usage": {
+       "input": 5030,
+       "output": 76
+      },
+      "cost_usd": 0.00021126,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 5030,
+         "output": 76
+        },
+        "cost_usd": 0.00021126,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 1060.9,
+      "usage": {
+       "input": 7180,
+       "output": 155
+      },
+      "cost_usd": 0.0007955,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 7180,
+         "output": 155
+        },
+        "cost_usd": 0.0007955,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 228.0,
+      "usage": {
+       "input": 4860,
+       "output": 58
+      },
+      "cost_usd": 0.00020412000000000002,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 4860,
+         "output": 58
+        },
+        "cost_usd": 0.00020412000000000002,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "5ffdee4b6bfd7b3c00405d8487675414",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/5ffdee4b6bfd7b3c00405d8487675414"
+   },
+   "case": "real-09",
+   "group": "real_feature"
+  },
+  {
+   "id": "real-10",
+   "answer": {
+    "question": "What does FastAPI(root_path_in_servers=False) turn off?",
+    "answer": "Setting `root_path_in_servers=False` stops FastAPI from automatically adding a server built from `root_path` to the generated OpenAPI schema (docs/en/docs/advanced/behind-a-proxy.md:427-431; fastapi/applications.py:669-674). The OpenAPI handler checks this flag before it prepends a `{\"url\": root_path}` server (fastapi/applications.py:1156-1162). The flag does not remove servers you define yourself. The example sets `servers=[...]` explicitly alongside `root_path_in_servers=False` (docs_src/behind_a_proxy/tutorial004.py:4-8).",
+    "status": "answered",
+    "citations": [
+     {
+      "text": "docs/en/docs/advanced/behind-a-proxy.md:427-431",
+      "file_path": "docs/en/docs/advanced/behind-a-proxy.md",
+      "start_line": 427,
+      "end_line": 431,
+      "chunk_id": "docs/en/docs/advanced/behind-a-proxy.md#disable-automatic-server-from-root-path"
+     },
+     {
+      "text": "fastapi/applications.py:669-674",
+      "file_path": "fastapi/applications.py",
+      "start_line": 669,
+      "end_line": 674,
+      "chunk_id": "fastapi.applications.FastAPI.__init__#part4"
+     },
+     {
+      "text": "fastapi/applications.py:1156-1162",
+      "file_path": "fastapi/applications.py",
+      "start_line": 1156,
+      "end_line": 1162,
+      "chunk_id": "fastapi.applications.FastAPI.setup.<locals>.openapi"
+     },
+     {
+      "text": "docs_src/behind_a_proxy/tutorial004.py:4-8",
+      "file_path": "docs_src/behind_a_proxy/tutorial004.py",
+      "start_line": 4,
+      "end_line": 8,
+      "chunk_id": "docs_src.behind_a_proxy.tutorial004"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": true,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check",
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What does FastAPI(root_path_in_servers=False) turn off?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "docs/en/docs/advanced/behind-a-proxy.md#disable-automatic-server-from-root-path",
+     "fastapi.applications.FastAPI.__init__#part4",
+     "docs/en/docs/release-notes.md#0590-2020-07-10",
+     "docs_src.behind_a_proxy.tutorial004",
+     "fastapi.applications.FastAPI.__init__#part6",
+     "fastapi.applications.FastAPI.setup.<locals>.openapi",
+     "fastapi.applications.FastAPI.setup",
+     "tests.test_openapi_cache_root_path.test_root_path_does_not_persist_across_requests",
+     "tests.test_openapi_cache_root_path.test_multiple_different_root_paths_do_not_accumulate"
+    ],
+    "context_tokens": 5737,
+    "gaps": null,
+    "usage": {
+     "input": 32047,
+     "output": 760
+    },
+    "cost_usd": 0.0027654880000000004,
+    "elapsed_ms": 3808.3,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 2146.2,
+      "usage": {
+       "input": 9405,
+       "output": 394
+      },
+      "cost_usd": 0.0011375,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 9405,
+         "output": 394
+        },
+        "cost_usd": 0.0011375,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 244.7,
+      "usage": {
+       "input": 6410,
+       "output": 76
+      },
+      "cost_usd": 0.00026922000000000003,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 6410,
+         "output": 76
+        },
+        "cost_usd": 0.00026922000000000003,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 1145.8,
+      "usage": {
+       "input": 9828,
+       "output": 214
+      },
+      "cost_usd": 0.0010898000000000001,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 9828,
+         "output": 214
+        },
+        "cost_usd": 0.0010898000000000001,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 262.4,
+      "usage": {
+       "input": 6404,
+       "output": 76
+      },
+      "cost_usd": 0.000268968,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 6404,
+         "output": 76
+        },
+        "cost_usd": 0.000268968,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "72f2b3701f9c34fd90443d98aeff6ce4",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/72f2b3701f9c34fd90443d98aeff6ce4"
+   },
+   "case": "real-10",
+   "group": "real_feature"
+  },
+  {
+   "id": "real-11",
+   "answer": {
+    "question": "What is the default of FastAPI(swagger_ui_oauth2_redirect_url=...) and when is it used?",
+    "answer": "The default is `\"/docs/oauth2-redirect\"` (fastapi/applications.py:483). Its documentation says it is only used with OAuth2 and the Swagger UI \"Authorize\" button (fastapi/applications.py:477-480).\n\nWhen the value is set, `setup` registers a route at that path that returns the Swagger UI OAuth2 redirect HTML (fastapi/applications.py:1184-1193). The docs page also builds its redirect URL from this value, prefixed with the root path (fastapi/applications.py:1171-1173), and inserts it into the page as `oauth2RedirectUrl` (fastapi/openapi/docs.py:174-175).\n\nPassing `None` turns this off. The test app that sets `swagger_ui_oauth2_redirect_url=None` is named `test_no_swagger_ui_redirect`, and its test is `test_swagger_ui_no_oauth2_redirect` (tests/test_no_swagger_ui_redirect.py:4; tests/test_no_swagger_ui_redirect.py:24-28).",
+    "status": "answered",
+    "citations": [
+     {
+      "text": "fastapi/applications.py:483",
+      "file_path": "fastapi/applications.py",
+      "start_line": 483,
+      "end_line": 483,
+      "chunk_id": "fastapi.applications.FastAPI.__init__#part3"
+     },
+     {
+      "text": "fastapi/applications.py:477-480",
+      "file_path": "fastapi/applications.py",
+      "start_line": 477,
+      "end_line": 480,
+      "chunk_id": "fastapi.applications.FastAPI.__init__#part3"
+     },
+     {
+      "text": "fastapi/applications.py:1184-1193",
+      "file_path": "fastapi/applications.py",
+      "start_line": 1184,
+      "end_line": 1193,
+      "chunk_id": "fastapi.applications.FastAPI.setup"
+     },
+     {
+      "text": "fastapi/applications.py:1171-1173",
+      "file_path": "fastapi/applications.py",
+      "start_line": 1171,
+      "end_line": 1173,
+      "chunk_id": "fastapi.applications.FastAPI.setup.<locals>.swagger_ui_html"
+     },
+     {
+      "text": "fastapi/openapi/docs.py:174-175",
+      "file_path": "fastapi/openapi/docs.py",
+      "start_line": 174,
+      "end_line": 175,
+      "chunk_id": "fastapi.openapi.docs.get_swagger_ui_html"
+     },
+     {
+      "text": "tests/test_no_swagger_ui_redirect.py:4",
+      "file_path": "tests/test_no_swagger_ui_redirect.py",
+      "start_line": 4,
+      "end_line": 4,
+      "chunk_id": "tests.test_no_swagger_ui_redirect"
+     },
+     {
+      "text": "tests/test_no_swagger_ui_redirect.py:24-28",
+      "file_path": "tests/test_no_swagger_ui_redirect.py",
+      "start_line": 24,
+      "end_line": 28,
+      "chunk_id": "tests.test_no_swagger_ui_redirect"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What is the default of FastAPI(swagger_ui_oauth2_redirect_url=...) and when is it used?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "fastapi.applications.FastAPI.__init__#part3",
+     "fastapi.applications.FastAPI.setup",
+     "fastapi.openapi.docs.get_swagger_ui_html",
+     "fastapi.applications.FastAPI.setup.<locals>.swagger_ui_html",
+     "docs/en/docs/how-to/custom-docs-ui-assets.md#include-the-custom-docs",
+     "docs/en/docs/how-to/custom-docs-ui-assets.md#include-the-custom-docs-for-static-files",
+     "fastapi.applications.FastAPI.__init__#part6",
+     "tests.test_custom_swagger_ui_redirect",
+     "tests.test_no_swagger_ui_redirect",
+     "docs/en/docs/release-notes.md#0230-2019-05-21"
+    ],
+    "context_tokens": 7756,
+    "gaps": null,
+    "usage": {
+     "input": 21065,
+     "output": 714
+    },
+    "cost_usd": 0.001931668,
+    "elapsed_ms": 3385.8,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 3166.2,
+      "usage": {
+       "input": 12861,
+       "output": 602
+      },
+      "cost_usd": 0.0015871000000000001,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 12861,
+         "output": 602
+        },
+        "cost_usd": 0.0015871000000000001,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 213.9,
+      "usage": {
+       "input": 8204,
+       "output": 112
+      },
+      "cost_usd": 0.00034456800000000007,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 8204,
+         "output": 112
+        },
+        "cost_usd": 0.00034456800000000007,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "7c9de45fc57b8aa2149e9855b5267b56",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/7c9de45fc57b8aa2149e9855b5267b56"
+   },
+   "case": "real-11",
+   "group": "real_feature"
+  },
+  {
+   "id": "real-12",
+   "answer": {
+    "question": "Can I declare a TRACE operation with @router.trace(\"/items/{item_id}\")?",
+    "answer": "Yes, the context shows `APIRouter.trace` taking a `path` argument and registering the operation with `methods=[\"TRACE\"]` by delegating to `api_route` (fastapi/routing.py:6752-6878; fastapi/routing.py:6851-6862). The docstring example uses exactly `@router.trace(\"/items/{item_id}\")` (fastapi/routing.py:6844-6846). The same decorator exists on `FastAPI` and forwards to `self.router.trace` (fastapi/applications.py:4975-4976). A test app declares `@app.trace(\"/items/{item_id}\")` and a test sends a TRACE request to it and checks for a 200 response (tests/test_extra_routes.py:47-49; tests/test_extra_routes.py:91-94).",
+    "status": "answered",
+    "citations": [
+     {
+      "text": "fastapi/routing.py:6752-6878",
+      "file_path": "fastapi/routing.py",
+      "start_line": 6752,
+      "end_line": 6878,
+      "chunk_id": "fastapi.routing.APIRouter.trace#part3"
+     },
+     {
+      "text": "fastapi/routing.py:6851-6862",
+      "file_path": "fastapi/routing.py",
+      "start_line": 6851,
+      "end_line": 6862,
+      "chunk_id": "fastapi.routing.APIRouter.trace#part3"
+     },
+     {
+      "text": "fastapi/routing.py:6844-6846",
+      "file_path": "fastapi/routing.py",
+      "start_line": 6844,
+      "end_line": 6846,
+      "chunk_id": "fastapi.routing.APIRouter.trace#part3"
+     },
+     {
+      "text": "fastapi/applications.py:4975-4976",
+      "file_path": "fastapi/applications.py",
+      "start_line": 4975,
+      "end_line": 4976,
+      "chunk_id": "fastapi.applications.FastAPI.trace#part3"
+     },
+     {
+      "text": "tests/test_extra_routes.py:47-49",
+      "file_path": "tests/test_extra_routes.py",
+      "start_line": 47,
+      "end_line": 49,
+      "chunk_id": "tests.test_extra_routes.trace_item"
+     },
+     {
+      "text": "tests/test_extra_routes.py:91-94",
+      "file_path": "tests/test_extra_routes.py",
+      "start_line": 91,
+      "end_line": 94,
+      "chunk_id": "tests.test_extra_routes.test_trace"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "Can I declare a TRACE operation with @router.trace(\"/items/{item_id}\")?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "fastapi.routing.APIRouter.trace#part3",
+     "fastapi.applications.FastAPI.trace#part3",
+     "tests.test_extra_routes.trace_item",
+     "tests.test_extra_routes",
+     "fastapi.routing.APIRouter.trace#part1",
+     "tests.test_extra_routes.test_openapi_schema#part2",
+     "fastapi.applications.FastAPI.trace#part1",
+     "fastapi.routing.APIRouter.trace#part2",
+     "docs/en/docs/tutorial/path-params.md#path-parameters",
+     "tests.test_extra_routes.test_trace"
+    ],
+    "context_tokens": 9431,
+    "gaps": null,
+    "usage": {
+     "input": 22920,
+     "output": 334
+    },
+    "cost_usd": 0.0019176180000000003,
+    "elapsed_ms": 2067.9,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 1822.0,
+      "usage": {
+       "input": 14241,
+       "output": 258
+      },
+      "cost_usd": 0.0015531000000000002,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 14241,
+         "output": 258
+        },
+        "cost_usd": 0.0015531000000000002,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 240.7,
+      "usage": {
+       "input": 8679,
+       "output": 76
+      },
+      "cost_usd": 0.00036451800000000004,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 8679,
+         "output": 76
+        },
+        "cost_usd": 0.00036451800000000004,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "230dd481826e1f262cf41e057c5820f9",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/230dd481826e1f262cf41e057c5820f9"
+   },
+   "case": "real-12",
+   "group": "real_feature"
+  },
+  {
+   "id": "real-13",
+   "answer": {
+    "question": "What does fastapi.concurrency.run_in_threadpool do with a blocking function?",
+    "answer": "In FastAPI, `run_in_threadpool` is not defined in this module; `fastapi/concurrency.py` re-exports it from Starlette (fastapi/concurrency.py:11). The code shows how it is used. When a path operation function is a plain `def`, FastAPI passes it to `run_in_threadpool` instead of calling it directly (fastapi/routing.py:384-386). Synchronous dependencies go through it the same way (fastapi/dependencies/utils.py:765). The docs describe this as running the function in an external threadpool that is then awaited, so the event loop is not blocked (docs/en/docs/async.md:418).\n\nNot found in the context: the body of `run_in_threadpool` itself, since it comes from Starlette and its implementation is not shown.",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "fastapi/concurrency.py:11",
+      "file_path": "fastapi/concurrency.py",
+      "start_line": 11,
+      "end_line": 11,
+      "chunk_id": "fastapi.concurrency"
+     },
+     {
+      "text": "fastapi/routing.py:384-386",
+      "file_path": "fastapi/routing.py",
+      "start_line": 384,
+      "end_line": 386,
+      "chunk_id": "fastapi.routing.run_endpoint_function"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:765",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 765,
+      "end_line": 765,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "docs/en/docs/async.md:418",
+      "file_path": "docs/en/docs/async.md",
+      "start_line": 418,
+      "end_line": 418,
+      "chunk_id": "docs/en/docs/async.md#path-operation-functions"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What does fastapi.concurrency.run_in_threadpool do with a blocking function?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "docs/en/docs/async.md#path-operation-functions",
+     "fastapi.routing.run_endpoint_function",
+     "fastapi.routing.request_response",
+     "fastapi.dependencies.utils.solve_dependencies#part1",
+     "tests.test_concurrency.test_cancellation_waits_for_worker_and_cleanup",
+     "tests.test_concurrency.test_cancellation_waits_for_worker_and_cleanup.<locals>.wait_in_worker",
+     "tests.test_dependency_concurrency.test_shared_declaration_limits_both_routes_before_worker_entry",
+     "tests.test_dependency_concurrency.test_shared_declaration_limits_both_routes_before_worker_entry.<locals>.synchronous",
+     "tests.test_dependency_concurrency.test_resource_limit_allows_sync_endpoint_and_response_validation",
+     "tests.test_dependency_concurrency.test_shared_declaration_limits_both_routes_before_worker_entry.<locals>.sync_generator",
+     "fastapi.concurrency.contextmanager_in_threadpool",
+     "docs/en/docs/advanced/stream-data.md#files-and-async",
+     "tests.test_dependency_wrapped.noop_wrap_async.<locals>.wrapper",
+     "fastapi.routing.serialize_response",
+     "tests.test_dependency_wrapped.noop_wrap_async",
+     "fastapi.concurrency"
+    ],
+    "context_tokens": 5959,
+    "gaps": [
+     {
+      "missing": "the implementation of run_in_threadpool in starlette.concurrency",
+      "names": [
+       "run_in_threadpool"
+      ],
+      "asked": true
+     }
+    ],
+    "usage": {
+     "input": 18608,
+     "output": 1068
+    },
+    "cost_usd": 0.0018460900000000003,
+    "elapsed_ms": 4677.3,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 4319.1,
+      "usage": {
+       "input": 10113,
+       "output": 956
+      },
+      "cost_usd": 0.0014893000000000003,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 10113,
+         "output": 956
+        },
+        "cost_usd": 0.0014893000000000003,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 353.6,
+      "usage": {
+       "input": 8495,
+       "output": 112
+      },
+      "cost_usd": 0.00035679,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 8495,
+         "output": 112
+        },
+        "cost_usd": 0.00035679,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "d37c893de64864daec12229029198216",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/d37c893de64864daec12229029198216"
+   },
+   "case": "real-13",
+   "group": "real_feature"
+  },
+  {
+   "id": "real-14",
+   "answer": {
+    "question": "How do I use await request.is_disconnected() to stop a long response when the client goes away?",
+    "answer": "FastAPI (at commit 0124309) does not appear to provide this: the code and documentation searched hold nothing that answers the question.",
+    "status": "refused",
+    "citations": [],
+    "grounded": null,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "How do I use await request.is_disconnected() to stop a long response when the client goes away?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "tests.test_stream_cancellation._run_asgi_and_cancel.<locals>.receive",
+     "tests.test_stream_cancellation._run_asgi_and_cancel",
+     "tests.test_telemetry.test_http.test_asgi_lifecycle.<locals>.receive",
+     "tests.test_telemetry.test_http.test_asgi_lifecycle.<locals>.app",
+     "tests.test_stream_cancellation",
+     "fastapi.telemetry._asgi.NativeTelemetry.__call__.<locals>.wrapped_receive",
+     "fastapi.telemetry._asgi.NativeTelemetry.__call__#part2",
+     "tests.test_telemetry.test_http.test_asgi_lifecycle",
+     "tests.test_async_dependency_cleanup.test_response_remains_cancellable_after_function_cleanup",
+     "fastapi.routing.get_request_handler.<locals>.app.<locals>._async_stream_raw",
+     "fastapi.routing.get_request_handler.<locals>.app#part3",
+     "fastapi.routing.get_request_handler#part3",
+     "tests.test_telemetry.test_websockets.test_client_disconnect"
+    ],
+    "context_tokens": null,
+    "gaps": null,
+    "usage": {},
+    "cost_usd": 0.0,
+    "elapsed_ms": 3.4,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 0.2,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "4182595474196a3c534ba492c71a1615",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/4182595474196a3c534ba492c71a1615"
+   },
+   "case": "real-14",
+   "group": "real_feature"
+  },
+  {
+   "id": "real-15",
+   "answer": {
+    "question": "What does FileResponse(path, content_disposition_type=\"inline\") change for the browser?",
+    "answer": "FastAPI (at commit 0124309) does not appear to provide this: the code and documentation searched hold nothing that answers the question.",
+    "status": "refused",
+    "citations": [],
+    "grounded": null,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What does FileResponse(path, content_disposition_type=\"inline\") change for the browser?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "docs_src.additional_responses.tutorial004.read_item",
+     "docs_src.custom_response.tutorial009b",
+     "docs/en/docs/advanced/custom-response.md#fileresponse",
+     "docs_src.custom_response.tutorial009",
+     "docs_src.custom_response.tutorial009.main"
+    ],
+    "context_tokens": null,
+    "gaps": null,
+    "usage": {},
+    "cost_usd": 0.0,
+    "elapsed_ms": 2.8,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 1.3,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "76664c2b67b5eac9f671ef92455a6ed7",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/76664c2b67b5eac9f671ef92455a6ed7"
+   },
+   "case": "real-15",
+   "group": "real_feature"
+  },
+  {
+   "id": "real-16",
+   "answer": {
+    "question": "What does response.set_cookie(\"session\", token, partitioned=True) do?",
+    "answer": "FastAPI (at commit 0124309) does not appear to provide this: the code and documentation searched hold nothing that answers the question.",
+    "status": "refused",
+    "citations": [],
+    "grounded": null,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What does response.set_cookie(\"session\", token, partitioned=True) do?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "docs/en/docs/advanced/response-cookies.md#use-a-response-parameter",
+     "docs_src.response_cookies.tutorial002.create_cookie",
+     "docs/en/docs/reference/responses.md#starlette-responses",
+     "docs_src.response_cookies.tutorial001.create_cookie",
+     "tests.test_repeated_cookie_headers.set_cookie",
+     "tests.test_frontend.test_frontend_dependency_response_headers_and_background_tasks",
+     "docs/en/docs/advanced/response-cookies.md#more-info",
+     "docs/en/docs/reference/responses.md#fastapi-responses",
+     "tests.test_frontend.test_frontend_dependency_response_headers_and_background_tasks.<locals>.frontend_dependency"
+    ],
+    "context_tokens": null,
+    "gaps": null,
+    "usage": {},
+    "cost_usd": 0.0,
+    "elapsed_ms": 1.9,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 0.1,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "0a02097f73a7e0b9cfbf9c30bbe402ac",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/0a02097f73a7e0b9cfbf9c30bbe402ac"
+   },
+   "case": "real-16",
+   "group": "real_feature"
+  },
+  {
+   "id": "real-17",
+   "answer": {
+    "question": "If my request model has model_config = ConfigDict(str_strip_whitespace=True), what happens to the strings in the body?",
+    "answer": "The context does not show what `str_strip_whitespace=True` does to body strings. Nothing in the shown chunks mentions that setting. The body code only hands values to `_validate_value_with_model_field` (fastapi/dependencies/utils.py:1236-1241; fastapi/dependencies/utils.py:1267-1269 for embedded fields), and that function's body is not shown. For form models, the values are collected and validated the same way (fastapi/dependencies/utils.py:949-962). The only related evidence is a test without any such config, which posts a single space to a form field and gets back the same single space (tests/test_request_params/test_form/test_nullable_and_defaults.py:1255-1261). That shows whitespace is kept by default, not what happens when stripping is enabled.\n\nNot found in the context: how `str_strip_whitespace` is applied to JSON or form string values during validation.",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "fastapi/dependencies/utils.py:1236-1241",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 1236,
+      "end_line": 1241,
+      "chunk_id": "fastapi.dependencies.utils.request_body_to_args"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:1267-1269",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 1267,
+      "end_line": 1269,
+      "chunk_id": "fastapi.dependencies.utils.request_body_to_args"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:949-962",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 949,
+      "end_line": 962,
+      "chunk_id": "fastapi.dependencies.utils._request_param_model_to_args"
+     },
+     {
+      "text": "tests/test_request_params/test_form/test_nullable_and_defaults.py:1255-1261",
+      "file_path": "tests/test_request_params/test_form/test_nullable_and_defaults.py",
+      "start_line": 1255,
+      "end_line": 1261,
+      "chunk_id": "tests.test_request_params.test_form.test_nullable_and_defaults.test_whitespace_string_is_not_missing"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "If my request model has model_config = ConfigDict(str_strip_whitespace=True), what happens to the strings in the body?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "tests.test_request_params.test_form.test_nullable_and_defaults.test_whitespace_string_is_not_missing",
+     "tests.test_compat.test_propagates_pydantic2_model_config",
+     "tests.test_request_params.test_form.test_nullable_and_defaults.test_empty_form_model_value_preserves_extra_and_json_strings",
+     "tests.test_request_params.test_form.test_nullable_and_defaults.test_empty_form_model_value_accepts_field_name",
+     "tests.test_request_params.test_form.test_nullable_and_defaults#part2",
+     "fastapi.dependencies.utils._request_param_model_to_args",
+     "fastapi.dependencies.utils.request_body_to_args"
+    ],
+    "context_tokens": 3910,
+    "gaps": [
+     {
+      "missing": "Body of _validate_value_with_model_field, where the model's validation (and any config such as str_strip_whitespace) is applied",
+      "names": [
+       "_validate_value_with_model_field"
+      ],
+      "asked": true
+     },
+     {
+      "missing": "Form value extraction, which may transform raw string values before model validation",
+      "names": [
+       "_extract_form_body",
+       "_get_multidict_value",
+       "_extract_form_model"
+      ],
+      "asked": true
+     },
+     {
+      "missing": "Tests that set str_strip_whitespace on a request model and check the resulting values",
+      "names": [
+       "str_strip_whitespace"
+      ],
+      "asked": true
+     }
+    ],
+    "usage": {
+     "input": 12425,
+     "output": 1280
+    },
+    "cost_usd": 0.001510738,
+    "elapsed_ms": 6370.9,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 6126.4,
+      "usage": {
+       "input": 7136,
+       "output": 1150
+      },
+      "cost_usd": 0.0012886,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 7136,
+         "output": 1150
+        },
+        "cost_usd": 0.0012886,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 240.3,
+      "usage": {
+       "input": 5289,
+       "output": 130
+      },
+      "cost_usd": 0.000222138,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 5289,
+         "output": 130
+        },
+        "cost_usd": 0.000222138,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "4fe11a3024b70a4f4ab6be342f8e0912",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/4fe11a3024b70a4f4ab6be342f8e0912"
+   },
+   "case": "real-17",
+   "group": "real_feature"
+  },
+  {
+   "id": "real-18",
+   "answer": {
+    "question": "How do I build the path of a route by its name with app.url_path_for(\"read_item\", item_id=3)?",
+    "answer": "You call `app.url_path_for` with the route's name as the first argument and each path parameter as a keyword argument. The test does this for a route named `read_item` with path `/items/{item_id}` under the prefix `/api`, passing `item_id=\"abc\"` and getting `/api/items/abc` (tests/test_router_include_context.py:382-388). The lookup tries each included route context in turn and returns the first match, otherwise raising `NoMatchFound` (fastapi/routing.py:1962-1968). For an `APIRoute`, a context matches only when the name is equal and the supplied keyword names are exactly the route's path parameters; otherwise it raises `NoMatchFound` (fastapi/routing.py:1661-1665). On a match, it fills the path template and returns a `URLPath` (fastapi/routing.py:1666-1670). So `item_id=3` matches by name and key, and the route's path is built from it.\n\nNot found in the context: how the non-string value `3` is converted into the path segment, since the tests only pass strings.",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "tests/test_router_include_context.py:382-388",
+      "file_path": "tests/test_router_include_context.py",
+      "start_line": 382,
+      "end_line": 388,
+      "chunk_id": "tests.test_router_include_context.test_url_path_for_uses_effective_context_for_live_included_route"
+     },
+     {
+      "text": "fastapi/routing.py:1962-1968",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1962,
+      "end_line": 1968,
+      "chunk_id": "fastapi.routing._IncludedRouter.url_path_for"
+     },
+     {
+      "text": "fastapi/routing.py:1661-1665",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1661,
+      "end_line": 1665,
+      "chunk_id": "fastapi.routing._EffectiveRouteContext.url_path_for"
+     },
+     {
+      "text": "fastapi/routing.py:1666-1670",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1666,
+      "end_line": 1670,
+      "chunk_id": "fastapi.routing._EffectiveRouteContext.url_path_for"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "How do I build the path of a route by its name with app.url_path_for(\"read_item\", item_id=3)?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "tests.test_router_include_context.test_url_path_for_uses_effective_context_for_live_included_route",
+     "fastapi.routing._EffectiveRouteContext.url_path_for",
+     "tests.test_starlette_urlconvertors.test_url_path_for_path_convertor",
+     "fastapi.routing._IncludedRouter.url_path_for",
+     "tests.test_router_include_context.test_url_path_for_uses_distinct_repeated_inclusion_contexts",
+     "tests.test_router_include_context.test_included_starlette_mount_keeps_prefix_runtime_and_url_path_for",
+     "tests.test_router_include_context.test_included_starlette_host_keeps_prefix_runtime_and_url_path_for"
+    ],
+    "context_tokens": 1535,
+    "gaps": [
+     {
+      "missing": "definition of replace_params and the param convertors that turn a path value into a string",
+      "names": [
+       "replace_params",
+       "param_convertors",
+       "CONVERTOR_TYPES"
+      ],
+      "asked": true
+     },
+     {
+      "missing": "the app-level url_path_for entry point on FastAPI",
+      "names": [
+       "FastAPI.url_path_for"
+      ],
+      "asked": false
+     }
+    ],
+    "usage": {
+     "input": 6681,
+     "output": 1599
+    },
+    "cost_usd": 0.001205748,
+    "elapsed_ms": 7106.0,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 6852.9,
+      "usage": {
+       "input": 3287,
+       "output": 1469
+      },
+      "cost_usd": 0.0010632,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 3287,
+         "output": 1469
+        },
+        "cost_usd": 0.0010632,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 248.5,
+      "usage": {
+       "input": 3394,
+       "output": 130
+      },
+      "cost_usd": 0.000142548,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 3394,
+         "output": 130
+        },
+        "cost_usd": 0.000142548,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "29d41773e1124aff159c223577ee0796",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/29d41773e1124aff159c223577ee0796"
+   },
+   "case": "real-18",
+   "group": "real_feature"
+  },
+  {
+   "id": "real-19",
+   "answer": {
+    "question": "What does async for data in websocket.iter_json() give me, and when does the loop end?",
+    "answer": "FastAPI (at commit 0124309) does not appear to provide this: the code and documentation searched hold nothing that answers the question.",
+    "status": "refused",
+    "citations": [],
+    "grounded": null,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What does async for data in websocket.iter_json() give me, and when does the loop end?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "docs/en/docs/reference/websockets.md#websockets-additional-classes",
+     "docs/en/docs/advanced/websockets.md#handling-disconnections-and-multiple-clients",
+     "fastapi.websockets",
+     "tests.test_tutorial.test_websockets.test_tutorial001.test_websocket",
+     "docs/en/docs/reference/websockets.md#websockets",
+     "docs_src.websockets_.tutorial003.websocket_endpoint",
+     "docs_src.websockets_.tutorial001.websocket_endpoint"
+    ],
+    "context_tokens": null,
+    "gaps": null,
+    "usage": {},
+    "cost_usd": 0.0,
+    "elapsed_ms": 4.3,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 1.5,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "41885f621a9a1bfc7950cd05eed1ef1b",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/41885f621a9a1bfc7950cd05eed1ef1b"
+   },
+   "case": "real-19",
+   "group": "real_feature"
+  },
+  {
+   "id": "real-20",
+   "answer": {
+    "question": "How does response.delete_cookie(\"session\") remove the cookie from the browser?",
+    "answer": "FastAPI (at commit 0124309) does not appear to provide this: the code and documentation searched hold nothing that answers the question.",
+    "status": "refused",
+    "citations": [],
+    "grounded": null,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "How does response.delete_cookie(\"session\") remove the cookie from the browser?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "docs/en/docs/advanced/response-cookies.md#more-info",
+     "tests.test_repeated_cookie_headers.set_cookie",
+     "tests.test_frontend.test_frontend_dependency_response_headers_and_background_tasks",
+     "docs/en/docs/reference/responses.md#starlette-responses",
+     "docs/en/docs/reference/responses.md#fastapi-responses",
+     "docs_src.response_cookies.tutorial002.create_cookie",
+     "docs_src.response_cookies.tutorial001.create_cookie",
+     "tests.test_tutorial.test_response_cookies.test_tutorial001.test_path_operation"
+    ],
+    "context_tokens": null,
+    "gaps": null,
+    "usage": {},
+    "cost_usd": 0.0,
+    "elapsed_ms": 3.2,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 1.1,
+      "usage": {},
+      "cost_usd": 0.0,
+      "calls": [],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "9d8fa4d39ccb48013db3d333ebabe38b",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/9d8fa4d39ccb48013db3d333ebabe38b"
+   },
+   "case": "real-20",
+   "group": "real_feature"
+  }
+ ]
+}

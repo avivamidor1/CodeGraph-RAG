@@ -86,6 +86,7 @@ class Draft(BaseModel):
     chunk_ids: tuple[str, ...] = ()  # the chunks it was given
     context_tokens: int | None = None  # the rendered context, estimated (characters / 4)
     gaps: tuple[Gap, ...] | None = None  # what the context lacks; None: not asked or unreadable
+    lookup: tuple[str, ...] = ()  # what the name lookup did not find (R2), as the model saw it
 
     @property
     def outside_context(self) -> tuple[Citation, ...]:
@@ -217,6 +218,7 @@ class AgentAnswer(BaseModel):
     chunk_ids: tuple[str, ...] = ()  # the chunks the final answer was given
     context_tokens: int | None = None  # the final answer's rendered context (characters / 4)
     gaps: tuple[Gap, ...] | None = None  # the answer model's own list (R1); the API leaves it out
+    lookup: tuple[str, ...] = ()  # the question's names that were not found (R2); not in the API
     usage: dict[str, int] = Field(default_factory=dict)
     cost_usd: float | None = None
     elapsed_ms: float = 0.0
@@ -271,6 +273,7 @@ class AgentAnswer(BaseModel):
             chunk_ids=draft.chunk_ids,
             context_tokens=draft.context_tokens,
             gaps=draft.gaps,
+            lookup=draft.lookup,
             usage=usage,
             cost_usd=sum_costs(step.cost_usd for step in steps),
             elapsed_ms=elapsed_ms,

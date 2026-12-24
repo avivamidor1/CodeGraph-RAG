@@ -3,13 +3,13 @@
 (7.5). ``AGENT_PROMPT_VERSION`` goes into every trace and run file, so a result can be traced
 to the text that produced it. Change the version whenever any text here changes."""
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 
 from codegraph.decider.models import ResolvedEntity
 
 # v1: 7.3 and 7.5; v2: the answer rules changed in 7.8 (dev); v3 (R1, retrieval-v2): "not found"
-# only for a real gap, and the gaps as a hidden list
-AGENT_PROMPT_VERSION = "v3"
+# only for a real gap, and the gaps as a hidden list; v4 (R2): what does not exist is said as a fact
+AGENT_PROMPT_VERSION = "v4"
 
 PLANNER_SYSTEM = """\
 You collect code from FastAPI's code graph so that another model can answer a question about \
@@ -97,7 +97,15 @@ alone, and do not mention them in the answer: state what the code shows, cited t
 headings, no bullet or numbered lists, no code blocks. When you name several things, give each \
 its own sentence or a short group of a few, not one long list. Put code names in backticks.
 - Answer the question that was asked, directly, in as few sentences as it needs.
-- If the context shows that FastAPI does not do what the question assumes, say so plainly."""
+- If FastAPI does not have what the question assumes, say so first, as a fact about FastAPI \
+("FastAPI has no ...", "`f` takes no `x`"), then what the real thing does instead. Do not say \
+that the context does not show it. You can tell that it does not exist when the context holds the \
+whole definition without it (every parameter, every key, or a fixed constant where a setting \
+would be), or when the name lookup says that it is not there.
+- You cannot tell when only part of a definition is shown, or when the name lookup says that the \
+name may come from a dependency. Then never say that it does not exist. Say that FastAPI itself \
+does not define it, and name the dependency that may.
+- What the name lookup says needs no citation. Do not mention the lookup itself."""
 
 # A partial answer's closing sentence about what is missing. It states an absence, which no
 # chunk can support, so the grounding check leaves it out (7.8).
@@ -128,8 +136,43 @@ REFUSAL = (
 )
 
 
-def answer_message(question: str, context: str, status: str) -> str:
-    return f"{context}\n\n# Question\n{question}\n\n# Task\n{ANSWER_TASKS[status]}"
+LOOKUP_HEAD = (
+    "Every code name in the question was looked up exactly in the repository's source. These "
+    "were not found where the question uses them:"
+)
+
+
+def lookup_block(facts: Sequence[str]) -> str:
+    return "\n".join([LOOKUP_HEAD, *(f"- {fact}" for fact in facts)])
+
+
+# R2: what the plain refusal must not deny, because a dependency may define it.
+REFUSAL_OUTSIDE = (
+    "FastAPI itself (at commit {commit}) does not define {names}: its own code and documentation "
+    "searched hold nothing that answers the question. {names} may come from {dependencies}, whose "
+    "code was not searched, so this does not show that it does not exist."
+)
+
+
+def refusal(commit: str, outside: Sequence[tuple[str, str]] = ()) -> str:
+    """The fixed refusal; ``outside``: the names (and the dependency that may define each) that
+    it must not deny."""
+    if not outside:
+        return REFUSAL.format(commit=commit)
+
+    def listed(names: Iterable[str]) -> str:
+        return " and ".join(f"`{n}`" for n in dict.fromkeys(names))
+
+    return REFUSAL_OUTSIDE.format(
+        commit=commit,
+        names=listed(n for n, _ in outside),
+        dependencies=listed(d for _, d in outside),
+    )
+
+
+def answer_message(question: str, context: str, status: str, facts: Sequence[str] = ()) -> str:
+    lookup = f"\n\n# Name lookup\n{lookup_block(facts)}" if facts else ""
+    return f"{context}\n\n# Question\n{question}{lookup}\n\n# Task\n{ANSWER_TASKS[status]}"
 
 
 REVISION_TASK = (

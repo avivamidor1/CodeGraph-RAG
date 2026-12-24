@@ -51,6 +51,7 @@ from codegraph.agent.retrieve import (
 from codegraph.agent.state import AgentState, initial_state
 from codegraph.decider import Prices
 from codegraph.decider.prompts import PROMPT_VERSION as DECIDER_PROMPT_VERSION
+from codegraph.graph.names import NameLookup
 from codegraph.target import IndexTarget
 from codegraph.tracing import TraceLinks, traced_span
 
@@ -81,6 +82,7 @@ class AgentConfig:
     # Fix 1 (D9): a bridge's two ends must be graded relevant or in the merge's first this many
     # (the hybrid search's own depth, AGENT_HYBRID_TOP_K); None lets any kept chunk be an end
     bridge_endpoint_depth: int | None = 10
+    name_lookup: bool = True  # R2: tell the answer which of the question's names do not exist
     graph_max_tool_calls: int = 4
     graph_max_rounds: int = 2
     sufficient_thresholds: tuple[tuple[str, float], ...] = (("jev", 0.90), ("llm", 0.80))
@@ -99,6 +101,7 @@ class AgentConfig:
             merge_rerank=settings.agent_merge_rerank,
             bridge_pins=settings.agent_bridge_pins,
             bridge_endpoint_depth=settings.agent_hybrid_top_k,
+            name_lookup=settings.agent_name_lookup,
             graph_max_tool_calls=settings.agent_graph_max_tool_calls,
             graph_max_rounds=settings.agent_graph_max_rounds,
             sufficient_thresholds=tuple(sorted(settings.agent_sufficient_thresholds.items())),
@@ -153,6 +156,7 @@ def compile_workflow(
             callbacks=callbacks,
             configured_model=config.answer_model,
             trim=config.context_trim,
+            names=name_lookup(c.toolkit) if config.name_lookup else None,
         ),
         "grounding_check": make_grounding_check(c.decider, config.supported_threshold),
     }
@@ -183,6 +187,12 @@ def compile_workflow(
     builder.add_conditional_edges("generate", after_generate, ["grounding_check", END])
     builder.add_conditional_edges("grounding_check", after_grounding, ["generate", END])
     return builder.compile()
+
+
+def name_lookup(toolkit: Any) -> NameLookup | None:
+    """The lookup on the toolkit's code graph and source (None for a test's fake toolkit)."""
+    store, chunks = getattr(toolkit, "store", None), getattr(toolkit, "chunks", None)
+    return NameLookup(store, chunks) if store is not None and chunks is not None else None
 
 
 def _reranker(retriever: Any) -> Any:

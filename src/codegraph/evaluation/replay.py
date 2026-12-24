@@ -346,9 +346,11 @@ def compile_answer_step(
     langfuse: Any = None,
     callbacks: list[Any] | None = None,
     trim: ContextTrim | None = None,
+    names: Any = None,
 ) -> Any:
     """``START -> generate -> grounding_check -> generate (one revision) | END``. ``trim``: the
-    context trim, for a recorded context that no policy has trimmed yet."""
+    context trim, for a recorded context that no policy has trimmed yet. ``names``: the agent's
+    name lookup (R2)."""
     c = components
     nodes = {
         "generate": make_generate(
@@ -358,6 +360,7 @@ def compile_answer_step(
             callbacks=callbacks,
             configured_model=config.answer_model,
             trim=trim,
+            names=names,
         ),
         "grounding_check": make_grounding_check(c.decider, config.supported_threshold),
     }
@@ -393,6 +396,7 @@ class Replay(Agent):
         langfuse: Any = None,
         callbacks: list[Any] | None = None,
         trim: ContextTrim | None = None,
+        names: Any = None,
     ) -> None:
         self.contexts = dict(contexts)  # by question text
         self.variant = variant
@@ -406,6 +410,7 @@ class Replay(Agent):
             langfuse=langfuse,
             callbacks=callbacks,
             trim=trim,
+            names=names,
         )
         super().__init__(
             components,

@@ -32,7 +32,7 @@ from codegraph.agent.context import ContextTrim, show_windows, trim_context
 from codegraph.agent.gaps import split_gaps
 from codegraph.agent.models import Draft, GradeRecord, Status, ToolCallRecord
 from codegraph.agent.node import NodeCall, NodeOutcome
-from codegraph.agent.prompts import ANSWER_SYSTEM, REFUSAL, answer_message, revision_message
+from codegraph.agent.prompts import ANSWER_SYSTEM, answer_message, refusal, revision_message
 from codegraph.agent.state import AgentState, chunk_id
 
 NUMBERED_KINDS = ("function", "method", "doc_section")
@@ -157,9 +157,11 @@ def make_generate(
     callbacks: Sequence[Any] | None = None,
     configured_model: str | None = None,
     trim: ContextTrim | None = None,
+    names: Any = None,
 ) -> Callable[[AgentState, NodeCall], NodeOutcome]:
     """``model`` is a LangChain chat model (``ANSWER_LLM_MODEL``); ``trim`` cuts long test
-    chunks and graph outlines before the context is rendered (8.6, from 8.12)."""
+    chunks and graph outlines before the context is rendered (8.6, from 8.12). ``names``: a
+    ``NameLookup`` (R2); what it does not find of the question's names goes to the model."""
     trim = trim or ContextTrim()
 
     def generate(state: AgentState, call: NodeCall) -> NodeOutcome:
@@ -175,11 +177,17 @@ def make_generate(
             status = answer_status(state)
             documents = list(pool.values())
         ids = tuple(chunk_id(d) for d in documents)
+        findings = names.check(state["question"]) if names is not None else ()
+        facts = tuple(f.text for f in findings if f.verdict != "found")
+        looked_up = [{"name": f.name, "role": f.role, "verdict": f.verdict} for f in findings]
         if status == "refused":
-            draft = Draft(text=REFUSAL.format(commit=commit[:7]), status="refused", chunk_ids=ids)
+            outside = [(f.name, f.dependency) for f in findings if f.dependency]
+            draft = Draft(
+                text=refusal(commit[:7], outside), status="refused", chunk_ids=ids, lookup=facts
+            )
             return NodeOutcome(
                 update={"drafts": [draft]},
-                decision={"status": "refused", "model_call": False},
+                decision={"status": "refused", "model_call": False, "lookup": looked_up},
                 chunk_ids=ids,
             )
         shown, calls = trim_context(
@@ -188,7 +196,7 @@ def make_generate(
         context = render_context(shown, lines, calls)
         messages: list[Any] = [
             SystemMessage(ANSWER_SYSTEM),
-            HumanMessage(answer_message(state["question"], context, status)),
+            HumanMessage(answer_message(state["question"], context, status, facts)),
         ]
         if revising:
             check = groundings[-1]
@@ -217,6 +225,7 @@ def make_generate(
             chunk_ids=ids,
             context_tokens=context_tokens,
             gaps=gaps,
+            lookup=facts,
         )
         outside = [c.text for c in draft.outside_context]
         return NodeOutcome(
@@ -230,6 +239,7 @@ def make_generate(
                 "fallback": configured_model is not None and cost.model != configured_model,
                 "stop_reason": stop,
                 "context_tokens": context_tokens,
+                "lookup": looked_up,
                 "gaps": None if gaps is None else [g.model_dump(mode="json") for g in gaps],
             },
             confidence=(1 - len(outside) / len(citations)) if citations else None,
