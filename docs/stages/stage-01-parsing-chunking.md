@@ -1,6 +1,6 @@
 # Stage 1: Parsing and chunking
 
-**Status:** Done (all sub-tasks 1.1–1.10). Pull request open for review.
+**Status:** Done (all sub-tasks 1.1–1.10). Merged (PR #2).
 
 ## Goal
 A tree-sitter parser that turns the repo into function, method and class chunks with the full metadata schema and the context header. Docs and module docstrings are chunked separately.

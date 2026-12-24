@@ -1,6 +1,6 @@
 # Stage 3: Hybrid retrieval and retrieval evaluation
 
-**Status:** Done (3.1–3.9), pull request open.
+**Status:** Done (3.1–3.9), merged (PR #4).
 
 ## Goal
 Index the chunks in Qdrant (voyage-code-4 dense vectors, plus BM25 as sparse vectors or in memory), then add RRF fusion, the Voyage rerank-3 reranker and metadata filters, all as LangChain components and traced in Langfuse. Build the retrieval evaluation harness (recall@k and MRR, per category).

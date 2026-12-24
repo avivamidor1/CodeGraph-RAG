@@ -1,6 +1,6 @@
 # Stage 9: Incremental indexing
 
-**Status:** Done (9.1 to 9.7 and 9.9; 9.8 skipped by the user's decision, for later). Results below; the pull request is open for review.
+**Status:** Done (9.1 to 9.7 and 9.9; 9.8 skipped by the user's decision, for later). Results below, merged (PR #10). The automated update was built later, as 12.13.
 
 ## Goal
 Save the last indexed commit, then use `git diff` to find changed files. For each file, compare chunk hashes so that only changed chunks are embedded again, and delete or add chunks as needed. The code graph is rebuilt in full at the new commit and its diff against the old graph reported (option A below). Run it with `uv run codegraph index --update`, and optionally from a GitHub Action.

@@ -1,6 +1,6 @@
 # Stage 0: Foundations and setup
 
-**Status:** Done (all sub-tasks 0.1–0.9). Pull request open for review.
+**Status:** Done (all sub-tasks 0.1–0.9). Merged (PR #1).
 
 ## Goal
 Set up everything later stages depend on: a uv project skeleton, configuration and secrets handling, Docker Compose for Qdrant, a new `graphRAG` project in the existing self-hosted Langfuse with tracing connected from the start, and a basic CI pipeline (lint and tests). The FastAPI repo is cloned and pinned to a commit.

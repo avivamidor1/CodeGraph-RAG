@@ -1,6 +1,6 @@
 # Stage 2: Evaluation dataset, version 1
 
-**Status:** Done (2.1–2.10), pull request open.
+**Status:** Done (2.1–2.10), merged (PR #3).
 
 ## Goal
 Done early so every later stage can be measured. Write 60–80 questions over FastAPI in four categories (*lookup, explanation, structural, multi-hop*). Each question gets **gold chunk IDs**, a **gold route** label and a reference answer. Version 1 is written entirely by hand (changed in 2.6); the LLM candidate generator from 2.4 stays available for later versions. The set is uploaded as a Langfuse dataset.

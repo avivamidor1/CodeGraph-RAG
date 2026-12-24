@@ -65,6 +65,18 @@ The agent's defaults since 8.12 (and the answer model since the user's decision 
 
 D\* on test also: fully correct 76.0, faithfulness (mean) 87.4, claims cited 83.8, essential groups cited 86.5, citations on gold lines 55.0, 0.68 rewrites and 1.72 tool calls a question, one of two unanswerable questions refused (C: none).
 
+**Correction (2026-12-24, Stage 13.1): the cost and latency of the D\* runs come from partly cached runs.** Correctness and evidence are not affected. Stage 7's dev run and the dev baselines paid for every call; the later runs reused routes, searches, grades and rewrites from `data/cache` (95 of 101 such steps on dev with Haiku, 122 of 243 on test, 3 of 50 for C on test). Estimated with nothing cached (`uv run python scripts/estimate_uncached.py`, from the paid steps' means):
+
+| Run | $/1k recorded | $/1k estimated | p50 recorded | p50 estimated |
+|---|---|---|---|---|
+| D, Stage 7 (dev, Sonnet) | 38.40 | 38.40 | 13.9 s | 13.9 s |
+| D\* (dev, Sonnet) | 25.47 | about 27.70 | 4.9 s | about 8.8 s |
+| D\* (dev, Haiku) | 2.53 | about 4.70 | 6.3 s | about 10.2 s |
+| C (test, Haiku) | 1.82 | about 1.90 | 4.6 s | 4.6 s |
+| D\* (test, Haiku) | 3.31 | about 4.40 | 7.5 s | about 9.6 s |
+
+So against Stage 7, D\* with Haiku is about 8 times cheaper and a quarter faster, not 15 times and half; with Sonnet, about 28% cheaper, not 34%. Against C it costs about $2.50 more per 1,000 questions and 5 s more a question. The findings below keep the recorded numbers.
+
 ### Findings
 - **The agent beats one search on held-out questions,** with the same answer model and answer step: +6.7 correctness (clear), carried by multi-hop (+10.6, clear: 16.7 points more of the essential evidence found) and explanation; lookup is solved by both. It costs $1.49 more per 1,000 questions and 3.9 s more a question, spent on the graph and the rewrite. Dev (8.4, Sonnet) showed the same direction (+7.75), which 20 questions could not make clear.
 - **Cost and latency fell by an order of magnitude** from Stage 7's agent: $38.40 per 1,000 questions (Sonnet, two rewrites) to $25.47 with the same answer model (one rewrite, trimmed context, cheaper rewrite, cached planner: −34%, clear) and $2.53 with Haiku answering; p50 13.9 s to 4.9 s (Sonnet) or 6.3 s (Haiku). Correctness on dev: 93.4, 89.4 and 89.2, differences that 20 questions cannot separate from run-to-run variation (below).
