@@ -102,7 +102,7 @@ def test_a_changed_agent_fails_until_a_fresh_run(settings: Settings) -> None:
     run["config"]["settings"]["writer_rewrite_effort"] = "medium"
     del run["config"]["config"]["planner_cache"]
     failures = check_run(run, GATED, expected_for(settings)).failures
-    assert "config.agent_prompt_version: 'v1' in the run, 'v2' in the code" in failures
+    assert "config.agent_prompt_version: 'v1' in the run, 'v3' in the code" in failures
     assert any("writer_rewrite_effort" in f for f in failures)
     assert any("planner_cache: not in the run" in f for f in failures)
 

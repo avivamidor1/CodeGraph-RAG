@@ -1,8 +1,6 @@
 # retrieval-v2: more complete answers, fewer wrong claims
 
-**Status:** Phase 1 (diagnosis) done, 2026-12-24. The plan below waits for the user's approval. No code was changed and nothing was paid for.
-
-**Read this after grading the 12 blind answers.** It uses no grade or verdict from that check, but it discusses many of the same questions.
+**Status:** Phase 1 (diagnosis) done, 2026-12-24. The plan is approved in this order: **R1, R2, R3, R5, then stop and re-estimate** before R4 and R6 to R9. Each fix and its paid run is approved on its own. R1 is done and measured (2026-12-25, results below); R2 waits for approval.
 
 ## Goals, in the user's order
 | # | Goal | Baseline (release-v2, 102 cases) |
@@ -92,14 +90,19 @@ Ordered by expected gain. Gains are estimates, not measurements, and they overla
 | # | Fix | Expected gain | Risk | Effort | Cost and time per question |
 |---|---|---|---|---|---|
 | R1 | **Say "not found" only for a real gap.** The status still drives the search, but no longer forces the sentence. The model writes it only when the question asks for something that the context lacks | Unneeded "not found" from 58% to about 15–25%: **goal 3**. Also fewer wrong remarks about the context | A real gap goes unmentioned (63 of 192 `partial` answers have one). Counted in every comparison | medium | Slightly less |
-| R2 | **State a missing feature as a fact, with evidence.** The names in the question are searched for exactly in the whole index, and "no match" goes into the context. With that, or with the full definition shown, the answer says that it does not exist. Otherwise it keeps the hedge | +3 to +6 points (ceiling 8.2) | Denying a feature that exists, or a slip on **goal 1**. Tested on questions about real features too, and every answer is read | high | No model call; under 0.1 s |
-| R3 | **Writing rules against the six patterns:** answer only what was asked; give the condition the lines show; no total unless the list is known to be complete; code wins over docs | Wrong claims down by perhaps a third, and part of the 9.2 points | Shorter answers can lose points, so completeness is watched | medium | Slightly less |
+| R2 | **State a missing feature as a fact, with evidence.** The names in the question are searched for exactly in the whole index, and "no match" goes into the context. With that, or with the full definition shown, the answer says that it does not exist. Otherwise it keeps the hedge | +3 to +6 points (ceiling 8.2) | Denying a feature that exists, or a slip on **goal 1**. See "The user's conditions" below | high | No model call; under 0.1 s |
+| R3 | **Writing rules against the six patterns:** answer only what was asked; give the condition the lines show; no total unless the list is known to be complete; code wins over docs | Wrong claims down by perhaps a third, and part of the 9.2 points | Shorter answers can lose points. Answer length is reported and completeness must not drop | medium | Slightly less |
 | R4 | **A self-check that works.** Haiku compares each sentence with the code and looks for a dropped condition, a wrong function or an unproved total. The revision must correct a sentence, not delete it. **First tried on the saved answers alone** | With R3, the way to **goal 2**. Not certain | More time; false alarms can harm right answers. Dropped if the saved answers show no clear gain | high | About +$0.0015 and +3 to 4 s |
 | R5 | **Look up what the answer says is missing.** Names in its gap statement are fetched by exact name from the graph, or by exact text, and the answer is written once more | +2 to +4 points (the names reach missing code in 15 failing answers) | More context; a second text can lose a point. After R1, the model has to return its gaps as a list | high | About +$0.0007 and +2 s on average, only where a gap is named |
 | R6 | **No bare refusal while there are chunks.** The model says what does not exist and what the real feature does. The fixed sentence stays for an empty search | +1 to +2 points (ceiling 2.0) | **Goal 1:** 18 of today's 24 refusals pass and must not get worse. After R2 | medium | About +$0.002 and +4 s on 8% of questions |
 | R7 | **Graph:** `find_entity` returns the code of an exact match; edges for functions and classes passed as arguments; callers also list the modules that import a name | +1 to +2 points (ceiling 2.6) | More neighbours to rank. The graph's version changes, so the live index must be rebuilt at deployment | high | About the same |
 | R8 | **Merge:** code of names in the question is not cut | +0.5 to +1.5 points (ceiling 1.6) | It takes places from other chunks | medium | None |
 | R9 | **Follow-up rewriting:** never pass on an unresolved "it" or a lost half of a comparison | +0.5 to +2 points (ceiling 2.0) | Only 2 cases, so easy to over-fit. Checked on the 33 dev dialogues | medium | None |
+
+**The user's conditions (2026-12-24)**
+- **R1:** the panel holds all 20 missing-feature cases and enough cases that pass today. One invented feature stops it. Fewer remarks is not a win if real gaps are hidden, so it is checked that the agent still names them. The model returns its gaps as a structured list that is not shown to the user, for R5 to build on.
+- **R2:** "no match in the index" must not become "it does not exist" when the name may come from a dependency: Starlette and Pydantic are not indexed. The panel has 20 real features instead of 10, at least 5 of them defined in Starlette or Pydantic. **Denying a real feature stops the fix, just like inventing one.**
+- **R3:** the report gives answer length, and completeness must not drop.
 
 **Not proposed**
 - **A lower sufficiency threshold, or a second blind retry:** Stage 8.8 measured both.
@@ -123,8 +126,8 @@ Ordered by expected gain. Gains are estimates, not measurements, and they overla
 
 | Fix | Panel | Estimate |
 |---|---|---|
-| R1 | 40 cases, replay, control, Haiku | $0.30 |
-| R2 | 20 missing features and 10 real ones, live, control, twice, Haiku | $0.73 |
+| R1 | 40 cases, replay, control, Haiku | $0.30 (limit $0.35) |
+| R2 | 20 missing features and 20 real ones, live, control, twice, Haiku | $0.98 |
 | R3 | 40 cases, replay, control, Sonnet | $1.63 |
 | R4 | The 92 saved answers of run 1; only if that works, 25 cases with control, Sonnet | $0.14, then $1.02 |
 | R5 | 35 cases, live, control, Haiku | $0.43 |
@@ -133,11 +136,11 @@ Ordered by expected gain. Gains are estimates, not measurements, and they overla
 | R8 | Free test, then 10 cases, live, control, twice, Haiku | $0.24 |
 | R9 | 25 dialogues, live, control, Haiku | $0.31 |
 | Trying each fix on dev | | about $1.00 |
-| **Phase 2** | | **about $6.40** |
+| **Phase 2** | | **about $6.70** |
 | **Phase 3:** three uncached runs, Haiku on all three, Sonnet on one | | **about $3.90** |
-| **Total** | | **about $10.30** |
+| **Total** | | **about $10.60** |
 
-Each run gets its own estimate and approval; approving this plan approves no spending. Phase 2 can stop early when the goals are met.
+Each run gets its own estimate and approval; approving this plan approves no spending. R1, R2, R3 and R5 together: about $3.50 with their dev tries. After them the rest is estimated again, and Phase 2 can stop early when the goals are met.
 
 **CI will be red on this branch** from the first change to the agent until Phase 3, because the gate asks for a judged run of the changed agent. That is how the gate is meant to work, and no limit is touched.
 
@@ -211,22 +214,78 @@ Runs: y fully correct, n incomplete, w wrong claim, ? unscored (Haiku). Evidence
 | multi_hop-004 | yyn | 100/100/100 | Judge noise |
 | F02 | nyn | 100/100/100 | Judge noise |
 
+## Results
+
+### R1: "not found" only for a real gap (2026-12-25)
+**Change.** The task for a `partial` answer no longer demands the closing sentence; it asks for it only when a part of the question is still unanswered. The model also returns `<gaps>`, a JSON list of what the context lacks (what, code names, whether the question asks for it). Code cuts it from the reply before anything else reads it (`codegraph.agent.gaps`) and saves it in the run record and the trace; the API does not return it. `answered` and `refused` runs are unchanged. Prompt version v3.
+
+**Measured** on 40 cases (`evals/fastapi-0124309/retrieval-v2/r1-panel.yaml`, fixed before any answer was written): the answer step again on the baseline's contexts, today's agent and the fix side by side, one run each, judged by Haiku. In 6 cases the fixed refusal needs no model, so R1 cannot change them. Tool: `scripts/answer_panel.py`.
+
+| All 40 | Before | After | Difference [95%] |
+|---|---|---|---|
+| **Unneeded "not found"** (39 scored) | 64.1 | 43.6 | **−20.5 [−38.5, −2.6], clear** |
+| Fully correct | 57.5 | 62.5 | +5.0 [−7.5, +17.5] |
+| Completeness | 57.3 | 59.2 | +1.9 [−3.6, +7.5] |
+| Wrong claims (Haiku, an undercount) | 5.0 | 5.0 | 0 |
+| **Invented features** | 0 | 0 | |
+
+| Unneeded "not found" by group | Before | After |
+|---|---|---|
+| Missing features (20) | 52.6 | 47.4 |
+| Real gaps (8) | 62.5 | 25.0 |
+| Pass today (12) | 83.3 | 50.0 |
+
+- **Goal 3 is not reached by R1 alone.** The forecast of 15 to 25% was wrong: the model still writes the sentence in 25 of 34 `partial` answers. Scaled to all 102 cases, it is roughly 40%.
+- **Real gaps are not hidden.** Both arms name 7 of the 8. Neither names multi_hop-007's (how the router hands the provider to its routes), though the saved baseline answer did.
+- **All 14 missing-feature answers written by the model were read:** none treats the feature as real.
+- **What is left:** 9 of the 17 unneeded remarks follow a missing feature (R2's subject). Most others name a helper's body, which R5 would fetch.
+- **The list** was readable in 33 of 34 answers and agrees with the visible sentence in 25 of the 30 that list a gap. R5 should use the names and not rely on `asked`.
+- **Cost:** +$0.00015 an answer (6% of the answer step, 3% of a question), from a longer prompt and more output. Answers are shorter: 124 words against 152.
+- **A side effect to decide later:** the UI shows the badge "partial" from the search's grade, so 9 of the 34 answers would now carry it with no gap named.
+
+**Improved** (14 cases, none worse on another number)
+| Case | What changed |
+|---|---|
+| conv-021 | Now fully correct, and no unneeded remark |
+| lookup-026, lookup-030 | Now fully correct |
+| conv-109 | Now fully correct: the wrong claim is gone |
+| multi_hop-006, F15 | No unneeded remark; more complete |
+| lookup-025, multi_hop-007, multi_hop-010, F05, explanation-010, lookup-003, conv-027 | No unneeded remark |
+| explanation-031 | More complete |
+
+**Got worse** (7 cases)
+| Case | What changed | Reading |
+|---|---|---|
+| lookup-024 | No longer fully correct (its unneeded remark is gone) | "The context does not show an argument" opens both answers; the first went on to say more. R2's subject |
+| explanation-029 | No longer fully correct; its "not found" part is unscored | "Nothing in the context shows server-side rendering": hedged. It was unstable in the baseline too. R2's subject |
+| multi_hop-013 | A wrong claim ("the choice is made at call time") and an unneeded remark; more complete | The deciding code is not in the context; baseline run 2 made the same mistake. R5's subject |
+| explanation-017 | An unneeded remark, about SQLModel's internals | |
+| conv-022 | An unneeded remark; less complete | Also mentions a search of the graph, which the rules forbid |
+| lookup-027, conv-011 | Less complete by one supporting point; still fully correct | |
+
+The other 19 did not change on any number. One run each: single cases move by chance, so only the "not found" difference is a finding.
+
 ## Sub-tasks
 | # | Sub-task | Details | Effort |
 |---|---|---|---|
 | RV.1 ✅ | Diagnosis | This file | high |
-| RV.2 | R1: "not found" only for a real gap | Waits for approval. A test that shows the problem, the smallest fix, before and after, every case that improved or got worse, then stop | medium |
+| RV.2 ✅ | R1: "not found" only for a real gap | Kept; see "Results". A test that shows the problem, the smallest fix, before and after, every case that improved or got worse, then stop | medium |
 | RV.3 | R2: missing features stated with evidence | As above | high |
 | RV.4 | R3: writing rules | As above | medium |
-| RV.5 | R4: the self-check | Saved answers first; as above | high |
-| RV.6 | R5: look up named gaps | As above | high |
-| RV.7 | R6: no bare refusal while there are chunks | After RV.3; as above | medium |
-| RV.8 | R7: graph | As above | high |
-| RV.9 | R8: merge | As above | medium |
-| RV.10 | R9: follow-up rewriting | As above | medium |
-| RV.11 | Final check | Three uncached runs of release-v2, the comparison with the baseline, the docs, a pull request, then stop | medium |
+| RV.5 | R5: look up named gaps | As above | high |
+| RV.6 | **Stop and re-estimate** | What the first four fixes gave, and new estimates for the rest. Nothing below starts before the user decides | medium |
+| RV.7 | R4: the self-check | Saved answers first; as above | high |
+| RV.8 | R6: no bare refusal while there are chunks | After R2; as above | medium |
+| RV.9 | R7: graph | As above | high |
+| RV.10 | R8: merge | As above | medium |
+| RV.11 | R9: follow-up rewriting | As above | medium |
+| RV.12 | Final check | Three uncached runs of release-v2, the comparison with the baseline, the docs, a pull request, then stop | medium |
 
 ## Ledger
 | Spent | |
 |---|---|
 | Phase 1 | $0 |
+| R1: one try on 11 dev questions | $0.026 |
+| R1: the panel, both arms | $0.166 |
+| R1: Haiku judges both arms | $0.072 |
+| **Total** | **$0.263** |

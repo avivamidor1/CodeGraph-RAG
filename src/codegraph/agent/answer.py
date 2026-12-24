@@ -29,6 +29,7 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
 from codegraph.agent.citations import check_citations, parse_citations
 from codegraph.agent.context import ContextTrim, show_windows, trim_context
+from codegraph.agent.gaps import split_gaps
 from codegraph.agent.models import Draft, GradeRecord, Status, ToolCallRecord
 from codegraph.agent.node import NodeCall, NodeOutcome
 from codegraph.agent.prompts import ANSWER_SYSTEM, REFUSAL, answer_message, revision_message
@@ -200,9 +201,11 @@ def make_generate(
         stop = (getattr(reply, "response_metadata", None) or {}).get("stop_reason")
         if stop in ("refusal", "max_tokens"):
             raise AnswerError(f"the answer model stopped with {stop!r}")
-        text = reply.text.strip()
+        text, gaps = split_gaps(reply.text)
         if not text:
             raise AnswerError("the answer model returned no text")
+        if revising and gaps is None:
+            gaps = previous.gaps
         citations = tuple(check_citations(parse_citations(text), documents))
         context_tokens = len(context) // 4
         draft = Draft(
@@ -213,6 +216,7 @@ def make_generate(
             stop_reason=stop,
             chunk_ids=ids,
             context_tokens=context_tokens,
+            gaps=gaps,
         )
         outside = [c.text for c in draft.outside_context]
         return NodeOutcome(
@@ -226,6 +230,7 @@ def make_generate(
                 "fallback": configured_model is not None and cost.model != configured_model,
                 "stop_reason": stop,
                 "context_tokens": context_tokens,
+                "gaps": None if gaps is None else [g.model_dump(mode="json") for g in gaps],
             },
             confidence=(1 - len(outside) / len(citations)) if citations else None,
             chunk_ids=ids,

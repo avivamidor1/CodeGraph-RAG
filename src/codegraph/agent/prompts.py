@@ -7,7 +7,9 @@ from collections.abc import Sequence
 
 from codegraph.decider.models import ResolvedEntity
 
-AGENT_PROMPT_VERSION = "v2"  # v1: 7.3 and 7.5; v2: the answer rules changed in 7.8 (dev)
+# v1: 7.3 and 7.5; v2: the answer rules changed in 7.8 (dev); v3 (R1, retrieval-v2): "not found"
+# only for a real gap, and the gaps as a hidden list
+AGENT_PROMPT_VERSION = "v3"
 
 PLANNER_SYSTEM = """\
 You collect code from FastAPI's code graph so that another model can answer a question about \
@@ -104,10 +106,19 @@ NOT_FOUND = "Not found in the context:"
 ANSWER_TASKS = {
     "answered": "Answer the question from the context.",
     "partial": (
-        "The context was judged not to hold everything the question needs. Answer what the "
-        "context supports. Then end with one sentence that begins exactly "
-        f"'{NOT_FOUND}' and says what you could not find in it. Do not fill the gap from "
-        "memory."
+        "The search may have missed part of what the question needs. Answer the question as "
+        "fully as the context allows, and do not fill a gap from memory.\n"
+        "Then compare your answer with the question. Only if a part of the question is still "
+        "unanswered because the context does not hold it, end with one sentence that begins "
+        f"exactly '{NOT_FOUND}' and names that part. Otherwise leave the sentence out. Nowhere in "
+        "the answer mention code, tests or details that you could not see when the question does "
+        "not ask about them.\n"
+        "Last, on its own line after the answer, write <gaps>[...]</gaps>: a JSON list for the "
+        "search, which the reader does not see. Give one object for each piece of code or "
+        "documentation, at most 5, that the context refers to but does not show and that would "
+        'make the answer more complete or more certain: {"missing": what it is, "names": [the '
+        'code names to look for, as written], "asked": true if the question asks for it, else '
+        "false}. Write <gaps>[]</gaps> when there is none."
     ),
 }
 

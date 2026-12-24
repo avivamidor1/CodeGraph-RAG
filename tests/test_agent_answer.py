@@ -18,7 +18,13 @@ from codegraph.agent.answer import (
     render_context,
 )
 from codegraph.agent.citations import check_citations, parse_citations
-from codegraph.agent.models import AgentOptions, GradeRecord, ToolCallRecord
+from codegraph.agent.models import (
+    AgentAnswer,
+    AgentOptions,
+    GradeRecord,
+    GroundingRecord,
+    ToolCallRecord,
+)
 from codegraph.agent.node import NodeCall
 from codegraph.agent.state import PoolUpdate, initial_state, merge_pool
 from codegraph.agent.usage import NodeUsage
@@ -256,6 +262,87 @@ def test_partial_answer_says_what_is_missing() -> None:
     assert (
         "one sentence that begins exactly 'Not found in the context:'" in model.seen[0][1].content
     )
+
+
+# --- R1 (retrieval-v2): "not found" only for a real gap, and the gaps as a hidden list ---------
+
+PARTIAL = {"h": "relevant", "x": "partial"}
+SAID = "It sends 422 (fastapi/exception_handlers.py:20-26)."
+LISTED = (
+    '<gaps>[{"missing": "the body of `helper`", "names": ["helper"], "asked": false}, '
+    '{"missing": "who registers it", "names": ["app.setup"], "asked": true}]</gaps>'
+)
+
+
+def test_a_partial_context_does_not_force_the_not_found_sentence() -> None:
+    """169 of the baseline's 176 unneeded remarks came from a task that always asked for it."""
+    model = ScriptedModel(SAID)
+    make_generate(model, LINES, commit=COMMIT)(answer_state(PARTIAL, False), node_call())
+    task = model.seen[0][1].content.split("# Task\n")[1]
+    assert "Only if a part of the question is still unanswered" in task
+    assert "Then end with one sentence" not in task
+
+
+def test_the_gap_list_is_recorded_and_never_shown() -> None:
+    outcome = make_generate(ScriptedModel(f"{SAID}\n\n{LISTED}"), LINES, commit=COMMIT)(
+        answer_state(PARTIAL, False), node_call()
+    )
+    (draft,) = outcome.update["drafts"]
+    assert draft.text == SAID
+    assert [(g.missing, g.names, g.asked) for g in draft.gaps] == [
+        ("the body of `helper`", ("helper",), False),
+        ("who registers it", ("app.setup",), True),
+    ]
+    assert outcome.decision["gaps"] == [g.model_dump(mode="json") for g in draft.gaps]
+
+
+@pytest.mark.parametrize(
+    ("block", "expected"),
+    [
+        ("<gaps>[]</gaps>", ()),
+        ("", None),  # no list given
+        ("<gaps>[{not json</gaps>", None),
+        ('<gaps>[{"missing": "cut off', None),
+        ('<gaps>{"missing": "not a list"}</gaps>', None),
+        ('<gaps>[{"names": ["no text"]}, {"missing": "kept"}]</gaps>', ("kept",)),
+    ],
+)
+def test_an_unreadable_gap_list_is_dropped_and_still_never_shown(block, expected) -> None:
+    outcome = make_generate(ScriptedModel(f"{SAID}\n{block}"), LINES, commit=COMMIT)(
+        answer_state(PARTIAL, False), node_call()
+    )
+    (draft,) = outcome.update["drafts"]
+    assert draft.text == SAID
+    assert (None if draft.gaps is None else tuple(g.missing for g in draft.gaps)) == expected
+
+
+def test_a_reply_with_only_a_gap_list_is_no_answer() -> None:
+    with pytest.raises(AnswerError, match="no text"):
+        make_generate(ScriptedModel(LISTED), LINES, commit=COMMIT)(
+            answer_state(PARTIAL, False), node_call()
+        )
+
+
+@pytest.mark.parametrize(("again", "kept"), [("", 2), ("<gaps>[]</gaps>", 0)])
+def test_a_revision_keeps_the_first_gap_list_unless_it_gives_its_own(again: str, kept: int) -> None:
+    state = answer_state(PARTIAL, False)
+    first = make_generate(ScriptedModel(SAID + LISTED), LINES, commit=COMMIT)(state, node_call())
+    state["drafts"] = first.update["drafts"]
+    state["groundings"] = [
+        GroundingRecord(
+            result=None, threshold=0.5, grounded=False, unsupported=(SAID,), revise=True
+        )
+    ]
+    model = ScriptedModel(f"It sends 422 (fastapi/exception_handlers.py:21).{again}")
+    (draft,) = make_generate(model, LINES, commit=COMMIT)(state, node_call()).update["drafts"]
+    assert draft.revision and len(draft.gaps) == kept
+    assert "<gaps>" not in draft.text and "<gaps>" not in model.seen[0][2].content
+
+
+def test_the_api_answer_has_no_gap_list() -> None:
+    from codegraph.api.schemas import Answer
+
+    assert "gaps" not in Answer.model_fields and "gaps" in AgentAnswer.model_fields
 
 
 def test_refusal_needs_no_model_call() -> None:
