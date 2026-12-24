@@ -119,3 +119,6 @@ Python 3.12, LangGraph and LangChain, tree-sitter, NetworkX, Qdrant, Voyage AI, 
 | [Plan and stages](docs/HLevelP.md) | The decisions, in the order they were made |
 
 **Development:** `uv run pytest -m "not integration and not repo"` runs the unit tests, with no keys or network. `uv run ruff check .` lints. CI also checks the API contract, the evaluation gate and the Docker images.
+
+## License
+[MIT](LICENSE). The evaluation files and the index quote FastAPI, which is also under MIT: see the [notices](THIRD_PARTY_NOTICES.md).

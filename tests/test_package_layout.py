@@ -11,7 +11,6 @@ SUBPACKAGES = [
     "agent",
     "evaluation",
     "api",
-    "ui",
 ]
 
 
