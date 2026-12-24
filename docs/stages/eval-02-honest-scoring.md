@@ -1,6 +1,6 @@
 # Eval 2: scores that reflect what users get (plan)
 
-**Status:** Phase 1 approved by the user (2026-12-24). Phase 2 is done. Phase 3: the blind sheet waits for the user's grades. Branch `eval-02-honest-scoring`.
+**Status:** Phase 1 approved by the user (2026-12-24). Phase 2 is done. Phase 3: the blind sheet waits for its grades (by Claude in a separate session; the user's review of 12 is pending). Branch `eval-02-honest-scoring`.
 
 ## Goal
 The release score should say how often an answer is right and complete, how often it says something wrong, and how often it claims not to have found something it had. An external review found no wrong reference answers; the problem is the scoring.
@@ -77,27 +77,28 @@ Two separate things, both by reading the code; the first was reproduced offline.
 | **Haiku 5.5 (first)** | **about $0.10** | Also writes the answers, so not independent |
 | Sonnet 5.6 | about $2 | A different, stronger model of the same family |
 
-**E2.5, Haiku 5.5 as judge-v2 on the saved release answers (2026-12-24, $0.096).** 66 of 78 scored, 12 failed their checks twice. Percent, 95% interval, over the 66:
+**E2.5, Haiku 5.5 as judge-v2 on the saved release answers (2026-12-24).** Percent, 95% interval, and how many cases each number covers:
 
-| | Cases | Fully correct | Completeness | Wrong claims | Unneeded "not found" |
-|---|---|---|---|---|---|
-| All | 66 | 78.8 [68, 88] | 82.1 [76, 88] | 4.5 [0, 11] | 54.5 [42, 67] |
-| Lookup | 25 | 92.0 | 82.1 | 0 | 44.0 |
-| Multi-hop | 26 | 69.2 | 90.5 | 11.5 | 69.2 |
-| Conversation | 13 | 76.9 | 72.2 | 0 | 46.2 |
-| False premise | 2 | 50.0 | 37.5 | 0 | 50.0 |
+| | Fully correct | Completeness | Wrong claims | Unneeded "not found" |
+|---|---|---|---|---|
+| **All** | **74.4** [64, 83], 78 | **80.2** [74, 86], 78 | **3.8** [0, 9], 78 | **55.2** [43, 67], 67 |
+| Lookup | 92.9, 28 | 80.7, 28 | 0, 28 | 46.2, 26 |
+| Multi-hop | 60.6, 33 | 85.1, 33 | 9.1, 33 | 69.2, 26 |
+| Conversation | 73.3, 15 | 74.2, 15 | 0, 15 | 46.2, 13 |
+| False premise | 50.0, 2 | 37.5, 2 | 0, 2 | 50.0, 2 |
 
-- **52 of 66, not comparable with 61 of 78:** on the same 66 answers the free comparison gives 54. Six cases differ: explanation-014 and multi_hop-002 up; multi_hop-004, multi_hop-005, F08 and F17 down.
+- **58 of 78 fully correct, against 61 in the free comparison.** Seven cases differ: explanation-014 and multi_hop-002 up; multi_hop-004, multi_hop-005, F08, F15 and F17 down.
 - **A known miss:** Haiku did not flag multi_hop-002's wrong claim, the one the external review named.
-- **The failures:** in 11 of 12, Haiku says the answer's context held something that is only in the reference's code, shown to it in a section of its own. The twelfth (lookup-012) is a false alarm of our quote check, over a source note Haiku added to its quote. In all 12 only a "not found" mark is refused; the point marks passed.
-- **Unneeded "not found" is mostly `not_asked`:** 49 of 66 items; 10 were in the context, 1 was already answered, 6 were needed.
-- **Nothing is revised on these results** (the user's instruction): not the judge, not its checks, not the points.
+- **Unneeded "not found" is mostly `not_asked`:** 49 of 67 items; 12 were in the context, 1 was already answered, 5 were needed.
+- **Two technical fixes, by the user's decision.** At first 12 replies were thrown away because a "not found" mark failed its check. Now the marks that passed are kept and only that part is unscored (11 cases), and a correct quote with a source note added is accepted (lookup-012). The table above was recalculated from the saved replies at no cost. F20's saved second reply was matched to its request by hand, since the accepted note changed that request's wording.
+- **judge-v2.1:** in the 11 other cases Haiku took the reference's code for the agent's context. The new prompt keeps the two apart; its rules for points, wrong claims and forbidden claims are word for word judge-v2's (a test checks this). Tried only on the 12 cases ($0.015): **0 of 12 fail**, all on the first try. Fully correct is the same in all 12, and 2 of 47 points are marked differently, one each way (multi_hop-013, F15). **The prompt is frozen.** The table is judge-v2's; the 12 new replies are not mixed into it.
 
 ### Phase 3: the judge against the user
 - 48 answers to release questions, in `judge/check-v2/` (`codegraph eval judge-sheet`; `--check` lists what is still to grade): 14 lookup and explanation, 16 multi-hop and structural, 12 verified, 6 about missing features (3 of them dialogues with dev targets). **Changed from the plan: no answer comes from the release run itself**, because its verdicts are reported before the grading. They are other saved runs' answers to the same questions, 17 from the older one-search run, so the sheet holds real mistakes. The fixed refusal sentence is left out (code scores it), and so are seven questions whose verdicts were discussed by name. The selection was committed before any batch result was read; only F15's test reply, whose question is left out, had been seen.
 - The sheet shows the question, reference, points and answer, with the context and the reference's code in a file per answer. It has no verdicts, no run names and no point roles. Half are marked in advance for revising the judge, half are held out.
-- Work stops until the user's grades are in. The report gives agreement per question type, with too lenient and too strict counted separately.
-- **Then both judges, Haiku 5.5 and Sonnet 5.6, on the same 48 answers,** each against the user's grades, above all on missed wrong claims and on points credited without support.
+- **Who grades (the user's decision, 2026-12-24): "graded by Claude with code checks; human review pending".** Claude grades all 48 in a separate session, from a zip with only the packet, the blank sheet and the contexts. The user grades a random 12 later without seeing Claude's grades. Until then the choice of judge is provisional, and nothing may call these grades human.
+- Work stops until the grades are in. The report gives agreement per question type, with too lenient and too strict counted separately.
+- **Then both judges, Haiku 5.5 and Sonnet 5.6, on the same 48 answers,** each against the grades, above all on missed wrong claims and on points credited without support.
 
 ### Phase 4: questions and gate
 - **The 12 drafts:** run each against the code, map evidence to chunk ids, and put them in **dev**: they came from this system's own answers.
@@ -128,6 +129,7 @@ Stop and ask before anything would pass it. Input tokens were counted on real re
 | Spent | |
 |---|---|
 | E2.5 (2026-12-24), 90 requests, F15's two test calls included | $0.096 |
+| judge-v2.1 on the 12 failed cases (2026-12-24) | $0.015 |
 
 ## Decisions (approved 2026-12-24)
 | # | Decision | Chosen |
@@ -145,7 +147,7 @@ Stop and ask before anything would pass it. Input tokens were counted on real re
 | E2.3 ✅ | key-points-v2 | Built: 31 edits to 26 questions, `must_not_claim` for the 5 questions about missing features, in `release/key-points-v2.yaml`. Reviewed, corrected and confirmed by the user (2026-12-24) | high |
 | E2.4 ✅ | judge-v2 and the four numbers | Prompts, scoring rules, quote checks, tests with the named examples | high |
 | E2.5 ✅ | Judge the saved answers with v1 and v2 | Paid, approved first; every changed case listed | medium |
-| E2.6 | Blind sheet | Prepared; **waits for the user's grades**. 48 answers; stop for the user's grades, then the agreement report | high |
+| E2.6 | Blind sheet | Prepared; **waits for the grades**: "graded by Claude with code checks; human review pending". Then the agreement report, provisional until the user's 12 | high |
 | E2.7 | Questions | The 12 drafts checked and mapped; new false premises and dialogues proposed; held-out procedure | high |
 | E2.8 | release-v2 and its gate | Frozen set, drift check, new bounds proposed from measured results | high |
 | E2.9 | Baseline | Three uncached runs, paid, approved first; docs updated | medium |

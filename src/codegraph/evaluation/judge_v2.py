@@ -22,8 +22,9 @@ scores it: it states the question's absence point and nothing else. Any other re
 
 **The context** is rebuilt from the run record (``evaluation.replay``) and must have the size the
 run recorded. The saved run file is never changed: judgments go into a file of their own, named
-after the prompt version and the judge's model, so scores of different judges cannot mix. Batch and direct requests are
-built by the same function, and a batch result goes into the same cache under the same key.
+after the prompt version and the judge's model, so scores of different judges cannot mix. Batch
+and direct requests are built by the same function, and a batch result goes into the same cache
+under the same key.
 """
 
 import hashlib
