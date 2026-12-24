@@ -68,3 +68,18 @@ def test_judges_and_sets_are_never_mixed() -> None:
     other = {**run, "dataset": {**run["dataset"], "sha256": "x"}}
     with pytest.raises(ValueError, match="different release sets"):
         bl.report(["a", "b"], [run, other], [haiku, haiku], [], rl.case_cost)
+
+
+def test_a_change_is_judged_on_the_same_cases() -> None:
+    before = [load(NAMES[0])[1]]
+    same = bl.compare_systems(before, before, ("a", "b"))
+    assert "+0.0 [+0.0, +0.0]" in same and "clear |" not in same
+    changed = json.loads(json.dumps(before[0]))
+    for row in changed["cases"]:
+        row["metrics"]["fully_correct"] = 1.0
+    changed["cases"] = changed["cases"][:-1]  # a case only one of them has is left out
+    text = bl.compare_systems(before, [changed], ("a", "b"))
+    assert "**All** (101)" in text and "clear |" in text and "**Less often** (0): none." in text
+    _, sonnet = load(NAMES[0], "claude-sonnet-5-6")
+    with pytest.raises(ValueError, match="one judge"):
+        bl.compare_systems(before, [sonnet], ("a", "b"))

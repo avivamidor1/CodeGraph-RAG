@@ -1,7 +1,6 @@
 """Stage 8.13: the CI regression gate on committed runs (no API keys, no services)."""
 
 import copy
-import json
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +23,7 @@ from codegraph.evaluation.judge_prompts import JUDGE_PROMPT_VERSION
 
 ROOT = Path(__file__).resolve().parents[1]
 DATASET = ROOT / "evals/fastapi-0124309"
+V1_GATE = DATASET / "gate-v1.yaml"  # release-v1's, superseded and kept runnable
 
 
 @pytest.fixture
@@ -145,17 +145,15 @@ def test_a_missing_run_file_fails_the_gate(settings: Settings) -> None:
 
 def test_the_committed_gate_passes_on_the_committed_runs(settings: Settings) -> None:
     """What CI runs: the gate file and the run files in the repository, the code's defaults."""
-    from codegraph.evaluation.gate import expected_for_gate, run_folder
+    from codegraph.evaluation.gate import expected_for_gate, load_runs
 
-    gate = read_gate(gate_path(DATASET))
-    expected = expected_for_gate(settings, DATASET, gate)
-    runs = {
-        g.name: json.loads((run_folder(DATASET, g) / f"{g.name}.json").read_text(encoding="utf-8"))
-        for g in gate.runs
-    }
-    assert [g.kind for g in gate.runs] == ["release"]  # Eval 1: one run replaced three
-    results = check_gate(gate, runs, expected)
-    assert all(r.passed for r in results), format_gate(results, gate)
+    for file, dataset in ((gate_path(DATASET), "release-v2"), (V1_GATE, "release")):
+        gate = read_gate(file)
+        assert [g.dataset for g in gate.runs] == [dataset]  # Eval 1: one run replaced three
+        results = check_gate(
+            gate, load_runs(DATASET, gate), expected_for_gate(settings, DATASET, gate)
+        )
+        assert all(r.passed for r in results), format_gate(results, gate)
 
 
 def test_a_gated_run_is_checked_against_its_own_dataset(settings: Settings) -> None:

@@ -403,7 +403,7 @@ def test_gated_run_rules() -> None:
 
 
 def test_the_release_gate_holds_the_approved_bounds() -> None:
-    gate = read_gate(ROOT / "gate.yaml")
+    gate = read_gate(ROOT / "gate-v1.yaml")
     (gated,) = gate.runs
     assert gated.kind == "release" and gated.dataset == "release"
     bounds = {s.name: s.min for s in gated.slices}
@@ -424,7 +424,7 @@ def test_the_release_gate_holds_the_approved_bounds() -> None:
 def test_the_release_gate_reads_the_committed_set(settings: Settings) -> None:
     from codegraph.evaluation.gate import expected_for_gate
 
-    gate = read_gate(ROOT / "gate.yaml")
+    gate = read_gate(ROOT / "gate-v1.yaml")
     expected = expected_for_gate(settings, ROOT, gate)["release"]
     manifest = json.loads(rl.manifest_path(V1).read_text(encoding="utf-8"))
     assert expected.dataset_sha256 == manifest["sha256"]
@@ -562,3 +562,80 @@ def test_drift_lists_the_cases_whose_evidence_changed(release: Any) -> None:
     found = rl.drifted(release[0], changed)
     assert "lookup-001" in found and "lookup-010" not in found
     assert rl.drifted(release[0], {}) == []
+
+
+# --- release-v2's gate --------------------------------------------------------------------------
+
+
+@pytest.fixture
+def v2_gate(settings: Settings) -> tuple[GateFile, dict[str, Any], dict[str, Expected]]:
+    from codegraph.evaluation.gate import expected_for_gate, load_runs
+
+    gate = read_gate(ROOT / "gate.yaml")
+    return gate, load_runs(ROOT, gate), expected_for_gate(settings, ROOT, gate)
+
+
+def test_the_v2_gate_holds_the_approved_limits(v2_gate: Any) -> None:
+    (gated,) = v2_gate[0].runs
+    assert (gated.dataset, gated.judge) == ("release-v2", "claude-haiku-5-5")
+    assert gated.thresholds["invented"].max == 0  # fixed
+    assert gated.thresholds["unscored"].max == 1
+    assert {s.name: s.min if s.min is not None else s.max for s in gated.slices} == {
+        "fully_correct": 0.55, "fully_correct_lookup": 0.71, "fully_correct_multi_hop": 0.42,
+        "fully_correct_conversation": 0.50, "fully_correct_missing_features": 0.35,
+        "completeness": 0.68, "wrong_claims": 0.11, "unneeded_not_found": 0.65,
+        "evidence_in_context": 0.82, "multi_hop_evidence": 0.76, "verified_evidence": 0.73,
+        "evidence_cited": 0.77, "verified_library_citations": 0.68, "route": 0.80,
+        "grounded": 0.97, "pass_through": 0.75, "entities_kept": 0.66,
+    }  # fmt: skip
+
+
+def failures(v2_gate: Any, change: Any) -> str:
+    gate, runs, expected = v2_gate
+    run = copy.deepcopy(runs[gate.runs[0].name])
+    change(run)
+    (result,) = check_gate(gate, {gate.runs[0].name: run}, expected)
+    return " | ".join(result.failures)
+
+
+def test_one_invented_feature_fails_the_gate(v2_gate: Any) -> None:
+    def invent(run: Any) -> None:
+        case = next(q for q in run["questions"] if q["case"] == "lookup-026")
+        case["metrics"]["invented"] = 1.0
+
+    assert failures(v2_gate, lambda run: None) == ""
+    assert "invented 1 above the maximum 0" in failures(v2_gate, invent)
+
+
+def test_unscored_cases_and_another_judge_fail_the_gate(v2_gate: Any) -> None:
+    def unscore(*names: str) -> Any:
+        def change(run: Any) -> None:
+            for q in run["questions"]:
+                if q["case"] in names:
+                    q["metrics"]["fully_correct"] = None
+
+        return change
+
+    assert failures(v2_gate, unscore("lookup-001")) == ""
+    assert "unscored 2" in failures(v2_gate, unscore("lookup-001", "lookup-002"))
+    assert "unscored_missing_features 1" in failures(v2_gate, unscore("lookup-026"))
+    other = failures(v2_gate, lambda run: run["judge"].update(model="claude-sonnet-5-6"))
+    assert "the gate names claude-haiku-5-5" in other
+    old = failures(v2_gate, lambda run: run["judge"].update(prompt_version="judge-v2"))
+    assert "judge-v2.1" in old
+
+
+def test_a_large_drop_fails_and_judgments_must_be_of_the_run(v2_gate: Any) -> None:
+    from codegraph.evaluation.gate import with_judgments
+
+    def drop(run: Any) -> None:
+        right = [q for q in run["questions"] if q["metrics"]["fully_correct"] == 1.0]
+        for q in right[:20]:
+            q["metrics"]["fully_correct"] = 0.0
+
+    assert "fully_correct: 0.4608 below the minimum 0.55" in failures(v2_gate, drop)
+    with pytest.raises(ValueError, match="another file"):
+        with_judgments({"questions": []}, {"run_sha256": "a", "run": "r", "cases": []}, "b")
+    with pytest.raises(ValueError, match="names its judge"):
+        GatedRun(name="x", kind="release", dataset="release-v2", split="release",
+                 thresholds={"trace_ok": Threshold(min=1)})  # fmt: skip

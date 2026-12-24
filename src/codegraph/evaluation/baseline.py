@@ -215,3 +215,63 @@ def report(
             f"judge ${j['judge']['cost_usd']:.3f}."
         )
     return "\n".join(out) + "\n"
+
+
+# --- two systems on the same cases --------------------------------------------------------------
+
+
+def _averaged(judgments: Sequence[Mapping[str, Any]], name: str) -> dict[str, float]:
+    """A case's mean over a system's runs, for the cases every run scored."""
+    runs = _metric([judged(j) for j in judgments], name)
+    shared = set.intersection(*({c for c, v in r.items() if v is not None} for r in runs))
+    return {c: 100 * statistics.mean(r[c] for r in runs) for c in runs[0] if c in shared}  # type: ignore[misc]
+
+
+def compare_systems(
+    before: Sequence[Mapping[str, Any]], after: Sequence[Mapping[str, Any]], names: tuple[str, str]
+) -> str:
+    """The four numbers of two systems on the cases both have, as paired differences. This is
+    how to judge a change: the gate catches only large drops."""
+    models = {(j["judge"]["model"], j["judge"]["prompt_version"]) for j in (*before, *after)}
+    if len(models) != 1:
+        raise ValueError(f"both systems need one judge, these have {sorted(models)}")
+    model, prompt = models.pop()
+    first = judged(before[0])
+    other = judged(after[0])
+    shared = [c for c in first if c in other]
+    kinds = groups({c: first[c] for c in shared}, [])
+    if not kinds["All missing features"]:
+        del kinds["All missing features"]
+    out = [
+        f"# {names[1]} against {names[0]}",
+        "",
+        f"Written by `codegraph eval release-compare`: the same cases before and after, averaged "
+        f"over {len(before)} and {len(after)} run(s). Judge: {model}, {prompt}. Percent; the "
+        "interval is a 95% paired bootstrap over cases, and *clear* means it excludes zero.",
+    ]
+    for group, cases in kinds.items():
+        out += ["", f"**{group}** ({len(cases)})", "", f"| | n | {names[0]} | {names[1]} | "
+                "Difference |", "|---|---|---|---|---|"]  # fmt: skip
+        for name in METRICS_V2:
+            a, b = _averaged(before, name), _averaged(after, name)
+            both = [c for c in cases if c in a and c in b]
+            if not both:
+                continue
+            moved = [b[c] - a[c] for c in both]
+            low, high = bootstrap_ci(moved) if len(moved) > 1 else (moved[0], moved[0])
+            clear = ", clear" if low > 0 or high < 0 else ""
+            out.append(
+                f"| {SAID[name]} | {len(both)} | {statistics.mean(a[c] for c in both):.1f} | "
+                f"{statistics.mean(b[c] for c in both):.1f} | "
+                f"{statistics.mean(moved):+.1f} [{low:+.1f}, {high:+.1f}]{clear} |"
+            )
+    a, b = _averaged(before, "fully_correct"), _averaged(after, "fully_correct")
+    both = [c for c in shared if c in a and c in b]
+    better, worse = [c for c in both if b[c] > a[c]], [c for c in both if b[c] < a[c]]
+    out += [
+        "",
+        f"**Fully correct more often** ({len(better)}): {', '.join(better) or 'none'}.",
+        "",
+        f"**Less often** ({len(worse)}): {', '.join(worse) or 'none'}.",
+    ]
+    return "\n".join(out) + "\n"

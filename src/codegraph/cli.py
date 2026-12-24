@@ -182,6 +182,8 @@ def _eval(args: argparse.Namespace) -> int:
         return (_eval_judge_v2 if args.judge == "v2" else _eval_judge)(args, settings)
     if args.eval_command == "conversation":
         return _eval_conversation(args, settings)
+    if args.eval_command == "release-compare":
+        return _eval_release_compare(args, settings)
     if args.eval_command == "release-baseline":
         return _eval_release_baseline(args, settings)
     if args.eval_command in ("release", "release-build", "release-drift"):
@@ -1158,6 +1160,38 @@ def _eval_release_baseline(args, settings) -> int:  # type: ignore[no-untyped-de
     return 0
 
 
+def _eval_release_compare(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Eval 2: two systems on the same cases, from their saved judgments. Free."""
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import baseline as bl
+    from codegraph.evaluation import judge_v2 as j2
+    from codegraph.evaluation import release as rl
+
+    v1 = _dataset_paths(settings)
+    model = args.model or settings.judge_v2_llm_model
+
+    def load(name: str) -> dict:  # type: ignore[type-arg]
+        folders = (rl.results_dir(v1), v1.root / "results" / "agent")
+        for folder in folders:
+            path = j2.judgments_path(folder / f"{name.removesuffix('.json')}.json", model)
+            if path.exists():
+                return ae.read_run(path)
+        raise FileNotFoundError(f"no judgments of {name} by {model}")
+
+    try:
+        before, after = [load(n) for n in args.before], [load(n) for n in args.after]
+        text = bl.compare_systems(before, after, (args.names[0], args.names[1]))
+    except (FileNotFoundError, ValueError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    print(text)
+    if args.write:
+        path = rl.results_dir(v1) / f"{args.write}.{model}.md"
+        path.write_text(text, encoding="utf-8")
+        print(f"Wrote {path}")
+    return 0
+
+
 def _release_drift(args, settings, cases) -> int:  # type: ignore[no-untyped-def]
     """Eval 2 (D4): the cases whose essential gold a newer release changed. Free."""
     import subprocess
@@ -1875,17 +1909,13 @@ def _eval_gate(args, settings) -> int:  # type: ignore[no-untyped-def]
     run may be on the verified set (Fix 1), checked against that set's files."""
     import dataclasses
 
-    from codegraph.evaluation import agent_eval as ae
     from codegraph.evaluation import gate as gt
 
     paths = _dataset_paths(settings)
     try:
-        gate = gt.read_gate(gt.gate_path(paths.root))
+        gate = gt.read_gate(paths.root / args.file)
         expected = gt.expected_for_gate(settings, paths.root, gate)
-        runs = {}
-        for gated in gate.runs:
-            path = gt.run_folder(paths.root, gated) / f"{gated.name}.json"
-            runs[gated.name] = ae.read_run(path) if path.exists() else None
+        runs = gt.load_runs(paths.root, gate)
     except (FileNotFoundError, ValueError, RuntimeError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 1
@@ -3383,6 +3413,9 @@ def build_parser() -> argparse.ArgumentParser:
         "gate", help="check committed runs against gate.yaml (CI; no services needed)"
     )
     eval_gate.add_argument("--json", help="also write the results here")
+    eval_gate.add_argument(
+        "--file", default="gate.yaml", help="another gate file (gate-v1.yaml: release-v1's)"
+    )
     eval_gate.set_defaults(handler=_eval)
     eval_agent_table = eval_commands.add_parser(
         "agent-table", help="saved agent and pipeline runs side by side (Markdown)"
@@ -3484,6 +3517,17 @@ def build_parser() -> argparse.ArgumentParser:
     eval_release_baseline.add_argument("--model", help="the judge, not JUDGE_V2_LLM_MODEL")
     eval_release_baseline.add_argument("--name", default="baseline", help="the report's name")
     eval_release_baseline.set_defaults(handler=_eval)
+    eval_release_compare = eval_commands.add_parser(
+        "release-compare", help="two systems on the same cases: how to judge a change (Eval 2)"
+    )
+    eval_release_compare.add_argument("--before", nargs="+", required=True, help="judged runs")
+    eval_release_compare.add_argument("--after", nargs="+", required=True, help="judged runs")
+    eval_release_compare.add_argument(
+        "--names", nargs=2, default=["Before", "After"], help="what to call the two"
+    )
+    eval_release_compare.add_argument("--model", help="the judge, not JUDGE_V2_LLM_MODEL")
+    eval_release_compare.add_argument("--write", metavar="NAME", help="save it as NAME.<judge>.md")
+    eval_release_compare.set_defaults(handler=_eval)
     eval_release_drift = eval_commands.add_parser(
         "release-drift", help="the cases whose evidence a newer FastAPI release changed (Eval 2)"
     )
