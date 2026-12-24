@@ -77,28 +77,30 @@ flowchart LR
 - **Not tested under load.** The live site runs as a single instance for at most 10 people.
 
 ## Run it yourself
-You need [uv](https://docs.astral.sh/uv/), Docker, and API keys for [Anthropic](https://console.anthropic.com), [Voyage AI](https://www.voyageai.com) and [TypeSafe](https://typesafe.ai) (Jev). [Langfuse](https://langfuse.com) is optional: without it, add `--no-trace` to the commands that record traces.
+**Without any keys,** you can build the code graph and query it. You need [uv](https://docs.astral.sh/uv/) and git:
 
 ```bash
 uv sync                          # install, including Python 3.12
-cp .env.example .env             # then add your keys
-docker compose up -d qdrant      # the search database, on port 6335
+cp .env.example .env
 uv run codegraph repo clone      # FastAPI at the pinned release
-uv run codegraph chunk --no-trace
-uv run codegraph index --dry-run # shows the cost: about $0.41 at list price
-uv run codegraph index --no-trace
-uv run codegraph graph build --no-trace
-uv run codegraph ask "Which functions call solve_dependencies?" --no-trace
+uv run codegraph chunk           # cut it into 10,160 chunks
+uv run codegraph graph build     # 9,151 nodes, in a few seconds
+uv run codegraph graph query get_callers solve_dependencies
+uv run codegraph eval gate       # check the committed evaluation run
 ```
 
-`uv run codegraph doctor` checks every service and says what is missing.
-
-To look around without any keys, once the repo is cloned, chunked and its graph built:
+**To ask questions,** you also need Docker, and API keys for [Anthropic](https://console.anthropic.com), [Voyage AI](https://www.voyageai.com) and [TypeSafe](https://typesafe.ai) (Jev). Put them in `.env`, then:
 
 ```bash
-uv run codegraph graph query get_callers solve_dependencies --no-search --no-trace
-uv run codegraph eval gate       # checks the committed evaluation run
+docker compose up -d qdrant      # the search database, on port 6335
+uv run codegraph index --dry-run # shows the cost: $0.41 at list price
+uv run codegraph index
+uv run codegraph ask "Which functions call solve_dependencies?"
 ```
+
+A question costs about half a cent. [Langfuse](https://langfuse.com) is optional: without its keys, commands warn that they are not traced and carry on.
+
+`uv run codegraph doctor` checks every service. Until you set up Langfuse and the web app, their lines warn or fail, and that is fine.
 
 The web app, with its API and UI in containers, is described in the [runbook](docs/serving.md). [All commands](docs/commands.md)
 

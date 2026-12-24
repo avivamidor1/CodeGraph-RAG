@@ -1,6 +1,6 @@
 # Stage 13: Documentation and portfolio packaging
 
-**Status:** In progress; 13.1 to 13.3 done, 13.4 written and waiting for the user's read-through, 13.5 to 13.7 done. **P1–P6 and sub-tasks 13.1–13.10 approved by the user (2026-12-24)**, all as recommended. Branch `stage-13-documentation`, from `main` after PR #16.
+**Status:** In progress; 13.1 to 13.3 done, 13.4 written and waiting for the user's read-through, 13.5 to 13.8 done. **P1–P6 and sub-tasks 13.1–13.10 approved by the user (2026-12-24)**, all as recommended. Branch `stage-13-documentation`, from `main` after PR #16.
 
 ## Goal
 Two readers, two documents:
@@ -63,7 +63,7 @@ Each sub-task is one commit on `stage-13-documentation`. Effort: **medium** for 
 | 13.5 ✅ | **The detailed docs** | `docs/architecture.md`, `docs/results.md` and `docs/commands.md` from the README's current sections, corrected to today's code (P4). Results: retrieval A/B/C, the graph's validation, the decision layer, D\* against C on test, the release run, what was tried and rejected, how the judge was checked | medium |
 | 13.6 ✅ | **Demo GIF and trace screenshots** | The GIF (P5; under 5 MB, in `docs/images/`), a screenshot of an answer with its code-graph view, and a Langfuse trace with the node spans, costs and scores. The user signs in, and shares the one public trace (P6), with click-by-click instructions. No email address, key or other user's question in any image | medium |
 | 13.7 ✅ | **The README** | Rewritten for a stranger, about 200 lines: what it is, the GIF and the live link (sign-in needs approval; recorded answers are open to all), the architecture diagram (Mermaid, which GitHub draws), **the note separating the two graphs**, headline results with their intervals, design decisions with what each was chosen over (NetworkX over Neo4j, static analysis over an LLM-extracted graph, Jev with a Haiku fallback, voyage-code-4 and rerank-3 with the local alternatives, Haiku over Sonnet for answers), quick start, links. **Honest limits:** approximate call resolution, Python only, one repo with no generalization test (Stage 11 skipped), multi-hop still the weakest kind of question (which figure to quote: see Facts), Haiku less faithful than Sonnet, the agent often calls its own answer `partial` (49 of the release run's 78 cases, at 91.1 average correctness), no load test or parity run through the API (10.13), follow-ups below their target | high |
-| 13.8 | **The fresh-clone test** | Follow only the README in a new clone, up to a cited answer, and fix what is missing or wrong, including what a reader without Langfuse does. **Isolated from the real setup:** its own Qdrant container and port and its own Compose project name, because the Compose file fixes the name `codegraph-rag` and the default collection is the evaluation's `codegraph_chunks`. The embedding cache is copied in, so the index costs nothing | medium |
+| 13.8 ✅ | **The fresh-clone test** | Follow only the README in a new clone, up to a cited answer, and fix what is missing or wrong, including what a reader without Langfuse does. **Isolated from the real setup:** its own Qdrant container and port and its own Compose project name, because the Compose file fixes the name `codegraph-rag` and the default collection is the evaluation's `codegraph_chunks`. The embedding cache is copied in, so the index costs nothing | medium |
 | 13.9 | **Ready to be public** | A secret scan of the whole git history (gitleaks) and a look for personal data in the docs, evaluation files and images; `LICENSE` and the notice (P3); the leftovers removed; the package metadata. Check GitHub's current rules for what changes on a public repo: the nightly schedule (GitHub can pause schedules on inactive public repos), Actions secrets on pull requests from forks, and the release archives. Then instructions for the user: description, topics, website link, visibility | medium |
 | 13.10 | **Close** | This file, `docs/HLevelP.md`, `CLAUDE.md` (links to the new docs, the progress table). Push and open the pull request. Merging redeploys the site (above) | medium |
 
@@ -131,6 +131,13 @@ The source for 13.2–13.7. Read in the code or recomputed from the run files, n
 - **`partial` in numbers (release run):** 49 partial answers average 87.5 correctness, 26 `answered` ones 96.8.
 - **3 of the release run's 15 revisions fixed only a shortened file name** (`utils.py:323`), with every sentence already supported; 2 more cited lines outside the context, 10 had an unsupported sentence. Accepting a short name that matches one context file would save those calls. **Not done: it changes the agent, so it would need a new gated run.**
 - **The one pinned bridge did not help:** both chunks it connects were then graded irrelevant (`multi_hop-014`). This is new evidence for Fix 1's follow-up "revisit bridge pinning".
+
+### The fresh-clone test (13.8, 2026-12-24)
+A new clone in a temporary folder, a clean environment, its own Qdrant (project `cg-fresh`, port 6399), following only the README:
+- **Without keys:** install, clone, chunk, graph build, graph query and the gate all work, with the same counts as here. A missing key gives a clear error.
+- **With the three keys and no Langfuse:** the dry run says $0.41, the index builds (embeddings reused, $0), and two questions got right, cited answers ($0.0094 in all). 1,420 unit tests pass.
+- **Changed in the README:** the part that needs no keys comes first; every `--no-trace` is gone (without Langfuse the commands only warn); what the doctor's failures mean.
+- **Not tested:** a machine without uv's download cache, Linux, and the containers (CI builds and smoke-tests those).
 
 ### The images (13.6)
 In `docs/images/`, recorded on the live site on 2026-12-24 (FastAPI 0.168.4), with the email, budget and admin button hidden and Langfuse's sidebar cropped out: `demo.gif` (22 s, 0.5 MB), `answer.png`, `code-graph.png`, `trace.png`.

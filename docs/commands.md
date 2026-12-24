@@ -3,7 +3,7 @@
 Run every command with `uv run`, for example `uv run codegraph doctor`. `--help` on any command lists all its options.
 
 - **$** marks commands that call paid services (Anthropic, Voyage or TypeSafe). Results are cached in `data/cache/`, so a repeat usually costs little. Commands with `--dry-run` print the cost first.
-- Most commands record a trace in Langfuse. `--no-trace` turns that off.
+- Most commands record a trace in Langfuse. `--no-trace` turns that off, and without Langfuse keys they warn and carry on.
 - Settings come from `.env`. [.env.example](../.env.example) lists them.
 
 ## Set up and ask
