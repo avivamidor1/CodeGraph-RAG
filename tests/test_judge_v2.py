@@ -364,20 +364,33 @@ def test_a_batch_sends_the_direct_request_at_half_the_price(tmp_path: Path) -> N
     direct = judge_with(direct_client, tmp_path / "a")
     direct.answer(given("F15"))
     batched = judge_with(batch_client, tmp_path / "b")
-    batched.batch([given("F15")], say=lambda _: None)
+    batched.batch([given("F15").render()], say=lambda _: None)
     assert batch_client.sent[0]["params"] == direct_client.direct[0]
     assert batched.answer(given("F15")) == GOOD
     assert batch_client.direct == []  # read from the cache
     assert direct.spend.cost_usd == pytest.approx(0.10)
     assert batched.spend.cost_usd == pytest.approx(0.05)
     assert batched.spend.calls == 1
-    assert batched.batch([given("F15")], say=lambda _: None) is None  # nothing left to send
+    assert (
+        batched.batch([given("F15").render()], say=lambda _: None) is None
+    )  # nothing left to send
+
+
+def test_second_requests_can_be_batched_too(tmp_path: Path) -> None:
+    client = FakeClient(BAD, GOOD)
+    judge = judge_with(client, tmp_path)
+    first = given("F15").render()
+    judge.batch([first], say=lambda _: None)
+    again = judge.second_requests([given("F15")])
+    assert len(again) == 1 and "problems_with_your_last_reply" in again[0]
+    judge.batch(again, say=lambda _: None)
+    assert judge.answer(given("F15")) == GOOD and client.direct == []
 
 
 def test_a_batch_error_is_asked_for_directly(tmp_path: Path) -> None:
     client = FakeClient(None, GOOD)
     judge = judge_with(client, tmp_path)
-    judge.batch([given("F15")], say=lambda _: None)
+    judge.batch([given("F15").render()], say=lambda _: None)
     assert judge.answer(given("F15")) == GOOD and len(client.direct) == 1
 
 

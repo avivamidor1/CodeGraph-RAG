@@ -176,6 +176,8 @@ def _eval(args: argparse.Namespace) -> int:
         return _eval_agent_table(args, settings)
     if args.eval_command == "judge-points":
         return _eval_judge_points(args, settings)
+    if args.eval_command == "judge-sheet":
+        return _eval_judge_sheet(args, settings)
     if args.eval_command == "judge":
         return (_eval_judge_v2 if args.judge == "v2" else _eval_judge)(args, settings)
     if args.eval_command == "conversation":
@@ -1290,6 +1292,48 @@ def _eval_judge_v2(args, settings) -> int:  # type: ignore[no-untyped-def]
         print("\n" + j2.format_changes(judgments["against_v1"]))
     print(f"\nWrote {path}")
     return 1 if judgments["summary"]["failed"] else 0
+
+
+def _eval_judge_sheet(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Eval 2: write the blind grading sheet, or (``--check``) list what is still to grade."""
+    import yaml
+
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import judge as jd
+    from codegraph.evaluation import judge_sheet as js
+    from codegraph.evaluation import judge_v2 as j2
+    from codegraph.evaluation import points_v2 as p2
+    from codegraph.evaluation import release as rl
+    from codegraph.graph.context import ChunkStore
+    from codegraph.target import IndexTarget
+
+    v1 = _dataset_paths(settings)
+    points = p2.apply_edits(rl.key_points(v1), p2.read_edits(v1.root))
+    directory = v1.root / js.SHEET_DIR
+    if args.check:
+        key = json.loads((directory / "key.json").read_text(encoding="utf-8"))
+        sheet = yaml.safe_load((directory / "sheet.yaml").read_text(encoding="utf-8")) or {}
+        problems = js.sheet_problems(
+            sheet, {c["label"]: points[c["question_id"]] for c in key["items"]}
+        )
+        print("\n".join(problems[:40]) or "every answer is graded")
+        if len(problems) > 40:
+            print(f"... and {len(problems) - 40} more")
+        return 1 if problems else 0
+    files = [name for names in js.RUNS.values() for name in names]
+    raw = {name: ae.read_run(v1.root / f"{name}.json") for name in files}
+    runs = {n: {js.record_key(q): q for q in run["questions"]} for n, run in raw.items()}
+    release = ae.read_run(rl.results_dir(v1) / "release-v1-dstar-fix1.json")
+    chosen = js.select(runs, j2.cases_of(release))
+    v1_items, verified_items, _ = rl.load_sources(v1)
+    info = ensure_repo(settings)
+    store = ChunkStore.from_path(IndexTarget.evaluation(settings).chunks_path, info.path)
+    contexts = {
+        n: j2.Contexts(store, jd.RepoLines(info.path), j2.trim_of(run)) for n, run in raw.items()
+    }
+    js.write_sheet(directory, chosen, runs, {**v1_items, **verified_items}, points, contexts)
+    print(f"Wrote {len(chosen)} answers to {directory}")
+    return 0
 
 
 def _eval_judge_check(args, settings) -> int:  # type: ignore[no-untyped-def]
@@ -3190,6 +3234,13 @@ def build_parser() -> argparse.ArgumentParser:
     eval_judge.add_argument(
         "--dry-run", action="store_true", help="judge-v2: price the judging and stop"
     )
+    eval_judge_sheet = eval_commands.add_parser(
+        "judge-sheet", help="judge-v2's blind grading sheet (Eval 2); a sheet there is kept"
+    )
+    eval_judge_sheet.add_argument(
+        "--check", action="store_true", help="list what is still to grade"
+    )
+    eval_judge_sheet.set_defaults(handler=_eval)
     eval_release = eval_commands.add_parser(
         "release", help="the release set (Eval 1): every case in one run, judged, for the gate"
     )

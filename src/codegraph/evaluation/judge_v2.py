@@ -431,22 +431,33 @@ class JudgeV2(Judge):
                 return out
         raise JudgeError("the reply failed its checks twice: " + "; ".join(problems))
 
-    # --- a batch: the first replies at half the price, into the cache ---
+    # --- a batch: the same requests at half the price, into the cache ---
+
+    def second_requests(self, inputs: Sequence[JudgeInput]) -> list[str]:
+        """What ``answer`` would ask again for: the cached first replies that fail a check."""
+        texts = []
+        for given in inputs:
+            entry = self._cached(self.key(given.render()))
+            if entry is not None:
+                problems = reply_problems(JudgeV2Output.model_validate(entry["output"]), given)
+                if problems:
+                    texts.append(given.render(problems))
+        return texts
 
     def batch(
         self,
-        inputs: Sequence[JudgeInput],
+        requests_text: Sequence[str],
         *,
         batch_id: str | None = None,
         poll_s: float = 30.0,
         say: Callable[[str], None] = print,
     ) -> str | None:
-        """Ask for every input that is not cached in one batch, wait, and cache the replies.
+        """Send every request that is not cached in one batch, wait, and cache the replies.
         ``custom_id`` is the cache key, so ``batch_id`` can pick up a batch whose process
         stopped. Replies that errored are asked for directly afterwards by ``answer``."""
         if self.cache is None:
             raise JudgeError("a batch needs the cache: its replies are read from there")
-        users = {self.key(u): u for u in (given.render() for given in inputs)}
+        users = {self.key(u): u for u in requests_text}
         waiting = {k: u for k, u in users.items() if self._cached(k) is None}
         if not waiting:
             return None
@@ -597,9 +608,11 @@ def judge_saved(
         for r in records
         if not by_rule(r, items[r["id"]], points[r["id"]])
     }
-    used_batch = None
+    batches: list[str | None] = []
     if batch or batch_id:
-        used_batch = judge.batch(list(inputs.values()), batch_id=batch_id)
+        given = list(inputs.values())
+        batches.append(judge.batch([g.render() for g in given], batch_id=batch_id))
+        batches.append(judge.batch(judge.second_requests(given)))
     rows = []
     for r in records:
         cid, item, kp = case_id(r), items[r["id"]], points[r["id"]]
@@ -635,7 +648,7 @@ def judge_saved(
             "settings": judge.model.cache_identity,
             "points_sha256": digest(points, [r["id"] for r in records]),
             "judged_at": datetime.now().astimezone().isoformat(timespec="seconds"),
-            "batch": used_batch,
+            "batches": [b for b in batches if b],
             **judge.spend.as_dict(),
         },
         "summary": summarize(rows),
