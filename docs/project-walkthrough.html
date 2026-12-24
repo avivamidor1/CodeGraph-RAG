@@ -211,7 +211,7 @@ button:disabled { opacity: .4; cursor: default; }
     <figure class="chart" id="c-dev" style="margin:0"></figure>
     <figure class="chart" id="c-test" style="margin:0"></figure>
   </div>
-  <p>The middle chart rests on only 20 questions and an older scoring, so read its direction and not its decimals. The right-hand chart is the one to quote: 102 questions, three runs, nothing cached. On 50 held-back questions the agent also beat one plain search by 6.7 points (95% interval 0.9 to 13.6), measured with the older scoring.</p>
+  <p>The middle chart rests on only 20 questions and an older scoring, so read its direction and not its decimals. The right-hand chart is the one to quote: 102 questions, three runs, nothing cached, judged by Claude Haiku. The stricter Claude Sonnet, on the first run, found 59.8% fully correct and a wrong claim in 16.7% of the answers, not 6.9%. On 50 held-back questions the agent also beat one plain search by 6.7 points (95% interval 0.9 to 13.6), measured with the older scoring.</p>
   <p class="sources">Run files: <code>evals/fastapi-0124309/results/</code>. Tables and intervals: <a href="stages/stage-03-hybrid-retrieval.md">Stage 3</a> and <a href="stages/stage-08-full-evaluation.md">Stage 8</a>. D* costs and times are left out here because those runs were partly cached; see "Facts" in the <a href="stages/stage-13-documentation.md">Stage 13 file</a>.</p>
 </section>
 
@@ -406,7 +406,8 @@ button:disabled { opacity: .4; cursor: default; }
     </tbody>
   </table></div>
   <h3>The gate</h3>
-  <p>CI cannot run the agent: that needs keys and costs money. So the result of a run is saved in the repository, and CI asks two questions about it. <strong>Is it a run of this code?</strong> The saved run records its prompts, settings, models and dataset, and any difference fails the build. <strong>Is it good enough?</strong> Every ability has its own minimum, set at the measured level minus the usual wobble between runs. In practice, a change to the agent cannot be merged until a new run has passed. The gate still checks the first release test. The chart shows the minimums proposed for the second one, which come from its three baseline runs. One rule needs no margin: no invented feature, in any answer.</p>
+  <p>CI cannot run the agent: that needs keys and costs money. So the result of a run is saved in the repository, and CI asks two questions about it. <strong>Is it a run of this code?</strong> The saved run records its prompts, settings, models and dataset, and any difference fails the build. <strong>Is it good enough?</strong> Every ability has its own minimum, set at the measured level minus the usual wobble between runs. In practice, a change to the agent cannot be merged until a new run has passed. The minimums come from the three baseline runs of the second release test. One rule needs no margin: no invented feature, in any answer.</p>
+  <p><strong>The gate catches only large drops.</strong> A real loss of 10 points still passes about half the time, because one run can be that far off by chance. To judge a change, compare the same cases before and after it.</p>
   <div class="gate"><figure class="chart" id="c-gate"></figure></div>
   <h3>What these numbers cannot tell you</h3>
   <ul>
@@ -720,7 +721,7 @@ const STAGES = [
   ["12", "22 Dec", "The public site", "Live at codegraph.autofiy.app, for up to 10 approved people.", {
     Built: "Access requests, admin approval, sign-in by emailed link, a $0.30 budget for each person, and hosting on Railway with a nightly database backup. The agent did not change.",
     Then: "On 23 December the nightly update was added, and it moved the site to FastAPI 0.168.4. The first two tries failed; both causes were fixed the same day."}, "stage-12-public-demo"],
-  ["Eval 2", "24 Dec", "Honest scores", "65.2% of answers are fully correct.", {
+  ["Eval 2", "24 Dec", "Honest scores", "65.2% of answers are fully correct, or 59.8% by a stricter judge.", {
     Built: "Four numbers in place of one average, a judge that must quote its evidence, and a second release test of 102 cases with 20 questions about features that do not exist.",
     Found: "The live site named the wrong FastAPI version when it refused a question. That fix is on a branch of its own.",
     Measured: "Three runs: 60.4% to 69.6% fully correct, no invented feature, and an unneeded \"not found\" in more than half of the answers."}, "eval-02-honest-scoring"],
@@ -960,7 +961,7 @@ CALLS     OAuth2AuthorizationCodeBearer.__call__       line 644</pre><p>Its own 
     code: ["Evidence check", ["found and cited?"], "", 424, 76, 172, 50, "Compares the code the agent found and cited with the code the question lists as proof. Plain comparison, no model."],
     judge: ["The judge", ["complete? wrong?"], "model", 424, 142, 172, 50, "Claude Haiku marks each listed fact as stated, missing or contradicted, and looks for wrong claims and unneeded \"not found\" statements. Every mark needs a quote that code can find. It scores a saved answer, so judging again never runs the agent again."],
     file: ["Saved run", ["in the repository"], "", 648, 60, 150, 60, "One JSON file with every answer, step, cost and score, plus the prompts and settings that produced them. The numbers in the documentation come from these files."],
-    gate: ["The gate", ["17 minimums, in CI"], "", 852, 60, 160, 60, "Runs on every pull request in a few seconds, with no keys and no cost, because it only reads files. It passes when the saved run matches the code and every minimum holds."],
+    gate: ["The gate", ["17 limits, in CI"], "", 852, 60, 160, 60, "Runs on every pull request in a few seconds, with no keys and no cost, because it only reads files. It passes when the saved run matches the code and every limit holds. It catches only large drops."],
   };
   diagram($(".scroll", fig), {w: 1026, h: 204, label: "From a question to the gate",
     nodes: Object.entries(N).map(([id, [t, s, c, x, y, w, h]]) => ({id, t, s, c, x, y, w, h})),
@@ -972,11 +973,11 @@ CALLS     OAuth2AuthorizationCodeBearer.__call__       line 644</pre><p>Its own 
   const G = [["Fully correct, all cases", 65.2, 55], ["Fully correct, lookup", 83.3, 71], ["Fully correct, multi-hop", 56.1, 42], ["Fully correct, conversation", 62.7, 50], ["Fully correct, missing features", 51.7, 35], ["Completeness", 72.4, 68],
     ["Evidence found", 85.3, 82], ["Evidence found, multi-hop", 81.4, 76], ["Evidence found, verified set", 77.3, 73], ["Evidence cited", 82.3, 77], ["Citations into the library", 71.5, 68], ["Answers passing their own check", 99.3, 97], ["Right route", 82.9, 80], ["Questions passed on unchanged", 86.7, 75], ["Names kept in follow-ups", 80.0, 66]];
   const L = 214, W = 720, R = 52, H = 30, top = 8, x = v => L + (W - L - R) * (v - 30) / 70, bottom = top + G.length * H;
-  let g = `<svg viewBox="0 0 ${W} ${bottom + 24}" role="img" aria-label="The baseline against the proposed minimums">`;
+  let g = `<svg viewBox="0 0 ${W} ${bottom + 24}" role="img" aria-label="The baseline against its minimums">`;
   for (const v of [40, 60, 80, 100]) g += `<line x1="${x(v)}" x2="${x(v)}" y1="${top}" y2="${bottom}"/><text class="t" x="${x(v)}" y="${bottom + 17}" text-anchor="middle">${v}</text>`;
   G.forEach(([n, v, m], i) => { const y = top + i * H + H / 2; g += `<text x="${L - 14}" y="${y + 4.5}" text-anchor="end">${n}</text><line x1="${x(m)}" x2="${x(v)}" y1="${y}" y2="${y}" style="stroke:var(--text-side);stroke-width:2"/><line x1="${x(m)}" x2="${x(m)}" y1="${y - 8}" y2="${y + 8}" style="stroke:var(--muted);stroke-width:2.5"/><circle cx="${x(v)}" cy="${y}" r="5.5" style="fill:var(--text-side);stroke:var(--panel);stroke-width:2"/><text class="v" x="${x(v) + 11}" y="${y + 4.5}">${v.toFixed(1)}</text><rect class="hit" x="0" y="${y - H / 2}" width="${W}" height="${H}" data-tip="${n}: ${v.toFixed(1)}, minimum ${m}"/>`; });
   const host = $("#c-gate");
-  host.innerHTML = `<h4>The baseline against the minimums proposed for it</h4><p class="what">Percent, average of three runs. The scale starts at 30. Two numbers have a maximum instead: wrong claims 6.9 (at most 11), unneeded "not found" 57.9 (at most 65).</p><div class="legend"><span class="key" style="--c:var(--text-side)"><i style="border-radius:50%"></i>Measured</span><span class="key" style="--c:var(--muted)"><i style="width:.2rem"></i>Minimum</span></div>${g}</svg><details><summary>Show as a table</summary><table><thead><tr><th></th><th class="num">Measured</th><th class="num">Minimum</th></tr></thead><tbody>${G.map(([n, v, m]) => `<tr><th>${n}</th><td class="num">${v.toFixed(1)}</td><td class="num">${m}</td></tr>`).join("")}</tbody></table></details>`;
+  host.innerHTML = `<h4>The baseline against its minimums</h4><p class="what">Percent, average of three runs. The scale starts at 30. Two numbers have a maximum instead: wrong claims 6.9 (at most 11), unneeded "not found" 57.9 (at most 65).</p><div class="legend"><span class="key" style="--c:var(--text-side)"><i style="border-radius:50%"></i>Measured</span><span class="key" style="--c:var(--muted)"><i style="width:.2rem"></i>Minimum</span></div>${g}</svg><details><summary>Show as a table</summary><table><thead><tr><th></th><th class="num">Measured</th><th class="num">Minimum</th></tr></thead><tbody>${G.map(([n, v, m]) => `<tr><th>${n}</th><td class="num">${v.toFixed(1)}</td><td class="num">${m}</td></tr>`).join("")}</tbody></table></details>`;
   hover(host);
 })();
 

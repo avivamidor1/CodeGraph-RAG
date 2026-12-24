@@ -11,6 +11,7 @@ visitor is not charged for them).
 """
 
 import json
+import statistics
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -23,11 +24,15 @@ from codegraph.serving.bundle import Bundle
 EXAMPLES_PATH = Path(__file__).with_name("examples.json")
 RESULTS = Path("evals/fastapi-0124309/release/results")
 RUN_PATH = RESULTS / "release-v2-baseline-1.json"
-JUDGMENTS_PATH = RESULTS / "judgments/release-v2-baseline-1.judge-v2.1.claude-haiku-5-5.json"
+# The baseline's three runs, as Haiku 5.5 judged them; the answers shown are the first run's.
+JUDGMENTS_PATHS = tuple(
+    RESULTS / f"judgments/release-v2-baseline-{n}.judge-v2.1.claude-haiku-5-5.json"
+    for n in (1, 2, 3)
+)
 CONTEXT_LINES = 3
 
 # The run's case and what it shows. Chosen for variety among the cases that both judges of that
-# run (Haiku 5.5 and Sonnet 5.6) found fully correct; the share of all its answers that were goes
+# run (Haiku 5.5 and Sonnet 5.6) found fully correct; the average share over the three runs goes
 # with them, so they are not taken for the norm.
 CHOSEN = {
     "lookup-015": "A surprise explained, and where it comes from",
@@ -72,12 +77,12 @@ def _sources(answer: Any, bundle: Bundle, served: Served) -> list[SourceSlice]:
 
 
 def build_examples(
-    run: dict[str, Any], judgments: dict[str, Any], bundle: Bundle, served: Served
+    run: dict[str, Any], judgments: list[dict[str, Any]], bundle: Bundle, served: Served
 ) -> Examples:
     if run["config"]["config"]["commit"] != served.commit:
         raise ValueError("the run and the bundle are of different commits")
     cases = {q["case"]: q for q in run["questions"]}
-    verdicts = {row["case"]: row["metrics"] for row in judgments["cases"] if "metrics" in row}
+    verdicts = {row["case"]: row["metrics"] for row in judgments[0]["cases"] if "metrics" in row}
     wrong = [case for case in CHOSEN if not verdicts[case]["fully_correct"]]
     if wrong:
         raise ValueError(f"not judged fully correct: {', '.join(wrong)}")
@@ -98,11 +103,15 @@ def build_examples(
                 sources=_sources(answer, bundle, served),
             )
         )
-    share = sum(m["fully_correct"] for m in verdicts.values()) / len(verdicts)
+    shares = [
+        statistics.mean(r["metrics"]["fully_correct"] for r in j["cases"] if "metrics" in r)
+        for j in judgments
+    ]
     return Examples(
         recorded_at=run["created_at"],
-        questions=len(verdicts),
-        fully_correct=round(share, 3),
+        questions=len(run["questions"]),
+        runs=len(shares),
+        fully_correct=round(statistics.mean(shares), 3),
         examples=examples,
     )
 

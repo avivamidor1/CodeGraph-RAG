@@ -7,7 +7,8 @@ Every number here comes from a run file committed in [evals/](../evals/) or from
 **How to read them.** Scores are percentages, and brackets hold a 95% interval. **The scoring changed in December 2026** ([Eval 2](stages/eval-02-honest-scoring.md)). The release test below uses the new one. Older experiments used the share of needed facts an answer covers, which hid incomplete answers and wrong claims. For those, this page gives only differences between two systems, marked "older scoring". The two scorings are not comparable.
 
 ## In short
-- **Of the 102 cases of the release test, 65.2% are answered fully correctly** [57, 73], the average of three runs that ranged from 60.4 to 69.6.
+- **Of the 102 cases of the release test, 65.2% are answered fully correctly** [57, 73] by Haiku's judging, the average of three runs that ranged from 60.4 to 69.6. A stricter judge, Sonnet, finds **59.8%** [50, 70] on the first run.
+- **Answers with a wrong claim: 6.9% by Haiku, 16.7% by Sonnet.** Haiku misses many, so the true rate is probably nearer the second.
 - **It invented no feature** in 60 answers about things FastAPI does not have.
 - **It says "not found" too often:** in 57.9% of answers, about something it had or was not asked for.
 - **The agent beats one search** with the same answer model by 6.7 points [+0.9, +13.6] on 50 held-out questions, and by 10.6 [+2.8, +20.0] on multi-hop ones (older scoring).
@@ -52,9 +53,19 @@ Three runs on 24 December 2026 of the same agent, with every cache off, judged b
 - **Invented features: none,** in 60 answers about 20 missing features.
 - **The answers move a lot from run to run.** 49 of 102 cases were fully correct every time, 21 never, and 32 changed. Only 6 answers were the same text in all three runs.
 - **The agent's own label means something:** 84% of the answers it calls `answered` are fully correct, against 55% of those it calls `partial`.
+- **The gate catches only large drops.** CI checks a committed run against 17 limits, plus zero invented features. They sit two run-to-run deviations below the average, so a real loss of 10 points in fully correct answers still passes about half the time. To judge a change, compare the same cases before and after: `codegraph eval release-compare`.
 - **One answer could not be scored** (structural-015 in run 3): the judge twice gave a quote that is not in the reference.
 
-**A second judge, kept apart.** Claude Sonnet 5.6 judged run 1 only. Do not average it with the table above.
+**Both judges, side by side.** They mark the same answers by the same rules, and must not be averaged.
+
+| | Haiku 5.5, three runs | Haiku 5.5, run 1 | Sonnet 5.6, run 1 |
+|---|---|---|---|
+| **Fully correct** | **65.2** [57, 73] | 65.7 | **59.8** [50, 70] |
+| **Completeness** | 72.4 [67, 77] | 72.6 | 71.7 [66, 77] |
+| **Wrong claims** | **6.9** [3, 11] | 8.8 | **16.7** [10, 25] |
+| **Unneeded "not found"** | 57.9 [50, 66] | 61.8 | 60.8 [52, 70] |
+
+**Sonnet by category,** run 1 only.
 
 | Run 1, by Sonnet 5.6 | Cases | Fully correct | Completeness | Wrong claims | Unneeded "not found" |
 |---|---|---|---|---|---|

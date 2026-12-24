@@ -96,8 +96,8 @@ def _examples(recorded: Examples, panel: SourcePanel) -> None:
         ui.label(
             f"Real answers from the project's evaluation of {recorded.recorded_at[:10]}, "
             f"on {index.repo} {index.release or ''} at {index.commit[:7]}. These were judged "
-            f"fully correct. Of all {recorded.questions} answers in that run, "
-            f"{recorded.fully_correct:.0%} were."
+            f"fully correct. All {recorded.questions} questions were asked {recorded.runs} times, "
+            f"and on average {recorded.fully_correct:.0%} of the answers were."
         ).classes("cg-muted text-sm")
         with ui.card().classes("cg-card w-full p-2 gap-0"):
             for example in recorded.examples:

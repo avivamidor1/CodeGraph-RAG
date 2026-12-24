@@ -7,7 +7,7 @@ import pytest
 from codegraph.api.examples import (
     CHOSEN,
     EXAMPLES_PATH,
-    JUDGMENTS_PATH,
+    JUDGMENTS_PATHS,
     RUN_PATH,
     load_examples,
     render,
@@ -21,13 +21,13 @@ pytestmark = pytest.mark.filterwarnings("ignore:Payload indexes have no effect")
 def test_the_examples_are_the_runs_answers_unchanged() -> None:
     run = json.loads(RUN_PATH.read_text(encoding="utf-8"))
     cases = {q["case"]: q for q in run["questions"]}
-    judgments = json.loads(JUDGMENTS_PATH.read_text(encoding="utf-8"))
+    judgments = json.loads(JUDGMENTS_PATHS[0].read_text(encoding="utf-8"))
     verdicts = {row["case"]: row["metrics"]["fully_correct"] for row in judgments["cases"]}
     examples = load_examples()
     assert [e.case for e in examples.examples] == list(CHOSEN)
     assert examples.recorded_at == run["created_at"]
     assert examples.questions == run["summary"]["cases"] == 102
-    assert examples.fully_correct == round(sum(verdicts.values()) / 102, 3) == 0.657
+    assert (examples.runs, examples.fully_correct) == (3, 0.652)  # not the first run's 0.657
     for example in examples.examples:
         record, answer = cases[example.case], example.answer
         assert (answer.question, answer.answer, answer.status) == (

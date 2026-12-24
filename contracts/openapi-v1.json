@@ -656,7 +656,7 @@
             "type": "array"
           },
           "fully_correct": {
-            "description": "The share of that run's answers judged fully correct, 0 to 1.",
+            "description": "The share of answers judged fully correct, 0 to 1: the average of the runs.",
             "title": "Fully Correct",
             "type": "number"
           },
@@ -668,11 +668,17 @@
           "recorded_at": {
             "title": "Recorded At",
             "type": "string"
+          },
+          "runs": {
+            "description": "How often all those questions were asked.",
+            "title": "Runs",
+            "type": "integer"
           }
         },
         "required": [
           "recorded_at",
           "questions",
+          "runs",
           "fully_correct",
           "examples"
         ],

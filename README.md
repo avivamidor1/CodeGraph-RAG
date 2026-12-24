@@ -11,17 +11,18 @@ It searches the code in two ways: as **text**, and through a **graph of what cal
 **Try it:** [codegraph.autofiy.app](https://codegraph.autofiy.app). Six recorded answers are open to everyone. Asking your own questions needs approval, because each one costs real money.
 
 ## Does it work?
-Measured on a frozen release test of 102 cases, run three times with nothing cached (24 December 2026). A judge model marks every answer against a list of facts, and must quote its evidence.
+Measured on a frozen release test of 102 cases, with nothing cached (24 December 2026). A judge model marks every answer against a list of facts, and must quote its evidence. Two judges did this apart: Claude Haiku 5.5 on three runs, and the stricter Claude Sonnet 5.6 on the first.
 
-| | Average of three runs | Lowest and highest run |
+| | Haiku, average of three runs | Sonnet, first run |
 |---|---|---|
-| **Fully correct:** every needed fact, and nothing wrong | **65.2%** | 60.4 to 69.6 |
-| **Completeness:** share of all listed facts stated | **72.4%** | 70.5 to 74.1 |
-| **Answers with a wrong claim** (likely an undercount) | **6.9%** | 5.9 to 8.8 |
-| **Says it did not find something** it had, or was not asked for | **57.9%** | 55.0 to 61.8 |
+| **Fully correct:** every needed fact, and nothing wrong | **65.2%** [57, 73] | **59.8%** [50, 70] |
+| **Completeness:** share of all listed facts stated | 72.4% [67, 77] | 71.7% [66, 77] |
+| **Answers with a wrong claim** | **6.9%** [3, 11] | **16.7%** [10, 25] |
+| **Says it did not find something** it had, or was not asked for | 57.9% [50, 66] | 60.8% [52, 70] |
 
+- **The true rate of wrong claims is probably nearer Sonnet's.** In a graded sample, Haiku found only 2 of the 5 answers with one.
+- **It varies from run to run:** the three runs gave 65.7, 69.6 and 60.4% fully correct.
 - **It invented no feature:** 20 of the cases ask about something FastAPI does not have, and no answer in any run treated it as real.
-- **A stricter judge finds more mistakes.** Claude Sonnet 5.6, on the first run, found 59.8% fully correct and a wrong claim in 16.7%. The table is Claude Haiku 5.5's.
 - **Against one well-tuned search:** on 50 questions, the agent covered 6.7 points more of the needed facts (0.9 to 13.6), and 10.6 more on questions that span several files. That was measured with an older, more lenient scoring and has not been repeated with this one.
 - **Cost and speed:** $5.05 per 1,000 questions and 8.8 seconds for a typical one, measured with nothing cached.
 - **The search underneath:** reranking lifted recall at 10 from 60.9 to 78.9. On questions about code structure, the graph tools reach 97.7, against 82.9 for search.

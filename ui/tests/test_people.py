@@ -48,7 +48,7 @@ async def test_a_visitor_sees_the_landing_page_and_asks_for_access(user: User, f
 async def test_a_visitor_reads_a_recorded_answer(user: User, fake_api) -> None:
     await user.open("/")
     await user.should_see("Which classes build on HTTPBase?", retries=50)
-    await user.should_see("Of all 102 answers in that run, 66% were.")
+    await user.should_see("on average 65% of the answers were.")
     await user.should_not_see("citations checked")  # built only when opened
     with user:
         first = next(iter(ElementFilter(kind=ui.expansion)))

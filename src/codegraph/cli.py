@@ -3145,7 +3145,7 @@ def _serve_openapi(args: argparse.Namespace) -> int:
 def _serve_examples(args: argparse.Namespace) -> int:
     from codegraph.api.examples import (
         EXAMPLES_PATH,
-        JUDGMENTS_PATH,
+        JUDGMENTS_PATHS,
         RUN_PATH,
         build_examples,
         render,
@@ -3154,7 +3154,7 @@ def _serve_examples(args: argparse.Namespace) -> int:
     from codegraph.serving.bundle import bundle_path, load_bundle
 
     run = json.loads(RUN_PATH.read_text(encoding="utf-8"))
-    judgments = json.loads(JUDGMENTS_PATH.read_text(encoding="utf-8"))
+    judgments = [json.loads(p.read_text(encoding="utf-8")) for p in JUDGMENTS_PATHS]
     settings = get_settings()
     root = bundle_path(settings.bundle_dir, "fastapi", run["config"]["config"]["commit"])
     try:

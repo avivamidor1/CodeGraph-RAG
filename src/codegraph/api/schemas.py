@@ -249,8 +249,9 @@ class Examples(BaseModel):
 
     recorded_at: str
     questions: int = Field(description="Questions in the evaluation run they come from.")
+    runs: int = Field(description="How often all those questions were asked.")
     fully_correct: float = Field(
-        description="The share of that run's answers judged fully correct, 0 to 1."
+        description="The share of answers judged fully correct, 0 to 1: the average of the runs."
     )
     examples: list[Example]
 

@@ -163,6 +163,7 @@ class Examples(BaseModel):
 
     recorded_at: str
     questions: int
+    runs: int
     fully_correct: float
     examples: list[Example] = []
 
