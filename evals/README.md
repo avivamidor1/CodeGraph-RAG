@@ -9,6 +9,7 @@ This folder holds the questions every later stage is measured on, and the guide 
 | Version | v1 (frozen once Stage 2 ends; changes go into v2) |
 | Size | 70 questions: 20 dev, 50 test |
 | Langfuse dataset | `fastapi-0124309-v1` in the `graphRAG` project |
+| The live site | Serves a newer release (0.168.4 on 2026-12-24), so these questions do not measure exactly what its users get |
 
 ## Files
 | File | What it is | Edited by |
@@ -161,7 +162,7 @@ Built and frozen in Stage 2.8 with `uv run codegraph eval split` (seed 2), `eval
 - v1 is frozen when Stage 2 ends: `v1.jsonl` and its content hash are committed and uploaded (`uv run codegraph eval upload`: the Langfuse dataset's metadata holds the hash, item IDs are `fastapi-0124309-v1:<question id>`, and a second upload changes nothing). A fix to a v1 question goes into v2; v1 is never edited in place.
 
 ## Who checks
-Every question is checked against the source by Claude (`verified_by: claude`): gold sets with `grep` and `ast`, and the reference answer line by line. The user reviews the YAML in the pull request and spot-checks about 15 questions. When a version uses LLM drafts, rejected ones stay in `candidates/` with their reason, so the acceptance rate is reported honestly; v1 has none.
+Every question is checked against the source by Claude (`verified_by: claude`): gold sets with `grep` and `ast`, and the reference answer line by line. **No person reviewed the v1 reference answers or key points:** a spot check of about 15 questions by the user was planned here, but was not done. When a version uses LLM drafts, rejected ones stay in `candidates/` with their reason, so the acceptance rate is reported honestly; v1 has none.
 
 ## The conversation set (Stage 10.8)
 Measures follow-up questions: the condenser (`codegraph.conversation`) that turns a follow-up into a standalone question before the unchanged agent answers it. It lives in `fastapi-0124309/conversations/`: `candidates-v1.yaml` while it is reviewed, then `conversations-v1.yaml`, frozen like v1.

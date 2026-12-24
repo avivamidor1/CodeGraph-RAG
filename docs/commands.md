@@ -54,7 +54,8 @@ Run every command with `uv run`, for example `uv run codegraph doctor`. `--help`
 | `codegraph eval agent` $ | Runs the agent on a split and checks every trace. `--split dev\|test`, `--dataset verified`, `--question ID`, `--option KEY=VALUE`, `--concurrency N`. `--no-cache` gives real cost and time |
 | `codegraph eval pipeline --config NAME` $ | A baseline: one search, then the agent's answer step |
 | `codegraph eval conversation` $ | Plays the follow-up dialogues and judges them. `--dry-run` prices it |
-| `codegraph eval judge RUN` $ | Adds correctness, faithfulness and citation scores to a saved run |
+| `codegraph eval judge RUN` $ | Adds correctness, faithfulness and citation scores to a saved run (judge-v1) |
+| `codegraph eval judge RUN --judge v2` $ | Marks a saved run's answers with judge-v2 into a file of its own per judge model: fully correct, completeness, wrong claims, unneeded "not found", and what changed against v1. `--dry-run` prices it for free, `--batch` halves the price, `--resume-batch ID` picks up a sent batch, `--model NAME` picks the judge |
 | `codegraph eval agent-report RUN` | Where a run's cost, time and context went |
 | `codegraph eval agent-compare A B` | Paired differences between two runs, with intervals |
 | `codegraph eval agent-table RUNS` | Saved runs side by side, as Markdown |

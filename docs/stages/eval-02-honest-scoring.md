@@ -1,6 +1,6 @@
 # Eval 2: scores that reflect what users get (plan)
 
-**Status:** Phase 1 approved by the user (2026-12-24) with all four recommendations. Phase 2 is in progress. Branch `eval-02-honest-scoring`.
+**Status:** Phase 1 approved by the user (2026-12-24). Phase 2: judge-v2 is built and tested; the point changes wait for the user's review and the first paid run for approval. Branch `eval-02-honest-scoring`.
 
 ## Goal
 The release score should say how often an answer is right and complete, how often it says something wrong, and how often it claims not to have found something it had. An external review found no wrong reference answers; the problem is the scoring.
@@ -60,21 +60,20 @@ Two separate things, both by reading the code; the first was reproduced offline.
 - **Tests:** F15, F17, structural-004, structural-006, multi_hop-002, a refusal and a `must_not_claim` hit, on recorded judge replies.
 - **Then** judge the saved answers with v2 and list every case that changed, with the reason: rule, point list or judge.
 
-**The judge model.** Prices are from Anthropic's pricing page (2026-12-24). The cost per 78 answers is an estimate from judge-v1's measured tokens plus the added code and context; the first few calls will correct it.
+**What the free half of that comparison already shows** (`--dry-run`, judge-v1's saved verdicts): 59 of 78 fully correct as saved, 57 under the new scoring rules, 61 with the v2 points as well. The rules cost two refusals (explanation-018, conv-029) that got points they never state. The points give those two back, and add structural-004 (the count) and conv-021 (one essential point for a missing feature). So the point list alone raises the number by four cases, two of them restored, before judge-v2 has read anything. The other 21 edits change no verdict.
 
-| Judge | Per 78 answers | Note |
+**The judge model** (changed by the user, 2026-12-24, to keep costs low): it is a setting, `JUDGE_V2_LLM_MODEL`, and Haiku 5.5 comes first, with the new prompt and rules. Sonnet 5.6 is compared with it in Phase 3, before a judge is chosen. Each judge's scores go into a file named after its model, so they never mix.
+
+| Judge | 75 answers, Batch API | Note |
 |---|---|---|
-| Haiku 5.5 | about $0.15 | The answering model: not independent |
-| **Sonnet 5.6 (recommended)** | **about $2.50** | A different, stronger model of the same family |
-| Opus 5.6 | about $5 | For a second opinion on disputed cases |
-| Another vendor | not priced | Most independent; needs a new API key and client |
-
-The Batch API halves these prices. Sonnet is still a Claude model and may share Haiku's blind spots, which is what Phase 3 measures.
+| **Haiku 5.5 (first)** | **about $0.10** | Also writes the answers, so not independent |
+| Sonnet 5.6 | about $2 | A different, stronger model of the same family |
 
 ### Phase 3: the judge against the user
 - 48 answers to test questions, chosen by a fixed seed before any v2 verdict is read: 14 lookup and explanation, 16 multi-hop and structural, 12 verified, and all 6 false-premise cases of the release set (the 4 dialogues have dev targets; the sheet says so). Some come from the older one-search run, so the sheet holds real mistakes.
 - The sheet shows the question, reference, points, code and answer. It has no verdicts and no run names. Half are marked in advance for revising the judge, half are held out.
 - Work stops until the user's grades are in. The report gives agreement per question type, with too lenient and too strict counted separately.
+- **Then both judges, Haiku 5.5 and Sonnet 5.6, on the same 48 answers,** each against the user's grades, above all on missed wrong claims and on points credited without support.
 
 ### Phase 4: questions and gate
 - **The 12 drafts:** run each against the code, map evidence to chunk ids, and put them in **dev**: they came from this system's own answers.
@@ -86,20 +85,30 @@ The Batch API halves these prices. Sonnet is still a Claude model and may share 
 ### Phase 5: the new baseline
 Three runs of release-v2 with the answer and judge caches off, reporting the four numbers per category with intervals and the spread between runs. v1 and v2 scores are never shown as one series; the bridge is the same answers judged both ways.
 
-## Estimated cost
-| Step | Estimate |
-|---|---|
-| Phase 2: judge the 78 saved answers with v2 (Sonnet 5.6), once | $2.50 |
-| Phase 2: recorded replies for tests, prompt trials on dev answers | $0.50 |
-| Phase 3: judge the sheet's answers that are not in the release run | $0.80 |
-| Phase 5 (Batch API if it does not change the results): three runs of about 105 cases (agent about $0.70, judge about $3.40 each) | $12 to $13, or about $7 with the Batch API |
+## Budget: $6 in total (the user's limit)
+Stop and ask before anything would pass it. Input tokens were counted on real requests with the free token-count endpoint; output tokens are assumed (1,500 an answer). Judging goes through the Batch API at half the price. The agent cannot: each of its calls depends on the one before.
 
-These are estimates, not quotes. Each run is priced again and approved before it starts.
+| Step | Expected | High |
+|---|---|---|
+| E2.5: judge 75 saved answers with Haiku (3 refusals need no call) | $0.10 | $0.15 |
+| Phase 3: Haiku on the sheet's answers from other runs (about 16) | $0.02 | $0.03 |
+| Phase 3: Sonnet 5.6 on the 48 graded answers | $1.25 | $1.60 |
+| Phase 3, only if the prompt is revised: Haiku again on all, Sonnet on the held-out half | $0.79 | $1.05 |
+| Phase 5: three runs of about 105 cases, the agent's own cost | $2.00 | $2.40 |
+| Phase 5: judging them with Haiku | $0.42 | $0.60 |
+| **Total with Haiku as the judge** | **$4.58** | **$5.83** |
+
+- **Sonnet for all three baseline runs does not fit:** about $2.75 a run, so $8.25 for judging alone. Sonnet on one run fits only if the baseline is cut or the prompt is not revised. If Phase 3 points that way, work stops for a decision.
+- **Saved answers are reused** in E2.5 and Phase 3. Only Phase 5 makes new ones, since its runs must have the caches off.
+
+| Spent | |
+|---|---|
+| To 2026-12-24 | $0 |
 
 ## Decisions (approved 2026-12-24)
 | # | Decision | Chosen |
 |---|---|---|
-| D1 | The judge model | Sonnet 5.6 |
+| D1 | The judge model | First Sonnet 5.6, then changed: Haiku 5.5 first, both compared on the user's 48 grades. If Haiku is close to Sonnet it stays; otherwise Haiku for daily runs and Sonnet before a release. No baseline until the user has chosen |
 | D2 | Does "does not appear to provide this" state that FastAPI lacks the feature? | Yes for that one point, no for any other. **One earlier human grade conflicts:** in the 8.3 check, A03's K0 was graded missing for "FastAPI does not appear to have a built-in JWT switch like that". Under this rule it is stated, and A03 would be fully correct. A11's K0 ("The context does not show ... so it does not confirm") was graded missing, which agrees. |
 | D3 | Does completeness count supporting points? | Yes, with essential-only as a secondary line |
 | D4 | Where the evaluation points | Pinned to 0124309, plus the free drift check |
@@ -108,9 +117,9 @@ These are estimates, not quotes. Each run is priced again and approved before it
 | # | Sub-task | Details | Effort |
 |---|---|---|---|
 | E2.1 ✅ | Plan | This file | high |
-| E2.2 | Versions side by side | Judge, points and release versions selectable; v1 replays from its cache byte for byte | high |
-| E2.3 | key-points-v2 | Overlay, `must_not_claim`, change list; the user reviews it | high |
-| E2.4 | judge-v2 and the four numbers | Prompts, scoring rules, quote checks, tests with the named examples | high |
+| E2.2 ✅ | Versions side by side | Judge, points and release versions selectable; v1 replays from its cache byte for byte | high |
+| E2.3 | key-points-v2 | Built: 24 edits to 22 questions, `must_not_claim` for the 5 questions about missing features, in `release/key-points-v2.yaml`. **Waits for the user's review** (`reviewed_by` is null, and judge-v2 refuses to run until it is set) | high |
+| E2.4 ✅ | judge-v2 and the four numbers | Prompts, scoring rules, quote checks, tests with the named examples | high |
 | E2.5 | Judge the saved answers with v1 and v2 | Paid, approved first; every changed case listed | medium |
 | E2.6 | Blind sheet | 48 answers; stop for the user's grades, then the agreement report | high |
 | E2.7 | Questions | The 12 drafts checked and mapped; new false premises and dialogues proposed; held-out procedure | high |

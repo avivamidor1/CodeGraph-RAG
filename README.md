@@ -23,6 +23,8 @@ Measured on 50 questions that were kept out of tuning, against one well-tuned se
 - **Cost and speed:** $5.05 per 1,000 questions and 8.8 seconds for a typical one, measured with nothing cached.
 - **The search underneath:** reranking lifted recall at 10 from 60.9 to 78.9. On questions about code structure, the graph tools reach 97.7, against 82.9 for search.
 
+These numbers are for FastAPI 0.165.2, the version the evaluation is pinned to. The live site follows FastAPI's releases and served 0.168.4 on 24 December 2026.
+
 [All results](docs/results.md), including what was tried and dropped, and how far to trust the numbers.
 
 ## How it works

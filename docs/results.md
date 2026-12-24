@@ -2,6 +2,8 @@
 
 Every number here comes from a run file committed in [evals/](../evals/) or from the stage file named with it. All are for FastAPI 0.165.2 (commit `0124309`).
 
+**The live site answers from a newer version.** It follows FastAPI's releases and served 0.168.4 (commit `2d6a884`) on 24 December 2026. No score here was measured on that version. For 16 of the 78 release cases, the code that proves the answer has changed since 0.165.2, and nobody has checked whether their reference answers still hold there.
+
 **How to read them.** Scores are percentages. "Clear" means the 95% interval (paired bootstrap over the same questions) excludes zero. Running the same setup twice moves a question's correctness by 7.2 points on average, so differences of a few points on 20 questions mean little.
 
 ## In short
@@ -150,7 +152,8 @@ Four FastAPI releases, each compared with a full rebuild, with nothing cached:
 Every update equalled the rebuild exactly. Details: [Stage 9](stages/stage-09-incremental-indexing.md).
 
 ## How far to trust this
-- **Claude did much of the checking.** It wrote and checked the 70 v1 questions, labeled the graph sample and reviewed the judge's facts, and Claude models write and judge the answers. The checks from outside are the verified set, the comparison with FastAPI running, and the owner's own grading.
+- **No person reviewed the 70 v1 questions' reference answers or key facts.** Claude wrote and checked them. An outside review in December 2026 checked the release set's answers and found none wrong.
+- **Claude did much of the other checking.** It labeled the graph sample, and Claude models write and judge the answers. In the release test one model, Haiku 5.5, does both. The checks from outside are the verified set, the comparison with FastAPI running, and the owner's own grading.
 - **The judge** was compared with the owner's blind grades of 24 dev answers. They agreed on 95.8% of correctness labels (kappa 0.90), but on only 83.2% of single sentences (kappa 0.34). So faithfulness is used only as an average.
 - **One codebase.** A test on a second repository was planned and skipped, so nothing shows that these scores carry over.
 - **Small categories.** Each has 11 to 14 test questions, and only two test questions are unanswerable.

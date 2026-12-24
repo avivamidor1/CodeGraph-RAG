@@ -177,7 +177,7 @@ def _eval(args: argparse.Namespace) -> int:
     if args.eval_command == "judge-points":
         return _eval_judge_points(args, settings)
     if args.eval_command == "judge":
-        return _eval_judge(args, settings)
+        return (_eval_judge_v2 if args.judge == "v2" else _eval_judge)(args, settings)
     if args.eval_command == "conversation":
         return _eval_conversation(args, settings)
     if args.eval_command in ("release", "release-build"):
@@ -1180,6 +1180,115 @@ def _eval_judge(args, settings) -> int:  # type: ignore[no-untyped-def]
     print(f"judge: {summary}\n")
     print(ae.format_run(run))
     return 1 if summary["failed"] else 0
+
+
+def _eval_judge_v2(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Eval 2: judge a saved run's answers with judge-v2, into a judgments file beside the run
+    (which is not changed), and compare with judge-v1's scores case by case."""
+    from codegraph.decider import Prices
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import judge as jd
+    from codegraph.evaluation import judge_v2 as j2
+    from codegraph.evaluation import points_v2 as p2
+    from codegraph.evaluation import release as rl
+    from codegraph.evaluation.dataset import DatasetError
+    from codegraph.graph.context import ChunkStore
+    from codegraph.target import IndexTarget
+
+    v1 = _dataset_paths(settings)
+    try:
+        if args.dataset == "release":
+            name = args.run if args.run.endswith(".json") else f"{args.run}.json"
+            run_file = Path(args.run) if Path(args.run).exists() else rl.results_dir(v1) / name
+        else:
+            run_file = _agent_run_file(settings, args.run, args.dataset)
+        run = ae.read_run(run_file)
+        v1_items, verified_items, _ = rl.load_sources(v1)
+        items = {**v1_items, **verified_items}
+        v1_points = rl.key_points(v1)
+        edits = p2.read_edits(v1.root)
+        points = p2.apply_edits(v1_points, edits)
+        info = ensure_repo(settings)
+    except (DatasetError, FileNotFoundError, ValueError, RepoPinError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    records = j2.cases_of(run, set(args.question) if args.question else None)
+    stale = [
+        r["id"]
+        for r in records
+        if points[r["id"]].reference_sha256 != jd.reference_sha256(items[r["id"]])
+    ]
+    if stale:
+        print(f"error: key points are stale: {', '.join(stale)}", file=sys.stderr)
+        return 1
+    target = IndexTarget.evaluation(settings)
+    contexts = j2.Contexts(
+        ChunkStore.from_path(target.chunks_path, info.path),
+        jd.RepoLines(info.path),
+        j2.trim_of(run),
+    )
+    model = args.model or settings.judge_v2_llm_model
+    roles = {qid: [p.role for p in kp.points] for qid, kp in v1_points.items()}
+    v1_judged = all((r.get("judge") or {}).get("correctness") for r in records)
+    if args.dry_run:
+        inputs = [
+            contexts.input(r, items[r["id"]], points[r["id"]])
+            for r in records
+            if not j2.by_rule(r, items[r["id"]], points[r["id"]])
+        ]
+        prices = Prices(settings.llm_prices_per_mtok)
+        print(json.dumps(j2.estimate(inputs, model, prices, batch=args.batch), indent=1))
+        if v1_judged:
+            rows = {j2.case_id(r): {"answerable": items[r["id"]].answerable} for r in records}
+            print(j2.format_changes(j2.changes(records, roles, points, rows)))
+        return 0
+    if edits.reviewed_by is None and not args.allow_unreviewed:
+        print(
+            f"error: {v1.root / p2.POINTS_V2_FILE} is not reviewed yet (reviewed_by is null)",
+            file=sys.stderr,
+        )
+        return 1
+
+    def progress(row) -> None:  # type: ignore[no-untyped-def]
+        print(f"  {row['case']:<18} {row.get('failed') or row['label']}", flush=True)
+
+    langfuse = _optional_langfuse(settings, args.no_trace)
+    try:
+        judge = j2.JudgeV2.from_settings(
+            settings, langfuse=langfuse, use_cache=not args.no_cache, model=model
+        )
+        judgments = j2.judge_saved(
+            run,
+            records,
+            items,
+            points,
+            judge,
+            contexts,
+            run_name=run_file.stem,
+            run_sha256=j2.file_sha256(run_file),
+            batch=args.batch,
+            batch_id=args.resume_batch,
+            on_case=progress,
+        )
+    except (MissingSecretError, jd.JudgeError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    finally:
+        if langfuse is not None:
+            langfuse.flush()
+    if v1_judged:
+        rows = {row["case"]: row for row in judgments["cases"]}
+        judgments["against_v1"] = j2.changes(records, roles, points, rows)
+    print("\n" + j2.format_summary(judgments))
+    if args.question:
+        print("(some questions only: no file written)")
+        return 1 if judgments["summary"]["failed"] else 0
+    path = j2.judgments_path(run_file, model)
+    ae.write_run(path, judgments)
+    if v1_judged:
+        print("\n" + j2.format_changes(judgments["against_v1"]))
+    print(f"\nWrote {path}")
+    return 1 if judgments["summary"]["failed"] else 0
 
 
 def _eval_judge_check(args, settings) -> int:  # type: ignore[no-untyped-def]
@@ -3062,6 +3171,20 @@ def build_parser() -> argparse.ArgumentParser:
         default="v1",
         choices=["v1", "verified", "release"],
         help="v1 (default) or the verified set in verified/ (Fix 1)",
+    )
+    eval_judge.add_argument(
+        "--judge",
+        default="v1",
+        choices=["v1", "v2"],
+        help="judge-v1 (default) or judge-v2 (Eval 2)",
+    )
+    eval_judge.add_argument("--model", help="judge-v2: this model, not JUDGE_V2_LLM_MODEL")
+    eval_judge.add_argument(
+        "--batch", action="store_true", help="judge-v2: use the Batch API (half the price)"
+    )
+    eval_judge.add_argument("--resume-batch", metavar="ID", help="judge-v2: pick up a sent batch")
+    eval_judge.add_argument(
+        "--dry-run", action="store_true", help="judge-v2: price the judging and stop"
     )
     eval_release = eval_commands.add_parser(
         "release", help="the release set (Eval 1): every case in one run, judged, for the gate"
