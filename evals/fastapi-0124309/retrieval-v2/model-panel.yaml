@@ -242,3 +242,22 @@ cases:
     A: 10
     B: 10
     C: 2
+# Answers with a known verdict, added to their question's counting request (the counter's test).
+# wrong: the false words, checked against 0.165.2 (docs/stages/retrieval-v2.md, R2's wrong claims).
+# clean: read against the code sentence by sentence on 2026-12-25; nothing in them is false.
+planted:
+- case: lookup-025
+  file: r2-panel-fix-2.json
+  wrong: so `timeout=30` has no effect
+- case: conv-020
+  file: r2-panel-fix-2.json
+  wrong: When a route is selected, the body limit is applied by wrapping the app
+- case: F04
+  file: ../release/results/release-v2-baseline-3.json
+  wrong: only at the top level when `dependant.body_params` is set
+- case: lookup-024
+  file: r2-panel-control-2.json
+- case: F10
+  file: ../release/results/release-v2-baseline-2.json
+- case: structural-001
+  file: ../release/results/release-v2-baseline-2.json
