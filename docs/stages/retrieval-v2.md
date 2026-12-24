@@ -381,12 +381,93 @@ Correcting both sides by one standard does not remove the drop (67.5 to 57.5): r
 - The counts differ from before (15,214 and 2,077) because the check now runs beside the locked Starlette 1.7.0 and asks each question once.
 - **Before a deployment:** the live bundle does not hold the names file yet. Without it the lookup says "may come from", as before.
 
+## The answer-model experiment (planned 2026-12-25, waits for approval)
+**Two questions:** is R2 accepted (A against B), and which model writes the answers (B against C)? Only the answer step runs, on the same saved contexts, with the grounding check and its one revision.
+
+| Arm | Agent | Model |
+|---|---|---|
+| A | Before R2 (`572d0e6`, prompt v3) | Haiku 5.5 |
+| B | R2 with the three free changes (prompt v6) | Haiku 5.5 |
+| C | The same as B | Sonnet 5.6, effort medium |
+
+### Cases, fixed in `retrieval-v2/model-panel.yaml`
+| Group | Questions | Answers each in A / B / C |
+|---|---|---|
+| Missing features that reach the model | all 14 | 2 / 2 / 1 |
+| Failed at writing: the nine with a wrong claim found by Sonnet, and conv-106, which never passed | 10 | 2 / 2 / 1 |
+| Always passed, drawn with a fixed seed | 6 | 2 / 2 / 1 |
+| real-02, real-04, real-18 | 3 | 10 / 10 / 2 |
+| **Total** | **33** | **90 / 90 / 36** |
+
+The second group was picked for its wrong claims, so its rates are higher than a user would see. Only differences between arms count.
+
+### Counting wrong claims
+The unit is an answer with at least one **confirmed** wrong claim.
+1. **Sonnet 5.6 lists them.** One request a question holds its evidence and all five answers, shuffled, with no arm names, so one standard applies to all. For each false statement it quotes the words and the line of code against them. This is a tool of this experiment: judge-v2.1 and the release scores do not change.
+2. **Six planted answers** test it: three with a known wrong claim (lookup-025, conv-020, explanation-030) and three clean. Fewer than five right, and its counts are not used until the user decides.
+3. **A check against the code, arm names hidden.** Every flagged claim, and ten unflagged answers of each arm read sentence by sentence, under random ids. Each verdict quotes a line of 0.165.2 or a run of it. The verdicts are committed before the ids are opened.
+4. **The three unsettled questions** need no judge. Each turns on one error, looked for in all 66 answers with names hidden:
+   - real-02: says that the body of an `@lru_cache` function runs again, or that the result is always written to the cache.
+   - real-04: says that the function given to `include_router` wins over the router's own.
+   - real-18: gives the matching rule as true for every route.
+
+Haiku's judge-v2.1 marks "fully correct" and "not found" as before; its wrong claims are not used.
+
+**Limits.** The checker also wrote R2, and R2's wording can give arm B away; that is why each verdict must quote code. Sonnet may be kind to Sonnet's answers; the unflagged sample is there to show it.
+
+### Decision rules
+**R2 (A against B)** is accepted only if all four hold:
+1. No invented feature in B, and no real feature denied.
+2. Wrong-claim answers in B are at most A's plus 2 (of 60 each).
+3. The three errors together are at most A's plus 3 (of 30 each).
+4. On the missing features, B has at least as many fully correct answers as A, and no more unneeded "not found" (of 28 each).
+
+**The model (B against C)** becomes Sonnet only if all three hold; otherwise Haiku stays:
+1. B has at least 4 wrong-claim answers of 60. With fewer, there is too little to halve.
+2. C's rate is at most half of B's.
+3. C's share of fully correct answers is not below B's.
+
+If R2 fails, B against C still compares the models, but on an agent that will not ship: stop and ask.
+
+**What this can show** (simulated): a true rise from 3% to 12% breaks R2's rule 2 about 85 times in 100; with no true change it breaks 14 to 24 times in 100. If Sonnet truly makes a quarter of Haiku's wrong claims (16% to 4%), the rule sees it 85 times in 100; if half (16% to 8%), only 56. With no difference it picks Sonnet 14 times in 100. Ten answers show an error made 20% of the time 89 times in 100.
+
+### Price
+Prices were read from Anthropic's page on 2026-12-25 and match the settings; answers and judging go through the Batch API at half price. Input tokens were counted with the free endpoint. Output is an estimate: measured for Haiku, 900 to 1,500 tokens an answer for Sonnet 5.6, which has not answered here before.
+
+| | Full | **Lean (proposed)** |
+|---|---|---|
+| Questions, answers | 44, 279 | 33, 216 |
+| Arm A | $0.15 | $0.13 |
+| Arm B | $0.15 | $0.13 |
+| Arm C | $1.60 to $1.87 | $0.71 to $0.83 |
+| Haiku's judge | $0.19 | $0.14 |
+| Sonnet counts wrong claims | $1.34 to $1.89 | $0.79 to $1.10 |
+| **Total** | **$3.43 to $4.25** | **$1.90 to $2.33** |
+
+- **Hard cap: $2.40.** Ten of Sonnet's answers go first; if their real size puts the total above the cap, the run stops.
+- The Batch runner for the arms and the counting request are not built yet: free work, tested without paid calls. Without Batch the prices double.
+
+### The final check, from $5
+| | Haiku stays | Sonnet wins |
+|---|---|---|
+| Left after the experiment | $2.67 to $3.10 (at the cap, $2.60) | the same |
+| One uncached run of the whole agent on release-v2 | $0.63 | $4.93 to $5.74 |
+| Haiku's judge | $0.10 | $0.10 |
+| Sonnet's judge, for the wrong-claim goal | $1.64 | $1.64 |
+| **Total** | **$2.37: fits** | **$6.67 to $7.48: does not fit** |
+
+- **If Haiku stays,** that run also serves the gate. It is one run, not three, so scores can move a few points by chance.
+- **If Sonnet wins, $5 cannot close the branch.** The gate needs a run of the whole agent. What fits is Sonnet's answers by Batch on baseline run 1's contexts, with Haiku's judge: $1.87 to $2.18. That shows the quality, but not wrong claims by Sonnet's judge, and it does not pass the gate.
+- **On the live site,** a question would cost about $0.04 with Sonnet against $0.005: a user's $0.30 lasts about 7 questions, not 60, and the $0.03 reserved for each run would be too low.
+- **R3 and R5 have no money in this budget,** whichever model wins.
+
 ## Sub-tasks
 | # | Sub-task | Details | Effort |
 |---|---|---|---|
 | RV.1 ✅ | Diagnosis | This file | high |
 | RV.2 ✅ | R1: "not found" only for a real gap | Kept; see "Results". A test that shows the problem, the smallest fix, before and after, every case that improved or got worse, then stop | medium |
-| RV.3 ⏸ | R2: missing features stated with evidence | Measured, sentence corrected, not accepted yet; see "Results" | high |
+| RV.3 ⏸ | R2: missing features stated with evidence | Measured, sentence corrected, three free changes made (RV.3a to RV.3c), not accepted yet; decided by RV.3d | high |
+| RV.3d | The answer-model experiment | Planned above; waits for approval | high |
 | RV.4 | R3: writing rules | As above | medium |
 | RV.5 | R5: look up named gaps | As above | high |
 | RV.6 | **Stop and re-estimate** | What the first four fixes gave, and new estimates for the rest. Also R1's remaining unneeded remarks, the "partial" badge, and looking names up in the locked dependencies. Nothing below starts before the user decides | medium |
