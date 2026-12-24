@@ -381,7 +381,7 @@ Correcting both sides by one standard does not remove the drop (67.5 to 57.5): r
 - The counts differ from before (15,214 and 2,077) because the check now runs beside the locked Starlette 1.7.0 and asks each question once.
 - **Before a deployment:** the live bundle does not hold the names file yet. Without it the lookup says "may come from", as before.
 
-## The answer-model experiment (approved 2026-12-25, cap $2.40)
+## The answer-model experiment (approved 2026-12-25, cap $2.40; done, $1.88)
 **Two questions:** is R2 accepted (A against B), and which model writes the answers (B against C)? Only the answer step runs, on the same saved contexts, with the grounding check and its one revision.
 
 | Arm | Agent | Model |
@@ -466,13 +466,72 @@ Prices were read from Anthropic's page on 2026-12-25 and match the settings; ans
 - **On the live site,** a question would cost about $0.04 with Sonnet against $0.005: a user's $0.30 lasts about 7 questions, not 60, and the $0.03 reserved for each run would be too low.
 - **R3 and R5 have no money in this budget,** whichever model wins.
 
+### Results (2026-12-25)
+All 216 answers were written and all 150 judged, none failed. The counter got five of the six planted answers right: it missed conv-020's claim. The blind verdicts were committed (`a8271d6`) before the key was opened.
+
+| | A: before R2, Haiku | B: R2, Haiku | C: R2, Sonnet 5.6 |
+|---|---|---|---|
+| **Answers with a confirmed wrong claim** | 9 of 60 (15%) | 9 of 60 (15%) | **0 of 30** |
+| of these, missing features | 2 of 28 | 1 of 28 | 0 of 14 |
+| of these, failed at writing | 6 of 20 | 8 of 20 | 0 of 10 |
+| of these, always passed | 1 of 12 | 0 of 12 | 0 of 6 |
+| Fully correct (Haiku's judge) | 60.0 | 78.3 | 80.0 |
+| Completeness | 67.2 | 75.8 | 78.3 |
+| Unneeded "not found" | 43.3 | 26.7 | 3.3 |
+| Invented features | 0 of 28 | 0 of 28 | 0 of 14 |
+| Words an answer | 131 | 119 | 168 |
+
+**R2 passes its four rules.**
+1. No invented feature in B's 28 answers (all read), and no real feature denied.
+2. Wrong-claim answers: 9 against 9 (at most 11 allowed). R2 does not lower them.
+3. The three errors together: 13 against 12 (at most 15 allowed). **They hide one shift:**
+
+| Named error | A | B | C |
+|---|---|---|---|
+| real-02 | 2 of 10 | 0 of 10 | 0 of 2 |
+| real-04 | 0 of 10 | **4 of 10** | 1 of 2 |
+| real-18 | 10 of 10 | 9 of 10 | 0 of 2 |
+
+   real-04 could be chance (p = 0.09), and the lookup said nothing there, so only the prompt could cause it. real-18's error is as old as the agent.
+4. Missing features: fully correct 78.6 against 46.4, unneeded "not found" 25.0 against 50.0.
+
+**B minus A**, points with 95% intervals: fully correct +18.3 [3.3, 33.3], completeness +8.6 [0.7, 17.2], unneeded "not found" −16.7 [−33.3, −1.7]. The gain is on the missing features (fully correct +32.1 [10.7, 57.1]).
+
+**A side effect of the new lookup:** seven of B's ten real-18 answers add that `item_id` "is not a parameter" of `url_path_for`, but a path parameter passed by keyword. That is true and denies nothing, but nobody asked. One of them names the lookup, which the rules forbid.
+
+**The model: Sonnet's gain on wrong claims is shown;** it passes all three rules. The chance of a false win was put at 14 in 100. With the arms shuffled within each question, 11 in 100 pass the wrong-claim rules, and 1.5 in 100 give Sonnet no wrong claim at all.
+
+**On being right and complete, Sonnet's gain is not shown.** C minus B, points with 95% intervals:
+
+| Group | Fully correct | Completeness |
+|---|---|---|
+| Missing features (14) | −7.1 [−25.0, 10.7] | −0.2 [−9.7, 7.9] |
+| Failed at writing (10) | +15.0 [−5.0, 40.0] | +4.6 [−4.1, 14.6] |
+| Always passed (6) | 0.0 [0.0, 0.0] | +5.0 [0.0, 15.0] |
+| **All (30)** | **+1.7 [−10.0, 13.3]** | **+2.4 [−3.2, 8.0]** |
+
+Unneeded "not found" falls by 23.3 [−33.3, −13.3]: Sonnet hedges less.
+
+**How firm this is:**
+- **Close calls** (13 of the 35 listed claims): ruled all wrong, A, B and C have 12, 10 and 0 wrong answers; ruled all right, 6, 7 and 0. No rule changes.
+- **Was Sonnet kind to itself?** No sign of it. The 30 unflagged answers in the sample, ten an arm, had nothing false. All 30 of C's answers were then read against the code, the last 14 no longer blind, and nothing false was found. Haiku's judge marked one wrong claim in C (explanation-028's `TypeError`), and that claim is true.
+- **One wrong claim the counter did not list** was seen while checking (F19, arm A); it is not counted.
+- Most confirmed claims follow R3's pattern: a rule without its condition or exception.
+- The panel was picked for hard cases, so 15% is not the rate users see.
+
+**Cost:** $1.88. Arm A $0.12, arm B $0.13, arm C $0.82, Haiku's judge $0.15, Sonnet's count $0.65. Of the $5, $3.12 is left; the final check with Haiku needs $2.37, which leaves $0.75.
+
+**Live cost:** Sonnet's answer step costs $0.048 at list price, Haiku's $0.0026. A question would cost about $0.05, and a user's $0.30 would last about six.
+
+Files: `evals/fastapi-0124309/retrieval-v2/model-experiment/` (answers, judgments, counts, blind sheet, verdicts, and the key, added after the verdicts).
+
 ## Sub-tasks
 | # | Sub-task | Details | Effort |
 |---|---|---|---|
 | RV.1 ✅ | Diagnosis | This file | high |
 | RV.2 ✅ | R1: "not found" only for a real gap | Kept; see "Results". A test that shows the problem, the smallest fix, before and after, every case that improved or got worse, then stop | medium |
-| RV.3 ⏸ | R2: missing features stated with evidence | Measured, sentence corrected, three free changes made (RV.3a to RV.3c), not accepted yet; decided by RV.3d | high |
-| RV.3d | The answer-model experiment | Approved, running; see above | high |
+| RV.3 ✅ | R2: missing features stated with evidence | Three free changes made (RV.3a to RV.3c); passed its four rules in RV.3d | high |
+| RV.3d ✅ | The answer-model experiment | R2 passes; Sonnet makes fewer wrong claims; Haiku stays the default (the user) | high |
 | RV.4 | R3: writing rules | As above | medium |
 | RV.5 | R5: look up named gaps | As above | high |
 | RV.6 | **Stop and re-estimate** | What the first four fixes gave, and new estimates for the rest. Also R1's remaining unneeded remarks, the "partial" badge, and looking names up in the locked dependencies. Nothing below starts before the user decides | medium |
@@ -496,4 +555,5 @@ Prices were read from Anthropic's page on 2026-12-25 and match the settings; ans
 | R2: the panel, four runs | $0.242 |
 | R2: Haiku judges all of it | $0.098 |
 | R2: the corrected sentence, judged twice for two cases | $0.003 |
-| **Total** | **$0.841** ($0.263 for R1, $0.577 for R2) |
+| The answer-model experiment | $1.877 |
+| **Total** | **$2.718** ($0.263 for R1, $0.577 for R2, $1.877 for the experiment, the only part inside the $5) |

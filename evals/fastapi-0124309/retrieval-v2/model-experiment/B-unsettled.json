@@ -1,0 +1,4769 @@
+{
+ "format": "release-v2-panel",
+ "system": "model experiment, arm B-unsettled",
+ "agent_prompt_version": "v6",
+ "config": {
+  "agent_prompt_version": "v6",
+  "decider_prompt_version": "v3",
+  "config": {
+   "top_k": 10,
+   "max_context_chunks": 20,
+   "merge_rerank": true,
+   "bridge_pins": 2,
+   "bridge_endpoint_depth": 10,
+   "name_lookup": true,
+   "graph_max_tool_calls": 4,
+   "graph_max_rounds": 2,
+   "sufficient_thresholds": [
+    [
+     "jev",
+     0.9
+    ],
+    [
+     "llm",
+     0.8
+    ]
+   ],
+   "supported_threshold": 0.5,
+   "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+   "answer_model": "claude-haiku-5-5",
+   "planner_model": "claude-haiku-5-5",
+   "planner_cache": true,
+   "context_trim": {
+    "test_max_lines": 30,
+    "test_window": 3,
+    "outline_max_entries": 12
+   }
+  },
+  "options": {
+   "max_rewrites": 1,
+   "apply_test_policy": false,
+   "route_fallback_confidence": null,
+   "extract_entities": true,
+   "test_weight": null,
+   "rerank_depth": null,
+   "force_route": null,
+   "grade": true,
+   "revise": true
+  },
+  "replay": {
+   "from": "release-v2-baseline-live",
+   "round": null,
+   "variant": {
+    "name": "arm-b",
+    "description": "",
+    "answer": {
+     "model": null,
+     "effort": null,
+     "thinking": null,
+     "max_tokens": null,
+     "fallbacks": null
+    },
+    "context": {
+     "chunks": "all",
+     "budget_tokens": null,
+     "test_max_lines": null,
+     "test_window": 3,
+     "outline_max_entries": null
+    }
+   }
+  }
+ },
+ "dataset": {
+  "name": "release-v2",
+  "version": "v2",
+  "sha256": "091d08d3dda35ac1bcd38703403dc1c2bd7f50909d7a5b9206d8b4a9d9abddef",
+  "sources": {
+   "v1_items": "322786f973e97543778ea2e122f3d552875df619d709b889ca3003783303a93a",
+   "v1_key_points": "ee0431b64801de78f7298a5b009bc9b1e51147369374e95b26b5b80eb0e0a4fd",
+   "verified_source": "d8757758256a106e89e011664ba40d4cd907ddd019e658d46aa9c2e6d5c85eab",
+   "verified_items": "7cbd99aab0b4bb4d164d348178c8dee854ef60810cb87d600cc16a9ae30aeb14",
+   "verified_key_points": "f1238dc82223910545dc9105ea88e3e3bc8eb51c6f82e820762368cbf736a0fa",
+   "conversations": "e6e3b3cf4a03dea955e6fdf44a334d08137a4b8211db35de690b2b1da1a3852e",
+   "key_points_v2": "101094bcc89b43b3543f4acd872133dcca92e0262a0fa68ec0c3f30a7a26648b",
+   "questions_v2": "ed2ccb318c10cb8a7dc00451c400df5675fa562567958b24dc68aa62062ec81c",
+   "items_v2": "44f63cc579fc6bb9e2cb690b1492e90c374f13f7eee9f736972813bdc131f61f",
+   "conversations_v2": "7611f743238cfeef5565d66ce78d7904be1d26c0d1893773bc7b076c11e8688b"
+  }
+ },
+ "created_at": "2026-12-24T23:25:30+00:00",
+ "cost_note": "costs at list price; the answers were billed at half (Batch API)",
+ "questions": [
+  {
+   "id": "real-02",
+   "case": "real-02",
+   "answer": {
+    "question": "What happens with Depends(get_settings, use_cache=False) when several dependencies in one request need get_settings?",
+    "answer": "With `use_cache=False`, FastAPI does not reuse a stored value for that dependency. Each dependant that declares it gets a fresh call to `get_settings`. In `solve_dependencies`, a cached value is used only when `sub_dependant.use_cache` is true and the key is already in the cache, so the `use_cache=False` declaration skips that reuse (fastapi/dependencies/utils.py:743-747). The parameter reaches the dependency through `Depends` and `get_dependant` (fastapi/param_functions.py:2407-2423; fastapi/dependencies/utils.py:360). The docs describe this as ensuring the dependency \"is called again (if declared more than once) in the same request\" (fastapi/param_functions.py:2416-2417). A test with a `use_cache=False` declaration used twice in one request shows the dependency entered twice (tests/test_dependency_concurrency.py:267-277). The result is still written to the cache when its key is absent, but a `use_cache=False` declaration never reads it back (fastapi/dependencies/utils.py:771-772). If `get_settings` is decorated with `@lru_cache`, as the settings docs do, each call still returns the same `Settings` object, because that decorator caches the return value itself (docs/en/docs/advanced/settings.md:259).",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "fastapi/dependencies/utils.py:743-747",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 743,
+      "end_line": 747,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "fastapi/param_functions.py:2407-2423",
+      "file_path": "fastapi/param_functions.py",
+      "start_line": 2407,
+      "end_line": 2423,
+      "chunk_id": "fastapi.param_functions.Depends"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:360",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 360,
+      "end_line": 360,
+      "chunk_id": "fastapi.dependencies.utils.get_dependant"
+     },
+     {
+      "text": "fastapi/param_functions.py:2416-2417",
+      "file_path": "fastapi/param_functions.py",
+      "start_line": 2416,
+      "end_line": 2417,
+      "chunk_id": "fastapi.param_functions.Depends"
+     },
+     {
+      "text": "tests/test_dependency_concurrency.py:267-277",
+      "file_path": "tests/test_dependency_concurrency.py",
+      "start_line": 267,
+      "end_line": 277,
+      "chunk_id": "tests.test_dependency_concurrency.test_cached_reuse_and_separate_executions_with_default_dependencies"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:771-772",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 771,
+      "end_line": 772,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "docs/en/docs/advanced/settings.md:259",
+      "file_path": "docs/en/docs/advanced/settings.md",
+      "start_line": 259,
+      "end_line": 259,
+      "chunk_id": "docs/en/docs/advanced/settings.md#creating-the-settings-only-once-with-lru-cache"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What happens with Depends(get_settings, use_cache=False) when several dependencies in one request need get_settings?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times",
+     "fastapi.param_functions.Depends",
+     "fastapi.dependencies.utils.solve_dependencies#part1",
+     "tests.test_dependency_concurrency.test_cached_reuse_and_separate_executions_with_default_dependencies",
+     "docs/en/docs/release-notes.md#0280-2019-06-05",
+     "docs/en/docs/advanced/settings.md#creating-the-settings-only-once-with-lru-cache",
+     "docs/en/docs/advanced/advanced-dependencies.md#dependencies-that-need-more-than-one-resource",
+     "fastapi.param_functions.Security",
+     "tests.test_dependency_cache.get_sub_counter_no_cache",
+     "tests.test_dependency_cache",
+     "fastapi.dependencies.utils.get_dependant"
+    ],
+    "context_tokens": 8113,
+    "gaps": [
+     {
+      "missing": "The definition of get_settings in the settings example app",
+      "names": [
+       "get_settings",
+       "Settings"
+      ],
+      "asked": false
+     }
+    ],
+    "lookup": [],
+    "usage": {
+     "input": 22488,
+     "output": 1288
+    },
+    "cost_usd": 0.002299642,
+    "elapsed_ms": 102155.9,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 98840.8,
+      "usage": {
+       "input": 13537,
+       "output": 1140
+      },
+      "cost_usd": 0.0019237,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 13537,
+         "output": 1140
+        },
+        "cost_usd": 0.0019237,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 2559.5,
+      "usage": {
+       "input": 8951,
+       "output": 148
+      },
+      "cost_usd": 0.000375942,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 8951,
+         "output": 148
+        },
+        "cost_usd": 0.000375942,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "2082534064ee0935fc560bf6ace5a688",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/2082534064ee0935fc560bf6ace5a688"
+   },
+   "group": "unsettled",
+   "from_run": "live",
+   "repeat": 1
+  },
+  {
+   "id": "real-02",
+   "case": "real-02",
+   "answer": {
+    "question": "What happens with Depends(get_settings, use_cache=False) when several dependencies in one request need get_settings?",
+    "answer": "With `use_cache=False`, FastAPI does not reuse a stored value for that declaration, so `get_settings` runs again each time it is declared in the request (docs/en/docs/tutorial/dependencies/sub-dependencies.md:63-74; fastapi/param_functions.py:2407-2423). In `solve_dependencies`, a cached value is used only when the sub-dependency's `use_cache` is true and its key is already in the cache (fastapi/dependencies/utils.py:743-744). A test shows the effect: with `use_cache=False` and two declarations, the dependency is entered twice and the endpoint receives `[0, 1]` (tests/test_dependency_concurrency.py:267-277). The uncached call still stores its result under the key if no entry exists yet (fastapi/dependencies/utils.py:771-772), so a later declaration that does use the cache could reuse that value. If `get_settings` is wrapped in `@lru_cache`, as the settings docs show, the function body runs only once and each call returns the same `Settings` object (docs/en/docs/advanced/settings.md:251-255).",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "docs/en/docs/tutorial/dependencies/sub-dependencies.md:63-74",
+      "file_path": "docs/en/docs/tutorial/dependencies/sub-dependencies.md",
+      "start_line": 63,
+      "end_line": 74,
+      "chunk_id": "docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times"
+     },
+     {
+      "text": "fastapi/param_functions.py:2407-2423",
+      "file_path": "fastapi/param_functions.py",
+      "start_line": 2407,
+      "end_line": 2423,
+      "chunk_id": "fastapi.param_functions.Depends"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:743-744",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 743,
+      "end_line": 744,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "tests/test_dependency_concurrency.py:267-277",
+      "file_path": "tests/test_dependency_concurrency.py",
+      "start_line": 267,
+      "end_line": 277,
+      "chunk_id": "tests.test_dependency_concurrency.test_cached_reuse_and_separate_executions_with_default_dependencies"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:771-772",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 771,
+      "end_line": 772,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "docs/en/docs/advanced/settings.md:251-255",
+      "file_path": "docs/en/docs/advanced/settings.md",
+      "start_line": 251,
+      "end_line": 255,
+      "chunk_id": "docs/en/docs/advanced/settings.md#creating-the-settings-only-once-with-lru-cache"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What happens with Depends(get_settings, use_cache=False) when several dependencies in one request need get_settings?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times",
+     "fastapi.param_functions.Depends",
+     "fastapi.dependencies.utils.solve_dependencies#part1",
+     "tests.test_dependency_concurrency.test_cached_reuse_and_separate_executions_with_default_dependencies",
+     "docs/en/docs/release-notes.md#0280-2019-06-05",
+     "docs/en/docs/advanced/settings.md#creating-the-settings-only-once-with-lru-cache",
+     "docs/en/docs/advanced/advanced-dependencies.md#dependencies-that-need-more-than-one-resource",
+     "fastapi.param_functions.Security",
+     "tests.test_dependency_cache.get_sub_counter_no_cache",
+     "tests.test_dependency_cache",
+     "fastapi.dependencies.utils.get_dependant"
+    ],
+    "context_tokens": 8113,
+    "gaps": [
+     {
+      "missing": "definition of _get_cache_key, which builds the key used to look up and store dependency values",
+      "names": [
+       "_get_cache_key"
+      ],
+      "asked": false
+     }
+    ],
+    "lookup": [],
+    "usage": {
+     "input": 22190,
+     "output": 1436
+    },
+    "cost_usd": 0.002388126,
+    "elapsed_ms": 99870.1,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 98423.2,
+      "usage": {
+       "input": 13537,
+       "output": 1342
+      },
+      "cost_usd": 0.0020247,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 13537,
+         "output": 1342
+        },
+        "cost_usd": 0.0020247,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 319.7,
+      "usage": {
+       "input": 8653,
+       "output": 94
+      },
+      "cost_usd": 0.000363426,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 8653,
+         "output": 94
+        },
+        "cost_usd": 0.000363426,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "182aa94befe8bcbdf16c8607dc40f593",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/182aa94befe8bcbdf16c8607dc40f593"
+   },
+   "group": "unsettled",
+   "from_run": "live",
+   "repeat": 2
+  },
+  {
+   "id": "real-02",
+   "case": "real-02",
+   "answer": {
+    "question": "What happens with Depends(get_settings, use_cache=False) when several dependencies in one request need get_settings?",
+    "answer": "With `use_cache=False`, FastAPI does not reuse the value from earlier in the request. Each declaration calls `get_settings` again (docs/en/docs/tutorial/dependencies/sub-dependencies.md:63; fastapi/param_functions.py:2416-2417). In `solve_dependencies`, a cached value is used only when `sub_dependant.use_cache` is true and the key is already in the cache (fastapi/dependencies/utils.py:743-744). Otherwise the dependency is called again (fastapi/dependencies/utils.py:745-768). Each call also counts toward `max_concurrency`, because reusing a value does not count as another call (fastapi/param_functions.py:2464-2469). The cache entry is written only when the key is absent, so a no-cache call does not overwrite an earlier stored value (fastapi/dependencies/utils.py:771-772). A test shows two executions of a dependency declared twice with `use_cache=False` (tests/test_dependency_concurrency.py:267-277).\n\nIf `get_settings` is decorated with `@lru_cache`, as in the settings docs, the function body still runs only once. `lru_cache` returns the stored result for the same arguments (docs/en/docs/advanced/settings.md:251; docs/en/docs/advanced/settings.md:259-261). So repeated calls return the same `Settings` object even though FastAPI calls the dependency each time.",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "docs/en/docs/tutorial/dependencies/sub-dependencies.md:63",
+      "file_path": "docs/en/docs/tutorial/dependencies/sub-dependencies.md",
+      "start_line": 63,
+      "end_line": 63,
+      "chunk_id": "docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times"
+     },
+     {
+      "text": "fastapi/param_functions.py:2416-2417",
+      "file_path": "fastapi/param_functions.py",
+      "start_line": 2416,
+      "end_line": 2417,
+      "chunk_id": "fastapi.param_functions.Depends"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:743-744",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 743,
+      "end_line": 744,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:745-768",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 745,
+      "end_line": 768,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "fastapi/param_functions.py:2464-2469",
+      "file_path": "fastapi/param_functions.py",
+      "start_line": 2464,
+      "end_line": 2469,
+      "chunk_id": "fastapi.param_functions.Depends"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:771-772",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 771,
+      "end_line": 772,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "tests/test_dependency_concurrency.py:267-277",
+      "file_path": "tests/test_dependency_concurrency.py",
+      "start_line": 267,
+      "end_line": 277,
+      "chunk_id": "tests.test_dependency_concurrency.test_cached_reuse_and_separate_executions_with_default_dependencies"
+     },
+     {
+      "text": "docs/en/docs/advanced/settings.md:251",
+      "file_path": "docs/en/docs/advanced/settings.md",
+      "start_line": 251,
+      "end_line": 251,
+      "chunk_id": "docs/en/docs/advanced/settings.md#creating-the-settings-only-once-with-lru-cache"
+     },
+     {
+      "text": "docs/en/docs/advanced/settings.md:259-261",
+      "file_path": "docs/en/docs/advanced/settings.md",
+      "start_line": 259,
+      "end_line": 261,
+      "chunk_id": "docs/en/docs/advanced/settings.md#creating-the-settings-only-once-with-lru-cache"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What happens with Depends(get_settings, use_cache=False) when several dependencies in one request need get_settings?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times",
+     "fastapi.param_functions.Depends",
+     "fastapi.dependencies.utils.solve_dependencies#part1",
+     "tests.test_dependency_concurrency.test_cached_reuse_and_separate_executions_with_default_dependencies",
+     "docs/en/docs/release-notes.md#0280-2019-06-05",
+     "docs/en/docs/advanced/settings.md#creating-the-settings-only-once-with-lru-cache",
+     "docs/en/docs/advanced/advanced-dependencies.md#dependencies-that-need-more-than-one-resource",
+     "fastapi.param_functions.Security",
+     "tests.test_dependency_cache.get_sub_counter_no_cache",
+     "tests.test_dependency_cache",
+     "fastapi.dependencies.utils.get_dependant"
+    ],
+    "context_tokens": 8113,
+    "gaps": [
+     {
+      "missing": "The definition of get_settings and its @lru_cache decorator in docs_src/settings/app03/main.py",
+      "names": [
+       "get_settings",
+       "lru_cache"
+      ],
+      "asked": false
+     }
+    ],
+    "lookup": [],
+    "usage": {
+     "input": 22680,
+     "output": 1831
+    },
+    "cost_usd": 0.002561206,
+    "elapsed_ms": 101289.0,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 98537.2,
+      "usage": {
+       "input": 13537,
+       "output": 1647
+      },
+      "cost_usd": 0.0021772,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 13537,
+         "output": 1647
+        },
+        "cost_usd": 0.0021772,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 1715.5,
+      "usage": {
+       "input": 9143,
+       "output": 184
+      },
+      "cost_usd": 0.00038400600000000005,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 9143,
+         "output": 184
+        },
+        "cost_usd": 0.00038400600000000005,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "bda404a7751b7fc5808f48d7a31bbd16",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/bda404a7751b7fc5808f48d7a31bbd16"
+   },
+   "group": "unsettled",
+   "from_run": "live",
+   "repeat": 3
+  },
+  {
+   "id": "real-02",
+   "case": "real-02",
+   "answer": {
+    "question": "What happens with Depends(get_settings, use_cache=False) when several dependencies in one request need get_settings?",
+    "answer": "With `use_cache=False`, FastAPI does not reuse a stored value for that declaration, so each dependency that declares it calls `get_settings` again within the same request. The solver only reads the cache when `use_cache` is true and the key is already present (fastapi/dependencies/utils.py:743-744). The parameter docs say the same: setting it to `False` ensures the dependency is called again when declared more than once in one request (fastapi/param_functions.py:2411-2417). A test with a generator dependency confirms two separate executions when `use_cache` is `False` (tests/test_dependency_concurrency.py:252-254, 276-277).\n\nCalls still happen even if `get_settings` is wrapped in `@lru_cache`. That decorator makes repeated calls return the same `Settings` object without re-running the function body (docs/en/docs/advanced/settings.md:251, 255, 259).",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "fastapi/dependencies/utils.py:743-744",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 743,
+      "end_line": 744,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "fastapi/param_functions.py:2411-2417",
+      "file_path": "fastapi/param_functions.py",
+      "start_line": 2411,
+      "end_line": 2417,
+      "chunk_id": "fastapi.param_functions.Depends"
+     },
+     {
+      "text": "tests/test_dependency_concurrency.py:252-254",
+      "file_path": "tests/test_dependency_concurrency.py",
+      "start_line": 252,
+      "end_line": 254,
+      "chunk_id": "tests.test_dependency_concurrency.test_cached_reuse_and_separate_executions_with_default_dependencies"
+     },
+     {
+      "text": "docs/en/docs/advanced/settings.md:251",
+      "file_path": "docs/en/docs/advanced/settings.md",
+      "start_line": 251,
+      "end_line": 251,
+      "chunk_id": "docs/en/docs/advanced/settings.md#creating-the-settings-only-once-with-lru-cache"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What happens with Depends(get_settings, use_cache=False) when several dependencies in one request need get_settings?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times",
+     "fastapi.param_functions.Depends",
+     "fastapi.dependencies.utils.solve_dependencies#part1",
+     "tests.test_dependency_concurrency.test_cached_reuse_and_separate_executions_with_default_dependencies",
+     "docs/en/docs/release-notes.md#0280-2019-06-05",
+     "docs/en/docs/advanced/settings.md#creating-the-settings-only-once-with-lru-cache",
+     "docs/en/docs/advanced/advanced-dependencies.md#dependencies-that-need-more-than-one-resource",
+     "fastapi.param_functions.Security",
+     "tests.test_dependency_cache.get_sub_counter_no_cache",
+     "tests.test_dependency_cache",
+     "fastapi.dependencies.utils.get_dependant"
+    ],
+    "context_tokens": 8113,
+    "gaps": [
+     {
+      "missing": "_get_cache_key, which decides what counts as the same dependency for the cache",
+      "names": [
+       "_get_cache_key"
+      ],
+      "asked": true
+     },
+     {
+      "missing": "the docs_src settings example that applies lru_cache to get_settings",
+      "names": [
+       "get_settings"
+      ],
+      "asked": false
+     }
+    ],
+    "lookup": [],
+    "usage": {
+     "input": 22158,
+     "output": 1452
+    },
+    "cost_usd": 0.002385782,
+    "elapsed_ms": 101262.0,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 98857.0,
+      "usage": {
+       "input": 13537,
+       "output": 1340
+      },
+      "cost_usd": 0.0020237,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 13537,
+         "output": 1340
+        },
+        "cost_usd": 0.0020237,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 1697.5,
+      "usage": {
+       "input": 8621,
+       "output": 112
+      },
+      "cost_usd": 0.00036208200000000006,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 8621,
+         "output": 112
+        },
+        "cost_usd": 0.00036208200000000006,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "a8816224be22f6f15f351cf3ac9290b3",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/a8816224be22f6f15f351cf3ac9290b3"
+   },
+   "group": "unsettled",
+   "from_run": "live",
+   "repeat": 4
+  },
+  {
+   "id": "real-02",
+   "case": "real-02",
+   "answer": {
+    "question": "What happens with Depends(get_settings, use_cache=False) when several dependencies in one request need get_settings?",
+    "answer": "With `use_cache=False`, FastAPI does not reuse the value from the per-request cache. Each place that declares the dependency gets a fresh call. The docs describe this as the advanced case where you want the dependency called at every step in the same request (docs/en/docs/tutorial/dependencies/sub-dependencies.md:63). In `solve_dependencies`, the cached value is used only when `sub_dependant.use_cache` is true and the key is already present (fastapi/dependencies/utils.py:743-744). Otherwise the dependency is called again, either as a coroutine or in a threadpool (fastapi/dependencies/utils.py:757-768). A test with a `use_cache=False` dependency confirms that it runs once per declaration, producing `[0, 1]` instead of `[0, 0]` (tests/test_dependency_concurrency.py:267-277). The result is still stored in the cache when no entry exists yet, but later declarations with `use_cache=False` do not read it (fastapi/dependencies/utils.py:771-772; 743-744).\n\nIf `get_settings` is decorated with `@lru_cache`, the function body still runs only once, because `lru_cache` returns the stored object on later calls (docs/en/docs/advanced/settings.md:251, 255). So with `use_cache=False`, the dependency is re-invoked, but the `Settings` object it returns can still be the same one.\n\nNot found in the context: the definition of `get_settings` in the example app, so its exact body and whether it uses `@lru_cache` are not confirmed by the shown code.",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "docs/en/docs/tutorial/dependencies/sub-dependencies.md:63",
+      "file_path": "docs/en/docs/tutorial/dependencies/sub-dependencies.md",
+      "start_line": 63,
+      "end_line": 63,
+      "chunk_id": "docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:743-744",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 743,
+      "end_line": 744,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:757-768",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 757,
+      "end_line": 768,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "tests/test_dependency_concurrency.py:267-277",
+      "file_path": "tests/test_dependency_concurrency.py",
+      "start_line": 267,
+      "end_line": 277,
+      "chunk_id": "tests.test_dependency_concurrency.test_cached_reuse_and_separate_executions_with_default_dependencies"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:771-772",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 771,
+      "end_line": 772,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "docs/en/docs/advanced/settings.md:251",
+      "file_path": "docs/en/docs/advanced/settings.md",
+      "start_line": 251,
+      "end_line": 251,
+      "chunk_id": "docs/en/docs/advanced/settings.md#creating-the-settings-only-once-with-lru-cache"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": true,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check",
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What happens with Depends(get_settings, use_cache=False) when several dependencies in one request need get_settings?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times",
+     "fastapi.param_functions.Depends",
+     "fastapi.dependencies.utils.solve_dependencies#part1",
+     "tests.test_dependency_concurrency.test_cached_reuse_and_separate_executions_with_default_dependencies",
+     "docs/en/docs/release-notes.md#0280-2019-06-05",
+     "docs/en/docs/advanced/settings.md#creating-the-settings-only-once-with-lru-cache",
+     "docs/en/docs/advanced/advanced-dependencies.md#dependencies-that-need-more-than-one-resource",
+     "fastapi.param_functions.Security",
+     "tests.test_dependency_cache.get_sub_counter_no_cache",
+     "tests.test_dependency_cache",
+     "fastapi.dependencies.utils.get_dependant"
+    ],
+    "context_tokens": 8113,
+    "gaps": [
+     {
+      "missing": "definition of get_settings in the settings example app",
+      "names": [
+       "get_settings",
+       "Settings",
+       "lru_cache"
+      ],
+      "asked": true
+     }
+    ],
+    "lookup": [],
+    "usage": {
+     "input": 46079,
+     "output": 3465
+    },
+    "cost_usd": 0.005091056,
+    "elapsed_ms": 191386.5,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 98822.0,
+      "usage": {
+       "input": 13537,
+       "output": 1452
+      },
+      "cost_usd": 0.0020797,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 13537,
+         "output": 1452
+        },
+        "cost_usd": 0.0020797,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 2407.4,
+      "usage": {
+       "input": 9147,
+       "output": 184
+      },
+      "cost_usd": 0.00038417400000000004,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 9147,
+         "output": 184
+        },
+        "cost_usd": 0.00038417400000000004,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 89067.3,
+      "usage": {
+       "input": 14174,
+       "output": 1645
+      },
+      "cost_usd": 0.0022399,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 14174,
+         "output": 1645
+        },
+        "cost_usd": 0.0022399,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 340.2,
+      "usage": {
+       "input": 9221,
+       "output": 184
+      },
+      "cost_usd": 0.000387282,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 9221,
+         "output": 184
+        },
+        "cost_usd": 0.000387282,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "b93ec2196d0631488e077ce6ef1978e5",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/b93ec2196d0631488e077ce6ef1978e5"
+   },
+   "group": "unsettled",
+   "from_run": "live",
+   "repeat": 5
+  },
+  {
+   "id": "real-02",
+   "case": "real-02",
+   "answer": {
+    "question": "What happens with Depends(get_settings, use_cache=False) when several dependencies in one request need get_settings?",
+    "answer": "With `use_cache=False`, the per-request cache is skipped for that declaration. FastAPI calls the dependency again each time it is declared in the same request (fastapi/param_functions.py:2416-2417). In `solve_dependencies`, a cached value is reused only when `use_cache` is true and the cache key is already present (fastapi/dependencies/utils.py:743-744). Otherwise the dependency runs again, as a generator, a coroutine, or in a threadpool (fastapi/dependencies/utils.py:745-768). The result is still written to the cache, but only when the key is absent (fastapi/dependencies/utils.py:771-772), so it is never read back for this declaration. A test with `use_cache=False` shows two separate executions, with the endpoint receiving `[0, 1]` instead of `[0, 0]` (tests/test_dependency_concurrency.py:276-277). Whether `get_settings` returns the same object on each call depends on its body: the settings docs say that decorating it with `@lru_cache` makes it create the object only once (docs/en/docs/advanced/settings.md:251-255).",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "fastapi/param_functions.py:2416-2417",
+      "file_path": "fastapi/param_functions.py",
+      "start_line": 2416,
+      "end_line": 2417,
+      "chunk_id": "fastapi.param_functions.Depends"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:743-744",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 743,
+      "end_line": 744,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:745-768",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 745,
+      "end_line": 768,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:771-772",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 771,
+      "end_line": 772,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "tests/test_dependency_concurrency.py:276-277",
+      "file_path": "tests/test_dependency_concurrency.py",
+      "start_line": 276,
+      "end_line": 277,
+      "chunk_id": "tests.test_dependency_concurrency.test_cached_reuse_and_separate_executions_with_default_dependencies"
+     },
+     {
+      "text": "docs/en/docs/advanced/settings.md:251-255",
+      "file_path": "docs/en/docs/advanced/settings.md",
+      "start_line": 251,
+      "end_line": 255,
+      "chunk_id": "docs/en/docs/advanced/settings.md#creating-the-settings-only-once-with-lru-cache"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What happens with Depends(get_settings, use_cache=False) when several dependencies in one request need get_settings?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times",
+     "fastapi.param_functions.Depends",
+     "fastapi.dependencies.utils.solve_dependencies#part1",
+     "tests.test_dependency_concurrency.test_cached_reuse_and_separate_executions_with_default_dependencies",
+     "docs/en/docs/release-notes.md#0280-2019-06-05",
+     "docs/en/docs/advanced/settings.md#creating-the-settings-only-once-with-lru-cache",
+     "docs/en/docs/advanced/advanced-dependencies.md#dependencies-that-need-more-than-one-resource",
+     "fastapi.param_functions.Security",
+     "tests.test_dependency_cache.get_sub_counter_no_cache",
+     "tests.test_dependency_cache",
+     "fastapi.dependencies.utils.get_dependant"
+    ],
+    "context_tokens": 8113,
+    "gaps": [
+     {
+      "missing": "definition of get_settings in the user's code (whether it is decorated with lru_cache)",
+      "names": [
+       "get_settings"
+      ],
+      "asked": true
+     },
+     {
+      "missing": "the cache key computation used before the cache lookup",
+      "names": [
+       "_get_cache_key"
+      ],
+      "asked": false
+     }
+    ],
+    "lookup": [],
+    "usage": {
+     "input": 22344,
+     "output": 1990
+    },
+    "cost_usd": 0.002653594,
+    "elapsed_ms": 100525.2,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 98780.5,
+      "usage": {
+       "input": 13537,
+       "output": 1860
+      },
+      "cost_usd": 0.0022837,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 13537,
+         "output": 1860
+        },
+        "cost_usd": 0.0022837,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 979.5,
+      "usage": {
+       "input": 8807,
+       "output": 130
+      },
+      "cost_usd": 0.000369894,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 8807,
+         "output": 130
+        },
+        "cost_usd": 0.000369894,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "8424ddf87479dcae8f427c94c7557150",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/8424ddf87479dcae8f427c94c7557150"
+   },
+   "group": "unsettled",
+   "from_run": "live",
+   "repeat": 6
+  },
+  {
+   "id": "real-02",
+   "case": "real-02",
+   "answer": {
+    "question": "What happens with Depends(get_settings, use_cache=False) when several dependencies in one request need get_settings?",
+    "answer": "With `use_cache=False`, FastAPI does not reuse the value for later declarations in the same request, so each declaration calls `get_settings` again (docs/en/docs/tutorial/dependencies/sub-dependencies.md:63; fastapi/param_functions.py:2416-2417). In `solve_dependencies`, the cached value is read only when `use_cache` is true, and otherwise the dependency callable runs again (fastapi/dependencies/utils.py:743-744; fastapi/dependencies/utils.py:757-768). A test with a generator dependency declared twice with `use_cache=False` shows two separate executions and two separate values in one request (tests/test_dependency_concurrency.py:267, 276-277). The result is still written to the cache only if that key is not already there, but it is never read back for a declaration that has `use_cache=False` (fastapi/dependencies/utils.py:771-772). The `use_cache` flag only governs FastAPI's per-request reuse. If `get_settings` is decorated with `@lru_cache`, as the settings docs describe, repeated calls still return the same `Settings` object because of that separate caching (docs/en/docs/advanced/settings.md:251, 259).",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "docs/en/docs/tutorial/dependencies/sub-dependencies.md:63",
+      "file_path": "docs/en/docs/tutorial/dependencies/sub-dependencies.md",
+      "start_line": 63,
+      "end_line": 63,
+      "chunk_id": "docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times"
+     },
+     {
+      "text": "fastapi/param_functions.py:2416-2417",
+      "file_path": "fastapi/param_functions.py",
+      "start_line": 2416,
+      "end_line": 2417,
+      "chunk_id": "fastapi.param_functions.Depends"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:743-744",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 743,
+      "end_line": 744,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:757-768",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 757,
+      "end_line": 768,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "tests/test_dependency_concurrency.py:267",
+      "file_path": "tests/test_dependency_concurrency.py",
+      "start_line": 267,
+      "end_line": 267,
+      "chunk_id": "tests.test_dependency_concurrency.test_cached_reuse_and_separate_executions_with_default_dependencies"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:771-772",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 771,
+      "end_line": 772,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "docs/en/docs/advanced/settings.md:251",
+      "file_path": "docs/en/docs/advanced/settings.md",
+      "start_line": 251,
+      "end_line": 251,
+      "chunk_id": "docs/en/docs/advanced/settings.md#creating-the-settings-only-once-with-lru-cache"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What happens with Depends(get_settings, use_cache=False) when several dependencies in one request need get_settings?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times",
+     "fastapi.param_functions.Depends",
+     "fastapi.dependencies.utils.solve_dependencies#part1",
+     "tests.test_dependency_concurrency.test_cached_reuse_and_separate_executions_with_default_dependencies",
+     "docs/en/docs/release-notes.md#0280-2019-06-05",
+     "docs/en/docs/advanced/settings.md#creating-the-settings-only-once-with-lru-cache",
+     "docs/en/docs/advanced/advanced-dependencies.md#dependencies-that-need-more-than-one-resource",
+     "fastapi.param_functions.Security",
+     "tests.test_dependency_cache.get_sub_counter_no_cache",
+     "tests.test_dependency_cache",
+     "fastapi.dependencies.utils.get_dependant"
+    ],
+    "context_tokens": 8113,
+    "gaps": [
+     {
+      "missing": "The actual definition of get_settings in the settings example app, which would show whether it is wrapped with @lru_cache",
+      "names": [
+       "get_settings"
+      ],
+      "asked": true
+     }
+    ],
+    "lookup": [],
+    "usage": {
+     "input": 22308,
+     "output": 2361
+    },
+    "cost_usd": 0.002846582,
+    "elapsed_ms": 101056.4,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 98676.9,
+      "usage": {
+       "input": 13537,
+       "output": 2249
+      },
+      "cost_usd": 0.0024782,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 13537,
+         "output": 2249
+        },
+        "cost_usd": 0.0024782,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 1503.0,
+      "usage": {
+       "input": 8771,
+       "output": 112
+      },
+      "cost_usd": 0.000368382,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 8771,
+         "output": 112
+        },
+        "cost_usd": 0.000368382,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "e1928aa89a8f4312d9a9365dae4b5e29",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/e1928aa89a8f4312d9a9365dae4b5e29"
+   },
+   "group": "unsettled",
+   "from_run": "live",
+   "repeat": 7
+  },
+  {
+   "id": "real-02",
+   "case": "real-02",
+   "answer": {
+    "question": "What happens with Depends(get_settings, use_cache=False) when several dependencies in one request need get_settings?",
+    "answer": "With `use_cache=False`, FastAPI does not reuse a stored value for that dependency: when the cache check runs, `sub_dependant.use_cache` is false, so the cached entry is skipped and the dependency function is called again for each declaration (fastapi/dependencies/utils.py:743-768). The value is still written into the cache afterwards only if the key is not already there (fastapi/dependencies/utils.py:771-772), so a later declaration with caching enabled could still read an earlier stored value. The docs describe this as the advanced case where the dependency should run at every step of the same request (docs/en/docs/tutorial/dependencies/sub-dependencies.md:63). The flag is carried from `Depends` into the dependency tree (fastapi/param_functions.py:2407-2423; fastapi/dependencies/utils.py:354-363). The tests show the outcome for a generator dependency declared twice: with the cache off, the function is entered twice and the values differ (tests/test_dependency_concurrency.py:252-279). Concurrency limits still apply to each call, and a reused value does not count as another call (fastapi/param_functions.py:2464-2469). The docs warn that a shared `use_cache=False` dependency with a concurrency limit can deadlock a request when it needs a second session (docs/en/docs/advanced/advanced-dependencies.md:146-148).\n\nThe `get_settings` example in the docs uses `lru_cache` rather than `use_cache=False`, so it does not show how the two interact (docs/en/docs/advanced/settings.md:251).\n\nNot found in the context: the actual `get_settings` code and any test that calls `Depends(get_settings, use_cache=False)` directly.",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "fastapi/dependencies/utils.py:743-768",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 743,
+      "end_line": 768,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:771-772",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 771,
+      "end_line": 772,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "docs/en/docs/tutorial/dependencies/sub-dependencies.md:63",
+      "file_path": "docs/en/docs/tutorial/dependencies/sub-dependencies.md",
+      "start_line": 63,
+      "end_line": 63,
+      "chunk_id": "docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times"
+     },
+     {
+      "text": "fastapi/param_functions.py:2407-2423",
+      "file_path": "fastapi/param_functions.py",
+      "start_line": 2407,
+      "end_line": 2423,
+      "chunk_id": "fastapi.param_functions.Depends"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:354-363",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 354,
+      "end_line": 363,
+      "chunk_id": "fastapi.dependencies.utils.get_dependant"
+     },
+     {
+      "text": "tests/test_dependency_concurrency.py:252-279",
+      "file_path": "tests/test_dependency_concurrency.py",
+      "start_line": 252,
+      "end_line": 279,
+      "chunk_id": "tests.test_dependency_concurrency.test_cached_reuse_and_separate_executions_with_default_dependencies"
+     },
+     {
+      "text": "fastapi/param_functions.py:2464-2469",
+      "file_path": "fastapi/param_functions.py",
+      "start_line": 2464,
+      "end_line": 2469,
+      "chunk_id": "fastapi.param_functions.Depends"
+     },
+     {
+      "text": "docs/en/docs/advanced/advanced-dependencies.md:146-148",
+      "file_path": "docs/en/docs/advanced/advanced-dependencies.md",
+      "start_line": 146,
+      "end_line": 148,
+      "chunk_id": "docs/en/docs/advanced/advanced-dependencies.md#dependencies-that-need-more-than-one-resource"
+     },
+     {
+      "text": "docs/en/docs/advanced/settings.md:251",
+      "file_path": "docs/en/docs/advanced/settings.md",
+      "start_line": 251,
+      "end_line": 251,
+      "chunk_id": "docs/en/docs/advanced/settings.md#creating-the-settings-only-once-with-lru-cache"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What happens with Depends(get_settings, use_cache=False) when several dependencies in one request need get_settings?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times",
+     "fastapi.param_functions.Depends",
+     "fastapi.dependencies.utils.solve_dependencies#part1",
+     "tests.test_dependency_concurrency.test_cached_reuse_and_separate_executions_with_default_dependencies",
+     "docs/en/docs/release-notes.md#0280-2019-06-05",
+     "docs/en/docs/advanced/settings.md#creating-the-settings-only-once-with-lru-cache",
+     "docs/en/docs/advanced/advanced-dependencies.md#dependencies-that-need-more-than-one-resource",
+     "fastapi.param_functions.Security",
+     "tests.test_dependency_cache.get_sub_counter_no_cache",
+     "tests.test_dependency_cache",
+     "fastapi.dependencies.utils.get_dependant"
+    ],
+    "context_tokens": 8113,
+    "gaps": [
+     {
+      "missing": "a test or example that declares Depends(get_settings, use_cache=False) in one request",
+      "names": [
+       "get_settings",
+       "use_cache"
+      ],
+      "asked": true
+     }
+    ],
+    "lookup": [],
+    "usage": {
+     "input": 22752,
+     "output": 795
+    },
+    "cost_usd": 0.00205523,
+    "elapsed_ms": 102201.2,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 98544.1,
+      "usage": {
+       "input": 13537,
+       "output": 629
+      },
+      "cost_usd": 0.0016681999999999999,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 13537,
+         "output": 629
+        },
+        "cost_usd": 0.0016681999999999999,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 2637.3,
+      "usage": {
+       "input": 9215,
+       "output": 166
+      },
+      "cost_usd": 0.00038703,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 9215,
+         "output": 166
+        },
+        "cost_usd": 0.00038703,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "eaefafc4451b1522e340ca707067c0e0",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/eaefafc4451b1522e340ca707067c0e0"
+   },
+   "group": "unsettled",
+   "from_run": "live",
+   "repeat": 8
+  },
+  {
+   "id": "real-02",
+   "case": "real-02",
+   "answer": {
+    "question": "What happens with Depends(get_settings, use_cache=False) when several dependencies in one request need get_settings?",
+    "answer": "With `use_cache=False`, FastAPI does not reuse the value from an earlier declaration in the same request. Each declaration of `Depends(get_settings, use_cache=False)` calls `get_settings` again (fastapi/dependencies/utils.py:743-768; fastapi/param_functions.py:2416-2417; docs_src-based doc at docs/en/docs/tutorial/dependencies/sub-dependencies.md:63). The cache lookup is skipped whenever `use_cache` is false, so the function runs each time it is declared (fastapi/dependencies/utils.py:743). The docs describe this as a way to make a dependency run at every step of a request, even when it is needed several times (docs/en/docs/tutorial/dependencies/sub-dependencies.md:63). The docs also warn that a shared `Depends(get_session, max_concurrency=1, use_cache=False)` used twice in one request can make the second call wait for the first session to close (docs/en/docs/advanced/advanced-dependencies.md:146-148).\n\nIf `get_settings` is decorated with `@lru_cache`, as in the settings docs, the function body runs only once, and later calls return the same `Settings` object (docs/en/docs/advanced/settings.md:251; docs/en/docs/advanced/settings.md:259). So the repeated call from FastAPI does not create a new object in that case.",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "fastapi/dependencies/utils.py:743-768",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 743,
+      "end_line": 768,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "fastapi/param_functions.py:2416-2417",
+      "file_path": "fastapi/param_functions.py",
+      "start_line": 2416,
+      "end_line": 2417,
+      "chunk_id": "fastapi.param_functions.Depends"
+     },
+     {
+      "text": "docs/en/docs/tutorial/dependencies/sub-dependencies.md:63",
+      "file_path": "docs/en/docs/tutorial/dependencies/sub-dependencies.md",
+      "start_line": 63,
+      "end_line": 63,
+      "chunk_id": "docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:743",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 743,
+      "end_line": 743,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "docs/en/docs/advanced/advanced-dependencies.md:146-148",
+      "file_path": "docs/en/docs/advanced/advanced-dependencies.md",
+      "start_line": 146,
+      "end_line": 148,
+      "chunk_id": "docs/en/docs/advanced/advanced-dependencies.md#dependencies-that-need-more-than-one-resource"
+     },
+     {
+      "text": "docs/en/docs/advanced/settings.md:251",
+      "file_path": "docs/en/docs/advanced/settings.md",
+      "start_line": 251,
+      "end_line": 251,
+      "chunk_id": "docs/en/docs/advanced/settings.md#creating-the-settings-only-once-with-lru-cache"
+     },
+     {
+      "text": "docs/en/docs/advanced/settings.md:259",
+      "file_path": "docs/en/docs/advanced/settings.md",
+      "start_line": 259,
+      "end_line": 259,
+      "chunk_id": "docs/en/docs/advanced/settings.md#creating-the-settings-only-once-with-lru-cache"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What happens with Depends(get_settings, use_cache=False) when several dependencies in one request need get_settings?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times",
+     "fastapi.param_functions.Depends",
+     "fastapi.dependencies.utils.solve_dependencies#part1",
+     "tests.test_dependency_concurrency.test_cached_reuse_and_separate_executions_with_default_dependencies",
+     "docs/en/docs/release-notes.md#0280-2019-06-05",
+     "docs/en/docs/advanced/settings.md#creating-the-settings-only-once-with-lru-cache",
+     "docs/en/docs/advanced/advanced-dependencies.md#dependencies-that-need-more-than-one-resource",
+     "fastapi.param_functions.Security",
+     "tests.test_dependency_cache.get_sub_counter_no_cache",
+     "tests.test_dependency_cache",
+     "fastapi.dependencies.utils.get_dependant"
+    ],
+    "context_tokens": 8113,
+    "gaps": [
+     {
+      "missing": "The cache key computation used when checking the dependency cache",
+      "names": [
+       "_get_cache_key"
+      ],
+      "asked": false
+     }
+    ],
+    "lookup": [],
+    "usage": {
+     "input": 22438,
+     "output": 1481
+    },
+    "cost_usd": 0.002403042,
+    "elapsed_ms": 101745.1,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 98467.4,
+      "usage": {
+       "input": 13537,
+       "output": 1351
+      },
+      "cost_usd": 0.0020292,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 13537,
+         "output": 1351
+        },
+        "cost_usd": 0.0020292,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 2189.7,
+      "usage": {
+       "input": 8901,
+       "output": 130
+      },
+      "cost_usd": 0.00037384200000000004,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 8901,
+         "output": 130
+        },
+        "cost_usd": 0.00037384200000000004,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "072b7aa208a76ea8839951b172964322",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/072b7aa208a76ea8839951b172964322"
+   },
+   "group": "unsettled",
+   "from_run": "live",
+   "repeat": 9
+  },
+  {
+   "id": "real-02",
+   "case": "real-02",
+   "answer": {
+    "question": "What happens with Depends(get_settings, use_cache=False) when several dependencies in one request need get_settings?",
+    "answer": "With `use_cache=False`, each dependency that declares `get_settings` calls it again within the same request, rather than reusing a stored value. `solve_dependencies` only reads the per-request cache when `sub_dependant.use_cache` is true and the key is already present (fastapi/dependencies/utils.py:743). Otherwise it runs the function again, either directly or in the threadpool (fastapi/dependencies/utils.py:757-768). The `Depends` docstring describes this same behavior: setting `use_cache` to `False` ensures the dependency is called again if it is declared more than once in the same request (fastapi/param_functions.py:2416-2417). The test for `use_cache=False` confirms that the function is entered once per declaration (tests/test_dependency_concurrency.py:276-277).\n\nThe result is still stored in the cache after each call, when no entry exists yet (fastapi/dependencies/utils.py:771-772). So a later declaration that uses the default `use_cache=True` can read that stored value, but a `use_cache=False` declaration never does.\n\nNot found in the context: how the cache key is built, which determines exactly which declarations count as the same dependency.",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "fastapi/dependencies/utils.py:743",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 743,
+      "end_line": 743,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:757-768",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 757,
+      "end_line": 768,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     },
+     {
+      "text": "fastapi/param_functions.py:2416-2417",
+      "file_path": "fastapi/param_functions.py",
+      "start_line": 2416,
+      "end_line": 2417,
+      "chunk_id": "fastapi.param_functions.Depends"
+     },
+     {
+      "text": "tests/test_dependency_concurrency.py:276-277",
+      "file_path": "tests/test_dependency_concurrency.py",
+      "start_line": 276,
+      "end_line": 277,
+      "chunk_id": "tests.test_dependency_concurrency.test_cached_reuse_and_separate_executions_with_default_dependencies"
+     },
+     {
+      "text": "fastapi/dependencies/utils.py:771-772",
+      "file_path": "fastapi/dependencies/utils.py",
+      "start_line": 771,
+      "end_line": 772,
+      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What happens with Depends(get_settings, use_cache=False) when several dependencies in one request need get_settings?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times",
+     "fastapi.param_functions.Depends",
+     "fastapi.dependencies.utils.solve_dependencies#part1",
+     "tests.test_dependency_concurrency.test_cached_reuse_and_separate_executions_with_default_dependencies",
+     "docs/en/docs/release-notes.md#0280-2019-06-05",
+     "docs/en/docs/advanced/settings.md#creating-the-settings-only-once-with-lru-cache",
+     "docs/en/docs/advanced/advanced-dependencies.md#dependencies-that-need-more-than-one-resource",
+     "fastapi.param_functions.Security",
+     "tests.test_dependency_cache.get_sub_counter_no_cache",
+     "tests.test_dependency_cache",
+     "fastapi.dependencies.utils.get_dependant"
+    ],
+    "context_tokens": 8113,
+    "gaps": [
+     {
+      "missing": "definition of _get_cache_key, which decides how dependency cache entries are keyed",
+      "names": [
+       "_get_cache_key",
+       "DependencyCacheKey"
+      ],
+      "asked": true
+     }
+    ],
+    "lookup": [],
+    "usage": {
+     "input": 22422,
+     "output": 1386
+    },
+    "cost_usd": 0.00234587,
+    "elapsed_ms": 100281.1,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 98658.5,
+      "usage": {
+       "input": 13537,
+       "output": 1238
+      },
+      "cost_usd": 0.0019727,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 13537,
+         "output": 1238
+        },
+        "cost_usd": 0.0019727,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 751.3,
+      "usage": {
+       "input": 8885,
+       "output": 148
+      },
+      "cost_usd": 0.00037317000000000003,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 8885,
+         "output": 148
+        },
+        "cost_usd": 0.00037317000000000003,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "cd05c09e23b49b230e2bcdeefab00dcb",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/cd05c09e23b49b230e2bcdeefab00dcb"
+   },
+   "group": "unsettled",
+   "from_run": "live",
+   "repeat": 10
+  },
+  {
+   "id": "real-04",
+   "case": "real-04",
+   "answer": {
+    "question": "What does app.include_router(router, generate_unique_id_function=my_func) do?",
+    "answer": "`app.include_router` accepts `generate_unique_id_function` and passes it through to the router. `FastAPI.include_router` takes the parameter with a default of `Default(generate_unique_id)` (fastapi/applications.py:1723-1737) and forwards it to `self.router.include_router` (fastapi/applications.py:1781-1793). `APIRouter.include_router` places it into a `_RouterIncludeContext` built by `for_include` (fastapi/routing.py:3603-3617).\n\nIn `for_include`, the function is resolved with `get_value_or_default(generate_unique_id_function, parent_router.generate_unique_id_function)` (fastapi/routing.py:1440-1442). So a function passed at include time takes precedence over the parent router's setting, and the parent's is used only when none is given. The test `test_router_include_overrides_generate_unique_id` follows this pattern, passing a custom function to `app.include_router` over a router that has its own (tests/test_generate_unique_id_function.py:452-466).",
+    "status": "answered",
+    "citations": [
+     {
+      "text": "fastapi/applications.py:1723-1737",
+      "file_path": "fastapi/applications.py",
+      "start_line": 1723,
+      "end_line": 1737,
+      "chunk_id": "fastapi.applications.FastAPI.include_router#part1"
+     },
+     {
+      "text": "fastapi/applications.py:1781-1793",
+      "file_path": "fastapi/applications.py",
+      "start_line": 1781,
+      "end_line": 1793,
+      "chunk_id": "fastapi.applications.FastAPI.include_router#part2"
+     },
+     {
+      "text": "fastapi/routing.py:3603-3617",
+      "file_path": "fastapi/routing.py",
+      "start_line": 3603,
+      "end_line": 3617,
+      "chunk_id": "fastapi.routing.APIRouter.include_router#part2"
+     },
+     {
+      "text": "fastapi/routing.py:1440-1442",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1440,
+      "end_line": 1442,
+      "chunk_id": "fastapi.routing._RouterIncludeContext.for_include"
+     },
+     {
+      "text": "tests/test_generate_unique_id_function.py:452-466",
+      "file_path": "tests/test_generate_unique_id_function.py",
+      "start_line": 452,
+      "end_line": 466,
+      "chunk_id": "tests.test_generate_unique_id_function.test_router_include_overrides_generate_unique_id#part1"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What does app.include_router(router, generate_unique_id_function=my_func) do?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "fastapi.applications.FastAPI.include_router#part1",
+     "fastapi.routing.APIRouter.include_router#part1",
+     "fastapi.routing.APIRouter.include_router#part2",
+     "fastapi.applications.FastAPI.include_router#part2",
+     "tests.test_generate_unique_id_function.test_router_include_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_subrouter_top_level_include_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_router_overrides_generate_unique_id#part1",
+     "fastapi.routing._RouterIncludeContext.for_include",
+     "tests.test_generate_unique_id_function.test_app_path_operation_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_router_path_operation_overrides_generate_unique_id#part1"
+    ],
+    "context_tokens": 7431,
+    "gaps": null,
+    "lookup": [],
+    "usage": {
+     "input": 20498,
+     "output": 1131
+    },
+    "cost_usd": 0.0020835840000000003,
+    "elapsed_ms": 103989.9,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 98716.2,
+      "usage": {
+       "input": 12296,
+       "output": 1019
+      },
+      "cost_usd": 0.0017391000000000002,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 12296,
+         "output": 1019
+        },
+        "cost_usd": 0.0017391000000000002,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 4420.5,
+      "usage": {
+       "input": 8202,
+       "output": 112
+      },
+      "cost_usd": 0.00034448400000000004,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 8202,
+         "output": 112
+        },
+        "cost_usd": 0.00034448400000000004,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "aa21c04a5bd4ebd896d0d7a7783cc93c",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/aa21c04a5bd4ebd896d0d7a7783cc93c"
+   },
+   "group": "unsettled",
+   "from_run": "live",
+   "repeat": 1
+  },
+  {
+   "id": "real-04",
+   "case": "real-04",
+   "answer": {
+    "question": "What does app.include_router(router, generate_unique_id_function=my_func) do?",
+    "answer": "`app.include_router(router, generate_unique_id_function=my_func)` sets the function used to generate unique IDs for the path operations in `router` as they are added to the app. `FastAPI.include_router` accepts that parameter and passes it on to `self.router.include_router` (fastapi/applications.py:1723-1737; fastapi/applications.py:1781-1791). The router version forwards it into `_RouterIncludeContext.for_include` (fastapi/routing.py:3512-3526; fastapi/routing.py:3603-3617). There, a function passed explicitly replaces the parent router's function, and the parent's is used only when none is given (fastapi/routing.py:1440-1442). The IDs are shown in the generated OpenAPI, which the parameter's docs describe as useful for generating clients (fastapi/applications.py:1725-1734). A test calls the same pattern with a custom function and checks the resulting `/openapi.json` (tests/test_generate_unique_id_function.py:466-469). A second test, whose name says the top-level include overrides the ID function, also covers a nested sub-router (tests/test_generate_unique_id_function.py:662-686).",
+    "status": "answered",
+    "citations": [
+     {
+      "text": "fastapi/applications.py:1723-1737",
+      "file_path": "fastapi/applications.py",
+      "start_line": 1723,
+      "end_line": 1737,
+      "chunk_id": "fastapi.applications.FastAPI.include_router#part1"
+     },
+     {
+      "text": "fastapi/applications.py:1781-1791",
+      "file_path": "fastapi/applications.py",
+      "start_line": 1781,
+      "end_line": 1791,
+      "chunk_id": "fastapi.applications.FastAPI.include_router#part2"
+     },
+     {
+      "text": "fastapi/routing.py:3512-3526",
+      "file_path": "fastapi/routing.py",
+      "start_line": 3512,
+      "end_line": 3526,
+      "chunk_id": "fastapi.routing.APIRouter.include_router#part1"
+     },
+     {
+      "text": "fastapi/routing.py:3603-3617",
+      "file_path": "fastapi/routing.py",
+      "start_line": 3603,
+      "end_line": 3617,
+      "chunk_id": "fastapi.routing.APIRouter.include_router#part2"
+     },
+     {
+      "text": "fastapi/routing.py:1440-1442",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1440,
+      "end_line": 1442,
+      "chunk_id": "fastapi.routing._RouterIncludeContext.for_include"
+     },
+     {
+      "text": "fastapi/applications.py:1725-1734",
+      "file_path": "fastapi/applications.py",
+      "start_line": 1725,
+      "end_line": 1734,
+      "chunk_id": "fastapi.applications.FastAPI.include_router#part1"
+     },
+     {
+      "text": "tests/test_generate_unique_id_function.py:466-469",
+      "file_path": "tests/test_generate_unique_id_function.py",
+      "start_line": 466,
+      "end_line": 469,
+      "chunk_id": "tests.test_generate_unique_id_function.test_router_include_overrides_generate_unique_id#part1"
+     },
+     {
+      "text": "tests/test_generate_unique_id_function.py:662-686",
+      "file_path": "tests/test_generate_unique_id_function.py",
+      "start_line": 662,
+      "end_line": 686,
+      "chunk_id": "tests.test_generate_unique_id_function.test_subrouter_top_level_include_overrides_generate_unique_id#part1"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What does app.include_router(router, generate_unique_id_function=my_func) do?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "fastapi.applications.FastAPI.include_router#part1",
+     "fastapi.routing.APIRouter.include_router#part1",
+     "fastapi.routing.APIRouter.include_router#part2",
+     "fastapi.applications.FastAPI.include_router#part2",
+     "tests.test_generate_unique_id_function.test_router_include_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_subrouter_top_level_include_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_router_overrides_generate_unique_id#part1",
+     "fastapi.routing._RouterIncludeContext.for_include",
+     "tests.test_generate_unique_id_function.test_app_path_operation_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_router_path_operation_overrides_generate_unique_id#part1"
+    ],
+    "context_tokens": 7431,
+    "gaps": null,
+    "lookup": [],
+    "usage": {
+     "input": 20656,
+     "output": 1241
+    },
+    "cost_usd": 0.0021362200000000003,
+    "elapsed_ms": 101361.0,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 98718.4,
+      "usage": {
+       "input": 12296,
+       "output": 1111
+      },
+      "cost_usd": 0.0017851000000000002,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 12296,
+         "output": 1111
+        },
+        "cost_usd": 0.0017851000000000002,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 1823.2,
+      "usage": {
+       "input": 8360,
+       "output": 130
+      },
+      "cost_usd": 0.00035112,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 8360,
+         "output": 130
+        },
+        "cost_usd": 0.00035112,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "b63e94aaeb4f77f327299647c995496d",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/b63e94aaeb4f77f327299647c995496d"
+   },
+   "group": "unsettled",
+   "from_run": "live",
+   "repeat": 2
+  },
+  {
+   "id": "real-04",
+   "case": "real-04",
+   "answer": {
+    "question": "What does app.include_router(router, generate_unique_id_function=my_func) do?",
+    "answer": "Passing `generate_unique_id_function` to `app.include_router` sets the function used to build unique IDs for the included router's *path operations* in the generated OpenAPI (fastapi/applications.py:1727-1734). `FastAPI.include_router` forwards it unchanged to `self.router.include_router` (fastapi/applications.py:1781-1791). Inside `APIRouter.include_router`, the value is passed into `_RouterIncludeContext.for_include` as a keyword argument (fastapi/routing.py:3614). The test `test_router_include_overrides_generate_unique_id` exercises this by passing a third function at include time alongside app-level and router-level ones (tests/test_generate_unique_id_function.py:452-466).",
+    "status": "answered",
+    "citations": [
+     {
+      "text": "fastapi/applications.py:1727-1734",
+      "file_path": "fastapi/applications.py",
+      "start_line": 1727,
+      "end_line": 1734,
+      "chunk_id": "fastapi.applications.FastAPI.include_router#part1"
+     },
+     {
+      "text": "fastapi/applications.py:1781-1791",
+      "file_path": "fastapi/applications.py",
+      "start_line": 1781,
+      "end_line": 1791,
+      "chunk_id": "fastapi.applications.FastAPI.include_router#part2"
+     },
+     {
+      "text": "fastapi/routing.py:3614",
+      "file_path": "fastapi/routing.py",
+      "start_line": 3614,
+      "end_line": 3614,
+      "chunk_id": "fastapi.routing.APIRouter.include_router#part2"
+     },
+     {
+      "text": "tests/test_generate_unique_id_function.py:452-466",
+      "file_path": "tests/test_generate_unique_id_function.py",
+      "start_line": 452,
+      "end_line": 466,
+      "chunk_id": "tests.test_generate_unique_id_function.test_router_include_overrides_generate_unique_id#part1"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": true,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check",
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What does app.include_router(router, generate_unique_id_function=my_func) do?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "fastapi.applications.FastAPI.include_router#part1",
+     "fastapi.routing.APIRouter.include_router#part1",
+     "fastapi.routing.APIRouter.include_router#part2",
+     "fastapi.applications.FastAPI.include_router#part2",
+     "tests.test_generate_unique_id_function.test_router_include_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_subrouter_top_level_include_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_router_overrides_generate_unique_id#part1",
+     "fastapi.routing._RouterIncludeContext.for_include",
+     "tests.test_generate_unique_id_function.test_app_path_operation_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_router_path_operation_overrides_generate_unique_id#part1"
+    ],
+    "context_tokens": 7431,
+    "gaps": null,
+    "lookup": [],
+    "usage": {
+     "input": 41033,
+     "output": 1226
+    },
+    "cost_usd": 0.0037052720000000003,
+    "elapsed_ms": 191745.4,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 98484.7,
+      "usage": {
+       "input": 12296,
+       "output": 811
+      },
+      "cost_usd": 0.0016351000000000002,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 12296,
+         "output": 811
+        },
+        "cost_usd": 0.0016351000000000002,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 2276.9,
+      "usage": {
+       "input": 8065,
+       "output": 94
+      },
+      "cost_usd": 0.00033873000000000003,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 8065,
+         "output": 94
+        },
+        "cost_usd": 0.00033873000000000003,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 89210.6,
+      "usage": {
+       "input": 12771,
+       "output": 245
+      },
+      "cost_usd": 0.0013996000000000002,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 12771,
+         "output": 245
+        },
+        "cost_usd": 0.0013996000000000002,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 718.2,
+      "usage": {
+       "input": 7901,
+       "output": 76
+      },
+      "cost_usd": 0.00033184200000000005,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 7901,
+         "output": 76
+        },
+        "cost_usd": 0.00033184200000000005,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "a782c3ce0d9e73d7baddd08225390a91",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/a782c3ce0d9e73d7baddd08225390a91"
+   },
+   "group": "unsettled",
+   "from_run": "live",
+   "repeat": 3
+  },
+  {
+   "id": "real-04",
+   "case": "real-04",
+   "answer": {
+    "question": "What does app.include_router(router, generate_unique_id_function=my_func) do?",
+    "answer": "`app.include_router(router, generate_unique_id_function=my_func)` passes `my_func` to the router's inclusion step, which sets the function used to generate unique IDs for the included *path operations* in the OpenAPI schema (fastapi/applications.py:1723-1737; fastapi/applications.py:1781-1793). The function is typed as taking an `APIRoute` and returning a `str` (fastapi/routing.py:3512-3516). The parameter is also accepted by `APIRouter.include_router` and passed into `_RouterIncludeContext.for_include` (fastapi/routing.py:3512-3526; fastapi/routing.py:3603-3617). There, the value is resolved with `get_value_or_default` against the parent router's `generate_unique_id_function` (fastapi/routing.py:1440-1442), so the function passed at include time takes precedence over the parent router's setting. The test `test_router_include_overrides_generate_unique_id` follows this pattern, giving the app one function, the router another, and passing a third at include time (tests/test_generate_unique_id_function.py:452-466). Its expected OpenAPI output is in a snapshot that the context does not show, so the exact IDs it produces are not visible here.",
+    "status": "answered",
+    "citations": [
+     {
+      "text": "fastapi/applications.py:1723-1737",
+      "file_path": "fastapi/applications.py",
+      "start_line": 1723,
+      "end_line": 1737,
+      "chunk_id": "fastapi.applications.FastAPI.include_router#part1"
+     },
+     {
+      "text": "fastapi/applications.py:1781-1793",
+      "file_path": "fastapi/applications.py",
+      "start_line": 1781,
+      "end_line": 1793,
+      "chunk_id": "fastapi.applications.FastAPI.include_router#part2"
+     },
+     {
+      "text": "fastapi/routing.py:3512-3516",
+      "file_path": "fastapi/routing.py",
+      "start_line": 3512,
+      "end_line": 3516,
+      "chunk_id": "fastapi.routing.APIRouter.include_router#part1"
+     },
+     {
+      "text": "fastapi/routing.py:3512-3526",
+      "file_path": "fastapi/routing.py",
+      "start_line": 3512,
+      "end_line": 3526,
+      "chunk_id": "fastapi.routing.APIRouter.include_router#part1"
+     },
+     {
+      "text": "fastapi/routing.py:3603-3617",
+      "file_path": "fastapi/routing.py",
+      "start_line": 3603,
+      "end_line": 3617,
+      "chunk_id": "fastapi.routing.APIRouter.include_router#part2"
+     },
+     {
+      "text": "fastapi/routing.py:1440-1442",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1440,
+      "end_line": 1442,
+      "chunk_id": "fastapi.routing._RouterIncludeContext.for_include"
+     },
+     {
+      "text": "tests/test_generate_unique_id_function.py:452-466",
+      "file_path": "tests/test_generate_unique_id_function.py",
+      "start_line": 452,
+      "end_line": 466,
+      "chunk_id": "tests.test_generate_unique_id_function.test_router_include_overrides_generate_unique_id#part1"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What does app.include_router(router, generate_unique_id_function=my_func) do?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "fastapi.applications.FastAPI.include_router#part1",
+     "fastapi.routing.APIRouter.include_router#part1",
+     "fastapi.routing.APIRouter.include_router#part2",
+     "fastapi.applications.FastAPI.include_router#part2",
+     "tests.test_generate_unique_id_function.test_router_include_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_subrouter_top_level_include_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_router_overrides_generate_unique_id#part1",
+     "fastapi.routing._RouterIncludeContext.for_include",
+     "tests.test_generate_unique_id_function.test_app_path_operation_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_router_path_operation_overrides_generate_unique_id#part1"
+    ],
+    "context_tokens": 7431,
+    "gaps": null,
+    "lookup": [],
+    "usage": {
+     "input": 20616,
+     "output": 1192
+    },
+    "cost_usd": 0.00211904,
+    "elapsed_ms": 100256.5,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 98693.0,
+      "usage": {
+       "input": 12296,
+       "output": 1080
+      },
+      "cost_usd": 0.0017696,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 12296,
+         "output": 1080
+        },
+        "cost_usd": 0.0017696,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 747.4,
+      "usage": {
+       "input": 8320,
+       "output": 112
+      },
+      "cost_usd": 0.00034944,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 8320,
+         "output": 112
+        },
+        "cost_usd": 0.00034944,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "8226d3c7946b18c94d1609f283553663",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/8226d3c7946b18c94d1609f283553663"
+   },
+   "group": "unsettled",
+   "from_run": "live",
+   "repeat": 4
+  },
+  {
+   "id": "real-04",
+   "case": "real-04",
+   "answer": {
+    "question": "What does app.include_router(router, generate_unique_id_function=my_func) do?",
+    "answer": "`app.include_router(router, generate_unique_id_function=my_func)` passes `my_func` through to `APIRouter.include_router` (fastapi/applications.py:1781-1793). Inside that method, the value is passed to `_RouterIncludeContext.for_include` as `generate_unique_id_function` (fastapi/routing.py:3603-3614). That method uses the given function when one is supplied and otherwise falls back to the parent router's `generate_unique_id_function` (fastapi/routing.py:1440-1442). The included router's routes are then attached with that context (fastapi/routing.py:3618-3620). The parameter defaults to a `Default(generate_unique_id)` placeholder, so omitting it leaves the parent's setting in place (fastapi/applications.py:1737; fastapi/routing.py:3526). A test calls `app.include_router(router, generate_unique_id_function=custom_generate_unique_id3)` while the app and the router each set their own function, which shows this override case (tests/test_generate_unique_id_function.py:452-466).",
+    "status": "answered",
+    "citations": [
+     {
+      "text": "fastapi/applications.py:1781-1793",
+      "file_path": "fastapi/applications.py",
+      "start_line": 1781,
+      "end_line": 1793,
+      "chunk_id": "fastapi.applications.FastAPI.include_router#part2"
+     },
+     {
+      "text": "fastapi/routing.py:3603-3614",
+      "file_path": "fastapi/routing.py",
+      "start_line": 3603,
+      "end_line": 3614,
+      "chunk_id": "fastapi.routing.APIRouter.include_router#part2"
+     },
+     {
+      "text": "fastapi/routing.py:1440-1442",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1440,
+      "end_line": 1442,
+      "chunk_id": "fastapi.routing._RouterIncludeContext.for_include"
+     },
+     {
+      "text": "fastapi/routing.py:3618-3620",
+      "file_path": "fastapi/routing.py",
+      "start_line": 3618,
+      "end_line": 3620,
+      "chunk_id": "fastapi.routing.APIRouter.include_router#part2"
+     },
+     {
+      "text": "fastapi/applications.py:1737",
+      "file_path": "fastapi/applications.py",
+      "start_line": 1737,
+      "end_line": 1737,
+      "chunk_id": "fastapi.applications.FastAPI.include_router#part1"
+     },
+     {
+      "text": "fastapi/routing.py:3526",
+      "file_path": "fastapi/routing.py",
+      "start_line": 3526,
+      "end_line": 3526,
+      "chunk_id": "fastapi.routing.APIRouter.include_router#part1"
+     },
+     {
+      "text": "tests/test_generate_unique_id_function.py:452-466",
+      "file_path": "tests/test_generate_unique_id_function.py",
+      "start_line": 452,
+      "end_line": 466,
+      "chunk_id": "tests.test_generate_unique_id_function.test_router_include_overrides_generate_unique_id#part1"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": true,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check",
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What does app.include_router(router, generate_unique_id_function=my_func) do?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "fastapi.applications.FastAPI.include_router#part1",
+     "fastapi.routing.APIRouter.include_router#part1",
+     "fastapi.routing.APIRouter.include_router#part2",
+     "fastapi.applications.FastAPI.include_router#part2",
+     "tests.test_generate_unique_id_function.test_router_include_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_subrouter_top_level_include_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_router_overrides_generate_unique_id#part1",
+     "fastapi.routing._RouterIncludeContext.for_include",
+     "tests.test_generate_unique_id_function.test_app_path_operation_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_router_path_operation_overrides_generate_unique_id#part1"
+    ],
+    "context_tokens": 7431,
+    "gaps": null,
+    "lookup": [],
+    "usage": {
+     "input": 41524,
+     "output": 1477
+    },
+    "cost_usd": 0.0038254960000000003,
+    "elapsed_ms": 191287.2,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 98684.1,
+      "usage": {
+       "input": 12296,
+       "output": 902
+      },
+      "cost_usd": 0.0016806000000000002,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 12296,
+         "output": 902
+        },
+        "cost_usd": 0.0016806000000000002,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 1631.9,
+      "usage": {
+       "input": 8216,
+       "output": 112
+      },
+      "cost_usd": 0.000345072,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 8216,
+         "output": 112
+        },
+        "cost_usd": 0.000345072,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 89838.7,
+      "usage": {
+       "input": 12790,
+       "output": 351
+      },
+      "cost_usd": 0.0014545,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 12790,
+         "output": 351
+        },
+        "cost_usd": 0.0014545,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 286.5,
+      "usage": {
+       "input": 8222,
+       "output": 112
+      },
+      "cost_usd": 0.000345324,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 8222,
+         "output": 112
+        },
+        "cost_usd": 0.000345324,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "ab5c464404299bc3c1ff30907d7ea851",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/ab5c464404299bc3c1ff30907d7ea851"
+   },
+   "group": "unsettled",
+   "from_run": "live",
+   "repeat": 5
+  },
+  {
+   "id": "real-04",
+   "case": "real-04",
+   "answer": {
+    "question": "What does app.include_router(router, generate_unique_id_function=my_func) do?",
+    "answer": "Passing `generate_unique_id_function=my_func` to `app.include_router` sets the function used to generate unique IDs for the included router's *path operations*. `FastAPI.include_router` calls `self.router.include_router` and passes `generate_unique_id_function` along with the other arguments (fastapi/applications.py:1781-1791). Inside `APIRouter.include_router`, the value is then used to build an include context, and that context takes the included function when one is given (fastapi/routing.py:3603-3617; fastapi/routing.py:1440-1442). The parameter defaults to `Default(generate_unique_id)` (fastapi/applications.py:1723-1737).\n\nThe tests show this include-level value overriding settings on the app and the router. In one test, the app and router each set their own function, and `app.include_router(router, generate_unique_id_function=custom_generate_unique_id3)` is the call that applies the override (tests/test_generate_unique_id_function.py:452-466). A second test does the same with a sub-router nested inside a router, where the top-level include overrides the sub-router's setting (tests/test_generate_unique_id_function.py:662-686). The snapshots that show the resulting IDs are not in the context, so the exact generated values are not shown.",
+    "status": "answered",
+    "citations": [
+     {
+      "text": "fastapi/applications.py:1781-1791",
+      "file_path": "fastapi/applications.py",
+      "start_line": 1781,
+      "end_line": 1791,
+      "chunk_id": "fastapi.applications.FastAPI.include_router#part2"
+     },
+     {
+      "text": "fastapi/routing.py:3603-3617",
+      "file_path": "fastapi/routing.py",
+      "start_line": 3603,
+      "end_line": 3617,
+      "chunk_id": "fastapi.routing.APIRouter.include_router#part2"
+     },
+     {
+      "text": "fastapi/routing.py:1440-1442",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1440,
+      "end_line": 1442,
+      "chunk_id": "fastapi.routing._RouterIncludeContext.for_include"
+     },
+     {
+      "text": "fastapi/applications.py:1723-1737",
+      "file_path": "fastapi/applications.py",
+      "start_line": 1723,
+      "end_line": 1737,
+      "chunk_id": "fastapi.applications.FastAPI.include_router#part1"
+     },
+     {
+      "text": "tests/test_generate_unique_id_function.py:452-466",
+      "file_path": "tests/test_generate_unique_id_function.py",
+      "start_line": 452,
+      "end_line": 466,
+      "chunk_id": "tests.test_generate_unique_id_function.test_router_include_overrides_generate_unique_id#part1"
+     },
+     {
+      "text": "tests/test_generate_unique_id_function.py:662-686",
+      "file_path": "tests/test_generate_unique_id_function.py",
+      "start_line": 662,
+      "end_line": 686,
+      "chunk_id": "tests.test_generate_unique_id_function.test_subrouter_top_level_include_overrides_generate_unique_id#part1"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": true,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check",
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What does app.include_router(router, generate_unique_id_function=my_func) do?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "fastapi.applications.FastAPI.include_router#part1",
+     "fastapi.routing.APIRouter.include_router#part1",
+     "fastapi.routing.APIRouter.include_router#part2",
+     "fastapi.applications.FastAPI.include_router#part2",
+     "tests.test_generate_unique_id_function.test_router_include_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_subrouter_top_level_include_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_router_overrides_generate_unique_id#part1",
+     "fastapi.routing._RouterIncludeContext.for_include",
+     "tests.test_generate_unique_id_function.test_app_path_operation_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_router_path_operation_overrides_generate_unique_id#part1"
+    ],
+    "context_tokens": 7431,
+    "gaps": null,
+    "lookup": [],
+    "usage": {
+     "input": 42096,
+     "output": 1761
+    },
+    "cost_usd": 0.0039620160000000005,
+    "elapsed_ms": 191599.9,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 98634.2,
+      "usage": {
+       "input": 12296,
+       "output": 1055
+      },
+      "cost_usd": 0.0017571000000000002,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 12296,
+         "output": 1055
+        },
+        "cost_usd": 0.0017571000000000002,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 1397.2,
+      "usage": {
+       "input": 8453,
+       "output": 148
+      },
+      "cost_usd": 0.000355026,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 8453,
+         "output": 148
+        },
+        "cost_usd": 0.000355026,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 90100.0,
+      "usage": {
+       "input": 12902,
+       "output": 410
+      },
+      "cost_usd": 0.0014952,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 12902,
+         "output": 410
+        },
+        "cost_usd": 0.0014952,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 587.0,
+      "usage": {
+       "input": 8445,
+       "output": 148
+      },
+      "cost_usd": 0.00035469,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 8445,
+         "output": 148
+        },
+        "cost_usd": 0.00035469,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "69b305f9a8891607f563e73184effea0",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/69b305f9a8891607f563e73184effea0"
+   },
+   "group": "unsettled",
+   "from_run": "live",
+   "repeat": 6
+  },
+  {
+   "id": "real-04",
+   "case": "real-04",
+   "answer": {
+    "question": "What does app.include_router(router, generate_unique_id_function=my_func) do?",
+    "answer": "Calling `app.include_router(router, generate_unique_id_function=my_func)` passes `my_func` to the app's router, which forwards it to `APIRouter.include_router` (fastapi/applications.py:1781-1791). There, the function is stored in the include context, and `_RouterIncludeContext.for_include` uses it in place of the parent's setting when it is provided (fastapi/routing.py:1440-1442). The parameter is documented as the function that generates unique IDs for the path operations in the generated OpenAPI (fastapi/routing.py:3516-3517). When it is omitted, the default is `Default(generate_unique_id)` (fastapi/routing.py:3526), and `for_include` then falls back to the parent router's `generate_unique_id_function` (fastapi/routing.py:1440-1442).\n\nThe tests show this override precedence. In one test, the app, the router, and the include call each set a different function, and the include-level one is the one passed to `include_router` (tests/test_generate_unique_id_function.py:452-466). Another test does the same with a sub-router included into a router, then the top router included with its own function (tests/test_generate_unique_id_function.py:662-686). The context does not show the resulting ID values, so it does not confirm which function's output appears in the schema.",
+    "status": "answered",
+    "citations": [
+     {
+      "text": "fastapi/applications.py:1781-1791",
+      "file_path": "fastapi/applications.py",
+      "start_line": 1781,
+      "end_line": 1791,
+      "chunk_id": "fastapi.applications.FastAPI.include_router#part2"
+     },
+     {
+      "text": "fastapi/routing.py:1440-1442",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1440,
+      "end_line": 1442,
+      "chunk_id": "fastapi.routing._RouterIncludeContext.for_include"
+     },
+     {
+      "text": "fastapi/routing.py:3516-3517",
+      "file_path": "fastapi/routing.py",
+      "start_line": 3516,
+      "end_line": 3517,
+      "chunk_id": "fastapi.routing.APIRouter.include_router#part1"
+     },
+     {
+      "text": "fastapi/routing.py:3526",
+      "file_path": "fastapi/routing.py",
+      "start_line": 3526,
+      "end_line": 3526,
+      "chunk_id": "fastapi.routing.APIRouter.include_router#part1"
+     },
+     {
+      "text": "tests/test_generate_unique_id_function.py:452-466",
+      "file_path": "tests/test_generate_unique_id_function.py",
+      "start_line": 452,
+      "end_line": 466,
+      "chunk_id": "tests.test_generate_unique_id_function.test_router_include_overrides_generate_unique_id#part1"
+     },
+     {
+      "text": "tests/test_generate_unique_id_function.py:662-686",
+      "file_path": "tests/test_generate_unique_id_function.py",
+      "start_line": 662,
+      "end_line": 686,
+      "chunk_id": "tests.test_generate_unique_id_function.test_subrouter_top_level_include_overrides_generate_unique_id#part1"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What does app.include_router(router, generate_unique_id_function=my_func) do?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "fastapi.applications.FastAPI.include_router#part1",
+     "fastapi.routing.APIRouter.include_router#part1",
+     "fastapi.routing.APIRouter.include_router#part2",
+     "fastapi.applications.FastAPI.include_router#part2",
+     "tests.test_generate_unique_id_function.test_router_include_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_subrouter_top_level_include_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_router_overrides_generate_unique_id#part1",
+     "fastapi.routing._RouterIncludeContext.for_include",
+     "tests.test_generate_unique_id_function.test_app_path_operation_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_router_path_operation_overrides_generate_unique_id#part1"
+    ],
+    "context_tokens": 7431,
+    "gaps": null,
+    "lookup": [],
+    "usage": {
+     "input": 20792,
+     "output": 1042
+    },
+    "cost_usd": 0.0020334320000000004,
+    "elapsed_ms": 104434.9,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 98804.9,
+      "usage": {
+       "input": 12296,
+       "output": 894
+      },
+      "cost_usd": 0.0016766000000000003,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 12296,
+         "output": 894
+        },
+        "cost_usd": 0.0016766000000000003,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 4890.8,
+      "usage": {
+       "input": 8496,
+       "output": 148
+      },
+      "cost_usd": 0.00035683200000000007,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 8496,
+         "output": 148
+        },
+        "cost_usd": 0.00035683200000000007,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "6a2a60386317f20d6b8b6a8a37902602",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/6a2a60386317f20d6b8b6a8a37902602"
+   },
+   "group": "unsettled",
+   "from_run": "live",
+   "repeat": 7
+  },
+  {
+   "id": "real-04",
+   "case": "real-04",
+   "answer": {
+    "question": "What does app.include_router(router, generate_unique_id_function=my_func) do?",
+    "answer": "`FastAPI.include_router` accepts `generate_unique_id_function` and passes it through to `APIRouter.include_router` (fastapi/applications.py:1723-1737; fastapi/applications.py:1781-1793). There, the function is stored in an include context built by `_RouterIncludeContext.for_include` (fastapi/routing.py:3603-3617). That method uses the passed function when it is set and falls back to the parent router's function otherwise (fastapi/routing.py:1440-1442). So the function you pass at include time takes precedence over the function on the parent router or app for the routes in the included router.\n\nA test checks this: the app and the router each set their own function, and the include-time function is the one that shows up in the OpenAPI output (tests/test_generate_unique_id_function.py:452-472, with the include call at line 466). Path-operation-level settings are more specific still. A function set on an individual `@app.post` or `@router.post` decorator overrides the include-level function (tests/test_generate_unique_id_function.py:1160-1187 and 947-970).",
+    "status": "answered",
+    "citations": [
+     {
+      "text": "fastapi/applications.py:1723-1737",
+      "file_path": "fastapi/applications.py",
+      "start_line": 1723,
+      "end_line": 1737,
+      "chunk_id": "fastapi.applications.FastAPI.include_router#part1"
+     },
+     {
+      "text": "fastapi/applications.py:1781-1793",
+      "file_path": "fastapi/applications.py",
+      "start_line": 1781,
+      "end_line": 1793,
+      "chunk_id": "fastapi.applications.FastAPI.include_router#part2"
+     },
+     {
+      "text": "fastapi/routing.py:3603-3617",
+      "file_path": "fastapi/routing.py",
+      "start_line": 3603,
+      "end_line": 3617,
+      "chunk_id": "fastapi.routing.APIRouter.include_router#part2"
+     },
+     {
+      "text": "fastapi/routing.py:1440-1442",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1440,
+      "end_line": 1442,
+      "chunk_id": "fastapi.routing._RouterIncludeContext.for_include"
+     },
+     {
+      "text": "tests/test_generate_unique_id_function.py:452-472",
+      "file_path": "tests/test_generate_unique_id_function.py",
+      "start_line": 452,
+      "end_line": 472,
+      "chunk_id": "tests.test_generate_unique_id_function.test_router_include_overrides_generate_unique_id#part1"
+     },
+     {
+      "text": "tests/test_generate_unique_id_function.py:1160-1187",
+      "file_path": "tests/test_generate_unique_id_function.py",
+      "start_line": 1160,
+      "end_line": 1187,
+      "chunk_id": "tests.test_generate_unique_id_function.test_app_path_operation_overrides_generate_unique_id#part1"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What does app.include_router(router, generate_unique_id_function=my_func) do?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "fastapi.applications.FastAPI.include_router#part1",
+     "fastapi.routing.APIRouter.include_router#part1",
+     "fastapi.routing.APIRouter.include_router#part2",
+     "fastapi.applications.FastAPI.include_router#part2",
+     "tests.test_generate_unique_id_function.test_router_include_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_subrouter_top_level_include_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_router_overrides_generate_unique_id#part1",
+     "fastapi.routing._RouterIncludeContext.for_include",
+     "tests.test_generate_unique_id_function.test_app_path_operation_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_router_path_operation_overrides_generate_unique_id#part1"
+    ],
+    "context_tokens": 7431,
+    "gaps": null,
+    "lookup": [],
+    "usage": {
+     "input": 20628,
+     "output": 1025
+    },
+    "cost_usd": 0.0020270440000000004,
+    "elapsed_ms": 102288.6,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 98469.6,
+      "usage": {
+       "input": 12296,
+       "output": 895
+      },
+      "cost_usd": 0.0016771000000000002,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 12296,
+         "output": 895
+        },
+        "cost_usd": 0.0016771000000000002,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 2770.7,
+      "usage": {
+       "input": 8332,
+       "output": 130
+      },
+      "cost_usd": 0.00034994400000000004,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 8332,
+         "output": 130
+        },
+        "cost_usd": 0.00034994400000000004,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "cdf5bf344d655b98e447d04df60737fe",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/cdf5bf344d655b98e447d04df60737fe"
+   },
+   "group": "unsettled",
+   "from_run": "live",
+   "repeat": 8
+  },
+  {
+   "id": "real-04",
+   "case": "real-04",
+   "answer": {
+    "question": "What does app.include_router(router, generate_unique_id_function=my_func) do?",
+    "answer": "`include_router` accepts a `generate_unique_id_function` argument, and passing one changes how the included router's path operations get their unique IDs. The `FastAPI.include_router` docstring describes it as the function used to generate unique IDs for the path operations shown in the generated OpenAPI (fastapi/applications.py:1723-1737). `FastAPI.include_router` forwards it unchanged to `self.router.include_router` (fastapi/applications.py:1781-1791).\n\nOn the router side, the value is passed into `_RouterIncludeContext.for_include` (fastapi/routing.py:3526, 3603-3614). There, `get_value_or_default` picks the included value over the parent router's `generate_unique_id_function` (fastapi/routing.py:1440-1442), so an explicitly passed function takes precedence over the existing setting. The tests match this: one shows the include-time function overriding the router's own setting (tests/test_generate_unique_id_function.py:452-466), and another shows the top-level include overriding a sub-router's setting (tests/test_generate_unique_id_function.py:662-686).",
+    "status": "answered",
+    "citations": [
+     {
+      "text": "fastapi/applications.py:1723-1737",
+      "file_path": "fastapi/applications.py",
+      "start_line": 1723,
+      "end_line": 1737,
+      "chunk_id": "fastapi.applications.FastAPI.include_router#part1"
+     },
+     {
+      "text": "fastapi/applications.py:1781-1791",
+      "file_path": "fastapi/applications.py",
+      "start_line": 1781,
+      "end_line": 1791,
+      "chunk_id": "fastapi.applications.FastAPI.include_router#part2"
+     },
+     {
+      "text": "fastapi/routing.py:3526",
+      "file_path": "fastapi/routing.py",
+      "start_line": 3526,
+      "end_line": 3526,
+      "chunk_id": "fastapi.routing.APIRouter.include_router#part1"
+     },
+     {
+      "text": "fastapi/routing.py:1440-1442",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1440,
+      "end_line": 1442,
+      "chunk_id": "fastapi.routing._RouterIncludeContext.for_include"
+     },
+     {
+      "text": "tests/test_generate_unique_id_function.py:452-466",
+      "file_path": "tests/test_generate_unique_id_function.py",
+      "start_line": 452,
+      "end_line": 466,
+      "chunk_id": "tests.test_generate_unique_id_function.test_router_include_overrides_generate_unique_id#part1"
+     },
+     {
+      "text": "tests/test_generate_unique_id_function.py:662-686",
+      "file_path": "tests/test_generate_unique_id_function.py",
+      "start_line": 662,
+      "end_line": 686,
+      "chunk_id": "tests.test_generate_unique_id_function.test_subrouter_top_level_include_overrides_generate_unique_id#part1"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What does app.include_router(router, generate_unique_id_function=my_func) do?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "fastapi.applications.FastAPI.include_router#part1",
+     "fastapi.routing.APIRouter.include_router#part1",
+     "fastapi.routing.APIRouter.include_router#part2",
+     "fastapi.applications.FastAPI.include_router#part2",
+     "tests.test_generate_unique_id_function.test_router_include_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_subrouter_top_level_include_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_router_overrides_generate_unique_id#part1",
+     "fastapi.routing._RouterIncludeContext.for_include",
+     "tests.test_generate_unique_id_function.test_app_path_operation_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_router_path_operation_overrides_generate_unique_id#part1"
+    ],
+    "context_tokens": 7431,
+    "gaps": null,
+    "lookup": [],
+    "usage": {
+     "input": 20538,
+     "output": 1053
+    },
+    "cost_usd": 0.0020462640000000003,
+    "elapsed_ms": 101107.4,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 98658.3,
+      "usage": {
+       "input": 12296,
+       "output": 941
+      },
+      "cost_usd": 0.0017001000000000002,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 12296,
+         "output": 941
+        },
+        "cost_usd": 0.0017001000000000002,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 1606.9,
+      "usage": {
+       "input": 8242,
+       "output": 112
+      },
+      "cost_usd": 0.00034616400000000004,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 8242,
+         "output": 112
+        },
+        "cost_usd": 0.00034616400000000004,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "0cfba379093802a8cde06dea1eb31ac3",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/0cfba379093802a8cde06dea1eb31ac3"
+   },
+   "group": "unsettled",
+   "from_run": "live",
+   "repeat": 9
+  },
+  {
+   "id": "real-04",
+   "case": "real-04",
+   "answer": {
+    "question": "What does app.include_router(router, generate_unique_id_function=my_func) do?",
+    "answer": "`app.include_router` accepts a `generate_unique_id_function` argument and forwards it unchanged to the router's `include_router` (fastapi/applications.py:1723-1737; fastapi/applications.py:1781-1793). There, the function is passed into a `_RouterIncludeContext` for the included router (fastapi/routing.py:3603-3620). When building that context, FastAPI uses the function you pass in, and falls back to the parent router's function only when you pass the default placeholder (fastapi/routing.py:1440-1442). So the routes from the included router get IDs from `my_func`, overriding the ID function set on the app or the router (tests/test_generate_unique_id_function.py:452-466). The context does not show how the IDs are then generated for each route.",
+    "status": "answered",
+    "citations": [
+     {
+      "text": "fastapi/applications.py:1723-1737",
+      "file_path": "fastapi/applications.py",
+      "start_line": 1723,
+      "end_line": 1737,
+      "chunk_id": "fastapi.applications.FastAPI.include_router#part1"
+     },
+     {
+      "text": "fastapi/applications.py:1781-1793",
+      "file_path": "fastapi/applications.py",
+      "start_line": 1781,
+      "end_line": 1793,
+      "chunk_id": "fastapi.applications.FastAPI.include_router#part2"
+     },
+     {
+      "text": "fastapi/routing.py:3603-3620",
+      "file_path": "fastapi/routing.py",
+      "start_line": 3603,
+      "end_line": 3620,
+      "chunk_id": "fastapi.routing.APIRouter.include_router#part2"
+     },
+     {
+      "text": "fastapi/routing.py:1440-1442",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1440,
+      "end_line": 1442,
+      "chunk_id": "fastapi.routing._RouterIncludeContext.for_include"
+     },
+     {
+      "text": "tests/test_generate_unique_id_function.py:452-466",
+      "file_path": "tests/test_generate_unique_id_function.py",
+      "start_line": 452,
+      "end_line": 466,
+      "chunk_id": "tests.test_generate_unique_id_function.test_router_include_overrides_generate_unique_id#part1"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "What does app.include_router(router, generate_unique_id_function=my_func) do?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "fastapi.applications.FastAPI.include_router#part1",
+     "fastapi.routing.APIRouter.include_router#part1",
+     "fastapi.routing.APIRouter.include_router#part2",
+     "fastapi.applications.FastAPI.include_router#part2",
+     "tests.test_generate_unique_id_function.test_router_include_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_subrouter_top_level_include_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_router_overrides_generate_unique_id#part1",
+     "fastapi.routing._RouterIncludeContext.for_include",
+     "tests.test_generate_unique_id_function.test_app_path_operation_overrides_generate_unique_id#part1",
+     "tests.test_generate_unique_id_function.test_router_path_operation_overrides_generate_unique_id#part1"
+    ],
+    "context_tokens": 7431,
+    "gaps": null,
+    "lookup": [],
+    "usage": {
+     "input": 20324,
+     "output": 886
+    },
+    "cost_usd": 0.0019627760000000003,
+    "elapsed_ms": 103236.6,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 98462.5,
+      "usage": {
+       "input": 12296,
+       "output": 792
+      },
+      "cost_usd": 0.0016256,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 12296,
+         "output": 792
+        },
+        "cost_usd": 0.0016256,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 3718.1,
+      "usage": {
+       "input": 8028,
+       "output": 94
+      },
+      "cost_usd": 0.00033717600000000007,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 8028,
+         "output": 94
+        },
+        "cost_usd": 0.00033717600000000007,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "efe850d112fd83529c7f4556c334f767",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/efe850d112fd83529c7f4556c334f767"
+   },
+   "group": "unsettled",
+   "from_run": "live",
+   "repeat": 10
+  },
+  {
+   "id": "real-18",
+   "case": "real-18",
+   "answer": {
+    "question": "How do I build the path of a route by its name with app.url_path_for(\"read_item\", item_id=3)?",
+    "answer": "You call `app.url_path_for` with the route's name as the first argument, and each path parameter as a keyword argument, so `item_id=3` is collected as a path parameter. FastAPI has no `item_id` parameter on this method. It takes `name` and any keyword arguments as `**path_params` (fastapi/routing.py:1962-1968). The included-route lookup checks that the name matches the route and that the keyword names match the route's path parameters, then fills the path format with the values (fastapi/routing.py:1657-1670). A test shows this for an included route with a string value: `app.url_path_for(\"read_item\", item_id=\"abc\")` returns `/api/items/abc` (tests/test_router_include_context.py:379-388).\n\nThe context does not show how the integer `3` is converted into the path, since the test only uses a string.\n\nNot found in the context: how the integer value `3` is converted into the path string.",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "fastapi/routing.py:1962-1968",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1962,
+      "end_line": 1968,
+      "chunk_id": "fastapi.routing._IncludedRouter.url_path_for"
+     },
+     {
+      "text": "fastapi/routing.py:1657-1670",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1657,
+      "end_line": 1670,
+      "chunk_id": "fastapi.routing._EffectiveRouteContext.url_path_for"
+     },
+     {
+      "text": "tests/test_router_include_context.py:379-388",
+      "file_path": "tests/test_router_include_context.py",
+      "start_line": 379,
+      "end_line": 388,
+      "chunk_id": "tests.test_router_include_context.test_url_path_for_uses_effective_context_for_live_included_route"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "How do I build the path of a route by its name with app.url_path_for(\"read_item\", item_id=3)?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "tests.test_router_include_context.test_url_path_for_uses_effective_context_for_live_included_route",
+     "fastapi.routing._EffectiveRouteContext.url_path_for",
+     "tests.test_starlette_urlconvertors.test_url_path_for_path_convertor",
+     "fastapi.routing._IncludedRouter.url_path_for",
+     "tests.test_router_include_context.test_url_path_for_uses_distinct_repeated_inclusion_contexts",
+     "tests.test_router_include_context.test_included_starlette_mount_keeps_prefix_runtime_and_url_path_for",
+     "tests.test_router_include_context.test_included_starlette_host_keeps_prefix_runtime_and_url_path_for"
+    ],
+    "context_tokens": 1535,
+    "gaps": [
+     {
+      "missing": "Starlette's replace_params function, which fills path parameters into the route's path format and applies the converters",
+      "names": [
+       "replace_params"
+      ],
+      "asked": true
+     }
+    ],
+    "lookup": [
+     "`item_id` is not a parameter of `starlette.applications.Starlette.url_path_for` (Starlette 1.7.0). Its parameters are: name. It also takes any other keyword as `**path_params`."
+    ],
+    "usage": {
+     "input": 7086,
+     "output": 1342
+    },
+    "cost_usd": 0.0011149060000000001,
+    "elapsed_ms": 104529.8,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 98448.4,
+      "usage": {
+       "input": 3643,
+       "output": 1212
+      },
+      "cost_usd": 0.0009703,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 3643,
+         "output": 1212
+        },
+        "cost_usd": 0.0009703,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 5006.3,
+      "usage": {
+       "input": 3443,
+       "output": 130
+      },
+      "cost_usd": 0.00014460600000000003,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 3443,
+         "output": 130
+        },
+        "cost_usd": 0.00014460600000000003,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "1a42e9ac5ac5d99d6085ecb7c5640c36",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/1a42e9ac5ac5d99d6085ecb7c5640c36"
+   },
+   "group": "unsettled",
+   "from_run": "live",
+   "repeat": 1
+  },
+  {
+   "id": "real-18",
+   "case": "real-18",
+   "answer": {
+    "question": "How do I build the path of a route by its name with app.url_path_for(\"read_item\", item_id=3)?",
+    "answer": "You call `app.url_path_for` with the route's name as the first argument and each path parameter as a keyword argument, so `item_id` is passed through `**path_params`, not as a named parameter. The test calls `app.url_path_for(\"read_item\", item_id=\"abc\")` on a route declared with `name=\"read_item\"` under an `/api` prefix, and gets `/api/items/abc` back (tests/test_router_include_context.py:384-388). For an included router, `_IncludedRouter.url_path_for` tries each route context in turn and returns the first match (fastapi/routing.py:1962-1968). Each context checks that the name matches and that the keyword names match the route's path parameters, then fills them into the path format (fastapi/routing.py:1657-1670). The context shows only string values, so it does not confirm how an integer such as `3` is converted.\n\nNot found in the context: how an integer value like `3` is converted into the path.",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "tests/test_router_include_context.py:384-388",
+      "file_path": "tests/test_router_include_context.py",
+      "start_line": 384,
+      "end_line": 388,
+      "chunk_id": "tests.test_router_include_context.test_url_path_for_uses_effective_context_for_live_included_route"
+     },
+     {
+      "text": "fastapi/routing.py:1962-1968",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1962,
+      "end_line": 1968,
+      "chunk_id": "fastapi.routing._IncludedRouter.url_path_for"
+     },
+     {
+      "text": "fastapi/routing.py:1657-1670",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1657,
+      "end_line": 1670,
+      "chunk_id": "fastapi.routing._EffectiveRouteContext.url_path_for"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "How do I build the path of a route by its name with app.url_path_for(\"read_item\", item_id=3)?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "tests.test_router_include_context.test_url_path_for_uses_effective_context_for_live_included_route",
+     "fastapi.routing._EffectiveRouteContext.url_path_for",
+     "tests.test_starlette_urlconvertors.test_url_path_for_path_convertor",
+     "fastapi.routing._IncludedRouter.url_path_for",
+     "tests.test_router_include_context.test_url_path_for_uses_distinct_repeated_inclusion_contexts",
+     "tests.test_router_include_context.test_included_starlette_mount_keeps_prefix_runtime_and_url_path_for",
+     "tests.test_router_include_context.test_included_starlette_host_keeps_prefix_runtime_and_url_path_for"
+    ],
+    "context_tokens": 1535,
+    "gaps": [
+     {
+      "missing": "replace_params and the path convertors that turn a value into the path string",
+      "names": [
+       "replace_params",
+       "param_convertors"
+      ],
+      "asked": false
+     }
+    ],
+    "lookup": [
+     "`item_id` is not a parameter of `starlette.applications.Starlette.url_path_for` (Starlette 1.7.0). Its parameters are: name. It also takes any other keyword as `**path_params`."
+    ],
+    "usage": {
+     "input": 7024,
+     "output": 1351
+    },
+    "cost_usd": 0.001125802,
+    "elapsed_ms": 104731.7,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 98661.2,
+      "usage": {
+       "input": 3643,
+       "output": 1239
+      },
+      "cost_usd": 0.0009838,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 3643,
+         "output": 1239
+        },
+        "cost_usd": 0.0009838,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 5212.5,
+      "usage": {
+       "input": 3381,
+       "output": 112
+      },
+      "cost_usd": 0.00014200200000000001,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 3381,
+         "output": 112
+        },
+        "cost_usd": 0.00014200200000000001,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "f69e40a2d923f90b9e7ca4cef87d7295",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/f69e40a2d923f90b9e7ca4cef87d7295"
+   },
+   "group": "unsettled",
+   "from_run": "live",
+   "repeat": 2
+  },
+  {
+   "id": "real-18",
+   "case": "real-18",
+   "answer": {
+    "question": "How do I build the path of a route by its name with app.url_path_for(\"read_item\", item_id=3)?",
+    "answer": "You call `app.url_path_for` with the route's name as the first argument and each path parameter as a keyword argument, so `item_id=3` is passed through as a path parameter. FastAPI does not define `item_id` as a parameter of `url_path_for`; the Starlette version it inherits takes `name` and then any keyword arguments as `**path_params`. A test registers a route with `name=\"read_item\"` under an included router with prefix `/api`, then calls `app.url_path_for(\"read_item\", item_id=\"abc\")` and gets `/api/items/abc` (tests/test_router_include_context.py:379-388). For included `APIRouter` routes, `_IncludedRouter.url_path_for` tries each effective route context and returns the first match, otherwise raising `NoMatchFound` (fastapi/routing.py:1962-1968). Each context requires the name to match and the passed keys to equal the route's path parameters exactly, or it raises `NoMatchFound` (fastapi/routing.py:1657-1670). The context shows only the string value `\"abc\"`, not the integer `3`, and does not show how the path converter handles non-string values, so I can't confirm that `item_id=3` produces `/api/items/3`.",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "tests/test_router_include_context.py:379-388",
+      "file_path": "tests/test_router_include_context.py",
+      "start_line": 379,
+      "end_line": 388,
+      "chunk_id": "tests.test_router_include_context.test_url_path_for_uses_effective_context_for_live_included_route"
+     },
+     {
+      "text": "fastapi/routing.py:1962-1968",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1962,
+      "end_line": 1968,
+      "chunk_id": "fastapi.routing._IncludedRouter.url_path_for"
+     },
+     {
+      "text": "fastapi/routing.py:1657-1670",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1657,
+      "end_line": 1670,
+      "chunk_id": "fastapi.routing._EffectiveRouteContext.url_path_for"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "How do I build the path of a route by its name with app.url_path_for(\"read_item\", item_id=3)?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "tests.test_router_include_context.test_url_path_for_uses_effective_context_for_live_included_route",
+     "fastapi.routing._EffectiveRouteContext.url_path_for",
+     "tests.test_starlette_urlconvertors.test_url_path_for_path_convertor",
+     "fastapi.routing._IncludedRouter.url_path_for",
+     "tests.test_router_include_context.test_url_path_for_uses_distinct_repeated_inclusion_contexts",
+     "tests.test_router_include_context.test_included_starlette_mount_keeps_prefix_runtime_and_url_path_for",
+     "tests.test_router_include_context.test_included_starlette_host_keeps_prefix_runtime_and_url_path_for"
+    ],
+    "context_tokens": 1535,
+    "gaps": [
+     {
+      "missing": "routing.replace_params and the path convertor, which determine how a non-string value like 3 is turned into the path",
+      "names": [
+       "replace_params",
+       "param_convertors",
+       "compile_path"
+      ],
+      "asked": true
+     }
+    ],
+    "lookup": [
+     "`item_id` is not a parameter of `starlette.applications.Starlette.url_path_for` (Starlette 1.7.0). Its parameters are: name. It also takes any other keyword as `**path_params`."
+    ],
+    "usage": {
+     "input": 7144,
+     "output": 1284
+    },
+    "cost_usd": 0.001097342,
+    "elapsed_ms": 101855.0,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 98680.4,
+      "usage": {
+       "input": 3643,
+       "output": 1172
+      },
+      "cost_usd": 0.0009503000000000001,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 3643,
+         "output": 1172
+        },
+        "cost_usd": 0.0009503000000000001,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 2366.1,
+      "usage": {
+       "input": 3501,
+       "output": 112
+      },
+      "cost_usd": 0.000147042,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 3501,
+         "output": 112
+        },
+        "cost_usd": 0.000147042,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "baf6fdb96c78d58caae1afdd5869ec34",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/baf6fdb96c78d58caae1afdd5869ec34"
+   },
+   "group": "unsettled",
+   "from_run": "live",
+   "repeat": 3
+  },
+  {
+   "id": "real-18",
+   "case": "real-18",
+   "answer": {
+    "question": "How do I build the path of a route by its name with app.url_path_for(\"read_item\", item_id=3)?",
+    "answer": "Pass the route name as the first argument and each path parameter as a keyword argument, as the test does with `app.url_path_for(\"read_item\", item_id=\"abc\")` (tests/test_router_include_context.py:388). The name is the only named parameter. `item_id` is not a parameter of the method. It is collected into `**path_params` (fastapi/routing.py:1657). For a router included with a prefix, the lookup tries each route context in turn and returns the first match (fastapi/routing.py:1962-1968). A match requires the same route name and exactly the route's path parameters, and the result is the path with those values filled in (fastapi/routing.py:1657-1670). The same pattern works for mounted apps, using a name such as `\"mounted:read_item\"` (tests/test_router_include_context.py:796-798).\n\nThe context only shows string values such as `\"abc\"`, so it does not show how an integer such as `3` is converted into the path.\n\nNot found in the context: how an integer value like `3` is converted when it is placed into the path.",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "tests/test_router_include_context.py:388",
+      "file_path": "tests/test_router_include_context.py",
+      "start_line": 388,
+      "end_line": 388,
+      "chunk_id": "tests.test_router_include_context.test_url_path_for_uses_effective_context_for_live_included_route"
+     },
+     {
+      "text": "fastapi/routing.py:1657",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1657,
+      "end_line": 1657,
+      "chunk_id": "fastapi.routing._EffectiveRouteContext.url_path_for"
+     },
+     {
+      "text": "fastapi/routing.py:1962-1968",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1962,
+      "end_line": 1968,
+      "chunk_id": "fastapi.routing._IncludedRouter.url_path_for"
+     },
+     {
+      "text": "fastapi/routing.py:1657-1670",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1657,
+      "end_line": 1670,
+      "chunk_id": "fastapi.routing._EffectiveRouteContext.url_path_for"
+     },
+     {
+      "text": "tests/test_router_include_context.py:796-798",
+      "file_path": "tests/test_router_include_context.py",
+      "start_line": 796,
+      "end_line": 798,
+      "chunk_id": "tests.test_router_include_context.test_included_starlette_mount_keeps_prefix_runtime_and_url_path_for"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "How do I build the path of a route by its name with app.url_path_for(\"read_item\", item_id=3)?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "tests.test_router_include_context.test_url_path_for_uses_effective_context_for_live_included_route",
+     "fastapi.routing._EffectiveRouteContext.url_path_for",
+     "tests.test_starlette_urlconvertors.test_url_path_for_path_convertor",
+     "fastapi.routing._IncludedRouter.url_path_for",
+     "tests.test_router_include_context.test_url_path_for_uses_distinct_repeated_inclusion_contexts",
+     "tests.test_router_include_context.test_included_starlette_mount_keeps_prefix_runtime_and_url_path_for",
+     "tests.test_router_include_context.test_included_starlette_host_keeps_prefix_runtime_and_url_path_for"
+    ],
+    "context_tokens": 1535,
+    "gaps": [
+     {
+      "missing": "Starlette's Starlette.url_path_for definition, which the app-level call uses",
+      "names": [
+       "Starlette.url_path_for",
+       "starlette.applications.Starlette.url_path_for"
+      ],
+      "asked": true
+     },
+     {
+      "missing": "replace_params and the path convertors, which show how a non-string value like 3 is turned into the path",
+      "names": [
+       "replace_params",
+       "param_convertors",
+       "CONVERTOR_TYPES"
+      ],
+      "asked": true
+     }
+    ],
+    "lookup": [
+     "`item_id` is not a parameter of `starlette.applications.Starlette.url_path_for` (Starlette 1.7.0). Its parameters are: name. It also takes any other keyword as `**path_params`."
+    ],
+    "usage": {
+     "input": 7288,
+     "output": 1517
+    },
+    "cost_usd": 0.00119289,
+    "elapsed_ms": 101346.7,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 98863.6,
+      "usage": {
+       "input": 3643,
+       "output": 1351
+      },
+      "cost_usd": 0.0010398,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 3643,
+         "output": 1351
+        },
+        "cost_usd": 0.0010398,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 1866.9,
+      "usage": {
+       "input": 3645,
+       "output": 166
+      },
+      "cost_usd": 0.00015309,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 3645,
+         "output": 166
+        },
+        "cost_usd": 0.00015309,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "bcc06a57250104660d168399491c5a0d",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/bcc06a57250104660d168399491c5a0d"
+   },
+   "group": "unsettled",
+   "from_run": "live",
+   "repeat": 4
+  },
+  {
+   "id": "real-18",
+   "case": "real-18",
+   "answer": {
+    "question": "How do I build the path of a route by its name with app.url_path_for(\"read_item\", item_id=3)?",
+    "answer": "You call `app.url_path_for` with the route's name as the first argument and each path parameter as a keyword argument, so `app.url_path_for(\"read_item\", item_id=3)` has the right shape. The name is the one given to the route, such as `name=\"read_item\"` (tests/test_router_include_context.py:384). The keyword `item_id` is collected into `**path_params` rather than matched to a named parameter (Starlette's `url_path_for` takes only `name` and `**path_params`). The result is the full path including any include prefix, as in the test that asserts `app.url_path_for(\"read_item\", item_id=\"abc\") == \"/api/items/abc\"` (tests/test_router_include_context.py:379-388). A route inside a mounted sub-app is looked up with a prefixed name like `\"mounted:read_item\"` (tests/test_router_include_context.py:796-798). If the name does not match or the parameter keys differ from the route's path parameters, a `NoMatchFound` error is raised (fastapi/routing.py:1664-1665).\n\nNot found in the context: whether an integer value such as `3` is converted to text in the path, since the examples only pass strings.",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "tests/test_router_include_context.py:384",
+      "file_path": "tests/test_router_include_context.py",
+      "start_line": 384,
+      "end_line": 384,
+      "chunk_id": "tests.test_router_include_context.test_url_path_for_uses_effective_context_for_live_included_route"
+     },
+     {
+      "text": "tests/test_router_include_context.py:379-388",
+      "file_path": "tests/test_router_include_context.py",
+      "start_line": 379,
+      "end_line": 388,
+      "chunk_id": "tests.test_router_include_context.test_url_path_for_uses_effective_context_for_live_included_route"
+     },
+     {
+      "text": "tests/test_router_include_context.py:796-798",
+      "file_path": "tests/test_router_include_context.py",
+      "start_line": 796,
+      "end_line": 798,
+      "chunk_id": "tests.test_router_include_context.test_included_starlette_mount_keeps_prefix_runtime_and_url_path_for"
+     },
+     {
+      "text": "fastapi/routing.py:1664-1665",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1664,
+      "end_line": 1665,
+      "chunk_id": "fastapi.routing._EffectiveRouteContext.url_path_for"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "How do I build the path of a route by its name with app.url_path_for(\"read_item\", item_id=3)?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "tests.test_router_include_context.test_url_path_for_uses_effective_context_for_live_included_route",
+     "fastapi.routing._EffectiveRouteContext.url_path_for",
+     "tests.test_starlette_urlconvertors.test_url_path_for_path_convertor",
+     "fastapi.routing._IncludedRouter.url_path_for",
+     "tests.test_router_include_context.test_url_path_for_uses_distinct_repeated_inclusion_contexts",
+     "tests.test_router_include_context.test_included_starlette_mount_keeps_prefix_runtime_and_url_path_for",
+     "tests.test_router_include_context.test_included_starlette_host_keeps_prefix_runtime_and_url_path_for"
+    ],
+    "context_tokens": 1535,
+    "gaps": [
+     {
+      "missing": "How an integer path parameter value like 3 is converted when building the URL (the convertor or replace_params behavior)",
+      "names": [
+       "replace_params",
+       "param_convertors",
+       "compile_path"
+      ],
+      "asked": true
+     },
+     {
+      "missing": "The app-level url_path_for method on FastAPI or its Starlette base, which the question calls directly",
+      "names": [
+       "FastAPI.url_path_for",
+       "Starlette.url_path_for"
+      ],
+      "asked": true
+     }
+    ],
+    "lookup": [
+     "`item_id` is not a parameter of `starlette.applications.Starlette.url_path_for` (Starlette 1.7.0). Its parameters are: name. It also takes any other keyword as `**path_params`."
+    ],
+    "usage": {
+     "input": 7192,
+     "output": 1394
+    },
+    "cost_usd": 0.001145358,
+    "elapsed_ms": 103617.0,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 98940.3,
+      "usage": {
+       "input": 3643,
+       "output": 1264
+      },
+      "cost_usd": 0.0009962999999999999,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 3643,
+         "output": 1264
+        },
+        "cost_usd": 0.0009962999999999999,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 4121.1,
+      "usage": {
+       "input": 3549,
+       "output": 130
+      },
+      "cost_usd": 0.000149058,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 3549,
+         "output": 130
+        },
+        "cost_usd": 0.000149058,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "c395c442f0a5651b09b5c688a6598f58",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/c395c442f0a5651b09b5c688a6598f58"
+   },
+   "group": "unsettled",
+   "from_run": "live",
+   "repeat": 5
+  },
+  {
+   "id": "real-18",
+   "case": "real-18",
+   "answer": {
+    "question": "How do I build the path of a route by its name with app.url_path_for(\"read_item\", item_id=3)?",
+    "answer": "You call `app.url_path_for` with the route's name as the first argument and the path parameters as keyword arguments, so `item_id=3` is passed through as a path parameter. The route is named when it is declared, with `name=\"read_item\"` on the decorator (tests/test_router_include_context.py:384). The test calls `app.url_path_for(\"read_item\", item_id=\"abc\")` and gets `/api/items/abc` for a router included with `prefix=\"/api\"` (tests/test_router_include_context.py:382, 388). `item_id` is not a named parameter of Starlette's `url_path_for`; it arrives in `**path_params`, which the name lookup confirms. For an included router, `_IncludedRouter.url_path_for` tries each route context in turn and returns the first match (fastapi/routing.py:1962-1968). Each context checks that the name matches and that the supplied parameter names equal the route's path parameters, then fills the path template (fastapi/routing.py:1657-1670).\n\nNot found in the context: how an integer value such as `3` is converted into the path, since the examples only pass strings.",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "tests/test_router_include_context.py:384",
+      "file_path": "tests/test_router_include_context.py",
+      "start_line": 384,
+      "end_line": 384,
+      "chunk_id": "tests.test_router_include_context.test_url_path_for_uses_effective_context_for_live_included_route"
+     },
+     {
+      "text": "tests/test_router_include_context.py:382",
+      "file_path": "tests/test_router_include_context.py",
+      "start_line": 382,
+      "end_line": 382,
+      "chunk_id": "tests.test_router_include_context.test_url_path_for_uses_effective_context_for_live_included_route"
+     },
+     {
+      "text": "fastapi/routing.py:1962-1968",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1962,
+      "end_line": 1968,
+      "chunk_id": "fastapi.routing._IncludedRouter.url_path_for"
+     },
+     {
+      "text": "fastapi/routing.py:1657-1670",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1657,
+      "end_line": 1670,
+      "chunk_id": "fastapi.routing._EffectiveRouteContext.url_path_for"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "How do I build the path of a route by its name with app.url_path_for(\"read_item\", item_id=3)?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "tests.test_router_include_context.test_url_path_for_uses_effective_context_for_live_included_route",
+     "fastapi.routing._EffectiveRouteContext.url_path_for",
+     "tests.test_starlette_urlconvertors.test_url_path_for_path_convertor",
+     "fastapi.routing._IncludedRouter.url_path_for",
+     "tests.test_router_include_context.test_url_path_for_uses_distinct_repeated_inclusion_contexts",
+     "tests.test_router_include_context.test_included_starlette_mount_keeps_prefix_runtime_and_url_path_for",
+     "tests.test_router_include_context.test_included_starlette_host_keeps_prefix_runtime_and_url_path_for"
+    ],
+    "context_tokens": 1535,
+    "gaps": [
+     {
+      "missing": "Starlette's app-level url_path_for method that FastAPI's app inherits",
+      "names": [
+       "url_path_for",
+       "Starlette.url_path_for"
+      ],
+      "asked": true
+     },
+     {
+      "missing": "routing.replace_params, which fills the path template with the parameter values",
+      "names": [
+       "replace_params"
+      ],
+      "asked": false
+     }
+    ],
+    "lookup": [
+     "`item_id` is not a parameter of `starlette.applications.Starlette.url_path_for` (Starlette 1.7.0). Its parameters are: name. It also takes any other keyword as `**path_params`."
+    ],
+    "usage": {
+     "input": 7162,
+     "output": 1478
+    },
+    "cost_usd": 0.001186098,
+    "elapsed_ms": 99751.1,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 98565.3,
+      "usage": {
+       "input": 3643,
+       "output": 1348
+      },
+      "cost_usd": 0.0010383,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 3643,
+         "output": 1348
+        },
+        "cost_usd": 0.0010383,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 307.4,
+      "usage": {
+       "input": 3519,
+       "output": 130
+      },
+      "cost_usd": 0.000147798,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 3519,
+         "output": 130
+        },
+        "cost_usd": 0.000147798,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "c1ba42da9eaeeb0cae2c351dd4c0828d",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/c1ba42da9eaeeb0cae2c351dd4c0828d"
+   },
+   "group": "unsettled",
+   "from_run": "live",
+   "repeat": 6
+  },
+  {
+   "id": "real-18",
+   "case": "real-18",
+   "answer": {
+    "question": "How do I build the path of a route by its name with app.url_path_for(\"read_item\", item_id=3)?",
+    "answer": "You call `app.url_path_for` with the route's name as the first argument and the path parameters as keywords, so `item_id=3` is collected as a path parameter (fastapi/routing.py:1657; tests/test_router_include_context.py:384-388). The test uses the same form with `item_id=\"abc\"` and gets `/api/items/abc` for a route included with the prefix `/api` (tests/test_router_include_context.py:382-388). The lookup loops over the included route contexts and returns the first one that matches the name (fastapi/routing.py:1962-1968). A match requires the same name and exactly the route's path parameters, otherwise it raises `NoMatchFound` (fastapi/routing.py:1664-1665). The path is then built from the route's path format and its converters (fastapi/routing.py:1666-1670).",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "fastapi/routing.py:1657",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1657,
+      "end_line": 1657,
+      "chunk_id": "fastapi.routing._EffectiveRouteContext.url_path_for"
+     },
+     {
+      "text": "tests/test_router_include_context.py:384-388",
+      "file_path": "tests/test_router_include_context.py",
+      "start_line": 384,
+      "end_line": 388,
+      "chunk_id": "tests.test_router_include_context.test_url_path_for_uses_effective_context_for_live_included_route"
+     },
+     {
+      "text": "tests/test_router_include_context.py:382-388",
+      "file_path": "tests/test_router_include_context.py",
+      "start_line": 382,
+      "end_line": 388,
+      "chunk_id": "tests.test_router_include_context.test_url_path_for_uses_effective_context_for_live_included_route"
+     },
+     {
+      "text": "fastapi/routing.py:1962-1968",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1962,
+      "end_line": 1968,
+      "chunk_id": "fastapi.routing._IncludedRouter.url_path_for"
+     },
+     {
+      "text": "fastapi/routing.py:1664-1665",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1664,
+      "end_line": 1665,
+      "chunk_id": "fastapi.routing._EffectiveRouteContext.url_path_for"
+     },
+     {
+      "text": "fastapi/routing.py:1666-1670",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1666,
+      "end_line": 1670,
+      "chunk_id": "fastapi.routing._EffectiveRouteContext.url_path_for"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "How do I build the path of a route by its name with app.url_path_for(\"read_item\", item_id=3)?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "tests.test_router_include_context.test_url_path_for_uses_effective_context_for_live_included_route",
+     "fastapi.routing._EffectiveRouteContext.url_path_for",
+     "tests.test_starlette_urlconvertors.test_url_path_for_path_convertor",
+     "fastapi.routing._IncludedRouter.url_path_for",
+     "tests.test_router_include_context.test_url_path_for_uses_distinct_repeated_inclusion_contexts",
+     "tests.test_router_include_context.test_included_starlette_mount_keeps_prefix_runtime_and_url_path_for",
+     "tests.test_router_include_context.test_included_starlette_host_keeps_prefix_runtime_and_url_path_for"
+    ],
+    "context_tokens": 1535,
+    "gaps": [
+     {
+      "missing": "Starlette's app-level url_path_for that FastAPI's app inherits, which delegates to the router",
+      "names": [
+       "url_path_for",
+       "Starlette.url_path_for"
+      ],
+      "asked": false
+     }
+    ],
+    "lookup": [
+     "`item_id` is not a parameter of `starlette.applications.Starlette.url_path_for` (Starlette 1.7.0). Its parameters are: name. It also takes any other keyword as `**path_params`."
+    ],
+    "usage": {
+     "input": 6922,
+     "output": 1519
+    },
+    "cost_usd": 0.0012145180000000002,
+    "elapsed_ms": 99937.6,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 98767.5,
+      "usage": {
+       "input": 3643,
+       "output": 1425
+      },
+      "cost_usd": 0.0010768000000000002,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 3643,
+         "output": 1425
+        },
+        "cost_usd": 0.0010768000000000002,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 495.6,
+      "usage": {
+       "input": 3279,
+       "output": 94
+      },
+      "cost_usd": 0.00013771800000000003,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 3279,
+         "output": 94
+        },
+        "cost_usd": 0.00013771800000000003,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "665bd99603dcaebaf56a7f3f8622f6c7",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/665bd99603dcaebaf56a7f3f8622f6c7"
+   },
+   "group": "unsettled",
+   "from_run": "live",
+   "repeat": 7
+  },
+  {
+   "id": "real-18",
+   "case": "real-18",
+   "answer": {
+    "question": "How do I build the path of a route by its name with app.url_path_for(\"read_item\", item_id=3)?",
+    "answer": "You build the path by passing the route name as the first argument and each path parameter as a keyword argument, as in `app.url_path_for(\"read_item\", item_id=\"abc\")`, which the test expects to return `/api/items/abc` (tests/test_router_include_context.py:388). For a single route, the route's `url_path_for` returns a path only when the name matches and the keyword names are exactly the route's path parameters; otherwise it raises `NoMatchFound` (fastapi/routing.py:1664-1665). For routes added through an included router, each inclusion context is tried in turn, and `NoMatchFound` is raised if none matches (fastapi/routing.py:1963-1968). The route is named in the decorator with `name=\"read_item\"` (tests/test_router_include_context.py:384).\n\nNot found in the context: how the integer value `3` is converted into the path, since the context only shows a string value.",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "tests/test_router_include_context.py:388",
+      "file_path": "tests/test_router_include_context.py",
+      "start_line": 388,
+      "end_line": 388,
+      "chunk_id": "tests.test_router_include_context.test_url_path_for_uses_effective_context_for_live_included_route"
+     },
+     {
+      "text": "fastapi/routing.py:1664-1665",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1664,
+      "end_line": 1665,
+      "chunk_id": "fastapi.routing._EffectiveRouteContext.url_path_for"
+     },
+     {
+      "text": "fastapi/routing.py:1963-1968",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1963,
+      "end_line": 1968,
+      "chunk_id": "fastapi.routing._IncludedRouter.url_path_for"
+     },
+     {
+      "text": "tests/test_router_include_context.py:384",
+      "file_path": "tests/test_router_include_context.py",
+      "start_line": 384,
+      "end_line": 384,
+      "chunk_id": "tests.test_router_include_context.test_url_path_for_uses_effective_context_for_live_included_route"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "How do I build the path of a route by its name with app.url_path_for(\"read_item\", item_id=3)?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "tests.test_router_include_context.test_url_path_for_uses_effective_context_for_live_included_route",
+     "fastapi.routing._EffectiveRouteContext.url_path_for",
+     "tests.test_starlette_urlconvertors.test_url_path_for_path_convertor",
+     "fastapi.routing._IncludedRouter.url_path_for",
+     "tests.test_router_include_context.test_url_path_for_uses_distinct_repeated_inclusion_contexts",
+     "tests.test_router_include_context.test_included_starlette_mount_keeps_prefix_runtime_and_url_path_for",
+     "tests.test_router_include_context.test_included_starlette_host_keeps_prefix_runtime_and_url_path_for"
+    ],
+    "context_tokens": 1535,
+    "gaps": [
+     {
+      "missing": "Starlette's Starlette.url_path_for method that the app object uses",
+      "names": [
+       "Starlette.url_path_for",
+       "url_path_for"
+      ],
+      "asked": true
+     },
+     {
+      "missing": "how path convertors turn a non-string value such as the integer 3 into the path string",
+      "names": [
+       "replace_params",
+       "param_convertors",
+       "Convertor"
+      ],
+      "asked": true
+     }
+    ],
+    "lookup": [
+     "`item_id` is not a parameter of `starlette.applications.Starlette.url_path_for` (Starlette 1.7.0). Its parameters are: name. It also takes any other keyword as `**path_params`."
+    ],
+    "usage": {
+     "input": 6930,
+     "output": 1252
+    },
+    "cost_usd": 0.001081354,
+    "elapsed_ms": 103324.3,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 98787.5,
+      "usage": {
+       "input": 3643,
+       "output": 1158
+      },
+      "cost_usd": 0.0009433,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 3643,
+         "output": 1158
+        },
+        "cost_usd": 0.0009433,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 3845.9,
+      "usage": {
+       "input": 3287,
+       "output": 94
+      },
+      "cost_usd": 0.000138054,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 3287,
+         "output": 94
+        },
+        "cost_usd": 0.000138054,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "6aba16c2355122e87327aba22ffcc70f",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/6aba16c2355122e87327aba22ffcc70f"
+   },
+   "group": "unsettled",
+   "from_run": "live",
+   "repeat": 8
+  },
+  {
+   "id": "real-18",
+   "case": "real-18",
+   "answer": {
+    "question": "How do I build the path of a route by its name with app.url_path_for(\"read_item\", item_id=3)?",
+    "answer": "You call it with the route's name as the first argument and each path parameter as a keyword argument. FastAPI has no `item_id` parameter on `url_path_for`. The name is positional, and `item_id=3` is collected as one of the extra keyword path parameters (Starlette's `url_path_for` takes `name` and `**path_params`). A test shows this pattern with a string value, `app.url_path_for(\"read_item\", item_id=\"abc\")`, which returns `/api/items/abc` (tests/test_router_include_context.py:388). When routes come from `include_router`, FastAPI tries each inclusion context in turn and returns the first match, so the path comes from the first matching inclusion (fastapi/routing.py:1962-1968). Repeated inclusions with the same name are handled the same way, and the parent router returns the `/v1` path first (tests/test_router_include_context.py:402). For a plain FastAPI route, the path is built by replacing the parameters in the path format and checking that every expected parameter was supplied (fastapi/routing.py:1657-1670).\n\nNot found in the context: how the integer `3` is converted into the path segment, since the context only shows string values.",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "tests/test_router_include_context.py:388",
+      "file_path": "tests/test_router_include_context.py",
+      "start_line": 388,
+      "end_line": 388,
+      "chunk_id": "tests.test_router_include_context.test_url_path_for_uses_effective_context_for_live_included_route"
+     },
+     {
+      "text": "fastapi/routing.py:1962-1968",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1962,
+      "end_line": 1968,
+      "chunk_id": "fastapi.routing._IncludedRouter.url_path_for"
+     },
+     {
+      "text": "tests/test_router_include_context.py:402",
+      "file_path": "tests/test_router_include_context.py",
+      "start_line": 402,
+      "end_line": 402,
+      "chunk_id": "tests.test_router_include_context.test_url_path_for_uses_distinct_repeated_inclusion_contexts"
+     },
+     {
+      "text": "fastapi/routing.py:1657-1670",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1657,
+      "end_line": 1670,
+      "chunk_id": "fastapi.routing._EffectiveRouteContext.url_path_for"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "How do I build the path of a route by its name with app.url_path_for(\"read_item\", item_id=3)?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "tests.test_router_include_context.test_url_path_for_uses_effective_context_for_live_included_route",
+     "fastapi.routing._EffectiveRouteContext.url_path_for",
+     "tests.test_starlette_urlconvertors.test_url_path_for_path_convertor",
+     "fastapi.routing._IncludedRouter.url_path_for",
+     "tests.test_router_include_context.test_url_path_for_uses_distinct_repeated_inclusion_contexts",
+     "tests.test_router_include_context.test_included_starlette_mount_keeps_prefix_runtime_and_url_path_for",
+     "tests.test_router_include_context.test_included_starlette_host_keeps_prefix_runtime_and_url_path_for"
+    ],
+    "context_tokens": 1535,
+    "gaps": [
+     {
+      "missing": "Starlette's Starlette.url_path_for body and how the integer 3 is converted to a path segment",
+      "names": [
+       "url_path_for",
+       "replace_params",
+       "param_convertors",
+       "Starlette.url_path_for"
+      ],
+      "asked": true
+     }
+    ],
+    "lookup": [
+     "`item_id` is not a parameter of `starlette.applications.Starlette.url_path_for` (Starlette 1.7.0). Its parameters are: name. It also takes any other keyword as `**path_params`."
+    ],
+    "usage": {
+     "input": 7262,
+     "output": 1376
+    },
+    "cost_usd": 0.001130298,
+    "elapsed_ms": 101603.8,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 98568.5,
+      "usage": {
+       "input": 3643,
+       "output": 1228
+      },
+      "cost_usd": 0.0009783,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 3643,
+         "output": 1228
+        },
+        "cost_usd": 0.0009783,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 2158.0,
+      "usage": {
+       "input": 3619,
+       "output": 148
+      },
+      "cost_usd": 0.00015199800000000003,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 3619,
+         "output": 148
+        },
+        "cost_usd": 0.00015199800000000003,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "cd970458f20852db7200acd998f31104",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/cd970458f20852db7200acd998f31104"
+   },
+   "group": "unsettled",
+   "from_run": "live",
+   "repeat": 9
+  },
+  {
+   "id": "real-18",
+   "case": "real-18",
+   "answer": {
+    "question": "How do I build the path of a route by its name with app.url_path_for(\"read_item\", item_id=3)?",
+    "answer": "You call `app.url_path_for` with the route's name as the first argument and each path parameter as a keyword argument, as in `app.url_path_for(\"read_item\", item_id=\"abc\")` (tests/test_router_include_context.py:388). FastAPI's `url_path_for` takes only `name` and `**path_params`, so `item_id` is not a fixed parameter; it is simply one of the keyword path parameters (fastapi/routing.py:1962). The app-level lookup tries each included route context in turn and returns the first match, otherwise it raises `NoMatchFound` (fastapi/routing.py:1963-1968). For each route, the name must equal the route's name and the supplied parameter names must match the route's path parameters exactly, or `NoMatchFound` is raised (fastapi/routing.py:1664-1665). The path is then built from the route's path format and returned as a `URLPath` with protocol `http` (fastapi/routing.py:1666-1670).\n\nThe context only shows a string value being passed, so it does not confirm how the integer `3` is rendered into the path.\n\nNot found in the context: how an integer value such as `3` is converted into the path string.",
+    "status": "partial",
+    "citations": [
+     {
+      "text": "tests/test_router_include_context.py:388",
+      "file_path": "tests/test_router_include_context.py",
+      "start_line": 388,
+      "end_line": 388,
+      "chunk_id": "tests.test_router_include_context.test_url_path_for_uses_effective_context_for_live_included_route"
+     },
+     {
+      "text": "fastapi/routing.py:1962",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1962,
+      "end_line": 1962,
+      "chunk_id": "fastapi.routing._IncludedRouter.url_path_for"
+     },
+     {
+      "text": "fastapi/routing.py:1963-1968",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1963,
+      "end_line": 1968,
+      "chunk_id": "fastapi.routing._IncludedRouter.url_path_for"
+     },
+     {
+      "text": "fastapi/routing.py:1664-1665",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1664,
+      "end_line": 1665,
+      "chunk_id": "fastapi.routing._EffectiveRouteContext.url_path_for"
+     },
+     {
+      "text": "fastapi/routing.py:1666-1670",
+      "file_path": "fastapi/routing.py",
+      "start_line": 1666,
+      "end_line": 1670,
+      "chunk_id": "fastapi.routing._EffectiveRouteContext.url_path_for"
+     }
+    ],
+    "grounded": true,
+    "unsupported": [],
+    "revised": false,
+    "route": "lookup",
+    "route_reason": "decided",
+    "route_confidence": null,
+    "test_policy": null,
+    "nodes": [
+     "generate",
+     "grounding_check"
+    ],
+    "rewrites": 0,
+    "queries": [
+     "How do I build the path of a route by its name with app.url_path_for(\"read_item\", item_id=3)?"
+    ],
+    "tool_calls": [],
+    "chunk_ids": [
+     "tests.test_router_include_context.test_url_path_for_uses_effective_context_for_live_included_route",
+     "fastapi.routing._EffectiveRouteContext.url_path_for",
+     "tests.test_starlette_urlconvertors.test_url_path_for_path_convertor",
+     "fastapi.routing._IncludedRouter.url_path_for",
+     "tests.test_router_include_context.test_url_path_for_uses_distinct_repeated_inclusion_contexts",
+     "tests.test_router_include_context.test_included_starlette_mount_keeps_prefix_runtime_and_url_path_for",
+     "tests.test_router_include_context.test_included_starlette_host_keeps_prefix_runtime_and_url_path_for"
+    ],
+    "context_tokens": 1535,
+    "gaps": [
+     {
+      "missing": "definition of routing.replace_params, which builds the final path from the parameter values",
+      "names": [
+       "replace_params"
+      ],
+      "asked": true
+     }
+    ],
+    "lookup": [
+     "`item_id` is not a parameter of `starlette.applications.Starlette.url_path_for` (Starlette 1.7.0). Its parameters are: name. It also takes any other keyword as `**path_params`."
+    ],
+    "usage": {
+     "input": 7216,
+     "output": 1310
+    },
+    "cost_usd": 0.001104366,
+    "elapsed_ms": 99936.0,
+    "errors": [],
+    "steps": [
+     {
+      "node": "generate",
+      "round": 0,
+      "elapsed_ms": 98301.2,
+      "usage": {
+       "input": 3643,
+       "output": 1180
+      },
+      "cost_usd": 0.0009543,
+      "calls": [
+       {
+        "source": "llm",
+        "model": "claude-haiku-5-5",
+        "usage": {
+         "input": 3643,
+         "output": 1180
+        },
+        "cost_usd": 0.0009543,
+        "cached": false
+       }
+      ],
+      "error": false
+     },
+     {
+      "node": "grounding_check",
+      "round": 0,
+      "elapsed_ms": 513.6,
+      "usage": {
+       "input": 3573,
+       "output": 130
+      },
+      "cost_usd": 0.000150066,
+      "calls": [
+       {
+        "source": "decider",
+        "model": "jev-1.14.0",
+        "usage": {
+         "input": 3573,
+         "output": 130
+        },
+        "cost_usd": 0.000150066,
+        "cached": false
+       }
+      ],
+      "error": false
+     }
+    ],
+    "grades": [],
+    "trace_id": "707d19fef188f78d7c080793901fa46e",
+    "trace_url": "http://localhost:3000/project/cmxdk3hhn000tq807edeia1s4/traces/707d19fef188f78d7c080793901fa46e"
+   },
+   "group": "unsettled",
+   "from_run": "live",
+   "repeat": 10
+  }
+ ]
+}
