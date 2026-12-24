@@ -1,6 +1,6 @@
 # Stage 13: Documentation and portfolio packaging
 
-**Status:** In progress; 13.1 and 13.2 done. **P1–P6 and sub-tasks 13.1–13.10 approved by the user (2026-12-24)**, all as recommended. Branch `stage-13-documentation`, from `main` after PR #16.
+**Status:** In progress; 13.1 to 13.3 done. **P1–P6 and sub-tasks 13.1–13.10 approved by the user (2026-12-24)**, all as recommended. Branch `stage-13-documentation`, from `main` after PR #16.
 
 ## Goal
 Two readers, two documents:
@@ -58,7 +58,7 @@ Each sub-task is one commit on `stage-13-documentation`. Effort: **medium** for 
 |---|---|---|---|
 | 13.1 ✅ | **Facts, checked against the code** | A list of every fact and number the documents will use, each with its source (run file, stage file or `file:line`): D\*'s settings read from `Settings` and `AgentConfig`, the results tables recomputed from the run files, the counts of the pinned index and of the live one kept apart. Read the real flows in the code (`agent/graph.py`, `agent/retrieve.py`, `api/app.py`, `api/budget.py`, `serving/nightly.py`, `serving/bootstrap.py`) and note where the docs disagree. Kept in this file. Fix any other stale line found in `docs/HLevelP.md` | high |
 | 13.2 ✅ | **Walkthrough 1: the system and its data** | The page itself (layout, navigation, one diagram style, light and dark, no network requests) and chapters 1–4 | high |
-| 13.3 | **Walkthrough 2: answering and measuring** | Chapters 5–7. Chapter 5's data is extracted from the release run file by a small script, not retyped. The question is chosen for showing both searches, a rewrite and graph tool calls | high |
+| 13.3 ✅ | **Walkthrough 2: answering and measuring** | Chapters 5–7. Chapter 5's data is extracted from the release run file by a small script, not retyped. The question is chosen for showing both searches, a rewrite and graph tool calls | high |
 | 13.4 | **Walkthrough 3: production** | Chapters 8–11. Then a full check: every link opens, every diagram is readable at laptop width and in both themes, and the user reads it and lists what is still unclear, which is fixed here | high |
 | 13.5 | **The detailed docs** | `docs/architecture.md`, `docs/results.md` and `docs/commands.md` from the README's current sections, corrected to today's code (P4). Results: retrieval A/B/C, the graph's validation, the decision layer, D\* against C on test, the release run, what was tried and rejected, how the judge was checked | medium |
 | 13.6 | **Demo GIF and trace screenshots** | The GIF (P5; under 5 MB, in `docs/images/`), a screenshot of an answer with its code-graph view, and a Langfuse trace with the node spans, costs and scores. The user signs in, and shares the one public trace (P6), with click-by-click instructions. No email address, key or other user's question in any image | medium |
@@ -126,9 +126,15 @@ The source for 13.2–13.7. Read in the code or recomputed from the run files, n
 ### The walkthrough's example (chapter 5)
 **`multi_hop-014`** (how scopes reach a dependency through a chain of `Security(...)`): route `both`, four different graph tools, one rewrite, the release run's only pinned bridge, a revision after the grounding check, and full marks from the judge. The run file has no decision per step, so those come from its trace in the local Langfuse (`f8b29403ca449bead19a2019ac5f26ab`); 13.3 exports that trace once into a small committed file.
 
-### How the walkthrough page is made (13.2)
-[docs/project-walkthrough.html](../project-walkthrough.html), chapters 1–4. For 13.3 and 13.4:
-- **A chapter is a `<section id data-title>`;** the menu is built from them. The map's parts already point at the ids `question`, `rules`, `measure`, `request`, `access` and `nightly`, and a link appears once that section exists. Shorten the "Still to be written" line as chapters land.
+### Found in 13.3 (for the README and `docs/results.md`)
+- **Who checked what must be said plainly.** "By hand" in our docs often means by Claude: the 70 questions and their gold (`verified_by: claude`), the 48 labeled graph edges, the graph-tool plans, and the judge's key points (`reviewed_by: claude`). Claude models also write and judge the answers. The checks by someone else are the user's 24 blind grades and review of the 35 dialogue candidates, the 20 questions from outside the project, and the comparison with FastAPI running. Never write "hand-checked" without saying by whom.
+- **`partial` in numbers (release run):** 49 partial answers average 87.5 correctness, 26 `answered` ones 96.8.
+- **3 of the release run's 15 revisions fixed only a shortened file name** (`utils.py:323`), with every sentence already supported; 2 more cited lines outside the context, 10 had an unsupported sentence. Accepting a short name that matches one context file would save those calls. **Not done: it changes the agent, so it would need a new gated run.**
+- **The one pinned bridge did not help:** both chunks it connects were then graded irrelevant (`multi_hop-014`). This is new evidence for Fix 1's follow-up "revisit bridge pinning".
+
+### How the walkthrough page is made (13.2, 13.3)
+[docs/project-walkthrough.html](../project-walkthrough.html), chapters 1–7. Chapter 5's data is written into the page by `scripts/walkthrough_example.py` (from the release run file and its trace in the local Langfuse), never by hand. For 13.4:
+- **A chapter is a `<section id data-title>`;** the menu is built from them. The map's parts already point at the ids `request`, `access` and `nightly`, and a link appears once that section exists. Shorten the "Still to be written" line as chapters land.
 - **Diagrams** are data for one function, `diagram()` (nodes, edges, zones). Colors mean one thing everywhere: blue is text search, orange the code graph, green AI models (checked for color blindness in both themes).
 - **Found while writing:** most unresolved library calls are methods on an object of unknown type (220 of 385), not functions held in variables (64).
 
