@@ -8,7 +8,7 @@ Every number here comes from a run file committed in [evals/](../evals/) or from
 - **On 50 held-out questions the agent scores 91.6 for correctness, against 84.9 for one search** with the same answer model: +6.7 [+0.9, +13.6].
 - **The gain is largest on multi-hop questions:** 78.6 against 68.1, +10.6 [+2.8, +20.0].
 - **The release test** (78 cases, today's agent) averages 91.1. Of its answers, 59 are fully correct, 15 partly correct and 4 incorrect.
-- **It costs about $4.40 per 1,000 questions and takes about 10 seconds a question** with nothing cached (estimated, see [Cost and time](#cost-and-time)).
+- **It costs $5.05 per 1,000 questions, and a typical one takes 8.8 seconds,** measured with nothing cached ([Cost and time](#cost-and-time)).
 
 ## The questions
 
@@ -99,16 +99,22 @@ Test split, each model alone:
 Close on quality, so the faster and cheaper one goes first. Details: [Stage 6](stages/stage-06-decision-layer.md).
 
 ## Cost and time
-Most evaluation runs reused stored decisions and searches, so what they recorded is lower than a new question costs. The estimates replace each stored step with the average of the paid ones ([`scripts/estimate_uncached.py`](../scripts/estimate_uncached.py)).
+The 50 test questions, one at a time, Haiku answering:
 
-| Test split, Haiku answering | $ per 1,000, recorded | Estimated, nothing cached | p50, recorded | Estimated |
-|---|---|---|---|---|
-| One search | 1.82 | 1.90 | 4.6 s | 4.6 s |
-| The agent | 3.31 | **4.40** | 7.5 s | **9.6 s** |
+| | $ per 1,000 questions | Median | 95th percentile |
+|---|---|---|---|
+| One search (3 of 50 searches cached) | 1.82 | 4.6 s | 6.5 s |
+| **The agent, nothing cached** | **5.05** | **8.8 s** | **21.2 s** |
 
-On the dev questions, the first full agent (Sonnet 5.5 answering, two retries) cost $38.40 per 1,000 and took 13.9 s, measured with nothing cached. The current settings come to about $4.70 and 10.2 s there.
+- **It depends on the question.** The median is 7.3 s when text search is enough, and 16 to 19 s when the code graph is used. The dearest question cost $0.013.
+- **Where the money goes:** writing the answer 36%, text search and reranking 29%, grading 12%, the code graph 11%.
+- **Other runs recorded less,** because they reused stored decisions and searches: 8.12's run shows $3.31 and 7.5 s. Compare costs only between runs with the same cache use. [`scripts/estimate_uncached.py`](../scripts/estimate_uncached.py) estimates what the others would cost.
 
-**Haiku or Sonnet for the answer?** On dev, equally correct (89.2 and 89.4), but Sonnet stays closer to its citations: faithfulness 92.3 against 87.0. It costs about six times as much per question, so Haiku is the default.
+This run (`agent-v2-test-dstar-uncached`, 2026-12-24) was made for cost and time, and its answers were not judged. It found 89.2% of the evidence, in line with the earlier runs.
+
+On the dev questions, the first full agent (Sonnet 5.5 answering, two retries) cost $38.40 per 1,000 and took 13.9 s, also with nothing cached. The current settings are estimated at $4.70 and 10.2 s there.
+
+**Haiku or Sonnet for the answer?** On dev, equally correct (89.2 and 89.4), but Sonnet stays closer to its citations: faithfulness 92.3 against 87.0. It costs about six times as much per question (estimated with nothing cached), so Haiku is the default.
 
 ## What was tried
 Dev split, 20 questions. The number is the change in correctness against that experiment's own baseline. Only those marked "clear" are larger than the noise.
@@ -154,6 +160,6 @@ Every update equalled the rebuild exactly. Details: [Stage 9](stages/stage-09-in
 ```bash
 uv run codegraph eval gate                          # check the committed release run (free)
 uv run codegraph eval retrieval-table --split test  # the search table, from its run files (free)
-uv run python scripts/estimate_uncached.py          # the cost and time estimates (free)
+uv run python scripts/estimate_uncached.py          # what cached runs would cost uncached (free)
 uv run codegraph eval release --dry-run             # price a new release run (about $0.42)
 ```

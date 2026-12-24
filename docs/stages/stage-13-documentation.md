@@ -73,7 +73,7 @@ Each sub-task is one commit on `stage-13-documentation`. Effort: **medium** for 
 The source for 13.2–13.7. Read in the code or recomputed from the run files, not copied from the docs. When a document needs a number that is not here, check it and add it.
 
 ### Corrections to what the docs said
-1. **D\*'s cost and latency were recorded on partly cached runs.** Stage 7's run paid for every call, so "$38.40 to $2.53" and "13.9 s to 6.3 s" were not a fair comparison. Estimated with nothing cached: **about $4.40 per 1,000 questions and 9.6 s p50 on test, $4.70 and 10.2 s on dev** (`scripts/estimate_uncached.py`; slightly low, since cached rerank scores in the merge are not counted). A correction is in the Stage 8 file. **The README quotes the estimates, marked as estimates**, or a measured `--no-cache` run if there is one by then. Correctness and evidence are unaffected.
+1. **D\*'s cost and latency were recorded on partly cached runs.** Stage 7's run paid for every call, so "$38.40 to $2.53" and "13.9 s to 6.3 s" were not a fair comparison. **Measured with nothing cached (2026-12-24, `agent-v2-test-dstar-uncached`, $0.253): $5.05 per 1,000 questions, p50 8.8 s, p95 21.2 s on test.** Estimated before that: $4.40 and 9.6 s on test, $4.70 and 10.2 s on dev (`scripts/estimate_uncached.py`; slightly low, since cached rerank scores in the merge are not counted). A correction is in the Stage 8 file. **The README quotes the measured run.** Correctness and evidence are unaffected.
 2. **Live questions cost more than the runs suggest:** three on the live demo cost $0.024 in all. So $0.30 is nearer 40–60 questions than the "50–150" in the Stage 12 file.
 3. **Bridge pinning rarely acts.** The release run's traces have 152 merges, 18 with anything to cut, and **one** pinned bridge (`multi_hop-014`). Describe it as a safety net, not as a source of the gains.
 4. **The nightly job is scheduled for 05:07 in Israel but is not punctual:** its first scheduled run (2026-12-24) started at 12:04. It found nothing new and ended in 24 s.
@@ -135,7 +135,7 @@ The source for 13.2–13.7. Read in the code or recomputed from the run files, n
 ### For the README (13.5)
 - `docs/architecture.md`, `docs/results.md` and `docs/commands.md` hold the README's old sections, corrected. The README still has its old copies until 13.7 replaces them with links.
 - **The agent's clearest weakness is a complete list:** 3 of the release run's 4 incorrect answers (`structural-006`, `-012`, `-015`) missed or miscounted items. The fourth (`conv-005`) is a strict verdict on a fair answer.
-- Costs and times are 13.1's estimates. An uncached run of the 50 test questions (about $0.22) would replace them; the user decides.
+- Cost and time: the measured uncached run (the user's go-ahead, 2026-12-24).
 
 ### How the walkthrough page is made (13.2–13.4)
 [docs/project-walkthrough.html](../project-walkthrough.html), all 11 chapters. Checked in 13.4: every file, test and command it names exists; every button and diagram part works; no text overflows its box; light, dark, laptop and phone widths. Chapter 5's data is written into the page by `scripts/walkthrough_example.py` (from the release run file and its trace in the local Langfuse), never by hand. To change it:
@@ -144,7 +144,7 @@ The source for 13.2–13.7. Read in the code or recomputed from the run files, n
 - **Found while writing:** most unresolved library calls are methods on an object of unknown type (220 of 385), not functions held in variables (64).
 
 ## Cost
-Under $0.10 in API calls: a few live questions for the GIF, the trace and the fresh-clone test, at under $0.01 each. If the fresh clone's embedding cache cannot be reused, a full index is about $0.41 at list price; I would ask first.
+**$0.26 spent** on the uncached test run and its one-question trial, approved by the user on 2026-12-24. The rest: under $0.10 in API calls: a few live questions for the GIF, the trace and the fresh-clone test, at under $0.01 each. If the fresh clone's embedding cache cannot be reused, a full index is about $0.41 at list price; I would ask first.
 
 ## Not in this stage
 Any change to the agent, the evaluation or the UI; the generalization test (Stage 11); the deferred 10.13 runs; a blog post or video.
