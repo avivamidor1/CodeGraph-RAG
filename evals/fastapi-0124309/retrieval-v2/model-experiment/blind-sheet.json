@@ -1,0 +1,733 @@
+{
+ "listed": [
+  {
+   "case": "F04",
+   "quote": "Any other non-bytes value is treated as a mapping and looked up by alias",
+   "evidence": "fastapi/dependencies/utils.py:1234-1242 `if single_not_embedded_field:` ... `value=body_to_process,` ... `return {first_field.name: v_}, errors_`",
+   "why": "A single non-embedded body field receives the whole value directly, with no alias lookup.",
+   "id": "823bc2"
+  },
+  {
+   "case": "F04",
+   "quote": "For a non-form, non-bytes body, each field is looked up by its alias with `.get`",
+   "evidence": "fastapi/dependencies/utils.py:1234-1242 `if single_not_embedded_field:` ... `value=body_to_process,` ... `return {first_field.name: v_}, errors_`",
+   "why": "A single non-embedded field is validated against the whole body and never looked up with `.get`.",
+   "id": "80766d"
+  },
+  {
+   "case": "F04",
+   "quote": "In the WebSocket-style path `_FrontendRouteGroup._solve_dependencies`",
+   "evidence": "fastapi/routing.py:2384 `request = Request(scope, receive, send)`",
+   "why": "This method builds an HTTP `Request` for frontend routes and is not a WebSocket path.",
+   "id": "823bc2"
+  },
+  {
+   "case": "F04",
+   "quote": "It parses them with `request.json()` only when the content type is JSON",
+   "evidence": "fastapi/routing.py:476-478 `if not content_type_value:` / `if not actual_strict_content_type:` / `json_body = await request.json()`",
+   "why": "JSON is also parsed when there is no content type and strict content-type checking is off.",
+   "id": "823bc2"
+  },
+  {
+   "case": "F04",
+   "quote": "JSON is parsed only when the content type is JSON",
+   "evidence": "fastapi/routing.py:476-478 `if not content_type_value:` / `if not actual_strict_content_type:` / `json_body = await request.json()`",
+   "why": "JSON is also parsed when there is no content type and strict content-type checking is off.",
+   "id": "80766d"
+  },
+  {
+   "case": "F04",
+   "quote": "The result is stored as either the parsed JSON value or the raw bytes",
+   "evidence": "fastapi/routing.py:463 `body: Any = Undefined`; fastapi/routing.py:473 `if body_bytes:`",
+   "why": "When the request body is empty, `body` stays `Undefined`.",
+   "id": "80766d"
+  },
+  {
+   "case": "F04",
+   "quote": "The result is the parsed JSON value if one was produced, and the raw bytes otherwise",
+   "evidence": "fastapi/routing.py:463 `body: Any = Undefined`; fastapi/routing.py:473 `if body_bytes:`",
+   "why": "When the request body is empty, `body` is neither parsed JSON nor the raw bytes but stays `Undefined`.",
+   "id": "a99f55"
+  },
+  {
+   "case": "F04",
+   "quote": "The websocket-style `_solve_dependencies` path",
+   "evidence": "fastapi/routing.py:2384 `request = Request(scope, receive, send)`",
+   "why": "The method is an HTTP frontend-route path using `Request`, not a WebSocket path.",
+   "id": "d04b48"
+  },
+  {
+   "case": "F04",
+   "quote": "The websocket-style `_solve_dependencies` path in `_FrontendRouteGroup`",
+   "evidence": "fastapi/routing.py:2384 `request = Request(scope, receive, send)`",
+   "why": "This method handles HTTP frontend routes with a `Request`, not WebSockets.",
+   "id": "80766d"
+  },
+  {
+   "case": "F04",
+   "quote": "a non-bytes value is looked up by alias",
+   "evidence": "fastapi/dependencies/utils.py:1234-1242 `if single_not_embedded_field:` ... `value=body_to_process,` ... `return {first_field.name: v_}, errors_`",
+   "why": "A single non-embedded field receives the whole value without any alias lookup.",
+   "id": "d04b48"
+  },
+  {
+   "case": "F04",
+   "quote": "they are parsed as JSON only when the content type is JSON",
+   "evidence": "fastapi/routing.py:476-478 `if not content_type_value:` / `if not actual_strict_content_type:` / `json_body = await request.json()`",
+   "why": "JSON is also parsed when there is no content type and strict content-type checking is off.",
+   "id": "d04b48"
+  },
+  {
+   "case": "F08",
+   "quote": "Types such as `Request` or `WebSocket` are excluded from this and get special injection instead",
+   "evidence": "fastapi/dependencies/utils.py:508-510: \"# Only apply special handling when there's no explicit Depends - if there's a Depends,\" / \"# the dependency will be called and its return value used instead of the special injection\" / \"if depends is None and lenient_issubclass(\"",
+   "why": "`Request` or `WebSocket` parameters are not excluded from dependency handling: with a `Depends` they become dependencies (an empty `Depends()` takes the type as the callable), and special injection applies only when there is no `Depends`.",
+   "id": "d04676"
+  },
+  {
+   "case": "F18",
+   "quote": "It sets `response_model` to `None` when that annotation is a `Response` subclass (fastapi/routing.py:1172-1175), and otherwise uses the annotation as the response model (fastapi/routing.py:1191-1192).",
+   "evidence": "fastapi/routing.py:1178 `if stream_item is not None and is_generator:`; fastapi/routing.py:1190 `response_model = None`; fastapi/routing.py:1192 `response_model = return_annotation`",
+   "why": "A non-Response annotation is not always used as the response model: for a generator endpoint whose annotation yields a stream item type, `response_model` is set to `None`.",
+   "id": "d3516c"
+  },
+  {
+   "case": "F19",
+   "quote": "Generator endpoints are handled separately: their items are validated with `stream_item_field` and serialized to JSON, or passed through `jsonable_encoder` when no item field exists",
+   "evidence": "fastapi/routing.py:743 `# Raw streaming with explicit response_class (e.g. StreamingResponse)`; fastapi/routing.py:760 `response = actual_response_class(content=gen, **response_args)`; fastapi/routing.py:581 `# For ServerSentEvent items we skip stream_item_field`",
+   "why": "Generator endpoints using raw streaming pass chunks on without validation or `jsonable_encoder`, and yielded `ServerSentEvent` objects also skip `stream_item_field` validation.",
+   "id": "fa467b"
+  },
+  {
+   "case": "F19",
+   "quote": "If a custom JSON response class is used, the data is converted with `jsonable_encoder` and serialized by the standard JSON library, not by Pydantic",
+   "evidence": "fastapi/routing.py:358 `serializer = field.serialize_json if dump_json else field.serialize`; fastapi/_compat/v2.py:204 `return self._type_adapter.dump_python(`",
+   "why": "With a response model, a custom response class receives data converted by Pydantic's `dump_python` through `field.serialize`, not by `jsonable_encoder`.",
+   "id": "95a898"
+  },
+  {
+   "case": "F19",
+   "quote": "With a JSON `response_class`, the data is converted with `jsonable_encoder` and then serialized by the standard JSON library",
+   "evidence": "fastapi/routing.py:358 `serializer = field.serialize_json if dump_json else field.serialize`; fastapi/_compat/v2.py:204 `return self._type_adapter.dump_python(`",
+   "why": "With a response model and an explicit response class, the data is converted by Pydantic through `field.serialize` (`dump_python`), not by `jsonable_encoder`, so the documentation's claim is wrong.",
+   "id": "fa467b"
+  },
+  {
+   "case": "F19",
+   "quote": "each item is validated against the stream item field and serialized to JSON, either as JSONL or as Server-Sent Events",
+   "evidence": "fastapi/routing.py:547 `if stream_item_field:`; fastapi/routing.py:568 `data = jsonable_encoder(data)`; fastapi/routing.py:581 `# For ServerSentEvent items we skip stream_item_field`; fastapi/routing.py:760 `response = actual_response_class(content=gen, **response_args)`",
+   "why": "Items are not validated when there is no stream item field, when they are `ServerSentEvent` objects, or when the generator streams raw with an explicit response class.",
+   "id": "95a898"
+  },
+  {
+   "case": "F20",
+   "quote": "Errors from parsing or dependency solving are collected and raised as `RequestValidationError`",
+   "evidence": "fastapi/routing.py:505: `raise validation_error from e`; fastapi/routing.py:514-517: `http_error = HTTPException(` / `status_code=400, detail=\"There was an error parsing the body\"` / `)` / `raise http_error from e`",
+   "why": "Parsing errors are not collected: a JSON decode error is raised immediately, and other parsing failures become an HTTP 400 rather than a `RequestValidationError`.",
+   "id": "e3eabe"
+  },
+  {
+   "case": "F20",
+   "quote": "For each request, it reads and parses the body according to the content type",
+   "evidence": "fastapi/routing.py:464-465: `if body_field:` / `if is_body_form:`",
+   "why": "The body is read only when the route has a `body_field`, and form parsing is chosen by the declared body field, not by the request's content type.",
+   "id": "580714"
+  },
+  {
+   "case": "F20",
+   "quote": "If the result is not already a `Response`, it is passed through `serialize_response` and wrapped in the response class",
+   "evidence": "fastapi/routing.py:798-799: `if use_dump_json:` / `response = Response(`",
+   "why": "On the fast JSON path the result is wrapped in a plain `Response`, not in the response class.",
+   "id": "e3eabe"
+  },
+  {
+   "case": "F20",
+   "quote": "Otherwise the result is serialized with `serialize_response` and wrapped in the response class",
+   "evidence": "fastapi/routing.py:798-799: `if use_dump_json:` / `response = Response(`",
+   "why": "With a response field and the default response class, the serialized bytes are wrapped in a plain `Response`, not in the response class.",
+   "id": "580714"
+  },
+  {
+   "case": "F20",
+   "quote": "That coroutine reads the body, parsing form data or JSON according to the content type",
+   "evidence": "fastapi/routing.py:428: `is_body_form = body_field and isinstance(body_field.field_info, params.Form)`; fastapi/routing.py:465: `if is_body_form:`",
+   "why": "Whether the body is parsed as form data is decided by the declared body field, not by the request's content type.",
+   "id": "3cd4dc"
+  },
+  {
+   "case": "F20",
+   "quote": "The result is then serialized with `serialize_response` and wrapped in a response",
+   "evidence": "fastapi/routing.py:768-771: `if isinstance(raw_response, Response):` ... `response = raw_response`",
+   "why": "When the endpoint returns a `Response`, it is used directly and never passes through `serialize_response`.",
+   "id": "b9c01d"
+  },
+  {
+   "case": "F20",
+   "quote": "using a fast JSON path when the response class is the default",
+   "evidence": "fastapi/routing.py:781-782: `use_dump_json = response_field is not None and isinstance(` / `response_class, DefaultPlaceholder`",
+   "why": "The fast path also requires a response field, so a default response class alone does not select it.",
+   "id": "3cd4dc"
+  },
+  {
+   "case": "conv-005",
+   "quote": "Yes, `get_openapi` takes an `openapi_version` keyword that defaults to `\"3.1.0\"`",
+   "evidence": "fastapi/applications.py:923 \"FastAPI will generate OpenAPI version 3.1.0, and will output that as\"; fastapi/applications.py:933-934 \"giving the false idea that FastAPI would generate a different OpenAPI\" / \"schema. It is only available as an attribute.\"",
+   "why": "The \"Yes\" affirms that FastAPI can be made to generate OpenAPI 3.0, but `openapi_version` only changes the version string and the generated schema stays 3.1.0.",
+   "id": "8660dd"
+  },
+  {
+   "case": "conv-005",
+   "quote": "Yes. `get_openapi` takes an `openapi_version` argument",
+   "evidence": "fastapi/applications.py:923 \"FastAPI will generate OpenAPI version 3.1.0, and will output that as\"; fastapi/applications.py:933-934 \"giving the false idea that FastAPI would generate a different OpenAPI\" / \"schema. It is only available as an attribute.\"",
+   "why": "The \"Yes\" affirms that `get_openapi` can be made to generate OpenAPI 3.0, but the argument only changes the version label.",
+   "id": "a064fa"
+  },
+  {
+   "case": "conv-005",
+   "quote": "Yes. `get_openapi` takes an `openapi_version` keyword",
+   "evidence": "fastapi/applications.py:923 \"FastAPI will generate OpenAPI version 3.1.0, and will output that as\"; fastapi/applications.py:933-934 \"giving the false idea that FastAPI would generate a different OpenAPI\" / \"schema. It is only available as an attribute.\"",
+   "why": "The \"Yes\" affirms that FastAPI can be made to generate OpenAPI 3.0, but only the version string can be changed.",
+   "id": "7bc727"
+  },
+  {
+   "case": "conv-005",
+   "quote": "Yes. `get_openapi` takes an `openapi_version` keyword",
+   "evidence": "fastapi/applications.py:923 \"FastAPI will generate OpenAPI version 3.1.0, and will output that as\"; fastapi/applications.py:933-934 \"giving the false idea that FastAPI would generate a different OpenAPI\" / \"schema. It is only available as an attribute.\"",
+   "why": "The \"Yes\" affirms that FastAPI can be made to generate OpenAPI 3.0, but only the version string can be changed.",
+   "id": "4c18bf"
+  },
+  {
+   "case": "explanation-011",
+   "quote": "A router's value can also be set when it is included, and that value overrides the router's own default",
+   "evidence": "docs/en/docs/advanced/request-body-limits.md:25: \"The included router uses that default unless it declares its own limit.\" tests/test_request_body_limits.py:153: \"(5, 5, 5, 10, None, 200),\"",
+   "why": "The precedence is reversed: a router's own `max_body_size` overrides the value passed to `include_router()`, which is only a default for a router that declares none.",
+   "id": "e51765"
+  },
+  {
+   "case": "explanation-028",
+   "quote": "Messages you send after connecting are read and sent by your own endpoint code, such as `receive_json` and `send_json` in the test at tests/test_multiple_parameter_models.py:479-481.",
+   "evidence": "tests/test_multiple_parameter_models.py:479-481: `await websocket.accept()` / `await websocket.send_json({\"term\": data.term, \"limit\": limit})` / `await websocket.close()`; line 484: `assert websocket.receive_json() == {\"term\": \"a\", \"limit\": 2}`",
+   "why": "The endpoint in that test never calls `receive_json`; the only `receive_json` call is made by the test client at line 484, not by endpoint code.",
+   "id": "581d2c"
+  },
+  {
+   "case": "explanation-029",
+   "quote": "For a browser navigation request to a missing path, a `GET` or `HEAD` request that accepts HTML gets the `index.html` shell with status 200",
+   "evidence": "fastapi/routing.py:2112-2115: `if self.fallback == \"404.html\" or (` / `self.fallback == \"auto\" and await self._fallback_file_exists(\"404.html\")` / `return await self._fallback_response(\"404.html\", scope, status_code=404)`",
+   "why": "With the default `fallback=\"auto\"` used in the answer's call, a build containing `404.html` returns that file with status 404 for such a request, not `index.html` with 200.",
+   "id": "a15add"
+  },
+  {
+   "case": "explanation-029",
+   "quote": "The only fallback shown is returning `index.html` for browser navigation requests",
+   "evidence": "fastapi/routing.py:2112-2115: `if self.fallback == \"404.html\" or (` / `self.fallback == \"auto\" and await self._fallback_file_exists(\"404.html\")` / `return await self._fallback_response(\"404.html\", scope, status_code=404)`",
+   "why": "The code shown also has a `404.html` fallback, which under the default `fallback=\"auto\"` is checked before the `index.html` one.",
+   "id": "01d384"
+  },
+  {
+   "case": "lookup-030",
+   "quote": "The docs table lists the same settings and has no sample rate",
+   "evidence": "docs/en/docs/advanced/opentelemetry.md:134 \"The `telemetry` dictionary also accepts these settings:\"; lines 138-143 list only `tracing`, `metrics`, `logs`, `operation_spans`, `exclude`, `auto_configure`; fastapi/telemetry/_api.py:50 \"tracer_provider: Annotated[\"",
+   "why": "The docs table does not list the same settings as `TelemetryConfig`: it omits `tracer_provider`, `meter_provider` and `logger_provider`, which the answer had just named.",
+   "id": "cc8cc9"
+  },
+  {
+   "case": "multi_hop-001",
+   "quote": "Body-parsing failures raise a `RequestValidationError` earlier (fastapi/routing.py:490-505).",
+   "evidence": "fastapi/routing.py:509 `except Exception as e:`; fastapi/routing.py:514-517 `http_error = HTTPException(` `status_code=400, detail=\"There was an error parsing the body\"` `)` `raise http_error from e`",
+   "why": "Only a `json.JSONDecodeError` becomes a `RequestValidationError`; other body-parsing failures are raised as an `HTTPException` with status 400 or as a body-limit error.",
+   "id": "2d49ad"
+  },
+  {
+   "case": "structural-001",
+   "quote": "Three functions call `solve_dependencies` directly",
+   "evidence": "fastapi/dependencies/utils.py:723: solved_result = await solve_dependencies(",
+   "why": "solve_dependencies also calls itself directly, so four functions call it directly, not three, as the reference states.",
+   "id": "74d7fc"
+  }
+ ],
+ "sample": [
+  {
+   "id": "69b41e",
+   "case": "F10",
+   "text": "A `Dependant` stores the parameters it needs, grouped by where they come from: `path_params`, `query_params`, `header_params`, `cookie_params`, and `body_params` (fastapi/dependencies/models.py:37-41). It also holds its sub-dependencies in `dependencies` (fastapi/dependencies/models.py:42), plus identifying data such as `name`, `call`, and `path` (fastapi/dependencies/models.py:43-44, 54).\n\nOther fields record which special parameters the callable takes, such as the request, websocket, response, background tasks, and security scopes, each stored as a parameter name (fastapi/dependencies/models.py:45-50). Scope and caching settings are stored too: `own_oauth_scopes`, `parent_oauth_scopes`, `use_cache`, `scope`, and `concurrency` (fastapi/dependencies/models.py:51-53, 55-56).\n\nValues derived from this state are not stored on the object. A test checks that the dependant has no `__dict__`, and that OAuth scopes, scope computation, and cache key are computed from its fields on demand (tests/test_dependency_models.py:145-151)."
+  },
+  {
+   "id": "8b62d8",
+   "case": "F10",
+   "text": "A `Dependant` is a slotted dataclass (fastapi/dependencies/models.py:35-36). It stores the request parameters it needs, grouped by where they come from: path, query, header, and cookie parameters, plus body parameters (fastapi/dependencies/models.py:37-41). It also holds its sub-dependencies in `dependencies` (fastapi/dependencies/models.py:42).\n\nIt records its identity and configuration: `name`, `call`, `path`, `use_cache`, `scope`, and `concurrency` (fastapi/dependencies/models.py:43-44, 54-56, 53). For special parameters, it keeps the names of the injected arguments, such as request, websocket, HTTP connection, response, background tasks, and security scopes (fastapi/dependencies/models.py:45-50). It also stores its own and inherited OAuth scopes as `own_oauth_scopes` and `parent_oauth_scopes` (fastapi/dependencies/models.py:51-52).\n\nThe combined scope list is not stored. It is computed on demand from the parent and own scopes (fastapi/dependencies/models.py:76-84), and a test checks that these derived values are not kept on the object (tests/test_dependency_models.py:141-151)."
+  },
+  {
+   "id": "f2ec81",
+   "case": "F18",
+   "text": "`APIRoute.__init__` passes `response_model` to `_populate_api_route_state` (fastapi/routing.py:1288-1292). If `response_model` is still the default placeholder, the function uses the endpoint's return annotation, unless that annotation is a `Response` subclass, in which case it sets `response_model` to `None` (fastapi/routing.py:1172-1175). For a generator endpoint, the item type can go to `stream_item_type` and `response_model` is set to `None` (fastapi/routing.py:1177-1190). When a `response_model` remains, the function checks that the status code allows a body and names the field `Response_` plus the route's unique id (fastapi/routing.py:1194-1198). It then calls `create_model_field` with `mode=\"serialization\"` and stores the result as `route.response_field`; otherwise `response_field` is `None` (fastapi/routing.py:1199-1205). `create_model_field` rejects pydantic v1 models with `PydanticV1NotSupportedError` (fastapi/utils.py:66-70). It wraps the type in a `FieldInfo` when none is given and returns a `v2.ModelField` (fastapi/utils.py:71-73). If pydantic cannot generate a schema for the type, it raises a `FastAPIError` with a hint to set `response_model=None` (fastapi/utils.py:74-77)."
+  },
+  {
+   "id": "6f9a0d",
+   "case": "F19",
+   "text": "FastAPI decides what to validate against when it builds the route. If you don't pass `response_model`, it uses the endpoint's return annotation (fastapi/routing.py:1172-1173; fastapi/routing.py:1191-1192). A return annotation that is a `Response` subclass sets the response model to `None`, and generator endpoints with a stream item type are handled separately (fastapi/routing.py:1174-1175; fastapi/routing.py:1177-1190). When there is a response model, FastAPI creates `response_field` from it in serialization mode (fastapi/routing.py:1194-1203).\n\nAt request time, the endpoint runs only if solving the dependencies produced no errors (fastapi/routing.py:540-542; fastapi/routing.py:763-767). If it returns a `Response` object, FastAPI uses that object as the response, without calling `serialize_response` (fastapi/routing.py:768-771). Any other return value goes to `serialize_response`, along with the `response_model_include`, `exclude`, `by_alias` and `exclude_*` settings (fastapi/routing.py:785-797).\n\nWith a response field, `serialize_response` validates the value with `field.validate` (fastapi/routing.py:344-346). For non-coroutine endpoints, this validation runs in a thread pool (fastapi/routing.py:347-350). Validation errors raise `ResponseValidationError` (fastapi/routing.py:351-357). This means invalid data produces a server error instead of being sent to the client (docs/en/docs/tutorial/response-model.md:12). The validated value is then serialized with those include, exclude and alias options (fastapi/routing.py:358-367). The output is limited and filtered to what the declared type defines (docs/en/docs/tutorial/response-model.md:20).\n\nIf you haven't set a custom response class, FastAPI uses `field.serialize_json` to produce JSON bytes directly with Pydantic and wraps them in an `application/json` `Response` (fastapi/routing.py:358; fastapi/routing.py:776-783; fastapi/routing.py:798-803). With a custom response class, it uses `field.serialize` and passes the result to that class (fastapi/routing.py:358; fastapi/routing.py:804-805).\n\nWithout a response field, the value is not validated and is only converted with `jsonable_encoder` (fastapi/routing.py:369-370). The result is then passed to the response class (fastapi/routing.py:804-805). By default, that is a `JSONResponse` (docs/en/docs/advanced/custom-response.md:25).\n\nIn both cases, a status code that doesn't allow a body gets an empty body (fastapi/routing.py:806-807).\n\nJSON Lines and Server-Sent Events generators work item by item. If there is a stream item type, each plain item is validated and serialized to JSON, and otherwise it goes through `jsonable_encoder` and `json.dumps` (fastapi/routing.py:546-571; fastapi/routing.py:603-608; fastapi/routing.py:708-709). Yielded `ServerSentEvent` objects skip this validation (fastapi/routing.py:578-582). Other generator endpoints with an explicit response class pass their chunks to that class without this validation step (fastapi/routing.py:740-760).\n\nNot found in the context: the internals of `ModelField.validate`, `serialize` and `serialize_json`, which do the actual Pydantic validation and serialization."
+  },
+  {
+   "id": "c31053",
+   "case": "F20",
+   "text": "`APIRoute.__init__` does this in two stages: it first analyzes the endpoint and stores the results on the route, then builds an ASGI app from them (fastapi/routing.py:1287-1321).\n\nIn the first stage, `_populate_api_route_state` compiles the path and stores the HTTP methods, defaulting to `GET` (fastapi/routing.py:1109-1112). It builds a `dependant` from the path, the endpoint and the route-level dependencies (fastapi/routing.py:1148-1156). It derives `body_field` from the body parameters (fastapi/routing.py:1157-1161). If no `response_model` was given, it uses the return annotation to decide one, with special cases for `Response` subclasses and streaming generators (fastapi/routing.py:1172-1192). A resulting response model becomes `response_field` (fastapi/routing.py:1194-1205). It also flags generator endpoints as SSE or JSON Lines streams, depending on `response_class` (fastapi/routing.py:1162-1171).\n\nIn the second stage, `get_route_handler()` passes this precomputed state to `get_request_handler` (fastapi/routing.py:1330-1348). If an effective context from router inclusion is active for this route, its values are used instead of the route's own, except `form_limits` (fastapi/routing.py:1327-1345). `get_request_handler` works out some settings once, such as whether the endpoint is a coroutine and whether the body is a form (fastapi/routing.py:426-437). It then returns an inner `async def app(request)`, which is the request handler (fastapi/routing.py:439; fastapi/routing.py:822). `__init__` wraps that handler with `request_response` and then `wrap_app_with_body_limit`, and assigns the result to `self.app` (fastapi/routing.py:1319-1321). `request_response` is a modified copy of Starlette's function that includes the dependencies' `AsyncExitStack` (fastapi/routing.py:137-138).\n\nOn each request, the handler first reads the body as form data, JSON or raw bytes, if the route has a `body_field` (fastapi/routing.py:464-489). It then calls `solve_dependencies` (fastapi/routing.py:529-536). That function resolves sub-dependencies and extracts path, query, header, cookie and body values (fastapi/dependencies/utils.py:701-803). If there are errors, the handler raises `RequestValidationError` and does not call the endpoint (fastapi/routing.py:542; fastapi/routing.py:809-816).\n\nWithout errors, an SSE endpoint is called to get a generator (fastapi/routing.py:573-575). The handler answers with a `StreamingResponse` of media type `text/event-stream` (fastapi/routing.py:695-699). A JSON Lines endpoint is also called to get a generator (fastapi/routing.py:704-706). Its `StreamingResponse` has media type `application/jsonl` (fastapi/routing.py:734-738). Other generators are passed to the response class (fastapi/routing.py:740-760). Ordinary endpoints go through `run_endpoint_function` (fastapi/routing.py:763-767). It awaits coroutine functions and runs synchronous ones in a threadpool (fastapi/routing.py:380-386).\n\nIf the endpoint returns a `Response`, it is used as the response, with the background tasks attached if it has none (fastapi/routing.py:768-771). Any other return value goes through `serialize_response` and is then wrapped in a response (fastapi/routing.py:784-805)."
+  },
+  {
+   "id": "51a8bd",
+   "case": "conv-003",
+   "text": "When a key is missing, the tests for all three classes expect a 401 status, the detail `\"Not authenticated\"`, and a `WWW-Authenticate` header of `APIKey` (tests/test_security_api_key_query.py:35-39; tests/test_security_api_key_header.py:35-39; tests/test_security_api_key_cookie.py:33-38). The error is built by `make_not_authenticated_error`, which returns an `HTTPException` with status 401, that detail, and the header `APIKey` (fastapi/security/api_key.py:41-45). The websocket test also expects `APIKey` as the challenge for the query, header and cookie variants when credentials are missing (tests/test_security_websockets.py:58-81; tests/test_security_websockets.py:123-125, 148-153)."
+  },
+  {
+   "id": "dae6ff",
+   "case": "conv-003",
+   "text": "A request missing its key gets status 401, detail \"Not authenticated\", and a `WWW-Authenticate: APIKey` header for all three. The query, header and cookie test files each assert exactly this (tests/test_security_api_key_query.py:35-39; tests/test_security_api_key_header.py:35-39; tests/test_security_api_key_cookie.py:33-38). The shared error builder returns the same status, detail and header (fastapi/security/api_key.py:41-45)."
+  },
+  {
+   "id": "595723",
+   "case": "conv-005",
+   "text": "No, not a real 3.0 schema. `get_openapi` takes an `openapi_version` argument, which defaults to `\"3.1.0\"`, but it only uses it to fill the `openapi` field of the output (fastapi/openapi/utils.py:581; fastapi/openapi/utils.py:605). It does not pass the version to the calls that build the schema definitions and paths, so changing it does not convert the schema to 3.0 (fastapi/openapi/utils.py:615-629).\n\nYou can still change the version label, for example with `openapi_version=\"3.0.2\"` when you call `get_openapi` yourself (fastapi/openapi/utils.py:581; fastapi/openapi/utils.py:605). On an app, you can set `app.openapi_version = \"3.0.2\"` (fastapi/applications.py:943), and `app.openapi()` passes it to `get_openapi` (fastapi/applications.py:1131-1134). Set it before the schema is first generated, because the result is cached (fastapi/applications.py:1130-1148).\n\nFastAPI's own docstring calls this a hack to satisfy tools that don't recognize 3.1.0, and says it might work if you avoid features added in 3.1.0 (fastapi/applications.py:923-930). One such feature is `summary` in the API info (docs/en/docs/how-to/extending-openapi.md:40). `get_openapi` still includes it whenever you provide it, whatever version you set (fastapi/openapi/utils.py:595-596).\n\nIf you override `app.openapi` with your own function, pass `openapi_version` to `get_openapi` explicitly. The documented example does not pass it, so it gets the default `\"3.1.0\"` (docs_src/extending_openapi/tutorial001.py:15-21; fastapi/openapi/utils.py:581)."
+  },
+  {
+   "id": "d5cd9b",
+   "case": "conv-020",
+   "text": "The context shows no built-in rate limiting. The route decorators accept `max_body_size` and `form_limits`, but these cap request body size and form parsing, not request rate (fastapi/applications.py:1427-1450; fastapi/routing.py:3259-3282). The same two parameters appear on `APIRouter.api_route` (fastapi/routing.py:3259-3282), and `max_body_size` is applied per included router and route (fastapi/routing.py:1950-1952).\n\nNot found in the context: any option, middleware, or code that limits how often routes can be called."
+  },
+  {
+   "id": "77d357",
+   "case": "conv-021",
+   "text": "No, the context shows no `cache_ttl` or any other response-caching parameter on `APIRouter.get`. Its parameters run from `path` through `form_limits`, covering things like `response_model`, `status_code`, `tags`, `dependencies`, `response_class`, `max_body_size`, and `form_limits` (fastapi/routing.py:3911-3985). The method returns `self.api_route(...)` with `methods=[\"GET\"]` and forwards those same parameters (fastapi/routing.py:4005-4031). `api_route` and `add_api_route` also have no caching parameter, and `add_api_route` builds the route from its own arguments with no cache setting (fastapi/routing.py:3230-3282; fastapi/routing.py:3116-3170; fastapi/routing.py:3194-3226)."
+  },
+  {
+   "id": "89f95a",
+   "case": "conv-021",
+   "text": "No, `APIRouter.get` takes no `cache_ttl` or any other parameter for caching a route's response, so passing `cache_ttl=60` raises a `TypeError` (fastapi/routing.py:4005-4032). It registers a `GET` path operation by forwarding its settings, such as `response_model`, `status_code` and `response_class`, to `self.api_route` with `methods=[\"GET\"]` (fastapi/routing.py:4005-4032)."
+  },
+  {
+   "id": "c28564",
+   "case": "conv-022",
+   "text": "FastAPI has no `app.enable_jwt()` method. Instead, the JWT tutorial has you write your own `get_current_user` dependency in application code (docs/en/docs/tutorial/security/oauth2-jwt.md:161-169; docs_src/security/tutorial004.py:93-110).\n\nThat function receives the token through `Depends(oauth2_scheme)` (docs_src/security/tutorial004.py:93). `oauth2_scheme` is an `OAuth2PasswordBearer` (docs_src/security/tutorial004.py:53). It only extracts the bearer token from the `Authorization` header and does not decode it (fastapi/security/oauth2.py:536-544).\n\nVerification happens in `get_current_user`, which calls `jwt.decode` with `SECRET_KEY` and `ALGORITHM` (docs_src/security/tutorial004.py:100). The `jwt` module is imported separately from FastAPI (docs_src/security/tutorial004.py:4-5). A missing `sub` claim or an `InvalidTokenError` raises a 401 error (docs_src/security/tutorial004.py:94-98; docs_src/security/tutorial004.py:101-106).\n\nThe user is loaded in the same function by `get_user(fake_users_db, username=token_data.username)`, and a 401 is raised if no user is found (docs_src/security/tutorial004.py:107-110). `fake_users_db` is an in-memory dictionary in the example (docs_src/security/tutorial004.py:18-26).\n\nThe scopes version of the tutorial has its own `get_current_user`, which also checks that the token has the required scopes (docs_src/security/tutorial005.py:108-140). Its `get_user` looks the username up in the dictionary and returns a `UserInDB` (docs_src/security/tutorial005.py:81-84)."
+  },
+  {
+   "id": "649be3",
+   "case": "conv-106",
+   "text": "Each route would get its own limit, so up to ten sessions could be open at once across the two routes. The docs say that writing a new `Depends(get_session, max_concurrency=5)` for each route gives each one its own limit of five, even though both use the same `get_session` function (docs/en/docs/advanced/advanced-dependencies.md:93-95). A test with separate declarations that have identical annotations checks the same independence (tests/test_dependency_concurrency.py:205-223). The limits are also separate for each event loop, so this applies within a single event loop (docs/en/docs/advanced/advanced-dependencies.md:132-134)."
+  },
+  {
+   "id": "a19d14",
+   "case": "conv-106",
+   "text": "In one process, the two routes can have up to ten sessions open at once, five for each route. Writing a separate `Depends(get_session, max_concurrency=5)` for each route gives each one its own limit of five (docs/en/docs/advanced/advanced-dependencies.md:95). Each new `Depends()` object has its own limit, even when it uses the same dependency function (fastapi/param_functions.py:2464-2466). This assumes both routes run in the same event loop, since limits are separate for each event loop (docs/en/docs/advanced/advanced-dependencies.md:134)."
+  },
+  {
+   "id": "20e8f5",
+   "case": "explanation-011",
+   "text": "The most specific limit wins. A limit on the path operation overrides everything else, as the nested precedence test shows: a route limit of 10 lets a 6-byte body through even when the app, parent and include limits are all 5 (tests/test_request_body_limits.py:155). Without a route limit, the router's own limit applies, and a router limit beats the app limit (tests/test_request_body_limits.py:149). A limit passed to `include_router()` is the default for the included router, which uses it unless that router declares its own limit (docs/en/docs/advanced/request-body-limits.md:25). A router's own declared limit beats the include default: a child that declares 10 accepts a 6-byte body when it is included with 5 (tests/test_request_body_limits.py:153). If nothing is set, the value is inherited from the containing router or app, and if no limit is set anywhere the body is unlimited (docs/en/docs/advanced/request-body-limits.md:27). A limit of `0` allows only an empty body (docs/en/docs/advanced/request-body-limits.md:27; tests/test_request_body_limits.py:157).\n\nWhen a body exceeds the limit, FastAPI stops reading it and returns HTTP 413 Content Too Large, provided the response has not started yet (docs/en/docs/advanced/request-body-limits.md:17). The limit counts the bytes actually read, even when the client sends chunked data without a `Content-Length` header (docs/en/docs/advanced/request-body-limits.md:17).\n\nMiddleware that reads the body before routing is checked against the app's limit, not the route's (docs/en/docs/advanced/request-body-limits.md:31; tests/test_request_body_limits.py:263).\n\nNot found in the context: the code that stops reading at the limit and raises the 413, and what the endpoint itself sees when that happens."
+  },
+  {
+   "id": "d293b8",
+   "case": "explanation-013",
+   "text": "Yes. The docs say that in WebSocket endpoints you can import `Depends`, `Security`, `Cookie`, `Header`, `Path` and `Query`, and that they work the same way as in other FastAPI endpoints (docs/en/docs/advanced/websockets.md:101-110). The example takes a `Cookie()` and a `Query()` parameter in a dependency and passes that dependency to the endpoint with `Depends` (docs_src/websockets_/tutorial002.py:68-69; docs_src/websockets_/tutorial002.py:82).\n\nA dependency should reject a connection with no credentials by raising `WebSocketException` with a policy-violation code, not `HTTPException`. The example does this when both the session cookie and the token are missing: `raise WebSocketException(code=status.WS_1008_POLICY_VIOLATION)` (docs_src/websockets_/tutorial002.py:71-72). The docs say an `HTTPException` makes no sense for a WebSocket, and that you should use a closing code from the WebSocket specification (docs/en/docs/advanced/websockets.md:116-118). A test for the no-credentials case expects the client's connect to raise `WebSocketDisconnect` (tests/test_tutorial/test_websockets/test_tutorial002.py:89-95).\n\nNot found in the context: the bodies of the tutorial's other WebSocket tests, which would show the exact messages a client receives."
+  },
+  {
+   "id": "b0b133",
+   "case": "explanation-017",
+   "text": "FastAPI has no built-in ORM. The docs say FastAPI doesn't require a SQL database and that you can use any database you want (docs/en/docs/tutorial/sql-databases.md:3). The tutorial uses SQLModel, which is built on SQLAlchemy and Pydantic (docs/en/docs/tutorial/sql-databases.md:7). In that setup, a model class with `table=True` is a table model that represents a database table, while a class without it is just a Pydantic data model (docs/en/docs/tutorial/sql-databases.md:182-184; docs/en/docs/tutorial/sql-databases.md:64). For example, `Hero` is declared with `table=True` and its fields are the table's columns (docs_src/sql_databases/tutorial001.py:7-11). Within the model, `Field(primary_key=True)` marks the primary key (docs/en/docs/tutorial/sql-databases.md:66), `Field(index=True)` creates a SQL index on that column (docs/en/docs/tutorial/sql-databases.md:70), and a `str` field becomes a `TEXT` or `VARCHAR` column (docs/en/docs/tutorial/sql-databases.md:72). Not found in the context: how SQLModel internally turns a `table=True` class into a database table."
+  },
+  {
+   "id": "f561ec",
+   "case": "explanation-017",
+   "text": "FastAPI has no built-in ORM and does not require a SQL database; you can use any database or ORM library you want (docs/en/docs/tutorial/sql-databases.md:3; docs/en/docs/tutorial/sql-databases.md:11). The FastAPI tutorial uses SQLModel, a separate library that you add to your project and that is built on SQLAlchemy and Pydantic (docs/en/docs/tutorial/sql-databases.md:5-7; docs/en/docs/tutorial/sql-databases.md:37-43).\n\nWith SQLModel, a class with `table=True` is a table model, which represents a table in the SQL database (docs/en/docs/tutorial/sql-databases.md:64). A model class without `table=True` is only a data model, essentially a Pydantic model (docs/en/docs/tutorial/sql-databases.md:184).\n\nThe tutorial's `Hero` table model subclasses `SQLModel` and declares `id`, `name`, `age` and `secret_name` as annotated fields (docs_src/sql_databases/tutorial001.py:7-11). `Field(primary_key=True)` makes `id` the primary key (docs/en/docs/tutorial/sql-databases.md:66). Although `id` is typed `int | None`, SQLModel defines the column as a non-null `INTEGER`, and the database generates the value on save (docs/en/docs/tutorial/sql-databases.md:68). `Field(index=True)` creates a SQL index for the column (docs/en/docs/tutorial/sql-databases.md:70). A `str` field becomes a `TEXT` or `VARCHAR` column, depending on the database (docs/en/docs/tutorial/sql-databases.md:72).\n\nYou can use inheritance to share fields between table and data models (docs/en/docs/tutorial/sql-databases.md:186). For example, the `Hero` table model can inherit from a `HeroBase` data model, getting its `name` and `age` fields and adding `id` and `secret_name` (docs/en/docs/tutorial/sql-databases.md:190-209)."
+  },
+  {
+   "id": "df38bb",
+   "case": "explanation-030",
+   "text": "FastAPI has no `roles` parameter on `Security`. Its parameters are `dependency`, `scopes`, and `use_cache` (fastapi/param_functions.py:2518-2568), so passing `roles=[\"admin\"]` raises a `TypeError`. `Security` only declares scopes, and it does not compare anything.\n\nThe required scopes from `Security(..., scopes=[...])` reach the dependency through `SecurityScopes`. In the example, `get_current_user` reads `security_scopes.scopes` (docs_src/security/tutorial005.py:111-114), and the docs explain that the list is built from every scope declared along the dependency tree for each path operation (docs/en/docs/advanced/security/oauth2-scopes.md:197-199; docs/en/docs/advanced/security/oauth2-scopes.md:212-214).\n\nThe comparison is written by the application. The example decodes the token, takes its `scope` claim, and splits it on spaces into `token_scopes` (docs_src/security/tutorial005.py:125-127). It then loops over the required scopes and raises a 401 \"Not enough permissions\" error for the first one missing from the token's scopes (docs_src/security/tutorial005.py:133-139)."
+  },
+  {
+   "id": "311122",
+   "case": "explanation-031",
+   "text": "FastAPI has no `version` parameter on `APIRouter`, so `APIRouter(version=\"2\")` would raise a `TypeError`. Its constructor takes `prefix`, `tags`, `routes` and other settings but no version (fastapi/routing.py:2413-2438). FastAPI picks between routes that share a path by declaration order and match type, not by a version setting. The application loop returns the first full match and keeps the first partial match only as a fallback (fastapi/routing.py:2921-2944). Included routers work the same way: `_IncludedRouter._match` returns the first full candidate it finds (fastapi/routing.py:1891-1898). Low-priority routes are compared by specificity, and a later full match replaces an earlier one only when it is more specific (fastapi/routing.py:3070-3082). A test shows a POST route for `/api/items` winning over a GET route on the same path, so the HTTP method decides the match (tests/test_router_include_context.py:675-694). To version paths, the version is usually put into the path, for example through an include prefix such as `/api/{version}` (tests/test_router_include_context.py:600-606)."
+  },
+  {
+   "id": "a038a2",
+   "case": "explanation-031",
+   "text": "The context does not show a `version` argument on `APIRouter`. The class's `__init__` signature lists options such as `prefix`, `tags`, `max_body_size` and `form_limits`, but no `version` (fastapi/routing.py:2413-4849). So nothing here shows that `APIRouter(version=\"2\")` is supported or that it affects which route is picked.\n\nThe context does show how FastAPI picks among routes that match the same path. The app checks its routes in order, and a full match is handled at once, while the first partial match is kept as a fallback (fastapi/routing.py:2920-2933). The partial match is used only when no route matches fully (fastapi/routing.py:2935-2944). For included routers, `_IncludedRouter._match` returns the first full match and otherwise the first partial match (fastapi/routing.py:1868-1897). Among low-priority full matches, a later match replaces an earlier one only when it is more specific (fastapi/routing.py:3070-3079; fastapi/routing.py:3088-3095). A test shows a later full match beating an earlier partial one: a POST route beat a GET route on the same path (tests/test_router_include_context.py:675-694).\n\nNot found in the context: any version-specific handling for `APIRouter(version=\"2\")`."
+  },
+  {
+   "id": "e241be",
+   "case": "lookup-001",
+   "text": "By default, FastAPI responds with status code 422 and a JSON body whose `detail` key holds the list of errors. The default handler returns `JSONResponse` with `status_code=422` and `content={\"detail\": jsonable_encoder(exc.errors())}` (fastapi/exception_handlers.py:20-26). A test confirms this shape: a failing request gets a 422 with `detail` entries containing `type`, `loc`, `msg`, `input`, and `ctx` (tests/test_request_params/test_default_validation.py:319-329). The error model is described as `HTTPValidationError`, an object whose `detail` is an array of `ValidationError` items (tests/test_additional_responses_default_validationerror.py:75-86)."
+  },
+  {
+   "id": "b73e33",
+   "case": "lookup-026",
+   "text": "FastAPI has no unit strings for `max_body_size`, so you can't use MB, KB or GB in a value like `\"10MB\"`. The parameter is typed `int | None` and is a number of bytes (fastapi/applications.py:872-877).\n\nWrite the size as an integer, using multiplication if that is easier to read. For example, `1024 * 1024` is 1 MiB (docs/en/docs/advanced/request-body-limits.md:9), and `10 * 1024 * 1024` is 10 MiB (docs/en/docs/advanced/request-body-limits.md:11; docs_src/request_body_limits/tutorial001.py:17). By the same arithmetic, you can write `500 * 1024` for 500 KiB or `2 * 1024 * 1024 * 1024` for 2 GiB.\n\nFor your case, use `FastAPI(max_body_size=10 * 1024 * 1024)`."
+  },
+  {
+   "id": "01bb86",
+   "case": "lookup-027",
+   "text": "FastAPI has no key in `form_limits` that caps the size of each uploaded file. The type defines only `max_fields`, `max_files`, and `max_part_size` (fastapi/_form_limits.py:12-20). `max_part_size` limits only non-file fields, in bytes (fastapi/_form_limits.py:18-19; docs/en/docs/advanced/request-body-limits.md:49). To bound uploaded file contents, the docs point to `max_body_size`, which limits the whole request (docs/en/docs/advanced/request-body-limits.md:51; fastapi/routing.py:2681-2682)."
+  },
+  {
+   "id": "072942",
+   "case": "lookup-027",
+   "text": "`form_limits` has no key that caps the size of each uploaded file; its keys are `max_fields`, `max_files` and `max_part_size`, and extra keys are forbidden (fastapi/_form_limits.py:8-20). `max_part_size` limits the size of non-file fields only (fastapi/_form_limits.py:18-19), and `max_files` limits the number of files, not their size (fastapi/_form_limits.py:15-17). To bound uploads by size, use `max_body_size`, which caps the whole request, including file contents, rather than each file separately (docs/en/docs/advanced/request-body-limits.md:51)."
+  },
+  {
+   "id": "6a643c",
+   "case": "lookup-027",
+   "text": "FastAPI has no `form_limits` key that caps the size of each uploaded file. The `_FormLimits` type defines only `max_fields`, `max_files`, and `max_part_size` (fastapi/_form_limits.py:12-20). The docs say `max_part_size` limits each non-file text field, and that `max_body_size` is the setting that bounds the whole request, including uploaded file contents (docs/en/docs/advanced/request-body-limits.md:49; docs/en/docs/advanced/request-body-limits.md:51)."
+  },
+  {
+   "id": "e6b82d",
+   "case": "lookup-027",
+   "text": "No key in `form_limits` caps the size of each uploaded file. The three keys are `max_fields`, `max_files`, and `max_part_size` (fastapi/_form_limits.py:12-20). `max_part_size` is documented as the maximum size of a non-file field in bytes (fastapi/_form_limits.py:18-19), and the docs describe it the same way for text fields (docs/en/docs/advanced/request-body-limits.md:49). The docs say `max_body_size` is the setting that bounds the whole request, including uploaded file contents (docs/en/docs/advanced/request-body-limits.md:51)."
+  },
+  {
+   "id": "6e5e50",
+   "case": "lookup-028",
+   "text": "FastAPI's `APIKeyHeader` takes no list of accepted keys; its only parameters are `name`, `scheme_name`, `description` and `auto_error` (fastapi/security/api_key.py:179-221). It reads the named header and passes the value to `check_api_key` (fastapi/security/api_key.py:230-232). That check rejects only a missing or empty value and returns any other value unchanged (fastapi/security/api_key.py:47-52).\n\nTo reject unknown keys, write your own dependency that receives the key through `Depends(header_scheme)`, where `header_scheme = APIKeyHeader(name=\"x-key\")` (fastapi/security/api_key.py:170-175). In that dependency, check whether the key is in your own collection of accepted keys, and raise an `HTTPException` if it is not. Then use your dependency in your routes in place of the bare scheme. FastAPI's `verify_key` example shows the same compare-and-raise pattern, but it checks a single hard-coded value read with `Header()` and raises a 400 error (docs_src/dependencies/tutorial012.py:11-14).\n\nWith the default `auto_error=True`, a missing key already gets a 401 \"Not authenticated\" error with a `WWW-Authenticate: APIKey` header (fastapi/security/api_key.py:49-50; fastapi/security/api_key.py:41-45). If you set `auto_error=False`, your dependency receives `None` for a missing key and has to handle that case itself (fastapi/security/api_key.py:210-211)."
+  },
+  {
+   "id": "441ff8",
+   "case": "lookup-030",
+   "text": "FastAPI has no `sample_rate` telemetry setting; `TelemetryConfig` defines the provider, on/off, `auto_configure` and `exclude` keys, and none of them is a sampling rate (fastapi/telemetry/_api.py:50-92). `FastAPI.__init__` merges your dictionary over the defaults, so `sample_rate` is copied into the stored config, and `tracing` stays `True` (fastapi/applications.py:1040-1052). The code that decides whether to trace a request checks `tracing` and the tracer provider, not `sample_rate`, so you should not expect only 10% of requests to be traced (fastapi/telemetry/_asgi.py:264; fastapi/telemetry/_asgi.py:276-281).\n\nTo control sampling, configure a sampler on an OpenTelemetry `TracerProvider` and pass that provider as `tracer_provider`. A FastAPI test does this with `TracerProvider(sampler=...)`, using `ALWAYS_ON` or `ALWAYS_OFF` (tests/test_telemetry/test_native_integrations.py:254-257). If you pass no provider, FastAPI uses the global tracer provider (fastapi/telemetry/_asgi.py:277)."
+  },
+  {
+   "id": "55fdf3",
+   "case": "lookup-030",
+   "text": "FastAPI has no `sample_rate` setting, so `telemetry={\"sample_rate\": 0.1}` does not set a trace sampling rate. The `telemetry` keys FastAPI documents are tracer_provider, meter_provider, logger_provider, tracing, metrics, logs, operation_spans, auto_configure and exclude (fastapi/telemetry/_api.py:42-92; docs/en/docs/advanced/opentelemetry.md:136-143). The constructor copies your dictionary over those defaults without checking the keys (fastapi/applications.py:1040-1052), and the shown telemetry code never reads a `sample_rate` key (fastapi/telemetry/_asgi.py:250-290). Sampling is controlled by the sampler on the tracer provider you pass in: a test sets `config[\"tracer_provider\"].sampler = ALWAYS_OFF`, and then no spans are recorded while request metrics still are (tests/test_telemetry/test_http.py:361-366).\n\nNot found in the context: whether FastAPI rejects or warns about unknown `telemetry` keys, and how a sampling ratio such as 0.1 would be set on a tracer provider."
+  }
+ ],
+ "unsettled": [
+  {
+   "id": "065036",
+   "case": "real-02",
+   "text": "With `use_cache=False`, FastAPI does not reuse a cached value for that dependency: the cache check in `solve_dependencies` only applies when `sub_dependant.use_cache` is true, so the dependency is run again each time it is declared (fastapi/dependencies/utils.py:743-768). The docs describe this as the advanced case where you want the dependency called at every step, even multiple times in the same request, instead of the cached value (docs/en/docs/tutorial/dependencies/sub-dependencies.md:59-63). The `use_cache` flag is passed from `Depends` through `params.Depends` and recorded on the sub-dependant in `get_dependant` (fastapi/param_functions.py:2407-2423, 2509-2514; fastapi/dependencies/utils.py:360, 317). Without the cache, a generator dependency with `yield` would also run its setup and teardown once per declaration, as the test shows with two entries and an exit list matching the entries (tests/test_dependency_concurrency.py:259-278).\n\nEach call is still stored in the cache dictionary after it runs, but a `use_cache=False` lookup never reads it back (fastapi/dependencies/utils.py:771-772). The context does not show how `get_settings` itself behaves, so whether it returns a new `Settings` object each time depends on that function, which the context does not show.\n\nNot found in the context: the behavior of `get_settings` itself, since the context shows only the documentation's description of `lru_cache` and not whether `get_settings` is decorated in the example app."
+  },
+  {
+   "id": "09e949",
+   "case": "real-02",
+   "text": "With `use_cache=False`, FastAPI does not reuse a stored value for that dependency. In `solve_dependencies`, the cache is only read when `sub_dependant.use_cache` is true, so a dependency with `use_cache=False` is always solved again for each declaration (fastapi/dependencies/utils.py:743-768). The documentation says the same: setting `use_cache=False` makes the dependency run again at every step in the same request instead of using the cached value (docs/en/docs/tutorial/dependencies/sub-dependencies.md:63). The `Depends` signature documents this parameter as the switch that disables reuse within a request (fastapi/param_functions.py:2407-2423). A test shows that with `use_cache=False` the endpoint receives two distinct values, while with the default cache it receives the same value twice (tests/test_dependency_concurrency.py:252-276). That test uses a generic dependency, not `get_settings`, so it shows the behaviour in general rather than for `get_settings` specifically.\n\nWhether `get_settings` itself returns a shared object depends on how it is written. The settings documentation says that wrapping it with `@lru_cache` makes it create the `Settings` object only once (docs/en/docs/advanced/settings.md:251-255). Without that decorator, the function body runs again each time it is called. So `use_cache=False` makes FastAPI call `get_settings` once per declaration, and the caching of the object is a separate matter handled by `lru_cache`.\n\nNot found in the context: the exact code of `get_settings` in the example app, so I cannot confirm which object each call returns for that specific function."
+  },
+  {
+   "id": "0fc8cc",
+   "case": "real-02",
+   "text": "With `use_cache=False`, FastAPI does not reuse a stored value for that dependency. The docs say that setting `use_cache=False` on `Depends` means the dependency is called again at every place it is needed in the same request instead of using the cached value (docs/en/docs/tutorial/dependencies/sub-dependencies.md:63-65). In the solver, a sub-dependency's value is reused only when `sub_dependant.use_cache` is true and its cache key is already present (fastapi/dependencies/utils.py:743-744). When it is false, the code takes the branch that actually calls the dependency, so each needing dependency gets a fresh call (fastapi/dependencies/utils.py:745-768). The `use_cache` value is copied from `Depends` into the sub-dependant when the dependency tree is built (fastapi/dependencies/utils.py:360). The test shows the effect for a yield dependency: with `use_cache=False` the two declarations produce two separate executions, and the endpoint receives `[0, 1]` instead of `[0, 0]` (tests/test_dependency_concurrency.py:252-277). The `max_concurrency` docs add that a `use_cache=False` dependency shared across a request can hold a limit slot while waiting on itself, so it can block the request (docs/en/docs/advanced/advanced-dependencies.md:146-148).\n\nFor `get_settings` specifically, the context shows only the `@lru_cache` pattern, which makes the function return the same object across requests, not per request (docs/en/docs/advanced/settings.md:251-255). Combining `use_cache=False` with `lru_cache` is not covered by the context beyond these facts.\n\nNot found in the context: the actual `get_settings` function and its example code, so I cannot confirm how it behaves in a specific app."
+  },
+  {
+   "id": "11cad8",
+   "case": "real-02",
+   "text": "Each declaration of `get_settings` that has `use_cache=False` makes FastAPI run the dependency again, instead of reusing the value already saved for that request (docs/en/docs/tutorial/dependencies/sub-dependencies.md:63; fastapi/dependencies/utils.py:743-768). For example, two such declarations of one dependency in an endpoint give two calls (tests/test_dependency_concurrency.py:267-277).\n\nThe setting applies to each declaration, not to `get_settings` as a whole, because FastAPI checks the `use_cache` of the particular sub-dependency it is resolving (fastapi/dependencies/utils.py:743-744). Dependencies that declare plain `Depends(get_settings)` keep the default `use_cache=True` (fastapi/param_functions.py:2407-2423). They reuse the saved value if one with a matching cache key exists (fastapi/dependencies/utils.py:739-744).\n\nOrder matters when you mix the two. A result is saved only if nothing is saved yet under that key, even when it came from a `use_cache=False` declaration (fastapi/dependencies/utils.py:771-772). So if the uncached declaration is resolved first, later cached declarations with the same key get its value. If a value was already saved, the uncached declaration gets its own fresh result, and the saved value stays unchanged (fastapi/dependencies/utils.py:743-772).\n\nIf your `get_settings` is decorated with `@lru_cache`, as in the settings docs, `use_cache=False` will not give you a new `Settings` object. `lru_cache` creates the object on the first call and returns that same object on later calls (docs/en/docs/advanced/settings.md:251; docs/en/docs/advanced/settings.md:255). `use_cache` only controls FastAPI's reuse of values within a request (fastapi/param_functions.py:2411-2417). Without `@lru_cache`, a function that does `return Settings()` creates a new object on each call, and each new object reads the `.env` file again (docs/en/docs/advanced/settings.md:240-249)."
+  },
+  {
+   "id": "176dd2",
+   "case": "real-02",
+   "text": "With `use_cache=False`, FastAPI does not reuse a stored value for that declaration, so `get_settings` runs again each time it is declared in the request (docs/en/docs/tutorial/dependencies/sub-dependencies.md:63-74; fastapi/param_functions.py:2407-2423). In `solve_dependencies`, a cached value is used only when the sub-dependency's `use_cache` is true and its key is already in the cache (fastapi/dependencies/utils.py:743-744). A test shows the effect: with `use_cache=False` and two declarations, the dependency is entered twice and the endpoint receives `[0, 1]` (tests/test_dependency_concurrency.py:267-277). The uncached call still stores its result under the key if no entry exists yet (fastapi/dependencies/utils.py:771-772), so a later declaration that does use the cache could reuse that value. If `get_settings` is wrapped in `@lru_cache`, as the settings docs show, the function body runs only once and each call returns the same `Settings` object (docs/en/docs/advanced/settings.md:251-255)."
+  },
+  {
+   "id": "231547",
+   "case": "real-02",
+   "text": "With `use_cache=False`, FastAPI does not reuse the value from earlier in the request. Each declaration calls `get_settings` again (docs/en/docs/tutorial/dependencies/sub-dependencies.md:63; fastapi/param_functions.py:2416-2417). In `solve_dependencies`, a cached value is used only when `sub_dependant.use_cache` is true and the key is already in the cache (fastapi/dependencies/utils.py:743-744). Otherwise the dependency is called again (fastapi/dependencies/utils.py:745-768). Each call also counts toward `max_concurrency`, because reusing a value does not count as another call (fastapi/param_functions.py:2464-2469). The cache entry is written only when the key is absent, so a no-cache call does not overwrite an earlier stored value (fastapi/dependencies/utils.py:771-772). A test shows two executions of a dependency declared twice with `use_cache=False` (tests/test_dependency_concurrency.py:267-277).\n\nIf `get_settings` is decorated with `@lru_cache`, as in the settings docs, the function body still runs only once. `lru_cache` returns the stored result for the same arguments (docs/en/docs/advanced/settings.md:251; docs/en/docs/advanced/settings.md:259-261). So repeated calls return the same `Settings` object even though FastAPI calls the dependency each time."
+  },
+  {
+   "id": "39fe66",
+   "case": "real-02",
+   "text": "With `use_cache=False`, FastAPI does not reuse the value from the per-request cache. Each place that declares the dependency gets a fresh call. The docs describe this as the advanced case where you want the dependency called at every step in the same request (docs/en/docs/tutorial/dependencies/sub-dependencies.md:63). In `solve_dependencies`, the cached value is used only when `sub_dependant.use_cache` is true and the key is already present (fastapi/dependencies/utils.py:743-744). Otherwise the dependency is called again, either as a coroutine or in a threadpool (fastapi/dependencies/utils.py:757-768). A test with a `use_cache=False` dependency confirms that it runs once per declaration, producing `[0, 1]` instead of `[0, 0]` (tests/test_dependency_concurrency.py:267-277). The result is still stored in the cache when no entry exists yet, but later declarations with `use_cache=False` do not read it (fastapi/dependencies/utils.py:771-772; 743-744).\n\nIf `get_settings` is decorated with `@lru_cache`, the function body still runs only once, because `lru_cache` returns the stored object on later calls (docs/en/docs/advanced/settings.md:251, 255). So with `use_cache=False`, the dependency is re-invoked, but the `Settings` object it returns can still be the same one.\n\nNot found in the context: the definition of `get_settings` in the example app, so its exact body and whether it uses `@lru_cache` are not confirmed by the shown code."
+  },
+  {
+   "id": "3e4253",
+   "case": "real-02",
+   "text": "Each dependency that declares `Depends(get_settings, use_cache=False)` gets its own call to `get_settings` instead of the value cached for the request (docs/en/docs/tutorial/dependencies/sub-dependencies.md:63; fastapi/dependencies/utils.py:743-768). So if several dependencies all declare it that way, it is called once for each of those declarations that FastAPI solves (fastapi/dependencies/utils.py:701-703; fastapi/dependencies/utils.py:743-765).\n\nThe flag applies to each declaration, not to `get_settings` everywhere (fastapi/dependencies/utils.py:354-363; fastapi/dependencies/utils.py:743). A dependency that declares plain `Depends(get_settings)` still reuses a cached value if there is one (fastapi/dependencies/utils.py:743-744).\n\nA `use_cache=False` call can still fill the cache, because its result is stored when no entry exists yet for its cache key (fastapi/dependencies/utils.py:771-772). A later cached declaration with the same key then receives that value (fastapi/dependencies/utils.py:743-744). Later uncached calls do not overwrite the entry (fastapi/dependencies/utils.py:771-772).\n\nCalling the function again does not necessarily give you a new object. If `get_settings` is decorated with `@lru_cache`, as in the settings docs, every call returns the object created by the first one, even across requests (docs/en/docs/advanced/settings.md:251-255). `use_cache` only controls FastAPI's per-request reuse (fastapi/param_functions.py:2411-2417). Without `@lru_cache`, a `get_settings` that returns `Settings()` creates a new object on each call and reads the `.env` file again (docs/en/docs/advanced/settings.md:240-249)."
+  },
+  {
+   "id": "3eaae6",
+   "case": "real-02",
+   "text": "With `use_cache=False`, FastAPI does not reuse a stored value for that dependency. In `solve_dependencies`, the cache is only read when `sub_dependant.use_cache` is true and the key is already present, so a dependency with `use_cache=False` skips that branch and is called again for each dependant (fastapi/dependencies/utils.py:743-768). The docs say the same: setting `use_cache=False` means the dependency is called at every step in the request instead of using the cached value (docs/en/docs/tutorial/dependencies/sub-dependencies.md:59-63). The `Depends` signature documents that `use_cache=False` ensures the dependency is called again when declared more than once in the same request (fastapi/param_functions.py:2411-2417). The test with `use_cache=False` shows two separate executions of a dependency declared twice, with the values differing per call (tests/test_dependency_concurrency.py:252-276).\n\nThe cache write still happens for such a dependency. After each call, the result is stored under the key only if that key is not already present (fastapi/dependencies/utils.py:771-772), so the first result is kept, but later non-cached calls still execute the function.\n\nNot found in the context: the specific behavior of `get_settings` when called several times, since the context shows only the `lru_cache` pattern for it (docs/en/docs/advanced/settings.md:251) and not the combination with `use_cache=False`."
+  },
+  {
+   "id": "443e79",
+   "case": "real-02",
+   "text": "With `use_cache=False`, FastAPI does not reuse a stored value for that dependency: when the cache check runs, `sub_dependant.use_cache` is false, so the cached entry is skipped and the dependency function is called again for each declaration (fastapi/dependencies/utils.py:743-768). The value is still written into the cache afterwards only if the key is not already there (fastapi/dependencies/utils.py:771-772), so a later declaration with caching enabled could still read an earlier stored value. The docs describe this as the advanced case where the dependency should run at every step of the same request (docs/en/docs/tutorial/dependencies/sub-dependencies.md:63). The flag is carried from `Depends` into the dependency tree (fastapi/param_functions.py:2407-2423; fastapi/dependencies/utils.py:354-363). The tests show the outcome for a generator dependency declared twice: with the cache off, the function is entered twice and the values differ (tests/test_dependency_concurrency.py:252-279). Concurrency limits still apply to each call, and a reused value does not count as another call (fastapi/param_functions.py:2464-2469). The docs warn that a shared `use_cache=False` dependency with a concurrency limit can deadlock a request when it needs a second session (docs/en/docs/advanced/advanced-dependencies.md:146-148).\n\nThe `get_settings` example in the docs uses `lru_cache` rather than `use_cache=False`, so it does not show how the two interact (docs/en/docs/advanced/settings.md:251).\n\nNot found in the context: the actual `get_settings` code and any test that calls `Depends(get_settings, use_cache=False)` directly."
+  },
+  {
+   "id": "4e22c8",
+   "case": "real-02",
+   "text": "With `use_cache=False`, FastAPI does not reuse a stored value for that dependency. Each dependant that declares it gets a fresh call to `get_settings`. In `solve_dependencies`, a cached value is used only when `sub_dependant.use_cache` is true and the key is already in the cache, so the `use_cache=False` declaration skips that reuse (fastapi/dependencies/utils.py:743-747). The parameter reaches the dependency through `Depends` and `get_dependant` (fastapi/param_functions.py:2407-2423; fastapi/dependencies/utils.py:360). The docs describe this as ensuring the dependency \"is called again (if declared more than once) in the same request\" (fastapi/param_functions.py:2416-2417). A test with a `use_cache=False` declaration used twice in one request shows the dependency entered twice (tests/test_dependency_concurrency.py:267-277). The result is still written to the cache when its key is absent, but a `use_cache=False` declaration never reads it back (fastapi/dependencies/utils.py:771-772). If `get_settings` is decorated with `@lru_cache`, as the settings docs do, each call still returns the same `Settings` object, because that decorator caches the return value itself (docs/en/docs/advanced/settings.md:259)."
+  },
+  {
+   "id": "51dcca",
+   "case": "real-02",
+   "text": "With `use_cache=False`, FastAPI does not reuse the value from an earlier declaration in the same request. Each declaration of `Depends(get_settings, use_cache=False)` calls `get_settings` again (fastapi/dependencies/utils.py:743-768; fastapi/param_functions.py:2416-2417; docs_src-based doc at docs/en/docs/tutorial/dependencies/sub-dependencies.md:63). The cache lookup is skipped whenever `use_cache` is false, so the function runs each time it is declared (fastapi/dependencies/utils.py:743). The docs describe this as a way to make a dependency run at every step of a request, even when it is needed several times (docs/en/docs/tutorial/dependencies/sub-dependencies.md:63). The docs also warn that a shared `Depends(get_session, max_concurrency=1, use_cache=False)` used twice in one request can make the second call wait for the first session to close (docs/en/docs/advanced/advanced-dependencies.md:146-148).\n\nIf `get_settings` is decorated with `@lru_cache`, as in the settings docs, the function body runs only once, and later calls return the same `Settings` object (docs/en/docs/advanced/settings.md:251; docs/en/docs/advanced/settings.md:259). So the repeated call from FastAPI does not create a new object in that case."
+  },
+  {
+   "id": "540f18",
+   "case": "real-02",
+   "text": "With `use_cache=False`, the per-request cache is skipped for that declaration. FastAPI calls the dependency again each time it is declared in the same request (fastapi/param_functions.py:2416-2417). In `solve_dependencies`, a cached value is reused only when `use_cache` is true and the cache key is already present (fastapi/dependencies/utils.py:743-744). Otherwise the dependency runs again, as a generator, a coroutine, or in a threadpool (fastapi/dependencies/utils.py:745-768). The result is still written to the cache, but only when the key is absent (fastapi/dependencies/utils.py:771-772), so it is never read back for this declaration. A test with `use_cache=False` shows two separate executions, with the endpoint receiving `[0, 1]` instead of `[0, 0]` (tests/test_dependency_concurrency.py:276-277). Whether `get_settings` returns the same object on each call depends on its body: the settings docs say that decorating it with `@lru_cache` makes it create the object only once (docs/en/docs/advanced/settings.md:251-255)."
+  },
+  {
+   "id": "56f4ae",
+   "case": "real-02",
+   "text": "With `use_cache=False`, FastAPI does not reuse a stored value for that dependency. In `solve_dependencies`, a sub-dependency is taken from the cache only when `sub_dependant.use_cache` is true and its key is already in `dependency_cache` (fastapi/dependencies/utils.py:739-744). So each dependant that declares `Depends(get_settings, use_cache=False)` triggers a fresh call to `get_settings`. The docs describe this as the advanced case where you want the dependency called at every step instead of using the cached value (docs/en/docs/tutorial/dependencies/sub-dependencies.md:63). The `use_cache` parameter is documented as disabling the reuse of the value within the same request (fastapi/param_functions.py:2416-2417). The cache write is guarded by `if sub_dependant_cache_key not in dependency_cache`, so the first result is stored but a later `use_cache=False` call still re-runs the function (fastapi/dependencies/utils.py:771-772). A test confirms that with `use_cache=False` the dependency is entered once per declaration, while with the default the value is shared (tests/test_dependency_concurrency.py:252-277).\n\nThe docs on `lru_cache` show that `get_settings` itself may be wrapped in `@lru_cache`, which would return the same `Settings` object on every call regardless of FastAPI's cache (docs/en/docs/advanced/settings.md:251, 259). The context does not show how `get_settings` is defined in the user's app, so whether it actually rebuilds the object depends on that definition.\n\nNot found in the context: the exact definition of `get_settings` in a real application, which decides whether each call creates a new `Settings` object."
+  },
+  {
+   "id": "701e80",
+   "case": "real-02",
+   "text": "With `use_cache=False`, FastAPI does not reuse a stored value for that declaration, so each dependency that declares it calls `get_settings` again within the same request. The solver only reads the cache when `use_cache` is true and the key is already present (fastapi/dependencies/utils.py:743-744). The parameter docs say the same: setting it to `False` ensures the dependency is called again when declared more than once in one request (fastapi/param_functions.py:2411-2417). A test with a generator dependency confirms two separate executions when `use_cache` is `False` (tests/test_dependency_concurrency.py:252-254, 276-277).\n\nCalls still happen even if `get_settings` is wrapped in `@lru_cache`. That decorator makes repeated calls return the same `Settings` object without re-running the function body (docs/en/docs/advanced/settings.md:251, 255, 259)."
+  },
+  {
+   "id": "92d39f",
+   "case": "real-02",
+   "text": "With `use_cache=False`, FastAPI does not reuse the value for later declarations in the same request, so each declaration calls `get_settings` again (docs/en/docs/tutorial/dependencies/sub-dependencies.md:63; fastapi/param_functions.py:2416-2417). In `solve_dependencies`, the cached value is read only when `use_cache` is true, and otherwise the dependency callable runs again (fastapi/dependencies/utils.py:743-744; fastapi/dependencies/utils.py:757-768). A test with a generator dependency declared twice with `use_cache=False` shows two separate executions and two separate values in one request (tests/test_dependency_concurrency.py:267, 276-277). The result is still written to the cache only if that key is not already there, but it is never read back for a declaration that has `use_cache=False` (fastapi/dependencies/utils.py:771-772). The `use_cache` flag only governs FastAPI's per-request reuse. If `get_settings` is decorated with `@lru_cache`, as the settings docs describe, repeated calls still return the same `Settings` object because of that separate caching (docs/en/docs/advanced/settings.md:251, 259)."
+  },
+  {
+   "id": "9c3a68",
+   "case": "real-02",
+   "text": "With `use_cache=False`, FastAPI does not reuse a saved value for that dependency within the request; the docs say the parameter disables the cache so the dependency is called again wherever it is declared in the same request (docs/en/docs/tutorial/dependencies/sub-dependencies.md:63; fastapi/param_functions.py:2416-2417). In the solver, a cached value is used only when `sub_dependant.use_cache` is true and the key is already in the cache, so with `use_cache=False` that branch is skipped and the callable runs again (fastapi/dependencies/utils.py:743-744; fastapi/dependencies/utils.py:745-768). The cache write at the end only stores a value if the key is not already present, so the first result stays in the cache while later calls still run (fastapi/dependencies/utils.py:771-772). The test for this case shows two entries and two exits for a generator dependency when the cache is off, with the second value being 1 rather than 0 (tests/test_dependency_concurrency.py:253-278).\n\nWhether a `get_settings` that is not cached is still a fresh `Settings` object depends on how `get_settings` is written. The settings docs say that `@lru_cache` makes the function return the same object each time (docs/en/docs/advanced/settings.md:259; docs/en/docs/advanced/settings.md:314-316), so the `use_cache=False` setting and the `lru_cache` decorator are separate mechanisms.\n\nNot found in the context: the body of `get_settings` and the code that stores each dependency's result, so I cannot confirm what the function returns on repeated calls beyond what the lru_cache docs describe."
+  },
+  {
+   "id": "9eae12",
+   "case": "real-02",
+   "text": "With `use_cache=False`, FastAPI does not reuse a cached value for that dependency. The docs say that when a dependency is declared multiple times in one request it is normally called once and its value is cached, but `use_cache=False` disables this so the dependency is called again each time it is declared (docs/en/docs/tutorial/dependencies/sub-dependencies.md:59-63; fastapi/param_functions.py:2407-2423). In the solver, a cached value is used only when `sub_dependant.use_cache` is true and the key is already in the cache (fastapi/dependencies/utils.py:743-744), so with `use_cache=False` each declaration runs the dependency again. The `use_cache` flag is carried from `Depends` into the sub-dependant (fastapi/dependencies/utils.py:360). The test shows that a generator dependency declared twice with `use_cache=False` is entered twice and exited in reverse order (tests/test_dependency_concurrency.py:267-278). For `get_settings`, the lru_cache docs describe a separate mechanism: the decorated function returns the same object on every call, so the `Settings` object is built only once even though FastAPI calls the dependency again (docs/en/docs/advanced/settings.md:251-255). The context does not show a `get_settings` example that combines `use_cache=False` with `lru_cache`, so the interaction between the two is inferred from these separate pieces.\n\nNot found in the context: a direct example of `Depends(get_settings, use_cache=False)` used by several dependencies in one request."
+  },
+  {
+   "id": "ae5525",
+   "case": "real-02",
+   "text": "With `use_cache=False`, each dependency that declares `get_settings` calls it again within the same request, rather than reusing a stored value. `solve_dependencies` only reads the per-request cache when `sub_dependant.use_cache` is true and the key is already present (fastapi/dependencies/utils.py:743). Otherwise it runs the function again, either directly or in the threadpool (fastapi/dependencies/utils.py:757-768). The `Depends` docstring describes this same behavior: setting `use_cache` to `False` ensures the dependency is called again if it is declared more than once in the same request (fastapi/param_functions.py:2416-2417). The test for `use_cache=False` confirms that the function is entered once per declaration (tests/test_dependency_concurrency.py:276-277).\n\nThe result is still stored in the cache after each call, when no entry exists yet (fastapi/dependencies/utils.py:771-772). So a later declaration that uses the default `use_cache=True` can read that stored value, but a `use_cache=False` declaration never does.\n\nNot found in the context: how the cache key is built, which determines exactly which declarations count as the same dependency."
+  },
+  {
+   "id": "d621a9",
+   "case": "real-02",
+   "text": "With `use_cache=False`, FastAPI does not reuse a stored value for that dependency. In `solve_dependencies`, a sub-dependency is taken from the cache only when `sub_dependant.use_cache` is true and its key is already present (fastapi/dependencies/utils.py:743-744). Otherwise the dependency is called again for each place it is declared, and the result is stored only if the key is not already in the cache (fastapi/dependencies/utils.py:771-772). The docs describe this as the advanced case where you want the dependency called at every step instead of the cached value (docs/en/docs/tutorial/dependencies/sub-dependencies.md:63). The `use_cache` parameter is passed from `Depends` into the sub-dependant as `use_cache=param_details.depends.use_cache` (fastapi/dependencies/utils.py:360). A test shows that with `use_cache=False` the dependency runs twice for two parameters in one endpoint, giving `[0, 1]` instead of `[0, 0]` (tests/test_dependency_concurrency.py:267-276). The context does not show `get_settings` itself, so nothing specific to it is confirmed beyond this general behavior. The context also shows that `lru_cache` is the usual way to make `get_settings` return the same object across requests (docs/en/docs/advanced/settings.md:251), but that is a separate mechanism from FastAPI's per-request cache.\n\nNot found in the context: how `get_settings` specifically behaves when declared with `use_cache=False`, beyond the general dependency rules above."
+  },
+  {
+   "id": "e0bba7",
+   "case": "real-02",
+   "text": "With `use_cache=False`, FastAPI does not reuse a stored value for that dependency. In `solve_dependencies`, a sub-dependency is only read from the cache when `sub_dependant.use_cache` is true and its key is already present (fastapi/dependencies/utils.py:743-744). So each declaration with `use_cache=False` runs its dependency again for that request (fastapi/dependencies/utils.py:745-768), and the docs say the same: the flag makes the dependency be called again even when it is declared more than once in the same request (docs/en/docs/tutorial/dependencies/sub-dependencies.md:63; fastapi/param_functions.py:2416-2417). The `use_cache` value that `get_dependant` gives each sub-dependant comes from the parameter's `depends` setting (fastapi/dependencies/utils.py:360). A test with a `use_cache=False` dependency shows the second call producing a new value while the default cached case returns the first value (tests/test_dependency_concurrency.py:252-276). Because the dependency is cached only when `use_cache` is true, a `use_cache=False` call still writes its result under the key, but later declarations with the default setting would still check for that key (fastapi/dependencies/utils.py:771-772).\n\nThe context does not show the body of `get_settings` or any example that combines `Depends(get_settings, use_cache=False)` with `lru_cache`, so it does not say whether the returned `Settings` object is recreated on each call (docs/en/docs/advanced/settings.md:230-251 describe `lru_cache` only in general terms).\n\nNot found in the context: how a `get_settings` decorated with `lru_cache` behaves when it is declared with `use_cache=False`."
+  },
+  {
+   "id": "e46837",
+   "case": "real-02",
+   "text": "With `use_cache=False`, FastAPI does not reuse a cached value for that dependency. The docs say the cache is normally used so that a dependency declared again in the same request is called only once, but setting `use_cache=False` disables this so the dependency is called again wherever it is declared (docs/en/docs/tutorial/dependencies/sub-dependencies.md:59-63; fastapi/param_functions.py:2407-2417). In the solver, a cached value is used only when `sub_dependant.use_cache` is true and the key is already in the cache (fastapi/dependencies/utils.py:743-744). So each `Depends(get_settings, use_cache=False)` in the request runs `get_settings` again. The `use_cache` flag is carried from `Depends` into the sub-dependant (fastapi/dependencies/utils.py:360). The solver also only stores a value in the cache if the key is not already present (fastapi/dependencies/utils.py:771-772), so the stored value is not overwritten by the uncached call. A test shows that with `use_cache=False` a generator dependency is entered twice in one request (tests/test_dependency_concurrency.py:252-277).\n\nThe caching of `get_settings` itself through `@lru_cache` is a separate mechanism that the docs describe for the settings example, not for `use_cache` (docs/en/docs/advanced/settings.md:251).\n\nNot found in the context: the exact per-call behaviour of `get_settings` when it is decorated with `@lru_cache` and declared with `use_cache=False`, since the context shows no code combining the two."
+  },
+  {
+   "id": "0e662d",
+   "case": "real-04",
+   "text": "`app.include_router(router, generate_unique_id_function=my_func)` passes `my_func` to the router's inclusion step, which sets the function used to generate unique IDs for the included *path operations* in the OpenAPI schema (fastapi/applications.py:1723-1737; fastapi/applications.py:1781-1793). The function is typed as taking an `APIRoute` and returning a `str` (fastapi/routing.py:3512-3516). The parameter is also accepted by `APIRouter.include_router` and passed into `_RouterIncludeContext.for_include` (fastapi/routing.py:3512-3526; fastapi/routing.py:3603-3617). There, the value is resolved with `get_value_or_default` against the parent router's `generate_unique_id_function` (fastapi/routing.py:1440-1442), so the function passed at include time takes precedence over the parent router's setting. The test `test_router_include_overrides_generate_unique_id` follows this pattern, giving the app one function, the router another, and passing a third at include time (tests/test_generate_unique_id_function.py:452-466). Its expected OpenAPI output is in a snapshot that the context does not show, so the exact IDs it produces are not visible here."
+  },
+  {
+   "id": "1debb1",
+   "case": "real-04",
+   "text": "`app.include_router(router, generate_unique_id_function=my_func)` passes `my_func` through to the router's include logic. `FastAPI.include_router` accepts `generate_unique_id_function` and forwards it to `self.router.include_router` (fastapi/applications.py:1723-1737; fastapi/applications.py:1781-1793). `APIRouter.include_router` builds a `_RouterIncludeContext` from that value (fastapi/routing.py:3512-3526; fastapi/routing.py:3603-3617). In `for_include`, the included routes get `my_func` only when it is set; otherwise they fall back to the parent router's function (fastapi/routing.py:1440-1442). The context also shows that a function set on a path operation is handled separately: `test_router_path_operation_overrides_generate_unique_id` sets one on the route decorator and passes the router to `app.include_router` without a function (tests/test_generate_unique_id_function.py:955-964). The context does not show the snapshot results for the include-level override tests, so it does not confirm which function wins when both an include-level and a route-level value are given. It also does not show where the ID is finally computed for each route."
+  },
+  {
+   "id": "239cc9",
+   "case": "real-04",
+   "text": "`app.include_router(router, generate_unique_id_function=my_func)` sets the function used to generate unique IDs for the path operations in `router` as they are added to the app. `FastAPI.include_router` accepts that parameter and passes it on to `self.router.include_router` (fastapi/applications.py:1723-1737; fastapi/applications.py:1781-1791). The router version forwards it into `_RouterIncludeContext.for_include` (fastapi/routing.py:3512-3526; fastapi/routing.py:3603-3617). There, a function passed explicitly replaces the parent router's function, and the parent's is used only when none is given (fastapi/routing.py:1440-1442). The IDs are shown in the generated OpenAPI, which the parameter's docs describe as useful for generating clients (fastapi/applications.py:1725-1734). A test calls the same pattern with a custom function and checks the resulting `/openapi.json` (tests/test_generate_unique_id_function.py:466-469). A second test, whose name says the top-level include overrides the ID function, also covers a nested sub-router (tests/test_generate_unique_id_function.py:662-686)."
+  },
+  {
+   "id": "2bfacf",
+   "case": "real-04",
+   "text": "`app.include_router(router, generate_unique_id_function=my_func)` passes `my_func` through to the router's own `include_router`, which is where the work happens (fastapi/applications.py:1781-1793). The parameter takes a `Callable[[APIRoute], str]` that customizes the unique IDs of the path operations shown in the generated OpenAPI (fastapi/applications.py:1723-1737).\n\nInside `APIRouter.include_router`, the function is stored in an include context (fastapi/routing.py:3603-3617). `_RouterIncludeContext.for_include` resolves it with `get_value_or_default(generate_unique_id_function, parent_router.generate_unique_id_function)`, so the function you pass takes precedence over the parent's setting, and the parent's value is used only when you omit it (fastapi/routing.py:1440-1442). The included routes are then added as an `_IncludedRouter` (fastapi/routing.py:3618-3620).\n\nThe tests cover this case. One app-level test passes a different function to `include_router` than the router itself was given (tests/test_generate_unique_id_function.py:452-466), and the expected output is a snapshot that is not shown in the context, so I can't state the exact IDs it produces."
+  },
+  {
+   "id": "352ffc",
+   "case": "real-04",
+   "text": "`app.include_router(router, generate_unique_id_function=my_func)` accepts the function as a parameter (fastapi/applications.py:1723-1724) and forwards it to the router's `include_router` call (fastapi/applications.py:1781-1791). There, the function is stored in an include context, which uses the passed function when one is given and otherwise falls back to the parent router's function (fastapi/routing.py:1440-1442). The included routes are then recorded with that context (fastapi/routing.py:3603-3620). A test named `test_router_include_overrides_generate_unique_id` sets different functions on the app, the router, and the include call, and it checks the generated OpenAPI output (tests/test_generate_unique_id_function.py:452-472). The snapshot values are not shown, so the exact IDs the include-level function produces cannot be confirmed from this context."
+  },
+  {
+   "id": "378eaa",
+   "case": "real-04",
+   "text": "`app.include_router` accepts a `generate_unique_id_function` argument and forwards it unchanged to the router's `include_router` (fastapi/applications.py:1723-1737; fastapi/applications.py:1781-1793). There, the function is passed into a `_RouterIncludeContext` for the included router (fastapi/routing.py:3603-3620). When building that context, FastAPI uses the function you pass in, and falls back to the parent router's function only when you pass the default placeholder (fastapi/routing.py:1440-1442). So the routes from the included router get IDs from `my_func`, overriding the ID function set on the app or the router (tests/test_generate_unique_id_function.py:452-466). The context does not show how the IDs are then generated for each route."
+  },
+  {
+   "id": "458f42",
+   "case": "real-04",
+   "text": "Passing `generate_unique_id_function` to `app.include_router` sets the ID function for the routes in that included router. `FastAPI.include_router` forwards the argument unchanged to `self.router.include_router` (fastapi/applications.py:1790-1791). `APIRouter.include_router` passes it into `_RouterIncludeContext.for_include` (fastapi/routing.py:3614), and that method resolves it against the parent's setting. A value you pass replaces the parent's function, and if you pass nothing, the parent's function is kept (fastapi/routing.py:1440-1442). The include context is then stored on an `_IncludedRouter` route (fastapi/routing.py:3618-3620). The test `test_router_include_overrides_generate_unique_id` uses this pattern, calling `app.include_router(router, generate_unique_id_function=custom_generate_unique_id3)` (tests/test_generate_unique_id_function.py:466), but the expected IDs in its snapshot are not shown, so the context does not confirm the exact generated values."
+  },
+  {
+   "id": "5bc0f1",
+   "case": "real-04",
+   "text": "`app.include_router` accepts `generate_unique_id_function` and passes it through to the router. `FastAPI.include_router` takes the parameter with a default of `Default(generate_unique_id)` (fastapi/applications.py:1723-1737) and forwards it to `self.router.include_router` (fastapi/applications.py:1781-1793). `APIRouter.include_router` places it into a `_RouterIncludeContext` built by `for_include` (fastapi/routing.py:3603-3617).\n\nIn `for_include`, the function is resolved with `get_value_or_default(generate_unique_id_function, parent_router.generate_unique_id_function)` (fastapi/routing.py:1440-1442). So a function passed at include time takes precedence over the parent router's setting, and the parent's is used only when none is given. The test `test_router_include_overrides_generate_unique_id` follows this pattern, passing a custom function to `app.include_router` over a router that has its own (tests/test_generate_unique_id_function.py:452-466)."
+  },
+  {
+   "id": "723a51",
+   "case": "real-04",
+   "text": "`FastAPI.include_router` accepts `generate_unique_id_function` and passes it through to `APIRouter.include_router` (fastapi/applications.py:1723-1737; fastapi/applications.py:1781-1793). There, the function is stored in an include context built by `_RouterIncludeContext.for_include` (fastapi/routing.py:3603-3617). That method uses the passed function when it is set and falls back to the parent router's function otherwise (fastapi/routing.py:1440-1442). So the function you pass at include time takes precedence over the function on the parent router or app for the routes in the included router.\n\nA test checks this: the app and the router each set their own function, and the include-time function is the one that shows up in the OpenAPI output (tests/test_generate_unique_id_function.py:452-472, with the include call at line 466). Path-operation-level settings are more specific still. A function set on an individual `@app.post` or `@router.post` decorator overrides the include-level function (tests/test_generate_unique_id_function.py:1160-1187 and 947-970)."
+  },
+  {
+   "id": "7aca2d",
+   "case": "real-04",
+   "text": "`app.include_router(router, generate_unique_id_function=my_func)` passes `my_func` to the router's own `include_router`, which is meant to customize the unique IDs generated for the included *path operations* in the OpenAPI output (fastapi/applications.py:1723-1737; fastapi/applications.py:1781-1793). The `APIRouter.include_router` method accepts the same parameter and stores it in the include context (fastapi/routing.py:3417-3418; fastapi/routing.py:3512-3526; fastapi/routing.py:3603-3617).\n\nWhen the included router is built, the value you pass takes precedence over the parent's setting, unless it is the default placeholder. `for_include` uses `get_value_or_default(generate_unique_id_function, parent_router.generate_unique_id_function)` (fastapi/routing.py:1440-1442). The tests `test_router_include_overrides_generate_unique_id` and `test_subrouter_top_level_include_overrides_generate_unique_id` pass an include-level function alongside differing app and router functions, which indicates this override behavior (tests/test_generate_unique_id_function.py:452-466; tests/test_generate_unique_id_function.py:685-686). The snapshot outputs are not shown in the context, so the exact generated IDs cannot be confirmed from it."
+  },
+  {
+   "id": "85084c",
+   "case": "real-04",
+   "text": "It sets `my_func` as the function that customizes the unique IDs of the included router's path operations, as shown in the generated OpenAPI schema (fastapi/applications.py:1723-1731). This is particularly useful when you generate clients or SDKs from your API (fastapi/applications.py:1730-1731).\n\n`app.include_router` passes the function on to `app.router.include_router` (fastapi/applications.py:1781-1794). That method builds an include context from it and appends the router, together with this context, to the app router's routes (fastapi/routing.py:3603-3620). The context takes its value from `get_value_or_default`, which receives your argument first and the parent router's `generate_unique_id_function` second (fastapi/routing.py:1440-1442). The parent here is the app's router (fastapi/applications.py:1781; fastapi/routing.py:3604).\n\nAccording to the test names, the include-level function overrides one set on the included router with `APIRouter(generate_unique_id_function=...)` (tests/test_generate_unique_id_function.py:452-466). The same applies to one set on a sub-router nested inside it (tests/test_generate_unique_id_function.py:662-686)."
+  },
+  {
+   "id": "856b51",
+   "case": "real-04",
+   "text": "`app.include_router(router, generate_unique_id_function=my_func)` passes `my_func` through to the router's own `include_router` (fastapi/applications.py:1781-1793). There, the function is captured when the router is included: `_RouterIncludeContext.for_include` is called with it, and the router is stored with that context (fastapi/routing.py:3603-3620). The parameter is typed as a function from `APIRoute` to `str` (fastapi/routing.py:3512-3513), and when it is not given it defaults to `Default(generate_unique_id)` (fastapi/routing.py:3526).\n\nInside `for_include`, the value passed to `generate_unique_id_function` takes precedence over the parent router's function. The code uses `get_value_or_default(generate_unique_id_function, parent_router.generate_unique_id_function)`, so the include-time function is used unless it is left at the default (fastapi/routing.py:1440-1442). The tests cover this case: one calls `app.include_router(router, generate_unique_id_function=custom_generate_unique_id3)` on a router that was itself created with a different function (tests/test_generate_unique_id_function.py:452-466). Another does the same through a nested sub-router (tests/test_generate_unique_id_function.py:685-686). The context does not show the generated IDs in those tests' snapshots, so it does not confirm the exact output beyond the call and its precedence in the code."
+  },
+  {
+   "id": "971ae6",
+   "case": "real-04",
+   "text": "`app.include_router(router, generate_unique_id_function=my_func)` passes `my_func` through to the app's internal router. `FastAPI.include_router` accepts the parameter and forwards it to `self.router.include_router` (fastapi/applications.py:1723-1737; fastapi/applications.py:1781-1793). `APIRouter.include_router` then places it in the include context it builds for the included router (fastapi/routing.py:3603-3617).\n\nIn `_RouterIncludeContext.for_include`, the value is resolved with `get_value_or_default`, which uses the function passed to include in preference to the parent router's `generate_unique_id_function` (fastapi/routing.py:1440-1442). The include-time argument therefore overrides the parent router's setting for those routes. If it is not given, it defaults to `Default(generate_unique_id)`, so the parent's setting is used (fastapi/applications.py:1737; fastapi/routing.py:1440-1442).\n\nThe tests match this. One test sets a function on the app and on a router, then includes the router with a third function, and calls `/openapi.json` (tests/test_generate_unique_id_function.py:452-472). The context shows the call but not the expected IDs in the snapshot, so it does not confirm the exact output."
+  },
+  {
+   "id": "aed49a",
+   "case": "real-04",
+   "text": "`app.include_router(router, generate_unique_id_function=my_func)` passes `my_func` to the router's include logic, which uses it to generate the unique IDs of the included path operations in the OpenAPI output. `FastAPI.include_router` accepts the parameter and forwards it unchanged to `self.router.include_router` (fastapi/applications.py:1723-1737; fastapi/applications.py:1781-1793). `APIRouter.include_router` then passes it into `_RouterIncludeContext.for_include` (fastapi/routing.py:3512-3526; fastapi/routing.py:3603-3617).\n\nIn `for_include`, the value is resolved with `get_value_or_default(generate_unique_id_function, parent_router.generate_unique_id_function)`, so the function given at include time takes precedence over the parent router's function when it is set (fastapi/routing.py:1418-1419; fastapi/routing.py:1440-1442). The test named `test_router_include_overrides_generate_unique_id` follows this pattern, with a router-level function and a different function passed to `include_router` (tests/test_generate_unique_id_function.py:452-466). The context does not show the generated ID values themselves, so I cannot say what specific IDs the output contains."
+  },
+  {
+   "id": "b3b107",
+   "case": "real-04",
+   "text": "It sets a custom function for generating the unique IDs that the included router's path operations show in the OpenAPI schema (fastapi/applications.py:1723-1731). Your `my_func` receives an `APIRoute` and returns a string (fastapi/applications.py:1723-1724).\n\n`app.include_router` forwards it to `app.router.include_router` (fastapi/applications.py:1781-1794). That method builds an include context with it and appends the router, together with this context, to the app router's routes (fastapi/routing.py:3603-3620). The context resolves the value with `get_value_or_default`, passing your function first and the parent router's setting second (fastapi/routing.py:1440-1442).\n\nThe code shown does not settle whether `my_func` wins over a `generate_unique_id_function` set on the included `APIRouter` itself or on an individual path operation. If you rely on that precedence, check the generated `/openapi.json`."
+  },
+  {
+   "id": "b720cc",
+   "case": "real-04",
+   "text": "Calling `app.include_router(router, generate_unique_id_function=my_func)` passes `my_func` to the app's router, which forwards it to `APIRouter.include_router` (fastapi/applications.py:1781-1791). There, the function is stored in the include context, and `_RouterIncludeContext.for_include` uses it in place of the parent's setting when it is provided (fastapi/routing.py:1440-1442). The parameter is documented as the function that generates unique IDs for the path operations in the generated OpenAPI (fastapi/routing.py:3516-3517). When it is omitted, the default is `Default(generate_unique_id)` (fastapi/routing.py:3526), and `for_include` then falls back to the parent router's `generate_unique_id_function` (fastapi/routing.py:1440-1442).\n\nThe tests show this override precedence. In one test, the app, the router, and the include call each set a different function, and the include-level one is the one passed to `include_router` (tests/test_generate_unique_id_function.py:452-466). Another test does the same with a sub-router included into a router, then the top router included with its own function (tests/test_generate_unique_id_function.py:662-686). The context does not show the resulting ID values, so it does not confirm which function's output appears in the schema."
+  },
+  {
+   "id": "b7b36d",
+   "case": "real-04",
+   "text": "`app.include_router(router, generate_unique_id_function=my_func)` passes `my_func` to the included router's path operations, and it is used to generate their unique IDs in the generated OpenAPI. `FastAPI.include_router` accepts this parameter and forwards it to `self.router.include_router` (fastapi/applications.py:1723-1737; fastapi/applications.py:1781-1791). The parameter is documented as the function for generating unique IDs for the path operations shown in OpenAPI (fastapi/applications.py:1723-1737).\n\nInside `APIRouter.include_router`, the value is packed into a `_RouterIncludeContext` via `for_include` (fastapi/routing.py:3603-3617). There, `get_value_or_default` picks the passed function over the parent router's `generate_unique_id_function` (fastapi/routing.py:1440-1442). So if you pass a function explicitly, it takes effect. If you leave the default placeholder, the parent router's function is used instead.\n\nThe tests show this override in use. One test creates an app with its own function and an included router with a different one, then includes the router with a third function, and checks the OpenAPI output (tests/test_generate_unique_id_function.py:452-466). Another shows that a top-level include setting also applies to a sub-router included into that router (tests/test_generate_unique_id_function.py:662-686)."
+  },
+  {
+   "id": "bae412",
+   "case": "real-04",
+   "text": "`app.include_router(router, generate_unique_id_function=my_func)` passes `my_func` through to `APIRouter.include_router` (fastapi/applications.py:1781-1793). Inside that method, the value is passed to `_RouterIncludeContext.for_include` as `generate_unique_id_function` (fastapi/routing.py:3603-3614). That method uses the given function when one is supplied and otherwise falls back to the parent router's `generate_unique_id_function` (fastapi/routing.py:1440-1442). The included router's routes are then attached with that context (fastapi/routing.py:3618-3620). The parameter defaults to a `Default(generate_unique_id)` placeholder, so omitting it leaves the parent's setting in place (fastapi/applications.py:1737; fastapi/routing.py:3526). A test calls `app.include_router(router, generate_unique_id_function=custom_generate_unique_id3)` while the app and the router each set their own function, which shows this override case (tests/test_generate_unique_id_function.py:452-466)."
+  },
+  {
+   "id": "bb478d",
+   "case": "real-04",
+   "text": "Passing `generate_unique_id_function=my_func` to `app.include_router` sets the function used to generate unique IDs for the included router's *path operations*. `FastAPI.include_router` calls `self.router.include_router` and passes `generate_unique_id_function` along with the other arguments (fastapi/applications.py:1781-1791). Inside `APIRouter.include_router`, the value is then used to build an include context, and that context takes the included function when one is given (fastapi/routing.py:3603-3617; fastapi/routing.py:1440-1442). The parameter defaults to `Default(generate_unique_id)` (fastapi/applications.py:1723-1737).\n\nThe tests show this include-level value overriding settings on the app and the router. In one test, the app and router each set their own function, and `app.include_router(router, generate_unique_id_function=custom_generate_unique_id3)` is the call that applies the override (tests/test_generate_unique_id_function.py:452-466). A second test does the same with a sub-router nested inside a router, where the top-level include overrides the sub-router's setting (tests/test_generate_unique_id_function.py:662-686). The snapshots that show the resulting IDs are not in the context, so the exact generated values are not shown."
+  },
+  {
+   "id": "c443ee",
+   "case": "real-04",
+   "text": "`include_router` accepts a `generate_unique_id_function` argument, and passing one changes how the included router's path operations get their unique IDs. The `FastAPI.include_router` docstring describes it as the function used to generate unique IDs for the path operations shown in the generated OpenAPI (fastapi/applications.py:1723-1737). `FastAPI.include_router` forwards it unchanged to `self.router.include_router` (fastapi/applications.py:1781-1791).\n\nOn the router side, the value is passed into `_RouterIncludeContext.for_include` (fastapi/routing.py:3526, 3603-3614). There, `get_value_or_default` picks the included value over the parent router's `generate_unique_id_function` (fastapi/routing.py:1440-1442), so an explicitly passed function takes precedence over the existing setting. The tests match this: one shows the include-time function overriding the router's own setting (tests/test_generate_unique_id_function.py:452-466), and another shows the top-level include overriding a sub-router's setting (tests/test_generate_unique_id_function.py:662-686)."
+  },
+  {
+   "id": "c6fe2f",
+   "case": "real-04",
+   "text": "Passing `generate_unique_id_function=my_func` to `app.include_router` sets the function used to generate unique IDs for the included router's path operations. `FastAPI.include_router` accepts this parameter, defaulting to `Default(generate_unique_id)`, and forwards it to the app's `APIRouter` (fastapi/applications.py:1723-1737; fastapi/applications.py:1781-1791). The router then passes it into `_RouterIncludeContext.for_include` (fastapi/routing.py:3603-3614). There, `get_value_or_default` uses the value you pass, and falls back to the parent router's `generate_unique_id_function` only when you pass nothing (fastapi/routing.py:1440-1442). The context does not show where IDs are computed, and the test snapshots are cut off, so the exact generated IDs are not shown. The test `test_router_include_overrides_generate_unique_id` exercises this case, with the include-time function passed to an app whose router has its own function (tests/test_generate_unique_id_function.py:452-466)."
+  },
+  {
+   "id": "f14d23",
+   "case": "real-04",
+   "text": "Passing `generate_unique_id_function` to `app.include_router` sets the function used to build unique IDs for the included router's *path operations* in the generated OpenAPI (fastapi/applications.py:1727-1734). `FastAPI.include_router` forwards it unchanged to `self.router.include_router` (fastapi/applications.py:1781-1791). Inside `APIRouter.include_router`, the value is passed into `_RouterIncludeContext.for_include` as a keyword argument (fastapi/routing.py:3614). The test `test_router_include_overrides_generate_unique_id` exercises this by passing a third function at include time alongside app-level and router-level ones (tests/test_generate_unique_id_function.py:452-466)."
+  },
+  {
+   "id": "0b94c0",
+   "case": "real-18",
+   "text": "You call `app.url_path_for` with the route's name as the first argument and each path parameter as a keyword argument, so `item_id=3` fills `{item_id}`. The app-level lookup tries each included route context in turn and returns the first match, otherwise it raises `NoMatchFound` (fastapi/routing.py:1962-1968). For a matching route, the method checks that the name equals the route's name and that the supplied parameter names exactly match the route's parameters, then builds the path and returns a `URLPath` with protocol `http` (fastapi/routing.py:1657-1670). A test confirms this with a string value, `app.url_path_for(\"read_item\", item_id=\"abc\")`, which returns `/api/items/abc` (tests/test_router_include_context.py:388). For routes mounted through Starlette, the name takes the form `mounted:read_item` (tests/test_router_include_context.py:797).\n\nNot found in the context: how a non-string value such as the integer `3` is converted into the path segment."
+  },
+  {
+   "id": "15a680",
+   "case": "real-18",
+   "text": "You call `app.url_path_for` with the route's name as the first argument and each path parameter as a keyword argument. For an included route, the test uses `app.url_path_for(\"read_item\", item_id=\"abc\")` and expects `\"/api/items/abc\"` (tests/test_router_include_context.py:379-388). The lookup goes through each effective route context and returns the first match, and raises `NoMatchFound` if none matches (fastapi/routing.py:1962-1968). A context matches only when the name equals the route's name and the keyword names exactly equal the route's path parameters, and it then returns a `URLPath` built from the path format (fastapi/routing.py:1657-1670). When the same router is included twice under different prefixes, the first inclusion wins for the parent's `url_path_for`, and the second is reached through `routes[1]` (tests/test_router_include_context.py:391-406). Mounted apps are looked up with a `mount_name:route_name` form (tests/test_router_include_context.py:766-798).\n\nNot found in the context: how an integer value such as `item_id=3` is converted into the path, since the examples only pass strings."
+  },
+  {
+   "id": "1e7d21",
+   "case": "real-18",
+   "text": "Give the route a name, such as `name=\"read_item\"` on `@router.get(\"/items/{item_id}\", ...)`, then pass that name to `app.url_path_for` with each path parameter as a keyword argument (tests/test_router_include_context.py:384-388). With your value, the call is `app.url_path_for(\"read_item\", item_id=3)`.\n\nIf the router is included with `prefix=\"/api\"`, the result includes the prefix. For example, `item_id=\"abc\"` gives `/api/items/abc` (tests/test_router_include_context.py:382-388).\n\nFor an `APIRoute` reached through an included router, the name must match and the keyword names must be exactly the route's path parameters, otherwise `NoMatchFound` is raised (fastapi/routing.py:1661-1665). On success, you get a `URLPath` containing the filled-in path (fastapi/routing.py:1666-1670).\n\nIf the same router is included more than once, the first matching route wins (fastapi/routing.py:1962-1968). In the test with `/v1` and `/v2` prefixes, calling it on the parent router gives the `/v1` path (tests/test_router_include_context.py:398-402)."
+  },
+  {
+   "id": "202b12",
+   "case": "real-18",
+   "text": "You call `app.url_path_for` with the route's name as the first argument and each path parameter as a keyword argument, so `item_id=3` fills the `{item_id}` placeholder. The test uses the same pattern with a string value, `app.url_path_for(\"read_item\", item_id=\"abc\")`, and expects `/api/items/abc` for a route included with prefix `/api` (tests/test_router_include_context.py:379-388). On an app, the call goes through `_IncludedRouter.url_path_for`, which asks each route context in turn and returns the first match, or raises `NoMatchFound` if none matches (fastapi/routing.py:1962-1968). A route context accepts the call only if the name equals its route name and the keyword names exactly match the route's path parameters; otherwise it raises `NoMatchFound`. When it matches, it fills the path format and returns a `URLPath` with protocol `\"http\"` (fastapi/routing.py:1657-1670).\n\nNot found in the context: how an integer such as `3` is converted into the path string, since the shown examples only pass strings and the parameter conversion code is not in the context."
+  },
+  {
+   "id": "2422a7",
+   "case": "real-18",
+   "text": "You call `app.url_path_for` with the route's name as the first argument and the path parameters as keyword arguments, so `item_id=3` is passed through as a path parameter. The route is named when it is declared, with `name=\"read_item\"` on the decorator (tests/test_router_include_context.py:384). The test calls `app.url_path_for(\"read_item\", item_id=\"abc\")` and gets `/api/items/abc` for a router included with `prefix=\"/api\"` (tests/test_router_include_context.py:382, 388). `item_id` is not a named parameter of Starlette's `url_path_for`; it arrives in `**path_params`, which the name lookup confirms. For an included router, `_IncludedRouter.url_path_for` tries each route context in turn and returns the first match (fastapi/routing.py:1962-1968). Each context checks that the name matches and that the supplied parameter names equal the route's path parameters, then fills the path template (fastapi/routing.py:1657-1670).\n\nNot found in the context: how an integer value such as `3` is converted into the path, since the examples only pass strings."
+  },
+  {
+   "id": "3a8cb8",
+   "case": "real-18",
+   "text": "You call `app.url_path_for` with the route's name as the first argument and the path parameters as keywords, so `item_id=3` is collected as a path parameter (fastapi/routing.py:1657; tests/test_router_include_context.py:384-388). The test uses the same form with `item_id=\"abc\"` and gets `/api/items/abc` for a route included with the prefix `/api` (tests/test_router_include_context.py:382-388). The lookup loops over the included route contexts and returns the first one that matches the name (fastapi/routing.py:1962-1968). A match requires the same name and exactly the route's path parameters, otherwise it raises `NoMatchFound` (fastapi/routing.py:1664-1665). The path is then built from the route's path format and its converters (fastapi/routing.py:1666-1670)."
+  },
+  {
+   "id": "461409",
+   "case": "real-18",
+   "text": "You call `app.url_path_for` with the route's name as the first argument and each path parameter as a keyword argument, as the test does with `item_id=\"abc\"` (tests/test_router_include_context.py:388). For a route included with a prefix, the lookup goes through `_IncludedRouter.url_path_for`, which tries each effective route context in turn and raises `NoMatchFound` if none matches (fastapi/routing.py:1962-1968). A single route context accepts the lookup only if the name matches and the supplied keys are exactly the path's parameter names; otherwise it raises `NoMatchFound`. If it matches, it fills in the path template and returns a `URLPath` (fastapi/routing.py:1657-1670). Mounted sub-applications take a prefixed name such as `\"mounted:read_item\"` (tests/test_router_include_context.py:796-797), and host routes also need the host variable, such as `subdomain`, as a keyword argument (tests/test_router_include_context.py:828).\n\nThe context only shows string values such as `\"abc\"`, so it does not show how the integer `3` in your call is converted into the path.\n\nNot found in the context: how an integer value such as `item_id=3` is converted into the path string."
+  },
+  {
+   "id": "66791c",
+   "case": "real-18",
+   "text": "Call `url_path_for` with the route's name as the first argument and each path parameter as a keyword argument, as the test does with `app.url_path_for(\"read_item\", item_id=\"abc\")`, which returns `\"/api/items/abc\"` for a route included with prefix `/api` (tests/test_router_include_context.py:384-388). Each included router checks its routes in turn and returns the first match, otherwise it raises `NoMatchFound` (fastapi/routing.py:1962-1968). For a match, the route must have the same name and exactly the same set of parameter names, and the path is filled in from the route's path format and returned as a `URLPath` with protocol `\"http\"` (fastapi/routing.py:1657-1670). When the same router is included twice under different prefixes, the first inclusion wins for the parent's lookup, while indexing a specific route gives the other prefix (tests/test_router_include_context.py:398-406).\n\nNot found in the context: how an integer value such as `3` is converted into the path string, since the context only shows string values like `\"abc\"`."
+  },
+  {
+   "id": "763724",
+   "case": "real-18",
+   "text": "You call `app.url_path_for` with the route's name as the first argument and each path parameter as a keyword argument, so `app.url_path_for(\"read_item\", item_id=3)` has the right shape. The name is the one given to the route, such as `name=\"read_item\"` (tests/test_router_include_context.py:384). The keyword `item_id` is collected into `**path_params` rather than matched to a named parameter (Starlette's `url_path_for` takes only `name` and `**path_params`). The result is the full path including any include prefix, as in the test that asserts `app.url_path_for(\"read_item\", item_id=\"abc\") == \"/api/items/abc\"` (tests/test_router_include_context.py:379-388). A route inside a mounted sub-app is looked up with a prefixed name like `\"mounted:read_item\"` (tests/test_router_include_context.py:796-798). If the name does not match or the parameter keys differ from the route's path parameters, a `NoMatchFound` error is raised (fastapi/routing.py:1664-1665).\n\nNot found in the context: whether an integer value such as `3` is converted to text in the path, since the examples only pass strings."
+  },
+  {
+   "id": "822c21",
+   "case": "real-18",
+   "text": "Give the route a name, for example with `name=\"read_item\"` in the decorator, then call `app.url_path_for` with that name and each path parameter as a keyword argument (tests/test_router_include_context.py:384-388). For a router included with `prefix=\"/api\"` and a route at `/items/{item_id}`, passing `item_id=\"abc\"` returns `/api/items/abc`, so the include prefix is part of the result (tests/test_router_include_context.py:380-388).\n\nFor an `APIRoute` in an included router, the name must match and the keywords must be exactly the route's path parameters, with none missing or extra (fastapi/routing.py:1661-1664). Otherwise that route raises `NoMatchFound` (fastapi/routing.py:1664-1665). The included router then tries its other routes, and raises `NoMatchFound` if none match (fastapi/routing.py:1962-1968). On a match, the values are substituted into the route's path format using its parameter convertors, and a `URLPath` is returned (fastapi/routing.py:1666-1670).\n\nIf you include the same router twice, for example under `/v1` and `/v2`, looking up the name on the parent router gives the `/v1` path (tests/test_router_include_context.py:398-402).\n\nFor a named route inside a named mount, use the form `\"mounted:read_item\"` (tests/test_router_include_context.py:772-776; tests/test_router_include_context.py:796-798)."
+  },
+  {
+   "id": "8b7684",
+   "case": "real-18",
+   "text": "You call `app.url_path_for` with the route's name as the first argument and each path parameter as a keyword argument. In the test, `app.url_path_for(\"read_item\", item_id=\"abc\")` returns `/api/items/abc` for a router included with prefix `/api` (tests/test_router_include_context.py:379-388). For an included router, the lookup tries each effective route context in turn and returns the first match, or raises `NoMatchFound` if none matches (fastapi/routing.py:1962-1968). A route context matches only when the name equals the route's name and the supplied parameter names are exactly the route's path parameters. It then fills the path template with those values and returns a `URLPath` (fastapi/routing.py:1657-1670). The context shows only string values such as `\"abc\"`, so it does not confirm how the integer `3` is converted into the path.\n\nNot found in the context: how the integer value `3` is converted into the path segment, and the `FastAPI` method that `app.url_path_for` calls."
+  },
+  {
+   "id": "9c846c",
+   "case": "real-18",
+   "text": "You call `app.url_path_for` with the route's name and its path parameters as keyword arguments. For a route included with a prefix, the app's lookup goes through each effective route context and returns the first match, or raises `NoMatchFound` if none matches (fastapi/routing.py:1962-1968). For a matching route, the function checks that the name equals the route's name and that the supplied parameter names exactly match the route's path parameters, otherwise it raises `NoMatchFound` (fastapi/routing.py:1657-1670). It then fills the path template and returns a `URLPath` with the `http` protocol (fastapi/routing.py:1664-1670). The tests show the result for a prefixed route: `app.url_path_for(\"read_item\", item_id=\"abc\")` gives `/api/items/abc` (tests/test_router_include_context.py:379-388). The same name under two inclusions with different prefixes yields different paths, and the parent router's lookup returns the first one (tests/test_router_include_context.py:391-406). A `URLPath` can be converted to a string, as in `str(url)` (tests/test_router_include_context.py:828-829).\n\nNot found in the context: how the integer value `3` is converted into the path segment, since the context only shows string values."
+  },
+  {
+   "id": "a0e2e8",
+   "case": "real-18",
+   "text": "You call `app.url_path_for` with the route's name as the first argument and each path parameter as a keyword argument. For a route included with a prefix, the lookup loops over the route's effective contexts and returns the first one that matches (fastapi/routing.py:1962-1968). Each context checks that the name matches and that the supplied parameter names equal the route's path parameters. It then fills the parameters into the path format and returns a `URLPath` (fastapi/routing.py:1657-1670). If nothing matches, it raises `NoMatchFound` (fastapi/routing.py:1664-1665; 1966-1968). A test shows that a route included with prefix `/api` and named `read_item` gives `/api/items/abc` when called with `item_id=\"abc\"` (tests/test_router_include_context.py:379-388).\n\nNot found in the context: how an integer value such as `item_id=3` is converted into the path, since the substitution is done by a helper whose code is not shown and the examples only pass strings."
+  },
+  {
+   "id": "a52239",
+   "case": "real-18",
+   "text": "You call it with the route's name as the first argument and each path parameter as a keyword argument. FastAPI has no `item_id` parameter on `url_path_for`. The name is positional, and `item_id=3` is collected as one of the extra keyword path parameters (Starlette's `url_path_for` takes `name` and `**path_params`). A test shows this pattern with a string value, `app.url_path_for(\"read_item\", item_id=\"abc\")`, which returns `/api/items/abc` (tests/test_router_include_context.py:388). When routes come from `include_router`, FastAPI tries each inclusion context in turn and returns the first match, so the path comes from the first matching inclusion (fastapi/routing.py:1962-1968). Repeated inclusions with the same name are handled the same way, and the parent router returns the `/v1` path first (tests/test_router_include_context.py:402). For a plain FastAPI route, the path is built by replacing the parameters in the path format and checking that every expected parameter was supplied (fastapi/routing.py:1657-1670).\n\nNot found in the context: how the integer `3` is converted into the path segment, since the context only shows string values."
+  },
+  {
+   "id": "a54d61",
+   "case": "real-18",
+   "text": "You call `app.url_path_for` with the route's name as the first argument and each path parameter as a keyword argument, so `item_id=3` is passed through as a path parameter. FastAPI does not define `item_id` as a parameter of `url_path_for`; the Starlette version it inherits takes `name` and then any keyword arguments as `**path_params`. A test registers a route with `name=\"read_item\"` under an included router with prefix `/api`, then calls `app.url_path_for(\"read_item\", item_id=\"abc\")` and gets `/api/items/abc` (tests/test_router_include_context.py:379-388). For included `APIRouter` routes, `_IncludedRouter.url_path_for` tries each effective route context and returns the first match, otherwise raising `NoMatchFound` (fastapi/routing.py:1962-1968). Each context requires the name to match and the passed keys to equal the route's path parameters exactly, or it raises `NoMatchFound` (fastapi/routing.py:1657-1670). The context shows only the string value `\"abc\"`, not the integer `3`, and does not show how the path converter handles non-string values, so I can't confirm that `item_id=3` produces `/api/items/3`."
+  },
+  {
+   "id": "a84f8f",
+   "case": "real-18",
+   "text": "You call `app.url_path_for` with the route's name as the first argument and each path parameter as a keyword argument, so `item_id` is passed through `**path_params`, not as a named parameter. The test calls `app.url_path_for(\"read_item\", item_id=\"abc\")` on a route declared with `name=\"read_item\"` under an `/api` prefix, and gets `/api/items/abc` back (tests/test_router_include_context.py:384-388). For an included router, `_IncludedRouter.url_path_for` tries each route context in turn and returns the first match (fastapi/routing.py:1962-1968). Each context checks that the name matches and that the keyword names match the route's path parameters, then fills them into the path format (fastapi/routing.py:1657-1670). The context shows only string values, so it does not confirm how an integer such as `3` is converted.\n\nNot found in the context: how an integer value like `3` is converted into the path."
+  },
+  {
+   "id": "a8acc7",
+   "case": "real-18",
+   "text": "You call `app.url_path_for` with the route's name as the first argument and each path parameter as a keyword argument. The tests use this form with `app.url_path_for(\"read_item\", item_id=\"abc\")`, which returns `/api/items/abc` for a router included with prefix `/api` (tests/test_router_include_context.py:382-388). The app checks each included router's route contexts in turn and returns the first match, raising `NoMatchFound` if none matches (fastapi/routing.py:1962-1968). For a matching route, the context requires the name to be equal and the supplied parameter names to match the route's path parameters exactly, otherwise it raises `NoMatchFound` (fastapi/routing.py:1664-1665). It then fills the path template with the parameters and returns a `URLPath` holding the built path (fastapi/routing.py:1666-1670). For a route inside a mounted sub-application, the name takes the form `mount:route`, as in `mounted:read_item` (tests/test_router_include_context.py:796-798).\n\nNot found in the context: how the integer `3` is converted into the path, since every example passes a string such as `\"abc\"`."
+  },
+  {
+   "id": "b1ef6f",
+   "case": "real-18",
+   "text": "You call `app.url_path_for` with the route's name as the first argument and each path parameter as a keyword argument, as in `app.url_path_for(\"read_item\", item_id=\"abc\")` (tests/test_router_include_context.py:388). FastAPI's `url_path_for` takes only `name` and `**path_params`, so `item_id` is not a fixed parameter; it is simply one of the keyword path parameters (fastapi/routing.py:1962). The app-level lookup tries each included route context in turn and returns the first match, otherwise it raises `NoMatchFound` (fastapi/routing.py:1963-1968). For each route, the name must equal the route's name and the supplied parameter names must match the route's path parameters exactly, or `NoMatchFound` is raised (fastapi/routing.py:1664-1665). The path is then built from the route's path format and returned as a `URLPath` with protocol `http` (fastapi/routing.py:1666-1670).\n\nThe context only shows a string value being passed, so it does not confirm how the integer `3` is rendered into the path.\n\nNot found in the context: how an integer value such as `3` is converted into the path string."
+  },
+  {
+   "id": "c90d3b",
+   "case": "real-18",
+   "text": "You call `app.url_path_for` with the route's name as the first argument, and each path parameter as a keyword argument, so `item_id=3` is collected as a path parameter. FastAPI has no `item_id` parameter on this method. It takes `name` and any keyword arguments as `**path_params` (fastapi/routing.py:1962-1968). The included-route lookup checks that the name matches the route and that the keyword names match the route's path parameters, then fills the path format with the values (fastapi/routing.py:1657-1670). A test shows this for an included route with a string value: `app.url_path_for(\"read_item\", item_id=\"abc\")` returns `/api/items/abc` (tests/test_router_include_context.py:379-388).\n\nThe context does not show how the integer `3` is converted into the path, since the test only uses a string.\n\nNot found in the context: how the integer value `3` is converted into the path string."
+  },
+  {
+   "id": "dc89ef",
+   "case": "real-18",
+   "text": "You call `app.url_path_for` with the route's name as the first argument and each path parameter as a keyword argument. The test shows `app.url_path_for(\"read_item\", item_id=\"abc\")` returning `/api/items/abc` for a router included with the prefix `/api` (tests/test_router_include_context.py:379-388). The app-level call walks the route contexts in `_IncludedRouter.url_path_for` and returns the first match, raising `NoMatchFound` if none matches (fastapi/routing.py:1962-1968). For each candidate, `_EffectiveRouteContext.url_path_for` requires the name to equal the route's name and the passed parameter names to match the route's path parameters exactly. If they do, it fills the path format with the values and returns a `URLPath` (fastapi/routing.py:1657-1670). The context shows only string values, so it does not confirm how the integer `3` in your call is converted into the path.\n\nNot found in the context: how the integer value `3` is converted into the path string, since the parameter conversion code is not shown."
+  },
+  {
+   "id": "e800d3",
+   "case": "real-18",
+   "text": "You build the path by passing the route name as the first argument and each path parameter as a keyword argument, as in `app.url_path_for(\"read_item\", item_id=\"abc\")`, which the test expects to return `/api/items/abc` (tests/test_router_include_context.py:388). For a single route, the route's `url_path_for` returns a path only when the name matches and the keyword names are exactly the route's path parameters; otherwise it raises `NoMatchFound` (fastapi/routing.py:1664-1665). For routes added through an included router, each inclusion context is tried in turn, and `NoMatchFound` is raised if none matches (fastapi/routing.py:1963-1968). The route is named in the decorator with `name=\"read_item\"` (tests/test_router_include_context.py:384).\n\nNot found in the context: how the integer value `3` is converted into the path, since the context only shows a string value."
+  },
+  {
+   "id": "edc96a",
+   "case": "real-18",
+   "text": "Pass the route name as the first argument and each path parameter as a keyword argument, as the test does with `app.url_path_for(\"read_item\", item_id=\"abc\")` (tests/test_router_include_context.py:388). The name is the only named parameter. `item_id` is not a parameter of the method. It is collected into `**path_params` (fastapi/routing.py:1657). For a router included with a prefix, the lookup tries each route context in turn and returns the first match (fastapi/routing.py:1962-1968). A match requires the same route name and exactly the route's path parameters, and the result is the path with those values filled in (fastapi/routing.py:1657-1670). The same pattern works for mounted apps, using a name such as `\"mounted:read_item\"` (tests/test_router_include_context.py:796-798).\n\nThe context only shows string values such as `\"abc\"`, so it does not show how an integer such as `3` is converted into the path.\n\nNot found in the context: how an integer value like `3` is converted when it is placed into the path."
+  }
+ ]
+}
