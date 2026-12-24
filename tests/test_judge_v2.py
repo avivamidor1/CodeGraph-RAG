@@ -350,13 +350,36 @@ def judge_with(client: FakeClient, tmp_path: Path) -> j2.JudgeV2:
 
 def test_a_bad_reply_is_asked_for_once_more_with_its_problems(tmp_path: Path) -> None:
     client = FakeClient(BAD, GOOD)
-    assert judge_with(client, tmp_path).answer(given("F15")) == GOOD
+    assert judge_with(client, tmp_path).answer(given("F15")).out == GOOD
     assert "problems_with_your_last_reply" in client.direct[1]["messages"][0]["content"]
+
+
+WORSE = GOOD.model_copy(update={"points": GOOD.points[:1]})
 
 
 def test_two_bad_replies_fail_and_nothing_is_guessed(tmp_path: Path) -> None:
     with pytest.raises(jd.JudgeError, match="twice"):
-        judge_with(FakeClient(BAD, BAD), tmp_path).answer(given("F15"))
+        judge_with(FakeClient(WORSE, WORSE), tmp_path).answer(given("F15"))
+
+
+@pytest.mark.parametrize("replies", [(BAD, BAD), (BAD, WORSE), (WORSE, BAD)])
+def test_failed_not_found_marks_leave_the_rest_scored(replies: Any, tmp_path: Path) -> None:
+    marked = judge_with(FakeClient(*replies), tmp_path).answer(given("F15"))
+    assert marked.out == BAD and marked.unscored
+    item = ITEMS["F15"]
+    out = j2.score(POINTS["F15"].points, BAD, answerable=item.answerable, not_found_scored=False)
+    assert out["metrics"]["unnecessary_not_found"] is None and out["not_found"] is None
+    assert out["metrics"]["completeness"] == 0.75
+
+
+def test_a_source_note_on_evidence_is_accepted_and_nothing_else() -> None:
+    context = """   90 |             detail="Not authenticated",\n  427 |     is_coroutine = check(call)"""
+    note = '90 |   detail="Not authenticated", (fastapi/security/http.py:87-92, more code)'
+    assert j2.proves(note, context)
+    assert j2.proves("fastapi/routing.py:427: is_coroutine = check(call)", context)
+    assert not j2.proves("fastapi/routing.py:427: is_coroutine = other(call)", context)
+    assert not j2.proves("(fastapi/routing.py:427)", context)  # a place is not a quote
+    assert not j2.quoted_in(note, context)  # quotes of the answer stay word for word
 
 
 def test_a_batch_sends_the_direct_request_at_half_the_price(tmp_path: Path) -> None:
@@ -366,7 +389,7 @@ def test_a_batch_sends_the_direct_request_at_half_the_price(tmp_path: Path) -> N
     batched = judge_with(batch_client, tmp_path / "b")
     batched.batch([given("F15").render()], say=lambda _: None)
     assert batch_client.sent[0]["params"] == direct_client.direct[0]
-    assert batched.answer(given("F15")) == GOOD
+    assert batched.answer(given("F15")).out == GOOD
     assert batch_client.direct == []  # read from the cache
     assert direct.spend.cost_usd == pytest.approx(0.10)
     assert batched.spend.cost_usd == pytest.approx(0.05)
@@ -384,14 +407,14 @@ def test_second_requests_can_be_batched_too(tmp_path: Path) -> None:
     again = judge.second_requests([given("F15")])
     assert len(again) == 1 and "problems_with_your_last_reply" in again[0]
     judge.batch(again, say=lambda _: None)
-    assert judge.answer(given("F15")) == GOOD and client.direct == []
+    assert judge.answer(given("F15")).out == GOOD and client.direct == []
 
 
 def test_a_batch_error_is_asked_for_directly(tmp_path: Path) -> None:
     client = FakeClient(None, GOOD)
     judge = judge_with(client, tmp_path)
     judge.batch([given("F15").render()], say=lambda _: None)
-    assert judge.answer(given("F15")) == GOOD and len(client.direct) == 1
+    assert judge.answer(given("F15")).out == GOOD and len(client.direct) == 1
 
 
 def test_a_reply_that_cannot_be_parsed_is_paid_for_and_fails(tmp_path: Path) -> None:

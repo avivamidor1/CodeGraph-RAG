@@ -13,8 +13,9 @@
 **The model only marks; code checks and scores.** Every quote must be in the text it is said
 to come from, a wrong claim needs evidence from the reference or the code, every "Not found in
 the context" sentence must be marked, and a point cannot be stated by such a sentence. A reply
-that fails a check is asked for once more with the problems listed, then the answer is reported
-as failed: nothing is guessed.
+that fails a check is asked for once more with the problems listed. If only its "not found" marks
+still fail, the rest is kept and that part is unscored; otherwise the answer is reported as
+failed. Nothing is guessed, and every number says how many cases it covers.
 
 **Refusals.** The agent's refusal is one fixed sentence, so for an unanswerable question code
 scores it: it states the question's absence point and nothing else. Any other refusal is judged.
@@ -159,6 +160,15 @@ def quoted_in(quote: str, text: str) -> bool:
     return bool(pieces) and all(f" {p} " in haystack for p in pieces)
 
 
+_SOURCE_NOTE = re.compile(r"\([^()]*\.\w+:\d+[^()]*\)|^\s*[\w./-]+\.\w+:\d+(?:-\d+)?:?\s")
+
+
+def proves(evidence: str, text: str) -> bool:
+    """``quoted_in`` for evidence, where the judge may add where it read the words: a path with
+    line numbers in front, or in parentheses."""
+    return quoted_in(evidence, text) or quoted_in(_SOURCE_NOTE.sub(" ", evidence), text)
+
+
 def absence_sentences(answer: str) -> list[str]:
     return [s for s in split_sentences(answer) if s.startswith(NOT_FOUND)]
 
@@ -221,7 +231,7 @@ def reply_problems(out: JudgeV2Output, given: JudgeInput) -> list[str]:
     for i, w in enumerate(out.wrong_claims):
         if not quoted_in(w.quote, given.answer):
             found.append(f"wrong_claims {i}: the quote is not in the answer: {w.quote!r}")
-        if not quoted_in(w.evidence, proof):
+        if not proves(w.evidence, proof):
             found.append(
                 f"wrong_claims {i}: the evidence is not in the reference or the code: "
                 f"{w.evidence!r}; quote it exactly, or drop the claim"
@@ -233,7 +243,7 @@ def reply_problems(out: JudgeV2Output, given: JudgeInput) -> list[str]:
         if not quoted_in(n.quote, given.answer):
             found.append(f"not_found {i}: the quote is not in the answer: {n.quote!r}")
         source = {"already_answered": given.answer, "in_context": given.context}.get(n.verdict)
-        if source is not None and not quoted_in(n.evidence, source):
+        if source is not None and not proves(n.evidence, source):
             found.append(
                 f"not_found {i}: the evidence for {n.verdict} is not there: {n.evidence!r}"
             )
@@ -241,6 +251,18 @@ def reply_problems(out: JudgeV2Output, given: JudgeInput) -> list[str]:
         if not any(quoted_in(n.quote, sentence) for n in out.not_found):
             found.append(f"not_found: no entry for {sentence!r}")
     return found
+
+
+def only_not_found(problems: Sequence[str]) -> bool:
+    return all(p.startswith("not_found") for p in problems)
+
+
+@dataclass(frozen=True)
+class Marked:
+    """A usable reply; ``unscored`` says why its "not found" marks are not used, if so."""
+
+    out: JudgeV2Output
+    unscored: tuple[str, ...] = ()
 
 
 # --- Scoring (no model) -----------------------------------------------------------------------
@@ -255,7 +277,13 @@ def _merged(quotes: Sequence[str]) -> list[str]:
     return kept
 
 
-def score(points: Sequence[PointV2], out: JudgeV2Output, *, answerable: bool) -> dict[str, Any]:
+def score(
+    points: Sequence[PointV2],
+    out: JudgeV2Output,
+    *,
+    answerable: bool,
+    not_found_scored: bool = True,
+) -> dict[str, Any]:
     verdicts = [p.verdict for p in out.points]
     essential = [v for p, v in zip(points, verdicts, strict=True) if p.role == "essential"]
     contradicted = [m for m in out.points if m.verdict == "contradicted"]
@@ -269,13 +297,15 @@ def score(points: Sequence[PointV2], out: JudgeV2Output, *, answerable: bool) ->
             "fully_correct": float(stated_all and not wrong),
             "completeness": verdicts.count("stated") / len(verdicts),
             "wrong_claim": float(bool(wrong)),
-            "unnecessary_not_found": float(bool(unnecessary)),
+            "unnecessary_not_found": float(bool(unnecessary)) if not_found_scored else None,
             "essential_coverage": essential.count("stated") / len(essential),
             "invented": None if answerable else float(bool(asserted) or denied),
         },
         "label": "wrong claim" if wrong else "fully correct" if stated_all else "incomplete",
         "wrong": wrong,
-        "not_found": {v: sum(n.verdict == v for n in out.not_found) for v in _verdicts()},
+        "not_found": {v: sum(n.verdict == v for n in out.not_found) for v in _verdicts()}
+        if not_found_scored
+        else None,
     }
 
 
@@ -422,13 +452,18 @@ class JudgeV2(Judge):
         self._store(key, parsed, log, batch=False)
         return parsed
 
-    def answer(self, given: JudgeInput) -> JudgeV2Output:
+    def answer(self, given: JudgeInput) -> Marked:
         problems: list[str] = []
+        usable: Marked | None = None  # the last reply whose other marks all passed
         for _ in range(2):
             out = self._reply(given.render(problems))
             problems = reply_problems(out, given)
             if not problems:
-                return out
+                return Marked(out)
+            if only_not_found(problems):
+                usable = Marked(out, tuple(problems))
+        if usable is not None:
+            return usable
         raise JudgeError("the reply failed its checks twice: " + "; ".join(problems))
 
     # --- a batch: the same requests at half the price, into the cache ---
@@ -626,14 +661,22 @@ def judge_saved(
         }
         try:
             if cid in inputs:
-                out = judge.answer(inputs[cid])
+                marked = judge.answer(inputs[cid])
             else:
-                out = refusal_marks(kp.points, kp.must_not_claim, r["answer"]["answer"])
+                text = r["answer"]["answer"]
+                marked = Marked(refusal_marks(kp.points, kp.must_not_claim, text))
         except JudgeError as err:
             row["failed"] = str(err)
         else:
-            row |= score(kp.points, out, answerable=item.answerable)
-            row["marks"] = out.model_dump(mode="json")
+            row |= score(
+                kp.points,
+                marked.out,
+                answerable=item.answerable,
+                not_found_scored=not marked.unscored,
+            )
+            row["marks"] = marked.out.model_dump(mode="json")
+            if marked.unscored:
+                row["not_found_unscored"] = list(marked.unscored)
             row["absence_point"] = next((i for i, p in enumerate(kp.points) if p.absence), None)
         rows.append(row)
         if on_case is not None:
@@ -661,15 +704,20 @@ def _numbers(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     if not rows:
         return out
     for name in (*METRICS_V2, "essential_coverage"):
-        values = [100 * r["metrics"][name] for r in rows]
+        values = [100 * r["metrics"][name] for r in rows if r["metrics"][name] is not None]
+        if not values:
+            out[name] = {"cases": 0, "value": None, "interval": None}
+            continue
         low, high = bootstrap_ci(values) if len(values) > 1 else (values[0], values[0])
         out[name] = {
+            "cases": len(values),
             "value": round(statistics.mean(values), 1),
             "interval": [round(low, 1), round(high, 1)],
         }
     out["wrong_claims"] = sum(len(r["wrong"]) for r in rows)
     out["invented"] = sum(r["metrics"]["invented"] or 0 for r in rows)
-    out["not_found"] = {v: sum(r["not_found"][v] for r in rows) for v in _verdicts()}
+    marked = [r["not_found"] for r in rows if r["not_found"] is not None]
+    out["not_found"] = {v: sum(m[v] for m in marked) for v in _verdicts()}
     return out
 
 
@@ -678,6 +726,7 @@ def summarize(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     categories = dict.fromkeys(r["category"] for r in good)
     return {
         "failed": [r["case"] for r in rows if "failed" in r],
+        "not_found_unscored": [r["case"] for r in good if "not_found_unscored" in r],
         "all": _numbers(good),
         "by_category": {c: _numbers([r for r in good if r["category"] == c]) for c in categories},
         # every unanswerable case, whatever its category (a release dialogue can be one)
@@ -689,7 +738,7 @@ def format_summary(judgments: Mapping[str, Any]) -> str:
     s, j = judgments["summary"], judgments["judge"]
     lines = [
         f"{judgments['run']} by {j['prompt_version']} ({j['model']}); percent, 95% interval",
-        f"{'':<16}{'n':>4}  {'fully correct':<20}{'completeness':<20}{'wrong claims':<20}"
+        f"{'':<16}{'n':>4}  {'fully correct':<22}{'completeness':<22}{'wrong claims':<22}"
         f"{'unneeded not found':<20}",
     ]
     rows = [("all", s["all"]), *s["by_category"].items(), ("unanswerable", s["unanswerable"])]
@@ -698,9 +747,12 @@ def format_summary(judgments: Mapping[str, Any]) -> str:
             continue
         cells = [
             f"{n[m]['value']:>5.1f} [{n[m]['interval'][0]:.0f}, {n[m]['interval'][1]:.0f}]"
+            f" n={n[m]['cases']}"
+            if n[m]["cases"]
+            else "-"
             for m in METRICS_V2
         ]
-        lines.append(f"{name:<16}{n['cases']:>4}  " + "".join(f"{c:<20}" for c in cells))
+        lines.append(f"{name:<16}{n['cases']:>4}  " + "".join(f"{c:<22}" for c in cells))
     lines.append(
         f"wrong claims: {s['all'].get('wrong_claims')}; invented features: "
         f"{s['all'].get('invented')}; 'not found' items: {s['all'].get('not_found')}"
@@ -709,6 +761,8 @@ def format_summary(judgments: Mapping[str, Any]) -> str:
         if "marks" in row and row.get("absence_point") is not None:
             mark = row["marks"]["points"][row["absence_point"]]
             lines.append(f"  {row['case']}: absence {mark['verdict']}: {mark['quote']!r}")
+    if s["not_found_unscored"]:
+        lines.append(f"'not found' part not scored: {', '.join(s['not_found_unscored'])}")
     if s["failed"]:
         lines.append(f"NOT SCORED (the judge failed): {', '.join(s['failed'])}")
     lines.append(f"judge cost ${j['cost_usd']:.4f}, {j['calls']} calls, {j['cached']} cached")
