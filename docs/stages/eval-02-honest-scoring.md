@@ -174,7 +174,7 @@ Two separate things, both by reading the code; the first was reproduced offline.
 - **Unscored:** structural-015 in run 3 (the judge twice joined two parts of the reference into one quote), and the "not found" part of conv-021 in run 3. Neither was asked again.
 - **These numbers are lower than the 74.4 of E2.5** on v1's 78 cases (68.2). That run had cached decisions and searches and was judged with judge-v2, so the two are not a before and after.
 
-**Proposed final gate limits.** The rule: the average minus two standard deviations between runs (plus, for a maximum), rounded away from the average. The deviation is the runs' own or the one estimated from how much each case moves, whichever is larger.
+**Final gate limits** (approved by the user, 2026-12-24). The rule: the average minus two standard deviations between runs (plus, for a maximum), rounded away from the average. The deviation is the runs' own or the one estimated from how much each case moves, whichever is larger.
 
 | Number | Average | Limit |
 |---|---|---|
@@ -193,10 +193,10 @@ Two separate things, both by reading the code; the first was reproduced offline.
 
 - **They are lower than the provisional ones** (fully correct 69 became 55). The provisional limits came from one easier, partly cached run; two of the three baseline runs would have failed them.
 - **A healthy run fails about 1% of the time** in a simulation that redraws each case from the three runs (it ignores drift shared by a whole run). The old gate's rate was about 12%.
-- **They catch large drops only.** A real loss of 10 points in fully correct answers passes about half the time. Three runs averaged would catch smaller ones, at three times the cost.
+- **The gate catches only large drops.** A real loss of 10 points in fully correct answers passes about half the time. **To judge a change, compare the same cases before and after:** `codegraph eval release-compare --before RUNS --after RUNS` gives paired differences with intervals, which remove the spread between questions.
 - **Sonnet has no limits yet:** one run says nothing about its spread. Before a release its numbers are read beside run 1's, and an invented feature it finds also blocks.
 - **Lost with judge-v1:** its faithfulness and citation-support scores. What remains on citations is checked by code and by the agent's own check.
-- `gate.yaml` still checks the v1 run. Switching it is a change of its own, after the limits are approved.
+- **In force since 2026-12-24:** `gate.yaml` checks `release-v2-baseline-1` with Haiku's marks and these limits. release-v1's gate is kept in `gate-v1.yaml` and still passes (`eval gate --file gate-v1.yaml`).
 
 **What it says about the agent** (for later work, nothing was changed): multi-hop answers are the weak spot, and the closing "Not found in the context" sentence, which the prompt demands for every `partial` answer, is unneeded more often than not.
 
@@ -243,11 +243,17 @@ Stop and ask before anything would pass it. Input tokens were counted on real re
 | E2.5 ✅ | Judge the saved answers with v1 and v2 | Paid, approved first; every changed case listed | medium |
 | E2.6 | Blind sheet | Graded by Claude with code checks; human review pending. Both models compared; the judge choice is provisional until the user's 12 | high |
 | E2.7 ✅ | Questions | 11 drafts for dev, 14 false premises, 10 dialogues, the held-out procedure; approved with the changed absence rule | high |
-| E2.8 | release-v2 and its gate | release-v2 frozen, with the drift check. The new bounds are provisional; `gate.yaml` still checks the v1 run until the baseline | high |
+| E2.8 ✅ | release-v2 and its gate | release-v2 frozen, with the drift check; `gate.yaml` checks it with the approved limits | high |
 | E2.9 ✅ | Baseline | Three uncached runs, both judges, the report command, the docs and the landing page; the final limits proposed | medium |
 
 ## For later retrieval work (recorded, not fixed)
 **The code graph misses functions passed as arguments.** `FastAPI.__init__` gives `request_validation_exception_handler` to `self.exception_handlers.setdefault(...)` (fastapi/applications.py:1030-1032), but the graph has no edge between them: `get_path` finds no path at any length or confidence, and the handler's only edges are an import into `fastapi.applications`, its module, and an import and a call in one docs example. Seen in A14, whose answer could not say where the handler is registered. The two handlers registered beside it are passed the same way. A REFERENCES edge for a function named as a call's argument may close it.
+
+## For later work on deployment (recorded, not fixed)
+Both were seen again when the refusal fix was merged (`fc5c14c`, 2026-12-24). They are the user's to schedule; the runbook lists them too ([docs/serving.md](../serving.md), "Known deployment issues").
+
+1. **`api` deploys from `main` without waiting for CI.** Railway started building `api` within seconds of the merge, while `main`'s CI was still running; `ui` waited. So a commit that fails CI on `main` can still go live on `api`, and for a few minutes a new `api` runs beside the old `ui`. **Why it is so:** with Wait for CI on, Railway holds `api` until every GitHub run on the commit ends. The nightly update is such a run and itself waits for `api`, so the two block each other. **Until it is fixed:** merge only when the pull request's checks are green.
+2. **Every deploy signs all users out.** The UI keeps its sessions in the container (`NICEGUI_STORAGE_PATH=/tmp/nicegui`), and a deploy of `ui` replaces the container. The API's own sessions (30 days, in Postgres) survive, but the browser can no longer be matched to them, so each user needs a new sign-in link.
 
 ## Not certain yet
 - Whether the 15 cases with changed gold code still have right reference answers on 0.168.4.

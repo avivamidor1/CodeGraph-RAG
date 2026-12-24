@@ -212,6 +212,13 @@ Langfuse Cloud. The whole setup, with every variable, is [deploy/railway.md](../
 - **Limits:** 10 users, $0.30 each, $1 a day in all, one question at a time for each user, 5 access
   or sign-in requests an hour from one address (a whole household shares one).
 
+### Known deployment issues
+Recorded on 2026-12-24, not fixed. Details: [eval-02](stages/eval-02-honest-scoring.md), "For later work on deployment".
+
+- **`api` deploys from `main` without waiting for CI**, because the nightly update and Railway's Wait for CI would
+  block each other. Merge only when the pull request's checks are green.
+- **Every deploy of `ui` signs all users out**: its sessions are kept in the container.
+
 ### The nightly update
 `.github/workflows/nightly-index.yml` asks at 05:07 in Israel whether FastAPI has a release newer than
 the served one, and stops there at no cost when it has not. Otherwise it runs
