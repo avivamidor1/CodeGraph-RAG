@@ -486,6 +486,13 @@ def test_names_that_were_not_found_reach_the_model_and_the_record() -> None:
     ]
 
 
+def test_what_the_real_thing_does_is_asked_for_in_one_sentence() -> None:
+    """Left open, it invited side details, and one was wrong (conv-020, 2026-12-25)."""
+    model = ScriptedModel(SAID)
+    make_generate(model, LINES, commit=COMMIT)(answer_state({"h": "relevant"}, True), node_call())
+    assert "then, in one sentence, what the real thing does instead" in model.seen[0][0].content
+
+
 def test_a_question_whose_names_all_exist_gets_no_lookup_block() -> None:
     model = ScriptedModel(SAID)
     make_generate(model, LINES, commit=COMMIT, names=Names(("path", "found", "")))(

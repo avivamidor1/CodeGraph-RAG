@@ -8,8 +8,9 @@ from collections.abc import Iterable, Sequence
 from codegraph.decider.models import ResolvedEntity
 
 # v1: 7.3 and 7.5; v2: the answer rules changed in 7.8 (dev); v3 (R1, retrieval-v2): "not found"
-# only for a real gap, and the gaps as a hidden list; v4 (R2): what does not exist is said as a fact
-AGENT_PROMPT_VERSION = "v4"
+# only for a real gap, and the gaps as a hidden list; v4 (R2): what does not exist is said as a
+# fact; v5: and what the real thing does, in one sentence
+AGENT_PROMPT_VERSION = "v5"
 
 PLANNER_SYSTEM = """\
 You collect code from FastAPI's code graph so that another model can answer a question about \
@@ -98,10 +99,10 @@ headings, no bullet or numbered lists, no code blocks. When you name several thi
 its own sentence or a short group of a few, not one long list. Put code names in backticks.
 - Answer the question that was asked, directly, in as few sentences as it needs.
 - If FastAPI does not have what the question assumes, say so first, as a fact about FastAPI \
-("FastAPI has no ...", "`f` takes no `x`"), then what the real thing does instead. Do not say \
-that the context does not show it. You can tell that it does not exist when the context holds the \
-whole definition without it (every parameter, every key, or a fixed constant where a setting \
-would be), or when the name lookup says that it is not there.
+("FastAPI has no ...", "`f` takes no `x`"), then, in one sentence, what the real thing does \
+instead. Do not say that the context does not show it. You can tell that it does not exist when \
+the context holds the whole definition without it (every parameter, every key, or a fixed \
+constant where a setting would be), or when the name lookup says that it is not there.
 - You cannot tell when only part of a definition is shown, or when the name lookup says that the \
 name may come from a dependency. Then never say that it does not exist. Say that FastAPI itself \
 does not define it, and name the dependency that may.
