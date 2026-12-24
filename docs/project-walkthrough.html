@@ -54,7 +54,6 @@ code { overflow-wrap: anywhere; }
 .side li a { display: block; padding: .3rem .6rem; margin-left: -.6rem; color: var(--ink); text-decoration: none; border-radius: 5px; font-size: .96rem; }
 .side li a:hover { background: var(--sunk); }
 .side li a[aria-current] { background: var(--panel); font-weight: 600; }
-.side p { font-size: .87rem; line-height: 1.45; color: var(--muted); margin: 0 0 1rem; }
 main { padding: 2.25rem 2.25rem 6rem 1.25rem; min-width: 0; }
 main > header, section { max-width: 66rem; }
 h1 { font-size: clamp(2.1rem, 4vw, 3.1rem); line-height: 1.08; letter-spacing: -.022em; font-weight: 700; margin: 0 0 1rem; }
@@ -150,6 +149,12 @@ button:disabled { opacity: .4; cursor: default; }
 .answer { background: var(--sunk); border-radius: 7px; padding: .85rem 1rem; margin: .6rem 0; font-size: .98rem; line-height: 1.6; max-width: 50rem; white-space: pre-line; } .answer mark { background: var(--mark); color: inherit; border-radius: 2px; font-family: var(--code); font-size: .8em; overflow-wrap: anywhere; }
 .stepbody table { margin: .5rem 0 1rem; font-size: .93rem; }
 .paths { display: flex; flex-wrap: wrap; gap: .4rem; padding: 1rem 1.25rem 0; }
+.seq .lane text { fill: var(--ink); font-size: 13.5px; font-weight: 600; } .seq .lane rect { fill: var(--sunk); } .seq .lane line { stroke: var(--line); stroke-dasharray: 3 4; }
+.seq .m { cursor: pointer; } .seq .m text { fill: var(--ink); font-size: 12.6px; paint-order: stroke; stroke: var(--panel); stroke-width: 5px; stroke-linejoin: round; } .seq .m path { fill: none; stroke: var(--muted); stroke-width: 1.7; }
+.seq .m .row { fill: transparent; } .seq .m:hover .row { fill: var(--sunk); } .seq .m.on .row { fill: var(--mark); } .seq .m.on text { stroke: none; } .seq .m:focus { outline: none; } .seq .m:focus-visible .row { fill: var(--mark); }
+.purse { padding: 1rem 1.25rem .25rem; } .purse .whole { display: flex; gap: 2px; height: 28px; max-width: 44rem; } .purse .whole i { border-radius: 4px; background: var(--c); } .purse ul { list-style: none; padding: 0; margin: .6rem 0 0; display: flex; flex-wrap: wrap; gap: .2rem 1.4rem; font-size: .95rem; }
+.find { display: block; width: min(100%, 26rem); font: 400 1rem var(--sans); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: .55rem .8rem; margin: 1rem 0 .4rem; }
+#places table { min-width: 48rem; } #places td, #places th { font-size: .94rem; } #places code { font-size: .8rem; }
 .gate .chart { max-width: 52rem; margin: 1.5rem 0; }
 .sources { color: var(--muted); font-size: .93rem; line-height: 1.5; margin-top: 1.5rem !important; }
 
@@ -167,7 +172,6 @@ button:disabled { opacity: .4; cursor: default; }
 <nav class="side" aria-label="Chapters">
   <strong>How CodeGraph RAG works</strong>
   <ol id="toc"></ol>
-  <p id="pending"></p>
   <button type="button" id="theme">Switch theme</button>
 </nav>
 <main>
@@ -408,6 +412,124 @@ button:disabled { opacity: .4; cursor: default; }
   </ul>
   <p class="sources">The guide to the questions: <a href="../evals/README.md"><code>evals/README.md</code></a>. The minimums: <a href="../evals/fastapi-0124309/gate.yaml"><code>gate.yaml</code></a>. How the release test was put together: <a href="stages/eval-01-release-dataset.md">Eval 1</a>.</p>
 </section>
+
+<section id="request" data-title="A request in production">
+  <h2>A request in production</h2>
+  <p>The agent answers questions. Everything around it decides who may ask, makes sure nobody spends more than they should, and shows progress while they wait. This is one question on the live site, from top to bottom. Select any line for the detail.</p>
+  <div class="figure" id="fig-seq"><div class="scroll seq"></div><div class="below" aria-live="polite"></div></div>
+  <p>The UI makes none of these decisions. It passes on who the visitor is and shows what comes back, so replacing it would not weaken a single rule. The API has no public address at all: only the UI can reach it.</p>
+  <h3>What can say no</h3>
+  <p>The checks run in this order, and each one happens before any money is spent.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Check</th><th>Limit</th><th>What the visitor reads</th></tr></thead>
+    <tbody>
+      <tr><th>Is this the UI, and is the person signed in?</th><td>A session of 30 days, unless access was withdrawn</td><td>Your session has ended. Sign in again.</td></tr>
+      <tr><th>Is the index ready?</th><td>Not while it is being updated</td><td>The index is being updated.</td></tr>
+      <tr><th>Is there room in this conversation?</th><td>20 questions, kept for 24 hours</td><td>This conversation is full: start a new one.</td></tr>
+      <tr><th>Too many questions in a minute?</th><td>10 for each person</td><td>Too many requests for now.</td></tr>
+      <tr><th>Is there money left today, for everyone together?</th><td>$1.00 a day</td><td>Today's spending limit is reached.</td></tr>
+      <tr><th>Is another question of theirs still running?</th><td>One at a time</td><td>Another question of yours is still being answered.</td></tr>
+      <tr><th>Does this person have money left?</th><td>$0.30 in all, unless the admin adds more</td><td>Your budget for this demo is used up.</td></tr>
+      <tr><th>Is a place free to run it?</th><td>4 at once and 4 waiting, for up to 15 seconds</td><td>The service is busy.</td></tr>
+    </tbody>
+  </table></div>
+  <h3>How a budget cannot be cheated</h3>
+  <p>The price of a question is only known when it is finished. Checking the balance first and charging later would let someone open ten tabs and start ten questions on the same last cent. So the API first <strong>holds</strong> $0.03, more than three times the dearest question measured, and settles the real price at the end. Take a person who has spent $0.12 of their $0.30:</p>
+  <div class="figure" id="fig-purse"><div class="paths" role="group" aria-label="What happens"></div><div class="purse"></div><div class="below" aria-live="polite"></div></div>
+  <h3>Follow-up questions</h3>
+  <p>The agent has no memory. It answers each question on its own, which is how it was measured. So a follow-up is first made complete, and only then given to the agent. A real one from the evaluation:</p>
+  <div class="tablewrap"><table><tbody>
+    <tr><th>First question</th><td>How does OAuth2PasswordBearer get the token out of a request, and what happens when there is none?</td></tr>
+    <tr><th>Follow-up</th><td>And how does <strong>that scheme</strong> end up in the OpenAPI document, both under components.securitySchemes and in each operation's security list?</td></tr>
+    <tr><th>What the agent gets</th><td>And how does <strong>OAuth2PasswordBearer</strong> end up in the OpenAPI document, both under components.securitySchemes and in each operation's security list?</td></tr>
+  </tbody></table></div>
+  <p>Claude Haiku lists the words that point back at the conversation, and ordinary code decides. If there are none, the question goes through exactly as typed, whatever the model wrote. An earlier version let the model decide and it "improved" questions that were already complete. The answer shows how the question was understood, with a button to ask it as typed.</p>
+  <p class="sources">Code: <a href="../src/codegraph/api/app.py"><code>api/app.py</code></a>, <a href="../src/codegraph/api/budget.py"><code>api/budget.py</code></a>, <a href="../src/codegraph/conversation/condenser.py"><code>conversation/condenser.py</code></a>. Running it day to day: <a href="serving.md">the runbook</a>. The limits are the live site's. A load test was never run, so how it behaves when every place is taken rests on unit tests.</p>
+</section>
+
+<section id="access" data-title="How people get in">
+  <h2>How people get in</h2>
+  <p>There are no passwords. A person asks with an email address, you approve, and a personal link signs them in. Select a state to see what it means and what can change it.</p>
+  <div class="figure" id="fig-access"><div class="scroll"></div><div class="below" aria-live="polite"></div></div>
+  <h3>What makes the links safe</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Risk</th><th>What is done about it</th></tr></thead>
+    <tbody>
+      <tr><th>Someone else finds the link later</th><td>It works once. The approval link lasts 7 days, a sign-in link 30 minutes, and a newer one cancels the older</td></tr>
+      <tr><th>A mail scanner opens it first</th><td>Opening the page does nothing. Only pressing its button uses the link</td></tr>
+      <tr><th>The database leaks</th><td>It holds only a fingerprint of each link and session, which cannot be turned back into one</td></tr>
+      <tr><th>Someone tests which addresses have access</th><td>The reply is the same for every address, and never comes in under a second. Without that delay, known addresses took visibly longer</td></tr>
+      <tr><th>Someone floods the form</th><td>5 requests an hour from one connection, 3 a day for one address, 50 people waiting at most</td></tr>
+      <tr><th>A page steals the session</th><td>The browser never gets it. It holds a signed cookie, and the session itself stays on the UI's server</td></tr>
+      <tr><th>Someone must be removed</th><td>Revoking ends their sessions and unused links at once</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Who holds what</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Place</th><th>Holds</th></tr></thead>
+    <tbody>
+      <tr><th>The browser</th><td>A signed cookie that says which visitor this is</td></tr>
+      <tr><th>The UI's server</th><td>The visitor's session, and the UI's own key to the API. Publishing a new version of the UI clears the sessions, so everyone signs in again</td></tr>
+      <tr><th>The API</th><td>The keys to Claude, Jev, Voyage, the database and email. Fingerprints of the keys it accepts</td></tr>
+      <tr><th>The database</th><td>People, their status and budget, every charge, their conversations, and fingerprints of links and sessions</td></tr>
+    </tbody>
+  </table></div>
+  <p>You are the admin because your address is in the API's settings. The admin page, the command line (<code>codegraph users</code>) and the API share one set of rules. Up to 10 people can have access, and you are not counted.</p>
+  <p class="sources">Code: <a href="../src/codegraph/api/accounts.py"><code>api/accounts.py</code></a>, <a href="../src/codegraph/api/auth.py"><code>api/auth.py</code></a>, <a href="../src/codegraph/api/store.py"><code>api/store.py</code></a>. The threats that were considered: <a href="stages/stage-12-public-demo.md">Stage 12</a>.</p>
+</section>
+
+<section id="nightly" data-title="Staying up to date">
+  <h2>Staying up to date</h2>
+  <p>FastAPI changes often. The live site follows it without anyone touching it, which takes three things: updating the index cheaply, a nightly job that can be trusted to run alone, and a way to undo.</p>
+  <h3>Updating an index instead of rebuilding it</h3>
+  <p>Most of FastAPI is the same from one release to the next. This is what happened to the chunks between 0.165.2 and 0.166.0:</p>
+  <figure class="chart" id="c-update" style="margin:1.5rem 0;max-width:52rem"></figure>
+  <p>The surprise is the second group. Those 879 chunks did not change at all, but they moved down their file because something was added above them. The header in front of each chunk names its line numbers, so its header text is new and has to be embedded again. Leaving line numbers out was tested. It would make updates three to five times cheaper, but did not improve search and leaned slightly worse, so they stayed.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>What happened to a chunk</th><th>What is done</th></tr></thead>
+    <tbody>
+      <tr><th>Nothing</th><td>Only its release label changes</td></tr>
+      <tr><th>It moved within its file</th><td>New vectors for the version with a header. The ones for the source alone are kept</td></tr>
+      <tr><th>Its code changed</th><td>All four vectors are made again</td></tr>
+      <tr><th>It moved to another file</th><td>Counts as one removed and one added, but the vectors of its source are found and reused</td></tr>
+      <tr><th>It was deleted</th><td>Removed, and only after everything new has been written</td></tr>
+    </tbody>
+  </table></div>
+  <p>An update marks the index as unfinished before it starts and removes the mark last. If it crashes halfway, running it again finds the mark and completes the job. The code graph is simply rebuilt. That takes about three seconds, and a change in one file can alter what a call in another file means.</p>
+  <h3>The nightly job</h3>
+  <p>It runs on GitHub's machines, which start empty each time. What the site serves is recorded in one place only: two settings on Railway, the address of an archive and its checksum. Pick a situation to see how far the job gets.</p>
+  <div class="figure" id="fig-nightly"><div class="paths" role="group" aria-label="Situations"></div><div class="scroll"></div><div class="below" aria-live="polite"></div></div>
+  <p>Everything before the switch leaves the site alone. It is scheduled for 05:07 in Israel, but GitHub starts such jobs when it can: the first scheduled run, on 24 December, began at 12:04.</p>
+  <h3>The first real update, and why it failed twice</h3>
+  <p>This is worth knowing, because both mistakes were in places the tests could not see.</p>
+  <ol>
+    <li><strong>Two systems waited for each other.</strong> Railway was set to deploy only after GitHub's checks had finished. The nightly job is itself one of those checks, and it was waiting for Railway. The setting is now off for the API, and the job recognizes this case.</li>
+    <li><strong>The label said one thing and the contents another.</strong> When Qdrant restores a copy over an existing collection, it replaces the entries but keeps the old description. The API saw the old release's name and refused to serve. Going back trusted the same label and restored nothing. The rehearsal had missed it because it restored into an empty collection. Now the old collection is deleted first, and the API also compares the number of entries.</li>
+  </ol>
+  <p>After the fix, the site moved to 0.168.4 in a run of 92 seconds. The update itself had cost $0.068.</p>
+  <h3>What runs on the live site</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Railway service</th><th>What it is</th><th>Reachable from</th><th>When it is redeployed</th></tr></thead>
+    <tbody>
+      <tr><th><code>ui</code></th><td>The NiceGUI interface</td><td>The Internet</td><td>Everyone is signed out</td></tr>
+      <tr><th><code>api</code></th><td>The API and the agent, with the bundle on its disk</td><td>The other services</td><td>Answers in progress get 30 seconds to finish, then it is away for a moment</td></tr>
+      <tr><th><code>qdrant</code></th><td>The search index</td><td>The other services</td><td>Search is away for a moment</td></tr>
+      <tr><th><code>db-backup</code></th><td>A copy of the database every night, the last 7 kept</td><td>Nothing</td><td>Nothing is interrupted</td></tr>
+    </tbody>
+  </table></div>
+  <p>Merging to <code>main</code> starts a deployment. CI must be green before you merge, since the API does not wait for it. When the API starts, it checks that it has the archive its settings name. If not, it downloads it, verifies the checksum, restores the index into Qdrant, and only then starts answering.</p>
+  <p class="sources">Code: <a href="../src/codegraph/incremental.py"><code>incremental.py</code></a>, <a href="../src/codegraph/serving/nightly.py"><code>serving/nightly.py</code></a>, <a href="../src/codegraph/serving/bootstrap.py"><code>serving/bootstrap.py</code></a>, <a href="../.github/workflows/nightly-index.yml"><code>nightly-index.yml</code></a>. Every setting on Railway: <a href="../deploy/railway.md"><code>deploy/railway.md</code></a>. What to do when the job fails: <a href="serving.md">the runbook</a>.</p>
+</section>
+
+<section id="places" data-title="Where things are">
+  <h2>Where things are</h2>
+  <p>Type a word to narrow the list, such as "budget", "rerank" or "citation".</p>
+  <label for="find" class="meta">Find</label>
+  <input class="find" id="find" type="search" autocomplete="off">
+  <p class="meta" id="found" aria-live="polite"></p>
+  <div class="tablewrap"><table><thead><tr><th>What</th><th>Code</th><th>Tests</th><th>Decided in</th><th>Try it</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <p class="sources">Commands start with <code>uv run codegraph</code>. Those marked "paid" call AI services and cost a little. All settings and their defaults are in <a href="../src/codegraph/config/settings.py"><code>config/settings.py</code></a>.</p>
+</section>
 </main>
 </div>
 <div class="tip" role="status"></div>
@@ -593,7 +715,7 @@ const STAGES = [
     Skipped: "The idea was to run everything on another library without tuning. Until that is done, nothing shows that the scores carry over to other code."}, "stage-11-generalization"],
   ["12", "22 Dec", "The public site", "Live at codegraph.autofiy.app, for up to 10 approved people.", {
     Built: "Access requests, admin approval, sign-in by emailed link, a $0.30 budget for each person, and hosting on Railway with a nightly database backup. The agent did not change.",
-    Then: "On 23 December the nightly update was added, and it moved the site to FastAPI 0.168.4. The first switch failed; the job was fixed the same day."}, "stage-12-public-demo"],
+    Then: "On 23 December the nightly update was added, and it moved the site to FastAPI 0.168.4. The first two tries failed; both causes were fixed the same day."}, "stage-12-public-demo"],
   ["13", "Now", "Documentation", "The README for others, and this page for you.", {
     Found: "While checking the facts for this page: the costs and times reported for D* came from runs that reused stored results, so they looked better than they were. They have been corrected."}, "stage-13-documentation"],
 ];
@@ -850,11 +972,171 @@ CALLS     OAuth2AuthorizationCodeBearer.__call__       line 644</pre><p>Its own 
   hover(host);
 })();
 
+/* --- Chapter 8 ----------------------------------------------------------------------------- */
+(() => {
+  const fig = $("#fig-seq"), below = $(".below", fig);
+  const lanes = [["Browser", 70], ["UI", 245], ["API", 440], ["Database", 625], ["Agent", 790], ["AI models", 950]];
+  const M = [
+    [0, 1, "the question", "The question is typed", "The page keeps an open connection to the UI's server, so text travels both ways without reloading."],
+    [1, 2, "question, key, session", "The UI passes it on", "It sends three things with the question: its own key, which proves it is the UI; the visitor's session, which says who is asking; and the visitor's address, used only for limits. The visitor never sees the key."],
+    [2, 2, "eight checks", "May this run?", "The checks in the table below, in order. The first that fails ends the request with a clear reason, before anything is spent. The two about the person's own money are made together with the next step, so nothing can slip in between."],
+    [2, 3, "hold $0.03", "Hold the money", "The database holds $0.03 of the person's budget in one indivisible step. A second question from the same person finds the hold and is refused. This works even if two arrive in the same instant, because the database itself allows only one hold for each person."],
+    [2, 5, "complete the follow-up", "Make a follow-up complete", "Only when there are earlier questions in the conversation. Claude Haiku sees the last three and replaces words like \"it\" with what they stand for."],
+    [2, 1, "how it was understood", "Say how it was understood", "The completed question is shown right away, so a misunderstanding is visible before the answer arrives."],
+    [2, 4, "start, on its own thread", "Start the agent", "Each question runs on one thread from start to end. If the visitor closes the tab, or two minutes pass, the reply stops but the run finishes. That way its cost is known and its record is complete."],
+    [4, 5, "search, grade, write, check", "The agent works", "The workflow from the earlier chapters. This is where nearly all the time and money goes."],
+    [4, 1, "a line after each step", "Show progress", "\"Choosing a route\", \"Querying the code graph\", \"Writing the answer\". The API sends a message as each step ends, over the same open reply."],
+    [2, 3, "save it, charge the real cost", "Save and settle", "The question and answer are saved, the hold is released, and the real cost is charged. This happens before the answer is sent, so the balance shown next to it is already right."],
+    [2, 1, "the answer", "Send the answer", "The text, its status, each citation with the code it points at, the part of the code graph that was used, the cost and the time."],
+    [1, 0, "text, citations, graph", "Show it", "Selecting a citation asks the API for those exact lines, from the same release the answer was written about. Only files in the index can be opened this way."],
+  ];
+  const top = 58, H = 37, h = top + M.length * H + 14;
+  let g = `<svg viewBox="0 0 1026 ${h}" role="group" aria-label="One question through the system"><defs><marker id="seqa" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="arrow" d="M0 0L8 4L0 8z"/></marker></defs>`;
+  g += lanes.map(([n, x]) => `<g class="lane"><line x1="${x}" x2="${x}" y1="40" y2="${h - 6}"/><rect x="${x - 58}" y="8" width="116" height="30" rx="6"/><text x="${x}" y="28" text-anchor="middle">${n}</text></g>`).join("");
+  g += M.map(([a, b, t, title], i) => {
+    const y = top + i * H, x1 = lanes[a][1], x2 = lanes[b][1], own = a === b, dir = x2 > x1 ? 1 : -1;
+    const line = own ? `M${x1} ${y + 14}h26v14h-22` : `M${x1 + 3 * dir} ${y + 26}H${x2 - 3 * dir}`;
+    return `<g class="m" role="button" tabindex="0" aria-label="${title}" data-i="${i}"><rect class="row" x="4" y="${y}" width="1018" height="${H - 1}" rx="5"/><path d="${line}" marker-end="url(#seqa)"/><text x="${own ? x1 + 36 : (x1 + x2) / 2}" y="${own ? y + 25 : y + 18}" text-anchor="${own ? "start" : "middle"}">${t}</text></g>`;
+  }).join("");
+  $(".scroll", fig).innerHTML = g + "</svg>";
+  const show = i => { $$(".m", fig).forEach((m, j) => m.classList.toggle("on", i === j)); below.innerHTML = `<h4>${M[i][3]}</h4><p>${M[i][4]}</p>`; };
+  $$(".m", fig).forEach(m => { m.addEventListener("click", () => show(+m.dataset.i)); m.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(+m.dataset.i); } }); });
+  show(3);
+
+  const P = $("#fig-purse"), pb = $(".below", P), row = $(".paths", P);
+  const S = [ /* title, spent, held, text */
+    ["Before", 120, 0, "Nothing is running. $0.18 can be used."],
+    ["While it runs", 120, 30, "The hold makes only $0.15 available. If less than $0.03 were left, the question would be refused."],
+    ["It ends normally", 129, 0, "The question cost $0.009. The hold is gone and only the real price is charged."],
+    ["The tab is closed", 129, 0, "Nothing special happens. The run finishes, and it is charged what it cost, because the models were paid either way."],
+    ["Two at once", 120, 30, "The second question is refused with \"Another question of yours is still being answered\". The first is not affected."],
+    ["The server crashes", 150, 0, "The real cost is lost. After twelve minutes the hold is taken for lost and charged in full, $0.03. The rule is that doubt is never free, since otherwise crashes would be."],
+    ["The price is unknown", 150, 0, "If a model reports a name that has no price in the settings, the hold is charged and the admin gets an email, at most once a day."],
+  ];
+  const usd = m => "$" + (m / 1000).toFixed(m % 10 ? 3 : 2);
+  row.innerHTML = S.map(([t], i) => `<button type="button" data-i="${i}">${t}</button>`).join("");
+  const pay = i => {
+    const [t, spent, held, d] = S[i], left = 300 - spent - held, parts = [["spent", spent, "var(--text-side)"], ["held", held, "var(--graph-side)"], ["left", left, "var(--line)"]].filter(x => x[1]);
+    $(".purse", P).innerHTML = `<div class="whole" role="img" aria-label="${parts.map(([n, v]) => `${usd(v)} ${n}`).join(", ")}">${parts.map(([, v, c]) => `<i style="--c:${c};flex:${v}"></i>`).join("")}</div><ul>${parts.map(([n, v, c]) => `<li class="key" style="--c:${c}"><i></i>${usd(v)} ${n}</li>`).join("")}</ul>`;
+    pb.innerHTML = `<h4>${t}</h4><p>${d}</p>`; $$("button", row).forEach((b, j) => b.setAttribute("aria-pressed", i === j));
+  };
+  row.addEventListener("click", e => { const b = e.target.closest("button"); if (b) pay(+b.dataset.i); }); pay(1);
+})();
+
+/* --- Chapter 9 ----------------------------------------------------------------------------- */
+(() => {
+  const fig = $("#fig-access"), below = $(".below", fig);
+  const N = {
+    none: ["Unknown", ["no record"], 14, 130, 130, 54, "Anyone. They can read the landing page and its six recorded answers, and send one request with their address."],
+    pending: ["Waiting", ["asked for access"], 230, 130, 150, 54, "The address is stored and you get one email with a link to the admin page. Asking again changes nothing. The person is told only that the request was received."],
+    approved: ["Approved", ["has a place, $0.30"], 500, 130, 168, 54, "They have one of the 10 places and get an email with a link that works for 7 days. Counting the places and taking one is a single step, so two approvals at the same moment cannot both take the last."],
+    session: ["Signed in", ["for 30 days"], 830, 130, 150, 54, "Pressing the button on the link's page starts a session. When it ends, they ask for a new link themselves, with no help from you. Signing out ends it at once."],
+    rejected: ["Rejected", ["gets a short email"], 230, 254, 150, 54, "They are told by email. The record stays, so asking again does not bring a new notice to you. You can still approve them later."],
+    revoked: ["Revoked", ["access withdrawn"], 500, 254, 168, 54, "Their sessions and unused links stop working at once, and no email is sent. Their history stays. Restoring gives the place back if one is free, and they then ask for a sign-in link."],
+  };
+  const E = [["none", "pending", "asks", "r", "l"], ["pending", "approved", "you approve", "r", "l"], ["approved", "session", "uses a link", "r-10", "l-10"], ["session", "approved", "ends", "l12", "r12"], ["pending", "rejected", "you reject", "b", "t"], ["approved", "revoked", "you revoke", "b-24", "t-24"], ["revoked", "approved", "you restore", "t30", "b30"]];
+  const labels = {"none>pending": [187, 148, "middle"], "pending>approved": [440, 148, "middle"], "approved>session": [749, 138, "middle"], "session>approved": [749, 186, "middle"], "pending>rejected": [313, 224, "start"], "approved>revoked": [552, 224, "end"], "revoked>approved": [622, 224, "start"]};
+  diagram($(".scroll", fig), {w: 1000, h: 322, label: "The states of a person's access", nodes: Object.entries(N).map(([id, [t, s, x, y, w, h]]) => ({id, t, s, x, y, w, h})),
+    edges: E.map(([a, b, l, from, to]) => ({a, b, l, from, to, at: labels[a + ">" + b].slice(0, 2), anchor: labels[a + ">" + b][2]})).concat([
+      {a: "none", b: "approved", from: "t", to: "t", via: [[79, 60], [584, 60]], l: "you invite someone directly", at: [330, 52]},
+      {a: "rejected", b: "approved", from: "r", to: "l18", via: [[440, 281], [440, 175]], dash: true, l: "approve later", at: [388, 300], anchor: "start"}]),
+    onPick: id => { below.innerHTML = `<h4>${N[id][0]}</h4><p>${N[id][6]}</p>`; }});
+  below.innerHTML = "<h4>Six states, and you decide between them</h4><p>The visitor asks, signs in and signs out. Every other change is yours, and each one is written to a history.</p>";
+})();
+
+/* --- Chapter 10 ---------------------------------------------------------------------------- */
+(() => {
+  /* one whole, split into parts (0.165.2 to 0.166.0, measurements-9.7.json) */
+  const parts = [["Unchanged", 9157, "var(--line)"], ["Only moved", 879, "var(--text-side)"], ["Changed", 102, "var(--graph-side)"], ["New", 66, "var(--model-side)"]], all = 10204;
+  $("#c-update").innerHTML = `<h4>What a release changes</h4><p class="what">The 10,204 chunks of FastAPI 0.166.0, compared with 0.165.2. Another 22 were removed.</p><div style="display:flex;gap:2px;height:28px" role="img" aria-label="${parts.map(([n, v]) => n + " " + v).join(", ")}">${parts.map(([n, v, c]) => `<i class="hit" data-tip="${n}: ${v.toLocaleString("en")} chunks" style="flex:${v};min-width:5px;background:${c};border-radius:4px"></i>`).join("")}</div><div class="legend" style="margin:.7rem 0 0">${parts.map(([n, v, c]) => `<span class="key" style="--c:${c}"><i></i>${n}: ${v.toLocaleString("en")} (${(100 * v / all).toFixed(1)}%)</span>`).join("")}</div><p class="what" style="margin:.7rem 0 0">Embedded again: 1,157 texts for $0.056, against 19,431 texts and $0.41 for a full build.</p>`;
+  hover($("#c-update"));
+
+  const fig = $("#fig-nightly"), below = $(".below", fig);
+  const svg = diagram($(".scroll", fig), {w: 1026, h: 290, label: "The nightly job and its exits", nodes: [
+    {id: "check", x: 8, y: 110, w: 122, h: 54, t: "Compare", s: ["newer release?"]}, {id: "price", x: 162, y: 110, w: 122, h: 54, t: "Price it", s: ["limit $0.25"]},
+    {id: "update", x: 316, y: 110, w: 122, h: 54, t: "Update", s: ["a working copy"], c: "text"}, {id: "test", x: 470, y: 110, w: 122, h: 54, t: "Test", s: ["restore, search"]},
+    {id: "publish", x: 624, y: 110, w: 122, h: 54, t: "Publish", s: ["GitHub release"]}, {id: "switch", x: 778, y: 110, w: 108, h: 54, t: "Switch", s: ["two settings"]},
+    {id: "live", x: 916, y: 110, w: 102, h: 54, t: "Live", s: ["email to you"]},
+    {id: "quiet", x: 8, y: 14, w: 122, h: 44, t: "Stop", s: ["no email, $0"]}, {id: "stop", x: 316, y: 226, w: 276, h: 48, t: "Stop, email to you", s: ["the site was never touched"]}, {id: "back", x: 758, y: 226, w: 190, h: 48, t: "Switch back, email", s: ["the old release returns"]},
+  ], edges: [["check", "price"], ["price", "update"], ["update", "test"], ["test", "publish"], ["publish", "switch"], ["switch", "live"]].map(([a, b]) => ({a, b, from: "r", to: "l"})).concat([
+    {a: "check", b: "quiet", from: "t", to: "b"}, {a: "price", b: "stop", from: "b", to: "l", via: [[223, 250]]}, {a: "update", b: "stop", from: "b", to: "t-77"}, {a: "test", b: "stop", from: "b", to: "t77"},
+    {a: "switch", b: "back", from: "b", to: "t-21"}, {a: "check", b: "switch", from: "t40", to: "t", via: [[109, 82], [832, 82]], dash: true, l: "retry, by hand", at: [470, 76]}])});
+  const S = [
+    ["Nothing new", "check>quiet", "Most nights. The job compares the newest FastAPI release with the one in the live archive's name, and ends in under half a minute."],
+    ["A normal update", "check>price price>update update>test test>publish publish>switch switch>live", "The live archive is restored on GitHub's machine and moved to the new release. The result is packed, unpacked again and searched with four questions whose answers are known. Three must succeed. Then it is published, the two settings change, Railway restarts the API, and the job asks the public site which release it serves."],
+    ["Too expensive", "check>price price>stop", "An update costs a few cents. If the price comes to more than $0.25, something is unusual, most likely a change to the chunker that makes every chunk new. Nothing is paid, and a person decides."],
+    ["Something looks wrong", "check>price price>update update>test test>stop", "The new index has far more or far fewer entries than the old one, cannot be loaded, or fails its test questions. It is never published."],
+    ["The site does not come up", "check>price price>update update>test test>publish publish>switch switch>back", "If Railway's deployment fails, or the site does not report the new release within five minutes of it, the old settings go back and the job waits until the old release is confirmed. If that fails too, the email says so in capitals."],
+    ["Trying again", "check>switch switch>live", "An archive that was published but did not go live is left alone on later nights. Otherwise a bad one would take the site down every night. Once you know why, you start the job by hand with \"retry\", and it uses the archive that is already there."],
+  ];
+  const row = $(".paths", fig); row.innerHTML = S.map(([t], i) => `<button type="button" data-i="${i}">${t}</button>`).join("");
+  const show = i => {
+    const used = new Set(S[i][1].split(" ")), nodes = new Set([...used].flatMap(e => e.split(">")));
+    $$(".e", svg).forEach(e => e.classList.toggle("off", !used.has(e.dataset.a + ">" + e.dataset.b))); $$(".n", svg).forEach(n => n.classList.toggle("off", !nodes.has(n.dataset.id)));
+    $$("button", row).forEach((b, j) => b.setAttribute("aria-pressed", i === j)); below.innerHTML = `<h4>${S[i][0]}</h4><p>${S[i][2]}</p>`;
+  };
+  row.addEventListener("click", e => { const b = e.target.closest("button"); if (b) show(+b.dataset.i); }); show(1);
+})();
+
+/* --- Chapter 11 ---------------------------------------------------------------------------- */
+(() => {
+  /* what, module under src/codegraph (or a path from the repo's root with /), tests, stage file, command, extra words to find it by */
+  const R = [
+    ["Cutting code into chunks", "ingestion/python_chunker.py", "test_python_chunker, test_splitting", "stage-01-parsing-chunking", "chunk --check", "tree-sitter parse split part"],
+    ["Cutting documentation", "ingestion/markdown_chunker.py", "test_markdown_chunker", "stage-01-parsing-chunking", "", "markdown docs headings"],
+    ["The header in front of a chunk", "ingestion/header.py", "test_header", "stage-01-parsing-chunking", "", "context line numbers"],
+    ["Counting words (BM25)", "retrieval/bm25.py", "test_bm25", "stage-03-hybrid-retrieval", "", "tokens keyword sparse"],
+    ["Embeddings", "retrieval/embeddings.py", "test_embeddings", "stage-03-hybrid-retrieval", "", "voyage vectors dense cache"],
+    ["The search index", "retrieval/index.py", "test_index", "stage-03-hybrid-retrieval", "index --dry-run", "qdrant collection fingerprint"],
+    ["Text search", "retrieval/retriever.py", "test_retriever", "stage-03-hybrid-retrieval", "", "hybrid rrf fusion"],
+    ["Reranking", "retrieval/rerank.py", "test_rerank", "stage-03-hybrid-retrieval", "", "voyage rerank-3 order"],
+    ["Building the code graph", "graph/build.py", "test_graph_build, test_graph_references", "stage-04-code-graph", "graph build --check", "networkx calls imports inherits"],
+    ["Depends and Security in the graph", "graph/depends.py", "test_graph_depends", "stage-04-code-graph", "", "references dependencies"],
+    ["Looking at one node", "graph/show.py", "test_graph_store", "stage-04-code-graph", "graph show get_dependant", "edges confidence"],
+    ["The seven graph tools", "graph/tools.py", "test_graph_tools, test_graph_traverse", "stage-05-graph-tools", "graph query get_callers get_dependant", "callers callees impact path"],
+    ["Finding what a name means", "graph/entities.py", "test_graph_entities", "stage-05-graph-tools", "", "resolve entity ambiguous"],
+    ["The three decisions", "decider/frame.py", "test_decider_frame, test_decider_jev", "stage-06-decision-layer", "", "jev haiku fallback route grade grounding"],
+    ["The agent's workflow", "agent/graph.py", "test_agent_e2e, test_agent_core", "stage-07-langgraph-agent", "ask \"QUESTION\" (paid)", "langgraph nodes edges"],
+    ["Search steps and the merge", "agent/retrieve.py", "test_agent_retrieve, test_agent_merge", "fix-01-graph-merge", "", "pin bridge planner pool"],
+    ["Grading and the retry", "agent/loop.py", "test_agent_loop", "stage-08-full-evaluation", "", "sufficient threshold rewrite"],
+    ["Writing the answer", "agent/answer.py", "test_agent_answer", "stage-08-full-evaluation", "", "generate status partial refused"],
+    ["Checking citations", "agent/citations.py", "test_agent_answer", "stage-07-langgraph-agent", "", "lines path outside context"],
+    ["The final check", "agent/grounding.py", "test_agent_grounding", "stage-07-langgraph-agent", "", "grounded sentences revise"],
+    ["Every prompt the agent uses", "agent/prompts.py", "test_agent_answer", "stage-07-langgraph-agent", "", "system prompt version"],
+    ["Recording each step", "agent/node.py", "test_agent_core, test_tracing", "stage-07-langgraph-agent", "trace test", "langfuse span trace contract"],
+    ["The questions", "/evals/README.md", "test_dataset, test_eval_build", "stage-02-eval-dataset", "eval check", "dataset gold dev test"],
+    ["The judge", "evaluation/judge.py", "test_judge, test_judge_check", "stage-08-full-evaluation", "eval judge RUN (paid)", "correctness faithfulness key points"],
+    ["The release test", "evaluation/release.py", "test_release", "eval-01-release-dataset", "eval release --dry-run", "78 cases"],
+    ["The gate", "evaluation/gate.py", "test_gate", "stage-08-full-evaluation", "eval gate", "ci minimum threshold"],
+    ["The API", "api/app.py", "test_api, test_api_hardening", "stage-10-serving-ui", "serve api", "fastapi routes admission"],
+    ["Budgets", "api/budget.py", "test_budget_api", "stage-12-public-demo", "", "money reserve hold settle cost spend"],
+    ["Limits and queues", "api/limits.py", "test_api_hardening", "stage-10-serving-ui", "", "rate slots overloaded"],
+    ["People and links", "api/accounts.py", "test_accounts_api, test_admin_api", "stage-12-public-demo", "users list", "access approve revoke magic link session sign in"],
+    ["The app's database", "api/store.py", "test_store", "stage-12-public-demo", "", "postgres sqlite supabase migrations"],
+    ["Emails", "api/mail.py", "test_mail", "stage-12-public-demo", "users test-email", "resend"],
+    ["Follow-up questions", "conversation/condenser.py", "test_conversation_condenser", "stage-10-serving-ui", "eval conversation --dry-run", "condense history"],
+    ["The web page", "/ui/src/codegraph_ui/page.py", "ui/tests/test_page", "stage-10-serving-ui", "", "nicegui chat interface"],
+    ["What the UI knows about the API", "/contracts/openapi-v1.json", "ui/tests/test_contract", "stage-10-serving-ui", "serve openapi --check", "contract schema"],
+    ["Updating an index", "retrieval/update.py", "test_index_update, test_incremental", "stage-09-incremental-indexing", "index --update --to REF --collection NAME --dry-run", "incremental release"],
+    ["The archive the site serves", "serving/bundle.py", "test_serving_bundle", "stage-10-serving-ui", "serve check", "bundle manifest checksum"],
+    ["Starting on an empty machine", "serving/bootstrap.py", "test_bootstrap", "stage-12-public-demo", "", "railway download restore"],
+    ["The nightly update", "serving/nightly.py", "test_nightly", "stage-12-public-demo", "", "github action schedule switch rollback"],
+    ["Railway, step by step", "/deploy/railway.md", "", "stage-12-public-demo", "", "deploy hosting variables secrets domain"],
+    ["Checking every service", "doctor.py", "test_doctor", "stage-00-foundations", "doctor", "health problem"],
+    ["All settings", "config/settings.py", "test_settings", "stage-00-foundations", "", "environment env defaults models"],
+  ];
+  const file = m => m.startsWith("/") ? [".." + m, m.slice(1)] : ["../src/codegraph/" + m, m];
+  const stage = f => { const [k, n] = f.split("-"); return k === "stage" ? "Stage " + +n : (k === "fix" ? "Fix " : "Eval ") + +n; };
+  $("#rows").innerHTML = R.map(([what, m, tests, st, cmd, words]) => { const [href, shown] = file(m); return `<tr data-words="${esc((what + " " + m + " " + words + " " + cmd).toLowerCase())}"><th>${esc(what)}</th><td><a href="${href}"><code>${esc(shown)}</code></a></td><td>${tests.split(", ").filter(Boolean).map(t => `<code>${esc(t)}</code>`).join("<br>")}</td><td><a href="stages/${st}.md">${stage(st)}</a></td><td>${cmd ? `<code>${esc(cmd)}</code>` : ""}</td></tr>`; }).join("");
+  const box = $("#find"), rows = $$("#rows tr");
+  const filter = () => { const q = box.value.trim().toLowerCase().split(/\s+/).filter(Boolean); let n = 0; rows.forEach(t => { const hit = q.every(w => t.dataset.words.includes(w)); t.hidden = !hit; n += hit; }); $("#found").textContent = n ? `${n} of ${rows.length} places` : "Nothing matches. Try a shorter or simpler word."; };
+  box.addEventListener("input", filter); filter();
+})();
+
 /* --- The page ------------------------------------------------------------------------------ */
 (() => {
   const chapters = $$("section[data-title]");
   $("#toc").innerHTML = chapters.map(s => `<li><a href="#${s.id}">${esc(s.dataset.title)}</a></li>`).join("");
-  $("#pending").textContent = "Still to be written: a request in production, access, the nightly update, and where things are.";
   const links = $$("#toc a");
   const mark = () => { const y = innerHeight * .3; let now = null; for (const s of chapters) if (s.getBoundingClientRect().top <= y) now = s.id; links.forEach(a => a.getAttribute("href") === "#" + now ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current")); };
   addEventListener("scroll", mark, {passive: true}); mark();
