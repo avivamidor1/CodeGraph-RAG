@@ -82,6 +82,7 @@ Run every command with `uv run`, for example `uv run codegraph doctor`. `--help`
 | `codegraph eval upload` | Uploads the frozen version to Langfuse and compares it item by item |
 | `codegraph eval generate` $ | Drafts candidate questions. Not used for version 1 |
 | `codegraph eval judge-points` $ | Proposes the facts a right answer must contain, for review |
+| `codegraph eval judge-sheet` | Writes judge-v2's blind grading sheet of 48 saved answers. `--check` lists what is still to grade |
 | `codegraph eval judge-check` | Prepares a blind grading sheet, or compares a filled one with the judge. `--repeat` ($) compares the judge with itself |
 | `codegraph eval decider-gold`, `eval decider-sets` | Build and check the decision layer's labeled sets |
 
