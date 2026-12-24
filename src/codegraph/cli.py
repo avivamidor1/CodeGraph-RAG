@@ -176,11 +176,17 @@ def _eval(args: argparse.Namespace) -> int:
         return _eval_agent_table(args, settings)
     if args.eval_command == "judge-points":
         return _eval_judge_points(args, settings)
+    if args.eval_command == "judge-sheet":
+        return _eval_judge_sheet(args, settings)
     if args.eval_command == "judge":
-        return _eval_judge(args, settings)
+        return (_eval_judge_v2 if args.judge == "v2" else _eval_judge)(args, settings)
     if args.eval_command == "conversation":
         return _eval_conversation(args, settings)
-    if args.eval_command in ("release", "release-build"):
+    if args.eval_command == "release-compare":
+        return _eval_release_compare(args, settings)
+    if args.eval_command == "release-baseline":
+        return _eval_release_baseline(args, settings)
+    if args.eval_command in ("release", "release-build", "release-drift"):
         return _eval_release(args, settings)
     if args.eval_command == "judge-check":
         return _eval_judge_check(args, settings)
@@ -1023,14 +1029,29 @@ def _eval_release(args, settings) -> int:  # type: ignore[no-untyped-def]
 
     v1 = _dataset_paths(settings)
     try:
+        version = args.set
         if args.eval_command == "release-build":
-            manifest = rl.build_manifest(v1)
+            if version == "v2" and not rl.manifest_path(v1, version).exists():
+                info = ensure_repo(settings)
+                chunks = list(
+                    iter_chunks(
+                        output_paths(
+                            settings.chunks_dir,
+                            repo_name(settings.target_repo_url),
+                            settings.target_repo_commit,
+                        )[0]
+                    )
+                )
+                print(f"Built {rl.build_new_items(v1, chunks, info.path)} new items")
+            manifest = rl.build_manifest(v1, version)
             print(
                 f"Release set {manifest['set']}: {manifest['cases']} cases {manifest['categories']}"
-                f", sha256 {manifest['sha256'][:12]}; wrote {rl.manifest_path(v1)}"
+                f", sha256 {manifest['sha256'][:12]}; wrote {rl.manifest_path(v1, version)}"
             )
             return 0
-        cases, manifest = rl.read_release(v1)
+        cases, manifest = rl.read_release(v1, version)
+        if args.eval_command == "release-drift":
+            return _release_drift(args, settings, cases)
         if args.case:
             cases = [c for c in cases if c.id in set(args.case)]
         runs = {
@@ -1040,7 +1061,12 @@ def _eval_release(args, settings) -> int:  # type: ignore[no-untyped-def]
     except (DatasetError, SetError, FileNotFoundError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 1
-    plan = rl.estimate(cases, runs, references=not args.no_references)
+    if version == "v1":
+        plan = rl.estimate(cases, runs, references=not args.no_references)
+    else:  # judged by judge-v2 afterwards, so only the agent is priced here
+        folder, name = rl.UNCACHED_RUN
+        uncached = ae.read_run(v1.root / folder / f"{name}.json")
+        plan = rl.estimate_uncached(cases, uncached, references=not args.no_references)
     print(json.dumps(plan, indent=1))
     if args.dry_run:
         return 0
@@ -1086,7 +1112,7 @@ def _eval_release(args, settings) -> int:  # type: ignore[no-untyped-def]
             for qid, found in ae.check_traces(langfuse, run["questions"]).items():
                 for problem in found:
                     print(f"  trace {qid}: {problem}")
-        if not args.no_judge:
+        if version == "v1" and not args.no_judge:
             print("\nJudging the answers ...", flush=True)
             info = ensure_repo(settings)
             judge = jd.Judge.from_settings(settings, langfuse=langfuse, use_cache=not args.no_cache)
@@ -1100,10 +1126,94 @@ def _eval_release(args, settings) -> int:  # type: ignore[no-untyped-def]
         if langfuse is not None:
             langfuse.flush()
     run["summary"] = rl.summarize(run)
-    path = rl.run_path(v1, args.tag)
+    path = rl.run_path(v1, args.tag, version)
     ae.write_run(path, run)
     print(f"\nWrote {path}\n")
     print(rl.format_summary(run))
+    if version != "v1":
+        print(f"\nNext: codegraph eval judge {path.stem} --dataset release --judge v2 --batch")
+    return 0
+
+
+def _eval_release_baseline(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Eval 2, Phase 5: saved runs of one release set side by side, under one judge. Free."""
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import baseline as bl
+    from codegraph.evaluation import judge_v2 as j2
+    from codegraph.evaluation import release as rl
+
+    v1 = _dataset_paths(settings)
+    model = args.model or settings.judge_v2_llm_model
+    try:
+        files = [rl.results_dir(v1) / f"{name.removesuffix('.json')}.json" for name in args.runs]
+        runs = [ae.read_run(f) for f in files]
+        judgments = [ae.read_run(j2.judgments_path(f, model)) for f in files]
+        older = [c.id for c in rl.read_release(v1)[0]]
+        text = bl.report([f.stem for f in files], runs, judgments, older, rl.case_cost)
+    except (FileNotFoundError, ValueError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    path = rl.results_dir(v1) / f"{args.name}.{model}.md"
+    path.write_text(text, encoding="utf-8")
+    print(text)
+    print(f"Wrote {path}")
+    return 0
+
+
+def _eval_release_compare(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Eval 2: two systems on the same cases, from their saved judgments. Free."""
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import baseline as bl
+    from codegraph.evaluation import judge_v2 as j2
+    from codegraph.evaluation import release as rl
+
+    v1 = _dataset_paths(settings)
+    model = args.model or settings.judge_v2_llm_model
+
+    def load(name: str) -> dict:  # type: ignore[type-arg]
+        folders = (rl.results_dir(v1), v1.root / "results" / "agent")
+        for folder in folders:
+            path = j2.judgments_path(folder / f"{name.removesuffix('.json')}.json", model)
+            if path.exists():
+                return ae.read_run(path)
+        raise FileNotFoundError(f"no judgments of {name} by {model}")
+
+    try:
+        before, after = [load(n) for n in args.before], [load(n) for n in args.after]
+        names = (args.names[0], args.names[1])
+        text = bl.compare_systems(before, after, names)
+        saved = bl.compare_systems(before, after, names, name_cases=False)
+    except (FileNotFoundError, ValueError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    print(text)
+    if args.write:
+        path = rl.results_dir(v1) / f"{args.write}.{model}.md"
+        path.write_text(saved, encoding="utf-8")
+        print(f"Wrote {path}, with the changed cases counted and not named")
+    return 0
+
+
+def _release_drift(args, settings, cases) -> int:  # type: ignore[no-untyped-def]
+    """Eval 2 (D4): the cases whose essential gold a newer release changed. Free."""
+    import subprocess
+
+    from codegraph.evaluation import release as rl
+
+    repo = ensure_repo(settings).path
+    base = settings.target_repo_commit
+    found = subprocess.run(
+        ["git", "-C", str(repo), "diff", "-U0", "--no-color", base, args.to, "--"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if found.returncode:
+        print(f"error: {found.stderr.strip()}", file=sys.stderr)
+        return 1
+    ids = rl.drifted(cases, rl.changed_lines(found.stdout))
+    print(f"{len(ids)} of {len(cases)} cases rest on code or docs that {args.to[:12]} changed:")
+    print("  " + ", ".join(ids))
     return 0
 
 
@@ -1123,6 +1233,8 @@ def _eval_judge(args, settings) -> int:  # type: ignore[no-untyped-def]
                 name = args.run if args.run.endswith(".json") else f"{args.run}.json"
                 run_file = rl.results_dir(v1) / name
             run = ae.read_run(run_file)
+            if (run.get("dataset") or {}).get("version") != "v1":
+                raise DatasetError("a release-v2 run is judged with --judge v2 only")
             cases, _ = rl.read_release(v1)
             items, points = list(rl.items_by_id(cases).values()), rl.key_points(v1)
         else:
@@ -1180,6 +1292,280 @@ def _eval_judge(args, settings) -> int:  # type: ignore[no-untyped-def]
     print(f"judge: {summary}\n")
     print(ae.format_run(run))
     return 1 if summary["failed"] else 0
+
+
+def _eval_judge_v2(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Eval 2: judge a saved run's answers with judge-v2, into a judgments file beside the run
+    (which is not changed), and compare with judge-v1's scores case by case."""
+    from codegraph.decider import Prices
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import judge as jd
+    from codegraph.evaluation import judge_v2 as j2
+    from codegraph.evaluation import points_v2 as p2
+    from codegraph.evaluation import release as rl
+    from codegraph.evaluation.dataset import DatasetError
+    from codegraph.graph.context import ChunkStore
+    from codegraph.retrieval.cache import BytesCache
+    from codegraph.target import IndexTarget
+
+    v1 = _dataset_paths(settings)
+    try:
+        if args.dataset == "release":
+            name = args.run if args.run.endswith(".json") else f"{args.run}.json"
+            run_file = Path(args.run) if Path(args.run).exists() else rl.results_dir(v1) / name
+        else:
+            run_file = _agent_run_file(settings, args.run, args.dataset)
+        run = ae.read_run(run_file)
+        v1_items, verified_items, _ = rl.load_sources(v1)
+        items = {**v1_items, **verified_items}
+        v1_points = rl.key_points(v1)
+        edits = p2.read_edits(v1.root)
+        version = (run.get("dataset") or {}).get("version") if args.dataset == "release" else "v1"
+        if version == "v2":
+            rl.read_release(v1, "v2")  # refused when a file is not the frozen one
+            items |= rl.load_new(v1)[0]
+        points = rl.points_v2(v1, version)
+        info = ensure_repo(settings)
+    except (DatasetError, FileNotFoundError, ValueError, RepoPinError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    records = j2.cases_of(run, set(args.question) if args.question else None)
+    stale = [
+        r["id"]
+        for r in records
+        if points[r["id"]].reference_sha256 != jd.reference_sha256(items[r["id"]])
+    ]
+    if stale:
+        print(f"error: key points are stale: {', '.join(stale)}", file=sys.stderr)
+        return 1
+    target = IndexTarget.evaluation(settings)
+    contexts = j2.Contexts(
+        ChunkStore.from_path(target.chunks_path, info.path),
+        jd.RepoLines(info.path),
+        j2.trim_of(run),
+    )
+    model = args.model or settings.judge_v2_llm_model
+    roles = {qid: [p.role for p in kp.points] for qid, kp in v1_points.items()}
+    v1_judged = all((r.get("judge") or {}).get("correctness") for r in records)
+    if args.dry_run:
+        inputs = [
+            contexts.input(r, items[r["id"]], points[r["id"]])
+            for r in records
+            if not j2.by_rule(r, items[r["id"]], points[r["id"]])
+        ]
+        prices = Prices(settings.llm_prices_per_mtok)
+        print(json.dumps(j2.estimate(inputs, model, prices, batch=args.batch), indent=1))
+        if v1_judged:
+            rows = {j2.case_id(r): {"answerable": items[r["id"]].answerable} for r in records}
+            print(j2.format_changes(j2.changes(records, roles, points, rows)))
+        return 0
+    if edits.reviewed_by is None and not args.allow_unreviewed:
+        print(
+            f"error: {v1.root / p2.POINTS_V2_FILE} is not reviewed yet (reviewed_by is null)",
+            file=sys.stderr,
+        )
+        return 1
+
+    def progress(row) -> None:  # type: ignore[no-untyped-def]
+        print(f"  {row['case']:<18} {row.get('failed') or row['label']}", flush=True)
+
+    langfuse = _optional_langfuse(settings, args.no_trace)
+    try:
+        judge = j2.JudgeV2.from_settings(
+            settings, langfuse=langfuse, use_cache=not args.no_cache, model=model
+        )
+        if args.no_cache:  # a batch needs a store: one of this run's own, never shared
+            judge.cache = BytesCache(settings.cache_dir / f"judge-only-{run_file.stem}.sqlite")
+        judge.max_usd = args.max_usd
+        judgments = j2.judge_saved(
+            run,
+            records,
+            items,
+            points,
+            judge,
+            contexts,
+            run_name=run_file.stem,
+            run_sha256=j2.file_sha256(run_file),
+            batch=args.batch,
+            batch_id=args.resume_batch,
+            on_case=progress,
+        )
+    except (MissingSecretError, jd.JudgeError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    finally:
+        if langfuse is not None:
+            langfuse.flush()
+    if v1_judged:
+        rows = {row["case"]: row for row in judgments["cases"]}
+        judgments["against_v1"] = j2.changes(records, roles, points, rows)
+    print("\n" + j2.format_summary(judgments))
+    if args.question:
+        print("(some questions only: no file written)")
+        return 1 if judgments["summary"]["failed"] else 0
+    path = j2.judgments_path(run_file, model)
+    ae.write_run(path, judgments)
+    if v1_judged:
+        print("\n" + j2.format_changes(judgments["against_v1"]))
+    print(f"\nWrote {path}")
+    return 1 if judgments["summary"]["failed"] else 0
+
+
+def _judge_sheet_answers(  # type: ignore[no-untyped-def]
+    args, settings, directory, chosen, runs, items, points, contexts
+) -> int:
+    """One model's judge-v2 marks for the sheet's answers. Prints no verdict: some of these
+    answers are still to be graded blind."""
+    from codegraph.decider import Prices
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import judge as jd
+    from codegraph.evaluation import judge_v2 as j2
+
+    if args.half:
+        chosen = [c for c in chosen if c.half == args.half]
+    model = args.model or settings.judge_v2_llm_model
+    where = {c.label: contexts[c.run] for c in chosen}
+    records = [
+        {**runs[c.run][c.record], "case": c.label, "release_category": c.group} for c in chosen
+    ]
+
+    class Where:
+        def input(self, record, item, kp):  # type: ignore[no-untyped-def]
+            return where[record["case"]].input(record, item, kp)
+
+    if args.dry_run:
+        inputs = [Where().input(r, items[r["id"]], points[r["id"]]) for r in records]
+        prices = Prices(settings.llm_prices_per_mtok)
+        print(json.dumps(j2.estimate(inputs, model, prices, batch=args.batch), indent=1))
+        return 0
+    langfuse = _optional_langfuse(settings, args.no_trace)
+    try:
+        judge = j2.JudgeV2.from_settings(settings, langfuse=langfuse, model=model)
+        judge.max_usd = args.max_usd
+        judgments = j2.judge_saved(
+            {},
+            records,
+            items,
+            points,
+            judge,
+            Where(),
+            run_name="check-v2",
+            run_sha256=j2.file_sha256(directory / "packet.md"),
+            batch=args.batch,
+        )
+    except (MissingSecretError, jd.JudgeError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    finally:
+        if langfuse is not None:
+            langfuse.flush()
+    s, j = judgments["summary"], judgments["judge"]
+    print(
+        f"{len(records)} answers by {model}: {len(s['failed'])} failed, "
+        f"{len(s['not_found_unscored'])} with 'not found' unscored; "
+        f"${j['cost_usd']:.4f}, {j['calls']} calls, {j['cached']} cached"
+    )
+    if args.half:
+        print("(one half only: no file written)")
+        return 0
+    path = directory / "judgments" / f"{j['prompt_version']}.{model}.json"
+    ae.write_run(path, judgments)
+    print(f"Wrote {path}")
+    return 0
+
+
+def _compare_judges(directory, points) -> int:  # type: ignore[no-untyped-def]
+    """Every model's marks against the sheet. The withheld answers' details are not printed."""
+    import yaml
+
+    from codegraph.evaluation import judge_compare as jp
+    from codegraph.evaluation import judge_sheet as js
+
+    rules = jp.read_rules(directory)
+    key = json.loads((directory / "key.json").read_text(encoding="utf-8"))
+    chosen = [js.SheetItem(**i) for i in key["items"]]
+    sheet = yaml.safe_load((directory / "sheet.yaml").read_text(encoding="utf-8"))
+    rows = {
+        path.stem: {r["case"]: r for r in json.loads(path.read_text(encoding="utf-8"))["cases"]}
+        for path in sorted((directory / "judgments").glob("*.json"))
+    }
+    shared = {c.label for c in chosen if all("marks" in r[c.label] for r in rows.values())}
+    results = {
+        name: jp.compare(chosen, points, sheet, marks, rules, counted=shared)
+        for name, marks in rows.items()
+    }
+    if not results:
+        print("error: no judgments yet (--judge)", file=sys.stderr)
+        return 1
+    head = (
+        f"Sheet: {rules.graded_by}. The grader had seen {rules.grader_had_seen}. The counts are "
+        f"over the {len(shared)} answers every model scored.\n"
+    )
+    counts = "\n".join(jp.format_comparison(r, m) for m, r in results.items())
+    shown = jp.format_differences(results, None, but=rules.withheld)
+    others = [c.label for c in chosen if c.label not in rules.withheld]
+    held = jp.format_differences(results, rules.withheld, but=others)
+    (directory / "comparison.md").write_text(
+        f"# judge-v2 against the sheet\n\n{head}\n{counts}\n# Every difference, without the "
+        f"{len(rules.withheld)} answers a person will still grade\n\n{shown}",
+        encoding="utf-8",
+    )
+    (directory / "withheld-do-not-open-before-grading.md").write_text(
+        f"# Differences on the answers a person will still grade blind\n\n{head}\n{held}",
+        encoding="utf-8",
+    )
+    print(counts)
+    print(f"Wrote comparison.md and the withheld details in {directory}")
+    return 0
+
+
+def _eval_judge_sheet(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Eval 2: write the blind grading sheet, or (``--check``) list what is still to grade."""
+    import yaml
+
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import judge as jd
+    from codegraph.evaluation import judge_sheet as js
+    from codegraph.evaluation import judge_v2 as j2
+    from codegraph.evaluation import points_v2 as p2
+    from codegraph.evaluation import release as rl
+    from codegraph.graph.context import ChunkStore
+    from codegraph.target import IndexTarget
+
+    v1 = _dataset_paths(settings)
+    points = p2.apply_edits(rl.key_points(v1), p2.read_edits(v1.root))
+    directory = v1.root / js.SHEET_DIR
+    if args.check:
+        key = json.loads((directory / "key.json").read_text(encoding="utf-8"))
+        sheet = yaml.safe_load((directory / "sheet.yaml").read_text(encoding="utf-8")) or {}
+        problems = js.sheet_problems(
+            sheet, {c["label"]: points[c["question_id"]] for c in key["items"]}
+        )
+        print("\n".join(problems[:40]) or "every answer is graded")
+        if len(problems) > 40:
+            print(f"... and {len(problems) - 40} more")
+        return 1 if problems else 0
+    if args.compare:
+        return _compare_judges(directory, points)
+    files = [name for names in js.RUNS.values() for name in names]
+    raw = {name: ae.read_run(v1.root / f"{name}.json") for name in files}
+    runs = {n: {js.record_key(q): q for q in run["questions"]} for n, run in raw.items()}
+    release = ae.read_run(rl.results_dir(v1) / "release-v1-dstar-fix1.json")
+    chosen = js.select(runs, j2.cases_of(release))
+    v1_items, verified_items, _ = rl.load_sources(v1)
+    info = ensure_repo(settings)
+    store = ChunkStore.from_path(IndexTarget.evaluation(settings).chunks_path, info.path)
+    contexts = {
+        n: j2.Contexts(store, jd.RepoLines(info.path), j2.trim_of(run)) for n, run in raw.items()
+    }
+    items = {**v1_items, **verified_items}
+    if args.judge:
+        return _judge_sheet_answers(
+            args, settings, directory, chosen, runs, items, points, contexts
+        )
+    js.write_sheet(directory, chosen, runs, items, points, contexts)
+    print(f"Wrote {len(chosen)} answers to {directory}")
+    return 0
 
 
 def _eval_judge_check(args, settings) -> int:  # type: ignore[no-untyped-def]
@@ -1525,17 +1911,13 @@ def _eval_gate(args, settings) -> int:  # type: ignore[no-untyped-def]
     run may be on the verified set (Fix 1), checked against that set's files."""
     import dataclasses
 
-    from codegraph.evaluation import agent_eval as ae
     from codegraph.evaluation import gate as gt
 
     paths = _dataset_paths(settings)
     try:
-        gate = gt.read_gate(gt.gate_path(paths.root))
+        gate = gt.read_gate(paths.root / args.file)
         expected = gt.expected_for_gate(settings, paths.root, gate)
-        runs = {}
-        for gated in gate.runs:
-            path = gt.run_folder(paths.root, gated) / f"{gated.name}.json"
-            runs[gated.name] = ae.read_run(path) if path.exists() else None
+        runs = gt.load_runs(paths.root, gate)
     except (FileNotFoundError, ValueError, RuntimeError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 1
@@ -2765,6 +3147,7 @@ def _serve_openapi(args: argparse.Namespace) -> int:
 def _serve_examples(args: argparse.Namespace) -> int:
     from codegraph.api.examples import (
         EXAMPLES_PATH,
+        JUDGMENTS_PATHS,
         RUN_PATH,
         build_examples,
         render,
@@ -2773,11 +3156,12 @@ def _serve_examples(args: argparse.Namespace) -> int:
     from codegraph.serving.bundle import bundle_path, load_bundle
 
     run = json.loads(RUN_PATH.read_text(encoding="utf-8"))
+    judgments = [json.loads(p.read_text(encoding="utf-8")) for p in JUDGMENTS_PATHS]
     settings = get_settings()
     root = bundle_path(settings.bundle_dir, "fastapi", run["config"]["config"]["commit"])
     try:
         bundle = load_bundle(root)
-        examples = build_examples(run, bundle, served_from_bundle(bundle))
+        examples = build_examples(run, judgments, bundle, served_from_bundle(bundle))
     except (*_serve_errors(), ValueError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 1
@@ -3031,6 +3415,9 @@ def build_parser() -> argparse.ArgumentParser:
         "gate", help="check committed runs against gate.yaml (CI; no services needed)"
     )
     eval_gate.add_argument("--json", help="also write the results here")
+    eval_gate.add_argument(
+        "--file", default="gate.yaml", help="another gate file (gate-v1.yaml: release-v1's)"
+    )
     eval_gate.set_defaults(handler=_eval)
     eval_agent_table = eval_commands.add_parser(
         "agent-table", help="saved agent and pipeline runs side by side (Markdown)"
@@ -3063,6 +3450,42 @@ def build_parser() -> argparse.ArgumentParser:
         choices=["v1", "verified", "release"],
         help="v1 (default) or the verified set in verified/ (Fix 1)",
     )
+    eval_judge.add_argument(
+        "--judge",
+        default="v1",
+        choices=["v1", "v2"],
+        help="judge-v1 (default) or judge-v2 (Eval 2)",
+    )
+    eval_judge.add_argument("--model", help="judge-v2: this model, not JUDGE_V2_LLM_MODEL")
+    eval_judge.add_argument(
+        "--batch", action="store_true", help="judge-v2: use the Batch API (half the price)"
+    )
+    eval_judge.add_argument(
+        "--max-usd", type=float, help="judge-v2: stop asking once this much is spent"
+    )
+    eval_judge.add_argument("--resume-batch", metavar="ID", help="judge-v2: pick up a sent batch")
+    eval_judge.add_argument(
+        "--dry-run", action="store_true", help="judge-v2: price the judging and stop"
+    )
+    eval_judge_sheet = eval_commands.add_parser(
+        "judge-sheet", help="judge-v2's blind grading sheet (Eval 2); a sheet there is kept"
+    )
+    eval_judge_sheet.add_argument(
+        "--check", action="store_true", help="list what is still to grade"
+    )
+    eval_judge_sheet.add_argument(
+        "--judge", action="store_true", help="judge the sheet's answers with judge-v2 ($)"
+    )
+    eval_judge_sheet.add_argument("--model", help="this model, not JUDGE_V2_LLM_MODEL")
+    eval_judge_sheet.add_argument("--batch", action="store_true", help="use the Batch API")
+    eval_judge_sheet.add_argument("--dry-run", action="store_true", help="price it and stop")
+    eval_judge_sheet.add_argument("--max-usd", type=float, help="stop asking past this much")
+    eval_judge_sheet.add_argument("--half", choices=["tune", "held"], help="only this half")
+    eval_judge_sheet.add_argument(
+        "--compare", action="store_true", help="compare every model's marks with the sheet"
+    )
+    eval_judge_sheet.add_argument("--no-trace", action="store_true", help="no Langfuse traces")
+    eval_judge_sheet.set_defaults(handler=_eval)
     eval_release = eval_commands.add_parser(
         "release", help="the release set (Eval 1): every case in one run, judged, for the gate"
     )
@@ -3089,6 +3512,31 @@ def build_parser() -> argparse.ArgumentParser:
         "release-build", help="resolve and freeze the release set's manifest (Eval 1)"
     )
     eval_release_build.set_defaults(handler=_eval)
+    eval_release_baseline = eval_commands.add_parser(
+        "release-baseline", help="saved release runs side by side, with their spread (Eval 2)"
+    )
+    eval_release_baseline.add_argument("runs", nargs="+", help="run names in release/results")
+    eval_release_baseline.add_argument("--model", help="the judge, not JUDGE_V2_LLM_MODEL")
+    eval_release_baseline.add_argument("--name", default="baseline", help="the report's name")
+    eval_release_baseline.set_defaults(handler=_eval)
+    eval_release_compare = eval_commands.add_parser(
+        "release-compare", help="two systems on the same cases: how to judge a change (Eval 2)"
+    )
+    eval_release_compare.add_argument("--before", nargs="+", required=True, help="judged runs")
+    eval_release_compare.add_argument("--after", nargs="+", required=True, help="judged runs")
+    eval_release_compare.add_argument(
+        "--names", nargs=2, default=["Before", "After"], help="what to call the two"
+    )
+    eval_release_compare.add_argument("--model", help="the judge, not JUDGE_V2_LLM_MODEL")
+    eval_release_compare.add_argument("--write", metavar="NAME", help="save it as NAME.<judge>.md")
+    eval_release_compare.set_defaults(handler=_eval)
+    eval_release_drift = eval_commands.add_parser(
+        "release-drift", help="the cases whose evidence a newer FastAPI release changed (Eval 2)"
+    )
+    eval_release_drift.add_argument("--to", required=True, help="a commit or tag in the clone")
+    eval_release_drift.set_defaults(handler=_eval)
+    for sub in (eval_release, eval_release_build, eval_release_drift):
+        sub.add_argument("--set", default="v1", choices=["v1", "v2"], help="which release set")
     eval_conversation = eval_commands.add_parser(
         "conversation", help="follow-up questions on the frozen conversation set (dev), judged"
     )

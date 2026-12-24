@@ -85,7 +85,9 @@ class GatedRun(BaseModel):
     name: str
     kind: Literal["agent", "conversation", "release"] = "agent"
     # Fix 1: the dataset the run was scored on; its run files are in that dataset's folder
-    dataset: Literal["v1", "verified", "release"] = "v1"
+    # Eval 2: release-v2's judgments are in a file of their own, one per judge
+    dataset: Literal["v1", "verified", "release", "release-v2"] = "v1"
+    judge: str | None = None  # release-v2 only: the judge model whose judgments are checked
     split: str
     why: str = ""
     thresholds: dict[str, Threshold] = Field(default_factory=dict)
@@ -93,8 +95,10 @@ class GatedRun(BaseModel):
 
     @model_validator(mode="after")
     def _kind(self) -> "GatedRun":
-        if (self.kind == "release") != (self.dataset == "release"):
+        if (self.kind == "release") != self.dataset.startswith("release"):
             raise ValueError(f"{self.name}: kind release goes with dataset release")
+        if (self.judge is None) == (self.dataset == "release-v2"):
+            raise ValueError(f"{self.name}: a release-v2 run, and no other, names its judge")
         if self.slices and self.kind != "release":
             raise ValueError(f"{self.name}: only a release run has slices")
         if not self.thresholds and not self.slices:
@@ -217,24 +221,45 @@ def _differences(prefix: str, run: Any, code: Any) -> list[str]:
     return [] if run == code else [f"{prefix}: {run!r} in the run, {code!r} in the code"]
 
 
-def expected_for_release(settings: Any, v1: Any) -> Expected:
+def expected_for_release(settings: Any, v1: Any, version: str = "v1") -> Expected:
     """What a release run of this code records (Eval 1): the release manifest, read and
-    checked against every source file, and the key points of all its cases."""
+    checked against every source file, and the key points of all its cases. release-v2 is
+    judged by judge-v2, against its own points."""
     from codegraph.evaluation import judge as jd
+    from codegraph.evaluation import points_v2 as p2
     from codegraph.evaluation import release as rl
     from codegraph.evaluation.judge_prompts import JUDGE_PROMPT_VERSION
+    from codegraph.evaluation.judge_prompts_v2 import JUDGE_V2_PROMPT_VERSION
 
-    cases, manifest = rl.read_release(v1)
+    cases, manifest = rl.read_release(v1, version)
+    if version == "v2":
+        prompt = JUDGE_V2_PROMPT_VERSION
+        points = p2.digest(rl.points_v2(v1), [c.item.id for c in cases])
+    else:
+        prompt, points = JUDGE_PROMPT_VERSION, jd.points_digest(rl.key_points(v1))
     return Expected(
         fingerprint=expected_fingerprint(settings),
-        judge_prompt_version=JUDGE_PROMPT_VERSION,
-        points_sha256=jd.points_digest(rl.key_points(v1)),
+        judge_prompt_version=prompt,
+        points_sha256=points,
         dataset_sha256=manifest["sha256"],
         split_sizes={"release": len(cases)},
         condenser=expected_condenser(settings),
         conversation_window=settings.app_conversation_window,
         release_sources=dict(manifest["sources"]),
     )
+
+
+def with_judgments(
+    run: Mapping[str, Any], judgments: Mapping[str, Any], run_sha256: str
+) -> dict[str, Any]:
+    """A release-v2 run with its judge-v2 marks beside each record's own metrics, for the
+    slices. The judgments must be of this very file. A case that could not be scored has no
+    marks; how many there are is a threshold of its own (``unscored``)."""
+    if judgments.get("run_sha256") != run_sha256:
+        raise ValueError(f"the judgments are of another file than {judgments.get('run')}")
+    rows = {row["case"]: row.get("metrics") or {} for row in judgments["cases"]}
+    questions = [{**q, "metrics": {**q["metrics"], **rows[q["case"]]}} for q in run["questions"]]
+    return {**run, "questions": questions, "judge": {**judgments["judge"], "separate": True}}
 
 
 def release_values(run: Mapping[str, Any]) -> dict[str, float | None]:
@@ -245,7 +270,16 @@ def release_values(run: Mapping[str, Any]) -> dict[str, float | None]:
     cases = scored(run["questions"])
     costs = [case_cost(r) for r in cases]
     known = [c for c in costs if c is not None]
+    marked = {}
+    if (run.get("judge") or {}).get("separate"):
+        blank = [r for r in cases if r["metrics"].get("fully_correct") is None]
+        marked = {
+            "invented": float(sum(r["metrics"].get("invented") or 0 for r in cases)),
+            "unscored": float(len(blank)),
+            "unscored_missing_features": float(sum(not r["answerable"] for r in blank)),
+        }
     return {
+        **marked,
         "trace_ok": _metric_mean(run["questions"], "trace_ok"),
         "per_1000_usd": 1000 * sum(known) / len(known)
         if known and len(known) == len(costs)
@@ -331,6 +365,8 @@ def check_run(run: Mapping[str, Any], gated: GatedRun, expected: Expected) -> Ga
             )
         if judge.get("points_sha256") != expected.points_sha256:
             fail("judged against other key points than the committed ones")
+        if gated.judge is not None and judge.get("model") != gated.judge:
+            fail(f"judged by {judge.get('model')}, the gate names {gated.judge}")
         if judge.get("failed"):
             fail(f"questions the judge failed on: {', '.join(judge['failed'])}")
     # Good enough.
@@ -431,6 +467,21 @@ def run_folder(dataset_root: Path, gated: GatedRun) -> Path:
     return root / "results" / gated.kind
 
 
+def load_runs(dataset_root: Path, gate: GateFile) -> dict[str, dict[str, Any] | None]:
+    """The gated runs' files, a release-v2 run with its judge's marks; None for a missing one."""
+    from codegraph.evaluation.judge_v2 import file_sha256, judgments_path
+
+    runs: dict[str, dict[str, Any] | None] = {}
+    for gated in gate.runs:
+        path = run_folder(dataset_root, gated) / f"{gated.name}.json"
+        run = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+        if run is not None and gated.judge is not None:
+            marks = json.loads(judgments_path(path, gated.judge).read_text(encoding="utf-8"))
+            run = with_judgments(run, marks, file_sha256(path))
+        runs[gated.name] = run
+    return runs
+
+
 def expected_for_gate(settings: Any, dataset_root: Path, gate: GateFile) -> dict[str, Expected]:
     """What the code expects of a run on each dataset the gate names (v1's folder is
     ``dataset_root``; the verified set's is in it). Reads only committed files."""
@@ -447,8 +498,9 @@ def expected_for_gate(settings: Any, dataset_root: Path, gate: GateFile) -> dict
         _, conversation_set = ce.read_set(dataset_root)
     expected = {}
     for name in sorted({g.dataset for g in gate.runs}):
-        if name == "release":
-            expected[name] = expected_for_release(settings, DatasetPaths(dataset_root))
+        if name.startswith("release"):
+            version = "v2" if name == "release-v2" else "v1"
+            expected[name] = expected_for_release(settings, DatasetPaths(dataset_root), version)
             continue
         paths = dataset_paths(DatasetPaths(dataset_root), name)
         manifest = read_manifest(paths.manifest)
@@ -483,7 +535,7 @@ def format_gate(results: Sequence[GateResult], gate: GateFile) -> str:
             value = result.values.get(metric)
             shown = "-" if value is None else f"{value:.4g}"
             limit = f">= {low:g}" if low is not None else f"<= {high:g}"
-            lines.append(f"      {metric:<15} {shown:>8}  {limit}")
+            lines.append(f"      {metric:<31} {shown:>8}  {limit}")
         lines.extend(f"      warning: {w}" for w in result.warnings)
         lines.extend(f"      FAIL: {f}" for f in result.failures)
     failed = sum(not r.passed for r in results)

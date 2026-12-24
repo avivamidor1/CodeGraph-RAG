@@ -290,7 +290,7 @@ class JudgeModel:
                 raise JudgeError(f"{type(err).__name__}: {err}") from err
             except ValidationError as err:
                 raise JudgeError(f"the answer does not parse: {err}") from err
-            if response.stop_reason in ("refusal", "max_tokens"):
+            if response.stop_reason in ("refusal", "max_tokens", "schema_enforcement_failed"):
                 raise JudgeError(f"stopped: {response.stop_reason}")
             parsed = response.parsed_output
             if parsed is None:
@@ -339,6 +339,8 @@ class Spend:
 
 
 class Judge:
+    prompt_version = JUDGE_PROMPT_VERSION  # judge-v2 (Eval 2) sets its own
+
     def __init__(
         self,
         model: Any,
@@ -369,7 +371,7 @@ class Judge:
         user = json.dumps(payload, ensure_ascii=False, indent=1)
         identity = getattr(self.model, "cache_identity", getattr(self.model, "model", "?"))
         # The system prompt is part of the key too, so a prompt edit is never served stale.
-        key = cache_key(_CACHE_FORMAT, method, identity, JUDGE_PROMPT_VERSION, system, user)
+        key = cache_key(_CACHE_FORMAT, method, identity, self.prompt_version, system, user)
         if self.cache is not None:
             hit = self.cache.get_many([key]).get(key)
             if hit is not None:

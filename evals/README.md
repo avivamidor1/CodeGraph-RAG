@@ -9,6 +9,7 @@ This folder holds the questions every later stage is measured on, and the guide 
 | Version | v1 (frozen once Stage 2 ends; changes go into v2) |
 | Size | 70 questions: 20 dev, 50 test |
 | Langfuse dataset | `fastapi-0124309-v1` in the `graphRAG` project |
+| The live site | Serves a newer release (0.168.4 on 2026-12-24), so these questions do not measure exactly what its users get |
 
 ## Files
 | File | What it is | Edited by |
@@ -161,7 +162,7 @@ Built and frozen in Stage 2.8 with `uv run codegraph eval split` (seed 2), `eval
 - v1 is frozen when Stage 2 ends: `v1.jsonl` and its content hash are committed and uploaded (`uv run codegraph eval upload`: the Langfuse dataset's metadata holds the hash, item IDs are `fastapi-0124309-v1:<question id>`, and a second upload changes nothing). A fix to a v1 question goes into v2; v1 is never edited in place.
 
 ## Who checks
-Every question is checked against the source by Claude (`verified_by: claude`): gold sets with `grep` and `ast`, and the reference answer line by line. The user reviews the YAML in the pull request and spot-checks about 15 questions. When a version uses LLM drafts, rejected ones stay in `candidates/` with their reason, so the acceptance rate is reported honestly; v1 has none.
+Every question is checked against the source by Claude (`verified_by: claude`): gold sets with `grep` and `ast`, and the reference answer line by line. **No person reviewed the v1 reference answers or key points:** a spot check of about 15 questions by the user was planned here, but was not done. When a version uses LLM drafts, rejected ones stay in `candidates/` with their reason, so the acceptance rate is reported honestly; v1 has none.
 
 ## The conversation set (Stage 10.8)
 Measures follow-up questions: the condenser (`codegraph.conversation`) that turns a follow-up into a standalone question before the unchanged agent answers it. It lives in `fastapi-0124309/conversations/`: `candidates-v1.yaml` while it is reviewed, then `conversations-v1.yaml`, frozen like v1.
@@ -408,4 +409,6 @@ Workflow: `eval build --dataset verified` (repeatable; refuses to change a froze
 - **Files:** `release/release-v1.yaml` and `release/release-v1.manifest.json`, which records the set's hash and those of its six source files. A changed source refuses the set.
 - **Build:** `uv run codegraph eval release-build`.
 - **Run:** `uv run codegraph eval release --dry-run` first (it prices the run), then `eval release --tag T`. The run answers every case through the production path, judges it and writes `release/results/release-v1-T.json`.
-- **Gate:** the release run is the only run `gate.yaml` checks, with bounds per capability. Rationale and thresholds: `docs/stages/eval-01-release-dataset.md`.
+- **Gate:** `gate-v1.yaml`, superseded by release-v2's and kept runnable (`eval gate --file gate-v1.yaml`). Rationale and thresholds: `docs/stages/eval-01-release-dataset.md`.
+
+**release-v2 (Eval 2)** is a second set beside it, with `--set v2`: v1's 78 cases, 14 questions about features FastAPI does not have (`release/questions-v2.yaml`) and 10 dialogues on new targets (`release/conversations-v2.yaml`). It is judged by judge-v2 only, against `release/key-points-v2.yaml` and the new questions' own points. A question that names a real feature and misunderstands it has two essential points: what is missing, and what the feature really does. The baseline is three uncached runs (`release-v2-baseline-1` to `-3`), side by side in `release/results/release-v2-baseline.<judge>.md`. **The gate** (`gate.yaml`) checks one committed release-v2 run with its judge's marks. It catches only large drops: to judge a change, compare the same cases before and after with `eval release-compare`. Rationale: `docs/stages/eval-02-honest-scoring.md`.

@@ -43,9 +43,12 @@ Run every command with `uv run`, for example `uv run codegraph doctor`. `--help`
 
 | Command | What it does |
 |---|---|
-| `codegraph eval release` $ | Runs and judges all 78 release cases, about $0.42. `--dry-run` prices it |
-| `codegraph eval gate` | Checks the committed run against `gate.yaml`. Free: CI runs it on every pull request |
-| `codegraph eval release-build` | Freezes the list of cases with the checksums of its sources |
+| `codegraph eval release` $ | Runs and judges all 78 release cases, about $0.42. `--dry-run` prices it. `--set v2` runs release-v2 (102 cases), which judge-v2 then judges |
+| `codegraph eval gate` | Checks the committed run against `gate.yaml`. Free: CI runs it on every pull request. It catches only large drops |
+| `codegraph eval release-compare --before RUNS --after RUNS` | Two systems on the same cases, as paired differences. Free. This is how to judge a change |
+| `codegraph eval release-build` | Freezes the list of cases with the checksums of its sources. `--set v2` for release-v2 |
+| `codegraph eval release-baseline RUNS --name NAME` | Saved release runs side by side under one judge: averages, spread, what moved, and the limits they give. Free |
+| `codegraph eval release-drift --to REF` | Lists the cases whose evidence a newer FastAPI release changed. Free |
 
 **Agent runs**
 
@@ -54,7 +57,8 @@ Run every command with `uv run`, for example `uv run codegraph doctor`. `--help`
 | `codegraph eval agent` $ | Runs the agent on a split and checks every trace. `--split dev\|test`, `--dataset verified`, `--question ID`, `--option KEY=VALUE`, `--concurrency N`. `--no-cache` gives real cost and time |
 | `codegraph eval pipeline --config NAME` $ | A baseline: one search, then the agent's answer step |
 | `codegraph eval conversation` $ | Plays the follow-up dialogues and judges them. `--dry-run` prices it |
-| `codegraph eval judge RUN` $ | Adds correctness, faithfulness and citation scores to a saved run |
+| `codegraph eval judge RUN` $ | Adds correctness, faithfulness and citation scores to a saved run (judge-v1) |
+| `codegraph eval judge RUN --judge v2` $ | Marks a saved run's answers with judge-v2 into a file of its own per judge model: fully correct, completeness, wrong claims, unneeded "not found", and what changed against v1. `--dry-run` prices it for free, `--batch` halves the price, `--resume-batch ID` picks up a sent batch, `--model NAME` picks the judge |
 | `codegraph eval agent-report RUN` | Where a run's cost, time and context went |
 | `codegraph eval agent-compare A B` | Paired differences between two runs, with intervals |
 | `codegraph eval agent-table RUNS` | Saved runs side by side, as Markdown |
@@ -81,6 +85,7 @@ Run every command with `uv run`, for example `uv run codegraph doctor`. `--help`
 | `codegraph eval upload` | Uploads the frozen version to Langfuse and compares it item by item |
 | `codegraph eval generate` $ | Drafts candidate questions. Not used for version 1 |
 | `codegraph eval judge-points` $ | Proposes the facts a right answer must contain, for review |
+| `codegraph eval judge-sheet` | Writes judge-v2's blind grading sheet of 48 saved answers. `--check` lists what is still to grade, `--judge --model NAME --batch` ($) has a model judge them, and `--compare` compares every model with the sheet |
 | `codegraph eval judge-check` | Prepares a blind grading sheet, or compares a filled one with the judge. `--repeat` ($) compares the judge with itself |
 | `codegraph eval decider-gold`, `eval decider-sets` | Build and check the decision layer's labeled sets |
 

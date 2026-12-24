@@ -16,6 +16,11 @@ A run (``codegraph eval release``) answers every case through the production pat
 - a **reference** for each follow-up's target: the target question asked alone, in the same
   run, for the follow-up gap (reported, not gated).
 
+**release-v2** (Eval 2) is a second set beside the first, 102 cases: v1's 78, and 14 false
+premises and 10 dialogues of ``questions-v2.yaml`` and ``conversations-v2.yaml`` (source
+``new``). It is judged by judge-v2 only, against the v2 key points, so its manifest also covers
+those files. v1's set, manifest and hashes are untouched.
+
 The reference answers, key points and gold never reach the agent or the condenser: they are read
 only by the scoring code and the judge after each answer. Records carry ``case``, ``source`` and
 ``release_category``; the gate's slices (``codegraph.evaluation.gate``) filter on them.
@@ -23,6 +28,7 @@ only by the scoring code and the judge after each answer. Records carry ``case``
 
 import hashlib
 import json
+import re
 import statistics
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -38,17 +44,25 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from codegraph.evaluation import agent_eval as ae
 from codegraph.evaluation import conversation_eval as ce
 from codegraph.evaluation.build import DatasetPaths
-from codegraph.evaluation.dataset import DatasetError, EvalItem, read_items
+from codegraph.evaluation.dataset import (
+    DatasetError,
+    EvalItem,
+    EvalQuestion,
+    read_items,
+    write_items,
+)
+from codegraph.evaluation.points_v2 import PointsV2, PointV2
 from codegraph.evaluation.retrieval_metrics import bootstrap_ci
 
 RELEASE_DIR = "release"
-SET_FILE = "release-v1.yaml"
-MANIFEST_FILE = "release-v1.manifest.json"
 RELEASE_VERSION = "v1"
-RUN_FORMAT = "release-v1"
+VERSIONS = ("v1", "v2")
+QUESTIONS_V2 = "questions-v2.yaml"  # written and reviewed: the items with their key points
+ITEMS_V2 = "items-v2.jsonl"  # built from it, with resolved gold
+CONVERSATIONS_V2 = "conversations-v2.yaml"
 REFERENCE = "reference"  # the release category of the gap's reference answers (not a case)
 
-Source = Literal["v1", "verified", "conversation"]
+Source = Literal["v1", "verified", "conversation", "new"]
 Category = Literal["lookup", "multi_hop", "false_premise", "conversation"]
 CATEGORIES: tuple[Category, ...] = ("lookup", "multi_hop", "false_premise", "conversation")
 
@@ -94,30 +108,30 @@ def release_root(v1: DatasetPaths) -> Path:
     return v1.root / RELEASE_DIR
 
 
-def set_path(v1: DatasetPaths) -> Path:
-    return release_root(v1) / SET_FILE
+def set_path(v1: DatasetPaths, version: str = RELEASE_VERSION) -> Path:
+    return release_root(v1) / f"release-{version}.yaml"
 
 
-def manifest_path(v1: DatasetPaths) -> Path:
-    return release_root(v1) / MANIFEST_FILE
+def manifest_path(v1: DatasetPaths, version: str = RELEASE_VERSION) -> Path:
+    return release_root(v1) / f"release-{version}.manifest.json"
 
 
 def results_dir(v1: DatasetPaths) -> Path:
     return release_root(v1) / "results"
 
 
-def run_path(v1: DatasetPaths, tag: str = "") -> Path:
-    return results_dir(v1) / f"release-{RELEASE_VERSION}{f'-{tag}' if tag else ''}.json"
+def run_path(v1: DatasetPaths, tag: str = "", version: str = RELEASE_VERSION) -> Path:
+    return results_dir(v1) / f"release-{version}{f'-{tag}' if tag else ''}.json"
 
 
-def source_files(v1: DatasetPaths) -> dict[str, Path]:
+def source_files(v1: DatasetPaths, version: str = RELEASE_VERSION) -> dict[str, Path]:
     """Every file the cases and their key points are read from, by a stable name."""
     from codegraph.evaluation import judge as jd
     from codegraph.evaluation import verified as vf
 
     verified = vf.set_paths(v1)
     conversations, _ = ce.set_paths(v1.root)
-    return {
+    files = {
         "v1_items": v1.items,
         "v1_key_points": jd.points_path(v1.root),
         "verified_source": vf.source_path(verified.root),
@@ -125,6 +139,17 @@ def source_files(v1: DatasetPaths) -> dict[str, Path]:
         "verified_key_points": jd.points_path(verified.root),
         "conversations": conversations,
     }
+    if version == "v2":
+        from codegraph.evaluation.points_v2 import POINTS_V2_FILE
+
+        root = release_root(v1)
+        files |= {
+            "key_points_v2": v1.root / POINTS_V2_FILE,
+            "questions_v2": root / QUESTIONS_V2,
+            "items_v2": root / ITEMS_V2,
+            "conversations_v2": root / CONVERSATIONS_V2,
+        }
+    return files
 
 
 def sha256(path: Path) -> str:
@@ -146,10 +171,13 @@ def resolve(
     v1_items: Mapping[str, EvalItem],
     verified_items: Mapping[str, EvalItem],
     dialogues: Mapping[str, ce.Dialogue],
+    new_items: Mapping[str, EvalItem] | None = None,
 ) -> list[Case]:
     """Every case resolved to its item (and dialogue), or a ``DatasetError`` naming every
-    problem: an unknown id, a v1 question outside the test split, a dialogue whose target is
-    not a v1 dev question, a duplicate case, a category the case cannot have."""
+    problem: an unknown id, a v1 or new question outside the test split, a dialogue whose
+    target is neither a v1 dev question nor a new test question, a duplicate case, a category
+    the case cannot have."""
+    new = new_items or {}
     problems: list[str] = []
     seen: set[str] = set()
     cases: list[Case] = []
@@ -159,23 +187,24 @@ def resolve(
         seen.add(case.id)
         if case.source == "conversation":
             dialogue = dialogues.get(case.id)
-            target = v1_items.get(dialogue.target) if dialogue else None
+            fresh = new.get(dialogue.target) if dialogue else None
+            target = fresh or (v1_items.get(dialogue.target) if dialogue else None)
             if dialogue is None:
                 problems.append(f"{case.id}: no such dialogue")
-            elif target is None or target.split != "dev":
+            elif target is None or target.split != ("test" if fresh else "dev"):
                 problems.append(f"{case.id}: target {dialogue.target} is not a v1 dev question")
             elif case.category != "conversation":
                 problems.append(f"{case.id}: a dialogue's category is conversation")
             else:
                 cases.append(Case(case, target, dialogue))
             continue
-        pool = v1_items if case.source == "v1" else verified_items
+        pool = {"v1": v1_items, "verified": verified_items, "new": new}[case.source]
         item = pool.get(case.id)
         if item is None:
             problems.append(f"{case.id}: not in the {case.source} items")
             continue
-        if case.source == "v1" and item.split != "test":
-            problems.append(f"{case.id}: a v1 case must be a test question")
+        if case.source != "verified" and item.split != "test":
+            problems.append(f"{case.id}: a {case.source} case must be a test question")
         wanted: tuple[str, ...] = ("lookup", "multi_hop")
         if not item.answerable:
             wanted = ("false_premise",)
@@ -198,28 +227,125 @@ def load_sources(
     return v1_items, verified_items, {d.id: d for d in dialogues}
 
 
-def build_manifest(v1: DatasetPaths) -> dict[str, Any]:
+class NewQuestion(BaseModel):
+    """One entry of ``questions-v2.yaml``. ``from``, ``review`` and ``nearly`` are its history:
+    the draft it came from, what the review changed, what makes a false premise believable."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    item: EvalQuestion
+    points: tuple[PointV2, ...] = Field(min_length=1)
+    must_not_claim: tuple[str, ...] = ()
+    source: str | None = Field(default=None, alias="from")
+    review: str | None = None
+    nearly: str | None = None
+
+    @property
+    def key_points(self) -> PointsV2:
+        digest = hashlib.sha256(self.item.reference_answer.encode("utf-8")).hexdigest()
+        return PointsV2(
+            reference_sha256=digest, points=self.points, must_not_claim=self.must_not_claim
+        )
+
+
+def read_new_questions(v1: DatasetPaths) -> list[NewQuestion]:
+    path = release_root(v1) / QUESTIONS_V2
+    try:
+        raw = yaml.safe_load(path.read_text(encoding="utf-8"))["questions"]
+        found = [NewQuestion.model_validate(q) for q in raw]
+    except (yaml.YAMLError, KeyError, TypeError, ValidationError) as err:
+        raise DatasetError(f"{path}: not a valid questions file: {err}") from err
+    ids = [q.item.id for q in found]
+    if len(set(ids)) != len(ids):
+        raise DatasetError(f"{path}: a question id is used twice")
+    for q in found:
+        absent = [p for p in q.points if p.absence]
+        if len(absent) != int(not q.item.answerable):
+            raise DatasetError(f"{q.item.id}: exactly the unanswerable have one absence point")
+        if absent and (absent[0].role != "essential" or not q.must_not_claim):
+            raise DatasetError(f"{q.item.id}: needs an essential absence point and a claim")
+    return found
+
+
+def load_new(
+    v1: DatasetPaths,
+) -> tuple[dict[str, EvalItem], dict[str, PointsV2], dict[str, ce.Dialogue]]:
+    """release-v2's own questions (dev ones too), their key points and its dialogues."""
+    questions = read_new_questions(v1)
+    items = {i.id: i for i in read_items(release_root(v1) / ITEMS_V2)}
+    stale = [
+        q.item.id
+        for q in questions
+        if items.get(q.item.id) is None or items[q.item.id].question_only() != q.item
+    ]
+    if stale or len(items) != len(questions):
+        raise DatasetError(f"{ITEMS_V2} is not built from {QUESTIONS_V2}: {stale}")
+    path = release_root(v1) / CONVERSATIONS_V2
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))["dialogues"]
+    dialogues = {d["id"]: ce.Dialogue.model_validate(d) for d in raw}
+    wrong = [
+        d.id
+        for d in dialogues.values()
+        if d.target not in items or d.target_question != items[d.target].question
+    ]
+    if wrong or len(dialogues) != len(raw):
+        raise DatasetError(f"{path}: a repeated id, or a target that does not match: {wrong}")
+    return items, {q.item.id: q.key_points for q in questions}, dialogues
+
+
+def build_new_items(v1: DatasetPaths, chunks: Sequence[Any], repo_root: Path) -> int:
+    """Write ``items-v2.jsonl`` from the questions; refused once release-v2 is frozen."""
+    from codegraph.evaluation.build import build_items, repo_file_lines
+
+    if manifest_path(v1, "v2").exists():
+        raise DatasetError("release-v2 is frozen: put a change into a new release version")
+    questions = [q.item for q in read_new_questions(v1)]
+    items = build_items(questions, chunks, repo_file_lines(repo_root))
+    return write_items(release_root(v1) / ITEMS_V2, items)
+
+
+def points_v2(v1: DatasetPaths, version: str = "v2") -> dict[str, PointsV2]:
+    """judge-v2's key points: v1's with the reviewed changes, and the new questions'."""
+    from codegraph.evaluation.points_v2 import apply_edits, read_edits
+
+    points = apply_edits(key_points(v1), read_edits(v1.root))
+    return points if version == "v1" else {**points, **load_new(v1)[1]}
+
+
+def _resolved(v1: DatasetPaths, version: str) -> list[Case]:
+    v1_items, verified_items, dialogues = load_sources(v1)
+    release = read_file(set_path(v1, version))
+    if version == "v1":
+        return resolve(release, v1_items, verified_items, dialogues)
+    new_items, _, new_dialogues = load_new(v1)
+    shared = sorted((set(new_items) & set(v1_items)) | (set(new_dialogues) & set(dialogues)))
+    if shared:
+        raise DuplicateError(f"an id is used in v1 and in the new questions: {shared}")
+    everything = {**dialogues, **new_dialogues}
+    return resolve(release, v1_items, verified_items, everything, new_items)
+
+
+def build_manifest(v1: DatasetPaths, version: str = RELEASE_VERSION) -> dict[str, Any]:
     """Resolve the set and freeze it: write its manifest on the first build; afterwards refuse
     a build that would change the set or any source file."""
-    path = set_path(v1)
-    release = read_file(path)
-    cases = resolve(release, *load_sources(v1))
+    path = set_path(v1, version)
+    cases = _resolved(v1, version)
     counts = {c: sum(1 for x in cases if x.case.category == c) for c in CATEGORIES}
     manifest = {
-        "set": RELEASE_VERSION,
-        "file": SET_FILE,
+        "set": version,
+        "file": path.name,
         "sha256": sha256(path),
         "cases": len(cases),
         "categories": counts,
-        "sources": {name: sha256(p) for name, p in source_files(v1).items()},
+        "sources": {name: sha256(p) for name, p in source_files(v1, version).items()},
     }
-    target = manifest_path(v1)
+    target = manifest_path(v1, version)
     if target.exists():
         existing = json.loads(target.read_text(encoding="utf-8"))
         changed = [k for k in ("sha256", "sources") if existing.get(k) != manifest[k]]
         if changed:
             raise DatasetError(
-                f"the release set is frozen ({MANIFEST_FILE}) and this build would change "
+                f"the release set is frozen ({target.name}) and this build would change "
                 f"{' and '.join(changed)}; put the change into a new release version instead"
             )
         return existing
@@ -227,19 +353,22 @@ def build_manifest(v1: DatasetPaths) -> dict[str, Any]:
     return manifest
 
 
-def read_release(v1: DatasetPaths) -> tuple[list[Case], dict[str, Any]]:
+def read_release(
+    v1: DatasetPaths, version: str = RELEASE_VERSION
+) -> tuple[list[Case], dict[str, Any]]:
     """The frozen set's cases, refused when the set or any source differs from the manifest."""
-    target = manifest_path(v1)
+    target = manifest_path(v1, version)
     if not target.exists():
-        raise DatasetError(f"{target} is missing: run 'codegraph eval release-build'")
+        raise DatasetError(
+            f"{target} is missing: run 'codegraph eval release-build --set {version}'"
+        )
     manifest = json.loads(target.read_text(encoding="utf-8"))
-    if sha256(set_path(v1)) != manifest["sha256"]:
-        raise DatasetError(f"{set_path(v1)} no longer matches its manifest's hash")
-    for name, path in source_files(v1).items():
+    if sha256(set_path(v1, version)) != manifest["sha256"]:
+        raise DatasetError(f"{set_path(v1, version)} no longer matches its manifest's hash")
+    for name, path in source_files(v1, version).items():
         if sha256(path) != manifest["sources"].get(name):
             raise DatasetError(f"source {name} ({path}) no longer matches the release manifest")
-    cases = resolve(read_file(set_path(v1)), *load_sources(v1))
-    return cases, manifest
+    return _resolved(v1, version), manifest
 
 
 def key_points(v1: DatasetPaths) -> dict[str, Any]:
@@ -339,8 +468,9 @@ def run_release(
     with ThreadPoolExecutor(max_workers=concurrency) as pool:
         records = list(pool.map(task, work))
     metadata = agent.metadata(agent.options)
+    version = manifest["set"]
     return {
-        "format": RUN_FORMAT,
+        "format": f"release-{version}",
         "system": "release",
         "split": "release",
         "agent_prompt_version": metadata["agent_prompt_version"],
@@ -349,8 +479,8 @@ def run_release(
         "condenser": dict(condenser.record),
         "window": window,
         "dataset": {
-            "name": f"release-{RELEASE_VERSION}",
-            "version": RELEASE_VERSION,
+            "name": f"release-{version}",
+            "version": version,
             "sha256": manifest["sha256"],
             "sources": dict(manifest["sources"]),
         },
@@ -493,6 +623,7 @@ def format_summary(run: Mapping[str, Any]) -> str:
 # --- the price, before a run --------------------------------------------------------------------
 
 # The committed runs the price is read from: the latest per-source runs of the same agent.
+UNCACHED_RUN = ("results/agent", "agent-v2-test-dstar-uncached")  # its cost per agent run
 PRICE_RUNS = {
     "v1": ("results/agent", "agent-v2-test-dstar-fix1"),
     "verified": ("verified/results/agent", "agent-v2-test-verified-fix1"),
@@ -538,3 +669,55 @@ def estimate(
             "high": round(high + judging, 3),
         },
     }
+
+
+def estimate_uncached(
+    cases: Sequence[Case], uncached: Mapping[str, Any], *, references: bool = False
+) -> dict[str, Any]:
+    """The agent's cost with every cache off: agent runs (a dialogue makes one per turn) times
+    the mean and 90th-percentile cost of a run that was measured uncached. No judging."""
+    costs = sorted(float(q["answer"]["cost_usd"]) for q in uncached["questions"])
+    p90 = costs[round(0.9 * (len(costs) - 1))]
+    turns = sum(1 + len(c.dialogue.history) if c.dialogue else 1 for c in cases)
+    turns += len(references_for(cases)) if references else 0
+    return {
+        "cases": len(cases),
+        "agent_runs": turns,
+        "per_agent_run_usd": {"mean": round(statistics.mean(costs), 5), "p90": round(p90, 5)},
+        "agent_usd": round(turns * statistics.mean(costs), 3),
+    }
+
+
+# --- which cases rest on code that a newer release changed --------------------------------------
+
+
+def changed_lines(diff: str) -> dict[str, list[tuple[int, int]]]:
+    """The old side's changed line ranges of a ``git diff -U0``, by file."""
+    changed: dict[str, list[tuple[int, int]]] = {}
+    path: str | None = None
+    for line in diff.splitlines():
+        if line.startswith("--- "):
+            path = line[6:] if line.startswith("--- a/") else None
+        elif path and (hunk := re.match(r"@@ -(\d+)(?:,(\d+))? ", line)):
+            start, count = int(hunk[1]), int(hunk[2] or 1)
+            changed.setdefault(path, []).append((start, start + max(count, 1) - 1))
+    return changed
+
+
+def drifted(cases: Sequence[Case], changed: Mapping[str, Sequence[tuple[int, int]]]) -> list[str]:
+    """The cases whose essential gold, the cited lines or else the chunks, was changed. Their
+    reference answers may still hold: this says which to read, not which are wrong. A missing
+    feature has no gold, so it is never listed."""
+
+    def touched(item: EvalItem) -> bool:
+        spans = [
+            (span.file_path, span.start_line, span.end_line)
+            for group in item.resolved_gold
+            if group.role == "essential"
+            for span in (group.citations or group.chunks)
+        ]
+        return any(
+            a <= end and start <= b for f, start, end in spans for a, b in changed.get(f, ())
+        )
+
+    return [c.id for c in cases if touched(c.item)]

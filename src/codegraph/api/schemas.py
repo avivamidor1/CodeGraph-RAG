@@ -238,10 +238,8 @@ class Example(BaseModel):
 
     case: str = Field(description="Its id in the release evaluation.")
     about: str = Field(description="What it shows, in a few words.")
-    correctness: float = Field(description="The evaluation judge's score, 0 to 1.")
     answer: Answer = Field(
-        description="As the API answers, without a trace or a cost. Its time is not a live "
-        "answer's: the run reused cached decisions."
+        description="As the API answers, without a trace or a cost. It was judged fully correct."
     )
     sources: list[SourceSlice] = Field(description="The cited lines, one per citation, in order.")
 
@@ -251,7 +249,10 @@ class Examples(BaseModel):
 
     recorded_at: str
     questions: int = Field(description="Questions in the evaluation run they come from.")
-    average_correctness: float = Field(description="Over all of that run's questions, 0 to 1.")
+    runs: int = Field(description="How often all those questions were asked.")
+    fully_correct: float = Field(
+        description="The share of answers judged fully correct, 0 to 1: the average of the runs."
+    )
     examples: list[Example]
 
 

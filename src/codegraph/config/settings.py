@@ -258,6 +258,19 @@ class Settings(BaseSettings):
                 "cache_read_input_tokens": 0.10,
                 "cache_creation_input_tokens": 2.50,
             },
+            # judge-v2's model and its second opinion (checked in Eval 2, 2026-12-24).
+            "claude-sonnet-5-6": {
+                "input": 2.00,
+                "output": 10.00,
+                "cache_read_input_tokens": 0.10,
+                "cache_creation_input_tokens": 2.50,
+            },
+            "claude-opus-5-6": {
+                "input": 4.00,
+                "output": 20.00,
+                "cache_read_input_tokens": 0.20,
+                "cache_creation_input_tokens": 5.00,
+            },
             # The server-side fallback for Sonnet 5.5's refusals answers on Sonnet 5.
             "claude-sonnet-5": {
                 "input": 2.00,
@@ -340,6 +353,12 @@ class Settings(BaseSettings):
     judge_llm_thinking: Literal["adaptive", "disabled"] = "adaptive"
     judge_llm_max_tokens: int = Field(default=8192, ge=1024)
     judge_timeout_s: float = Field(default=60.0, gt=0)
+    # judge-v2 (Eval 2): Haiku 5.5 first, by the user's decision (2026-12-24). Sonnet 5.6 is
+    # compared with it on hand-graded answers before a judge is chosen (Phase 3).
+    judge_v2_llm_model: str = "claude-haiku-5-5"
+    judge_v2_llm_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
+    judge_v2_llm_max_tokens: int = Field(default=16_000, ge=1024)
+    judge_v2_timeout_s: float = Field(default=300.0, gt=0)
 
     @property
     def repos_dir(self) -> Path:

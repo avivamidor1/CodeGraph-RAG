@@ -1,55 +1,59 @@
 # The CI regression gate: 'uv run codegraph eval gate' checks the run below, a committed file,
 # without calling any service:
 # - it is of this code: prompt versions, configuration (AgentConfig, AgentOptions, the settings a
-#   run depends on), the condenser and its window, the judge and its key points, the release set
-#   and the hash of every source file it reads; a change fails until a fresh run is committed;
-# - it is good enough: each threshold and each slice below holds.
-# Eval 1 (docs/stages/eval-01-release-dataset.md): one run of the 78-case release set
-# (release/release-v1.yaml) replaced the three runs gated before (v1 test, the verified set, the
-# conversation set; their run files stay as history). Bounds: the measured level (before and after
-# Fix 1, recomputed on these cases) minus two run-to-run standard deviations; count bounds as
-# fractions (5/6 is 0.833, 6/9 0.667, 35/43 0.814). A run at today's quality fails one slice about
-# 12% of the time, mostly pass-through (6 cases). First release run (E1.5): every bound held.
+#   run depends on), the condenser and its window, the judge, its prompt and its key points, the
+#   release set and the hash of every source file it reads; a change fails until a fresh run is
+#   committed;
+# - it is good enough: each limit below holds.
+#
+# THE GATE CATCHES ONLY LARGE DROPS. A real loss of 10 points in fully correct answers still
+# passes about half the time. To judge a change, compare the same cases before and after:
+# 'uv run codegraph eval release-compare --before RUN... --after RUN...'.
+#
+# Limits (Eval 2, docs/stages/eval-02-honest-scoring.md, approved by the user 2026-12-24): the
+# average of the three baseline runs minus two standard deviations between runs (plus, for a
+# maximum), rounded away from the average. A healthy run fails about 1% of the time. Zero invented
+# features needs no margin and is fixed. release-v1's gate is in gate-v1.yaml.
 format: 1
 runs:
-  - name: release-v1-dstar-fix1
+  - name: release-v2-baseline-1
     kind: release
-    dataset: release
+    dataset: release-v2
     split: release
-    why: D* with Fix 1 on the release set (78 cases from v1 test, verified, conversation)
+    judge: claude-haiku-5-5     # its wrong-claim rate is likely an undercount
+    why: D* with Fix 1 on release-v2 (102 cases), every cache off
     thresholds:
-      trace_ok: {min: 1.0}            # every trace met the trace contract
-      per_1000_usd: {max: 6.80}       # measured $3.73-4.53 per 1,000 cases (the existing ratio 1.5)
+      invented: {max: 0}                    # over the 20 missing-feature cases; fixed
+      unscored: {max: 1}                    # cases the judge could not score
+      unscored_missing_features: {max: 0}
+      trace_ok: {min: 1.0}
+      per_1000_usd: {max: 7.50}             # uncached; measured $6.02 to $6.21 per 1,000 cases
     slices:
-      - {name: correctness, metric: correctness, min: 0.85,
-         why: "all 78 cases; measured 89.4 / 88.2"}
-      - {name: lookup_correctness, metric: correctness, categories: [lookup], min: 0.90,
-         why: "28 cases; 95.8 / 92.6"}
-      - {name: multi_hop_correctness, metric: correctness, categories: [multi_hop], min: 0.81,
-         why: "33 cases; 86.0 / 86.4"}
-      - {name: multi_hop_evidence, metric: pool_recall, categories: [multi_hop], min: 0.76,
-         why: "essential groups in context; 76.0 before Fix 1, 81.0 after"}
+      - {name: fully_correct, metric: fully_correct, min: 0.55, why: "102 cases; average 65.2"}
+      - {name: fully_correct_lookup, metric: fully_correct, categories: [lookup], min: 0.71,
+         why: "28 cases; 83.3"}
+      - {name: fully_correct_multi_hop, metric: fully_correct, categories: [multi_hop], min: 0.42,
+         why: "33 cases; 56.1"}
+      - {name: fully_correct_conversation, metric: fully_correct, categories: [conversation],
+         min: 0.50, why: "25 cases; 62.7"}
+      - {name: fully_correct_missing_features, metric: fully_correct, answerable: false, min: 0.35,
+         why: "20 cases, 4 of them dialogues; 51.7"}
+      - {name: completeness, metric: completeness, min: 0.68, why: "72.4"}
+      - {name: wrong_claims, metric: wrong_claim, max: 0.11, why: "share of answers; 6.9"}
+      - {name: unneeded_not_found, metric: unnecessary_not_found, max: 0.65, why: "57.9"}
       - {name: evidence_in_context, metric: pool_recall, kinds: [single], answerable: true,
-         min: 0.81, why: "61 answerable single-turn cases; 81.3 / 84.0"}
+         min: 0.82, why: "61 answerable single-turn cases; 85.3"}
+      - {name: multi_hop_evidence, metric: pool_recall, categories: [multi_hop], min: 0.76,
+         why: "81.4"}
+      - {name: verified_evidence, metric: pool_recall, sources: [verified], min: 0.73,
+         why: "20 cases; 77.3"}
       - {name: evidence_cited, metric: essential_cited, kinds: [single], answerable: true,
-         min: 0.80, why: "61 cases; 79.9 / 84.0 (the code before Fix 1 fails it)"}
-      - {name: faithfulness, metric: faithfulness, min: 0.85,
-         why: "judged answers, a mean; 87.5 / 87.1"}
-      - {name: citation_support, metric: citation_support, min: 0.97, why: "98.6 / 98.8"}
-      - {name: grounded, metric: grounded, min: 0.95, why: "the agent's own check; 97.3 / 100"}
-      - {name: verified_correctness, metric: correctness, sources: [verified], min: 0.82,
-         why: "20 protected cases; 90.4 / 85.8"}
-      - {name: verified_evidence, metric: pool_recall, sources: [verified], min: 0.70,
-         why: "source symbols in context; 72.0 / 73.2"}
+         min: 0.77, why: "82.3"}
       - {name: verified_library_citations, metric: citations_library, sources: [verified],
-         min: 0.66, why: "library code only is evidence there; 69.7 / 68.7"}
-      - {name: route, metric: route_correct, sources: [v1], min: 0.81,
-         why: "43 v1 cases (the verified gold route is derived); 83.7 both; one more miss"}
-      - {name: false_premise, metric: correctness, answerable: false, min: 0.52,
-         why: "2 single-turn and 4 dialogues; 86.1 / 69.4; one case below the lowest"}
-      - {name: follow_up_correctness, metric: correctness, kinds: [follow_up], answerable: true,
-         min: 0.71, why: "7 follow-ups; 85.7 / 92.9"}
-      - {name: pass_through, metric: passed_through, kinds: [switch, standalone], min: 0.83,
-         why: "at least 5 of 6 self-contained final turns reach the agent unchanged"}
+         min: 0.68, why: "71.5"}
+      - {name: route, metric: route_correct, sources: [v1], min: 0.80, why: "43 cases; 82.9"}
+      - {name: grounded, metric: grounded, min: 0.97, why: "the agent's own check; 99.3"}
+      - {name: pass_through, metric: passed_through, kinds: [switch, standalone], min: 0.75,
+         why: "at least 8 of 10 self-contained final turns reach the agent unchanged; 86.7"}
       - {name: entities_kept, metric: entities_kept, kinds: [follow_up], min: 0.66,
-         why: "at least 6 of 9 rewrites keep an expected name (a proxy)"}
+         why: "at least 10 of 15 rewrites keep an expected name; 80.0"}
