@@ -48,7 +48,7 @@ Run every command with `uv run`, for example `uv run codegraph doctor`. `--help`
 | `codegraph eval gate` | Checks the committed run against `gate.yaml`. Free: CI runs it on every pull request. It catches only large drops |
 | `codegraph eval release-compare --before RUNS --after RUNS` | Two systems on the same cases, as paired differences. Free. This is how to judge a change |
 | `codegraph eval release-build` | Freezes the list of cases with the checksums of its sources. `--set v2` for release-v2 |
-| `codegraph eval release-baseline RUNS --name NAME` | Saved release runs side by side under one judge: averages, spread, what moved, and the limits they give. Free |
+| `codegraph eval release-baseline RUNS --name NAME` | Saved release runs side by side under one judge: averages, spread, what moved, and the limits they give. Shows "fully correct", the split (correct, incomplete, wrong claim) and the answer score. Free |
 | `codegraph eval release-drift --to REF` | Lists the cases whose evidence a newer FastAPI release changed. Free |
 
 **Agent runs**

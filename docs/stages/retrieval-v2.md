@@ -535,6 +535,27 @@ Files: `evals/fastapi-0124309/retrieval-v2/model-experiment/` (answers, judgment
 
 **Halving the wrong claims (goal 2) was not achieved,** unless the final check below shows otherwise. On the experiment's hard panel, R2 left them level: 9 of 60 answers before and after.
 
+## The answer score (a new metric, 2026-12-25)
+**The formula is the user's, fixed before the experiment's results:** the essential points an answer states, out of all of them; halved if it has at least one wrong claim; 0 if it invents a feature; averaged over all cases. Supporting points and citations do not count. **It is a new way of measuring, not an improvement of the system,** and "fully correct" stays as it was. The reports always show both, with the split.
+
+| Baseline (before R1), 102 cases | Fully correct | Incomplete | Wrong claim | Answer score |
+|---|---|---|---|---|
+| Haiku judges, run 1 | 65.7 | 25.5 | 8.8 | 80.4 |
+| Haiku judges, run 2 | 69.6 | 24.5 | 5.9 | 80.6 |
+| Haiku judges, run 3 (one case unscored) | 60.4 | 33.7 | 5.9 | 78.3 |
+| **Haiku judges, average** | **65.2** | **27.9** | **6.9** | **79.7** |
+| **Sonnet judges, run 1 only** | **59.8** | **23.5** | **16.7** | **76.9** |
+
+**Limits:** "invents a feature" is judged only on the 20 missing-feature cases; elsewhere an invention is a wrong claim. Contradicting an essential point costs twice: the point, and the half. Haiku finds fewer wrong claims, so its scores are higher: never compare across judges. An unneeded "not found" costs nothing here.
+
+## The final check
+**Fixed before the run (2026-12-25):**
+- One run of the frozen agent on all 102 cases, every cache off, no references, as the baseline runs were made: `release-v2-final`. Hard cap $2.45: Sonnet's judge is priced on the real answers and not sent if the total could pass it.
+- **Haiku's marks** are compared with the average of the three baseline runs, **Sonnet's** with baseline run 1, the only one it judged.
+- **A case got worse** when it is fully correct less often, or its answer score is lower, than in that baseline. Every one is listed for each judge, with whether it already changed between baseline runs.
+- **The goals:** no invented feature; wrong claims at most 8% by Sonnet; unneeded "not found" at most 25%; at least 75% fully correct.
+- The gate then checks this run, limits unchanged. If it fails: stop and report, no tuning.
+
 ## Sub-tasks
 | # | Sub-task | Details | Effort |
 |---|---|---|---|
@@ -550,7 +571,7 @@ Files: `evals/fastapi-0124309/retrieval-v2/model-experiment/` (answers, judgment
 | RV.9 ⏭ | R7: graph | Possible future work; not done on this branch (the user, 2026-12-25) | high |
 | RV.10 ⏭ | R8: merge | Possible future work; not done on this branch (the user, 2026-12-25) | medium |
 | RV.11 ⏭ | R9: follow-up rewriting | Possible future work; not done on this branch (the user, 2026-12-25) | medium |
-| RV.12 | The answer score | A new metric from the saved marks; the formula is the user's, fixed before the experiment's results | medium |
+| RV.12 ✅ | The answer score | A new metric from the saved marks; the formula is the user's, fixed before the experiment's results | medium |
 | RV.13 | Final check | One uncached run of release-v2 on the frozen agent, both judges, cap $2.45; compared with the baseline | medium |
 | RV.14 | Held-out questions | The user's own 36, outside the repo; priced and their format described, run only after the final check | medium |
 | RV.15 | Pull request and deployment | Steps written; nothing pushed before the user says so | medium |

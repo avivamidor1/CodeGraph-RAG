@@ -9,6 +9,13 @@ verdict moved; and the gate limits those runs give.
 each case moves, whichever is larger: three totals alone say little about it. **A limit** is the
 mean minus two such deviations (plus, for a number that should be low), rounded away from the
 mean. Judges are never mixed: one report is one judge.
+
+**The answer score** (retrieval-v2; the formula is the user's) stands beside "fully correct" and
+never replaces it: the share of a case's essential points that its answer states, halved when the
+answer has a wrong claim (once, however many), and 0 when it invents a feature. It is worked out
+from the saved marks when a report is written, so judgments and the gate do not know it. It is a
+new way of measuring: a higher number than "fully correct" is not a better system. "Invents a
+feature" is judged only on the missing-feature cases; elsewhere an invention is a wrong claim.
 """
 
 import math
@@ -22,11 +29,22 @@ from codegraph.evaluation.retrieval_metrics import bootstrap_ci
 
 SAID = {
     "fully_correct": "Fully correct",
+    "incomplete": "Incomplete",
     "completeness": "Completeness",
     "wrong_claim": "Wrong claims",
+    "answer_score": "Answer score (new metric)",
     "unnecessary_not_found": 'Unneeded "not found"',
 }
 LOWER_IS_BETTER = {"wrong_claim", "unnecessary_not_found"}
+# What a table shows: the first three add up to 100, then the score they are shown beside.
+SHOWN = (
+    "fully_correct",
+    "incomplete",
+    "wrong_claim",
+    "answer_score",
+    "completeness",
+    "unnecessary_not_found",
+)
 
 # Proposed limits on numbers no judge gives: name, metric, slice.
 UNJUDGED: tuple[tuple[str, str, dict[str, Any]], ...] = (
@@ -39,6 +57,12 @@ UNJUDGED: tuple[tuple[str, str, dict[str, Any]], ...] = (
     ("Passed the agent's own check", "grounded", {}),
     ("Passed through unchanged", "passed_through", {"kinds": ["switch", "standalone"]}),
     ("Names kept in follow-ups", "entities_kept", {"kinds": ["follow_up"]}),
+)
+
+SCORE_NOTE = (
+    "Fully correct, incomplete and wrong claims add up to 100. The answer score is a new metric, "
+    "not an improvement of the system: essential points stated, halved for an answer with a "
+    "wrong claim, 0 for an invented feature."
 )
 
 Rows = Mapping[str, Mapping[str, Any]]  # a run's judged cases, by case id
@@ -74,8 +98,27 @@ def limit(m: Mapping[str, Any], *, lower_is_better: bool = False) -> int:
     return math.floor(m["mean"] - 2 * m["spread"])
 
 
+def answer_score(metrics: Mapping[str, float | None]) -> float:
+    """One case's answer score, 0 to 1; see the module's docstring."""
+    if metrics["invented"]:
+        return 0.0
+    points = metrics["essential_coverage"]
+    assert points is not None  # every case has an essential point
+    return points * (0.5 if metrics["wrong_claim"] else 1.0)
+
+
 def judged(judgments: Mapping[str, Any]) -> Rows:
-    return {row["case"]: row for row in judgments["cases"]}
+    """A run's judged cases, with the two numbers worked out from their marks."""
+    rows = {}
+    for row in judgments["cases"]:
+        if "metrics" in row:
+            extra = {
+                "answer_score": answer_score(row["metrics"]),
+                "incomplete": float(row["label"] == "incomplete"),
+            }
+            row = {**row, "metrics": {**row["metrics"], **extra}}
+        rows[row["case"]] = row
+    return rows
 
 
 def _metric(rows: Sequence[Rows], name: str) -> list[dict[str, float | None]]:
@@ -186,11 +229,13 @@ def report(
         "runs.",
         "",
         *([f"**Note:** {KNOWN_LIMITS[model]}.", ""] if model in KNOWN_LIMITS else []),
-        "## The four numbers",
+        "## The numbers",
+        "",
+        SCORE_NOTE,
     ]
     for group, cases in groups(rows[0], older).items():
         out += ["", f"**{group}** ({len(cases)})", "", f"| | {head} | Mean | Spread |", line[:-4]]
-        for name in METRICS_V2:
+        for name in SHOWN:
             out.append(f"| {SAID[name]} | {_cells(measure(_metric(rows, name), cases))} |")
     several = len(runs) > 1  # one run has no spread, so it gives no limit and nothing moves
     if several:
@@ -257,11 +302,13 @@ def compare_systems(
         f"Written by `codegraph eval release-compare`: the same cases before and after, averaged "
         f"over {len(before)} and {len(after)} run(s). Judge: {model}, {prompt}. Percent; the "
         "interval is a 95% paired bootstrap over cases, and *clear* means it excludes zero.",
+        "",
+        SCORE_NOTE,
     ]
     for group, cases in kinds.items():
         out += ["", f"**{group}** ({len(cases)})", "", f"| | n | {names[0]} | {names[1]} | "
                 "Difference |", "|---|---|---|---|---|"]  # fmt: skip
-        for name in METRICS_V2:
+        for name in SHOWN:
             a, b = _averaged(before, name), _averaged(after, name)
             both = [c for c in cases if c in a and c in b]
             if not both:
@@ -274,10 +321,14 @@ def compare_systems(
                 f"{statistics.mean(b[c] for c in both):.1f} | "
                 f"{statistics.mean(moved):+.1f} [{low:+.1f}, {high:+.1f}]{clear} |"
             )
-    a, b = _averaged(before, "fully_correct"), _averaged(after, "fully_correct")
-    both = [c for c in shared if c in a and c in b]
-    better, worse = [c for c in both if b[c] > a[c]], [c for c in both if b[c] < a[c]]
-    for said, changed in (("Fully correct more often", better), ("Less often", worse)):
-        listed = f": {', '.join(changed) or 'none'}." if name_cases else ""
-        out += ["", f"**{said}** ({len(changed)}){listed}"]
+    for name, more, less in (
+        ("fully_correct", "Fully correct more often", "Less often"),
+        ("answer_score", "Answer score higher", "Answer score lower"),
+    ):
+        a, b = _averaged(before, name), _averaged(after, name)
+        both = [c for c in shared if c in a and c in b]
+        better, worse = [c for c in both if b[c] > a[c]], [c for c in both if b[c] < a[c]]
+        for said, changed in ((more, better), (less, worse)):
+            listed = f": {', '.join(changed) or 'none'}." if name_cases else ""
+            out += ["", f"**{said}** ({len(changed)}){listed}"]
     return "\n".join(out) + "\n"
