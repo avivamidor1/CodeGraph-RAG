@@ -142,7 +142,7 @@ Railway was chosen over a Hetzner VM in 12.1: no server to administer, at about 
 **Done when:** the demo is live over HTTPS with only the proxy exposed, the whole flow works on the live stack, budgets hold under concurrent requests, and a security review is clean.
 
 ### Stage 13: Documentation and portfolio packaging
-**In progress** (approved 2026-12-24; decisions P1–P6 in [stage-13](stages/stage-13-documentation.md)).
+**Done 2026-12-24, pull request open** (decisions P1–P6 in [stage-13](stages/stage-13-documentation.md)). The user's read-through of the walkthrough is still open.
 
 **A README for a stranger**, with the longer material in `docs/`:
 - the architecture diagram, and a note separating the two graphs (LangGraph's workflow graph and the code graph)
@@ -155,6 +155,8 @@ Railway was chosen over a Hetzner VM in 12.1: no server to administer, at about 
 **A project walkthrough for the user's own use**, a separate visual file the README does not link to: what each stage built, the architecture, and the real flows (ingestion, retrieval and answering, LangGraph against the code graph, serving, the nightly update and deployment).
 
 **Done when:** a stranger can understand the project, run it (tested on a fresh clone) and trust the results, and the walkthrough covers every flow, checked against the code.
+
+**Outcome:** a README of about 130 lines with a demo recorded on the live site, and [architecture](architecture.md), [results](results.md) and [commands](commands.md) behind it. The [walkthrough](project-walkthrough.html) has 11 chapters, one of them following a real question through every step. Checking the facts first found that D\*'s published cost and time came from partly cached runs; measured uncached, the agent costs **$5.05 per 1,000 questions with a median of 8.8 s**. The README was tested on a fresh clone. The history holds no secrets, and the project is MIT licensed. Going public is the user's step.
 
 ## Timeline (about 4 weeks)
 | Week | Stages |
