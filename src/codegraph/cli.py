@@ -1294,6 +1294,107 @@ def _eval_judge_v2(args, settings) -> int:  # type: ignore[no-untyped-def]
     return 1 if judgments["summary"]["failed"] else 0
 
 
+def _judge_sheet_answers(  # type: ignore[no-untyped-def]
+    args, settings, directory, chosen, runs, items, points, contexts
+) -> int:
+    """One model's judge-v2 marks for the sheet's answers. Prints no verdict: some of these
+    answers are still to be graded blind."""
+    from codegraph.decider import Prices
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import judge as jd
+    from codegraph.evaluation import judge_v2 as j2
+
+    if args.half:
+        chosen = [c for c in chosen if c.half == args.half]
+    model = args.model or settings.judge_v2_llm_model
+    where = {c.label: contexts[c.run] for c in chosen}
+    records = [
+        {**runs[c.run][c.record], "case": c.label, "release_category": c.group} for c in chosen
+    ]
+
+    class Where:
+        def input(self, record, item, kp):  # type: ignore[no-untyped-def]
+            return where[record["case"]].input(record, item, kp)
+
+    if args.dry_run:
+        inputs = [Where().input(r, items[r["id"]], points[r["id"]]) for r in records]
+        prices = Prices(settings.llm_prices_per_mtok)
+        print(json.dumps(j2.estimate(inputs, model, prices, batch=args.batch), indent=1))
+        return 0
+    langfuse = _optional_langfuse(settings, args.no_trace)
+    try:
+        judge = j2.JudgeV2.from_settings(settings, langfuse=langfuse, model=model)
+        judge.max_usd = args.max_usd
+        judgments = j2.judge_saved(
+            {},
+            records,
+            items,
+            points,
+            judge,
+            Where(),
+            run_name="check-v2",
+            run_sha256=j2.file_sha256(directory / "packet.md"),
+            batch=args.batch,
+        )
+    except (MissingSecretError, jd.JudgeError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    finally:
+        if langfuse is not None:
+            langfuse.flush()
+    s, j = judgments["summary"], judgments["judge"]
+    print(
+        f"{len(records)} answers by {model}: {len(s['failed'])} failed, "
+        f"{len(s['not_found_unscored'])} with 'not found' unscored; "
+        f"${j['cost_usd']:.4f}, {j['calls']} calls, {j['cached']} cached"
+    )
+    if args.half:
+        print("(one half only: no file written)")
+        return 0
+    path = directory / "judgments" / f"{j['prompt_version']}.{model}.json"
+    ae.write_run(path, judgments)
+    print(f"Wrote {path}")
+    return 0
+
+
+def _compare_judges(directory, points) -> int:  # type: ignore[no-untyped-def]
+    """Every model's marks against the sheet. The withheld answers' details are not printed."""
+    import yaml
+
+    from codegraph.evaluation import judge_compare as jp
+    from codegraph.evaluation import judge_sheet as js
+
+    rules = jp.read_rules(directory)
+    key = json.loads((directory / "key.json").read_text(encoding="utf-8"))
+    chosen = [js.SheetItem(**i) for i in key["items"]]
+    sheet = yaml.safe_load((directory / "sheet.yaml").read_text(encoding="utf-8"))
+    results = {}
+    for path in sorted((directory / "judgments").glob("*.json")):
+        judgments = json.loads(path.read_text(encoding="utf-8"))
+        rows = {r["case"]: r for r in judgments["cases"]}
+        results[path.stem] = jp.compare(chosen, points, sheet, rows, rules)
+    if not results:
+        print("error: no judgments yet (--judge)", file=sys.stderr)
+        return 1
+    head = f"Sheet: {rules.graded_by}. The grader had seen {rules.grader_had_seen}.\n"
+    counts = "\n".join(jp.format_comparison(r, m) for m, r in results.items())
+    shown = jp.format_differences(results, None, but=rules.withheld)
+    others = [c.label for c in chosen if c.label not in rules.withheld]
+    held = jp.format_differences(results, rules.withheld, but=others)
+    (directory / "comparison.md").write_text(
+        f"# judge-v2 against the sheet\n\n{head}\n{counts}\n# Every difference, without the "
+        f"{len(rules.withheld)} answers a person will still grade\n\n{shown}",
+        encoding="utf-8",
+    )
+    (directory / "withheld-do-not-open-before-grading.md").write_text(
+        f"# Differences on the answers a person will still grade blind\n\n{head}\n{held}",
+        encoding="utf-8",
+    )
+    print(counts)
+    print(f"Wrote comparison.md and the withheld details in {directory}")
+    return 0
+
+
 def _eval_judge_sheet(args, settings) -> int:  # type: ignore[no-untyped-def]
     """Eval 2: write the blind grading sheet, or (``--check``) list what is still to grade."""
     import yaml
@@ -1320,6 +1421,8 @@ def _eval_judge_sheet(args, settings) -> int:  # type: ignore[no-untyped-def]
         if len(problems) > 40:
             print(f"... and {len(problems) - 40} more")
         return 1 if problems else 0
+    if args.compare:
+        return _compare_judges(directory, points)
     files = [name for names in js.RUNS.values() for name in names]
     raw = {name: ae.read_run(v1.root / f"{name}.json") for name in files}
     runs = {n: {js.record_key(q): q for q in run["questions"]} for n, run in raw.items()}
@@ -1331,7 +1434,12 @@ def _eval_judge_sheet(args, settings) -> int:  # type: ignore[no-untyped-def]
     contexts = {
         n: j2.Contexts(store, jd.RepoLines(info.path), j2.trim_of(run)) for n, run in raw.items()
     }
-    js.write_sheet(directory, chosen, runs, {**v1_items, **verified_items}, points, contexts)
+    items = {**v1_items, **verified_items}
+    if args.judge:
+        return _judge_sheet_answers(
+            args, settings, directory, chosen, runs, items, points, contexts
+        )
+    js.write_sheet(directory, chosen, runs, items, points, contexts)
     print(f"Wrote {len(chosen)} answers to {directory}")
     return 0
 
@@ -3240,6 +3348,18 @@ def build_parser() -> argparse.ArgumentParser:
     eval_judge_sheet.add_argument(
         "--check", action="store_true", help="list what is still to grade"
     )
+    eval_judge_sheet.add_argument(
+        "--judge", action="store_true", help="judge the sheet's answers with judge-v2 ($)"
+    )
+    eval_judge_sheet.add_argument("--model", help="this model, not JUDGE_V2_LLM_MODEL")
+    eval_judge_sheet.add_argument("--batch", action="store_true", help="use the Batch API")
+    eval_judge_sheet.add_argument("--dry-run", action="store_true", help="price it and stop")
+    eval_judge_sheet.add_argument("--max-usd", type=float, help="stop asking past this much")
+    eval_judge_sheet.add_argument("--half", choices=["tune", "held"], help="only this half")
+    eval_judge_sheet.add_argument(
+        "--compare", action="store_true", help="compare every model's marks with the sheet"
+    )
+    eval_judge_sheet.add_argument("--no-trace", action="store_true", help="no Langfuse traces")
     eval_judge_sheet.set_defaults(handler=_eval)
     eval_release = eval_commands.add_parser(
         "release", help="the release set (Eval 1): every case in one run, judged, for the gate"

@@ -38,7 +38,7 @@ class PointEdit(BaseModel):
     role: Role | None = None
     text: str | None = None
     split: NewPoint | None = None  # the rest of the v1 point, as a point of its own after it
-    rule: Literal["count", "absence", "not_asked", "asked"]
+    rule: Literal["count", "absence", "not_asked", "asked", "correction"]
     reason: str = Field(min_length=1)
 
     @model_validator(mode="after")
@@ -50,9 +50,20 @@ class PointEdit(BaseModel):
         return self
 
 
+class ReferenceEdit(BaseModel):
+    """A reference answer found wrong against the code; v1's stays in its frozen file."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    was_sha256: str  # v1's reference answer
+    text: str = Field(min_length=1)
+    reason: str = Field(min_length=1)
+
+
 class QuestionEdits(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
+    reference: ReferenceEdit | None = None
     edits: tuple[PointEdit, ...] = ()
     absence_point: int | None = None  # a v1 point's number: "FastAPI does not provide this"
     must_not_claim: tuple[str, ...] = ()
@@ -81,6 +92,7 @@ class PointsV2(BaseModel):
     reference_sha256: str
     points: tuple[PointV2, ...] = Field(min_length=1)
     must_not_claim: tuple[str, ...] = ()
+    reference: str | None = None  # the corrected reference answer, when v1's is wrong
 
     @model_validator(mode="after")
     def _essential(self) -> "PointsV2":
@@ -106,6 +118,8 @@ def apply_edits(v1: Mapping[str, KeyPoints], file: PointsV2File) -> dict[str, Po
     out: dict[str, PointsV2] = {}
     for qid, kp in v1.items():
         q = file.questions.get(qid, QuestionEdits())
+        if q.reference is not None and q.reference.was_sha256 != kp.reference_sha256:
+            problems.append(f"{qid}: the corrected reference is not v1's")
         by_point: dict[int, PointEdit] = {}
         for edit in q.edits:
             if edit.point >= len(kp.points) or kp.points[edit.point].text != edit.was:
@@ -135,6 +149,7 @@ def apply_edits(v1: Mapping[str, KeyPoints], file: PointsV2File) -> dict[str, Po
                 reference_sha256=kp.reference_sha256,
                 points=tuple(points),
                 must_not_claim=q.must_not_claim,
+                reference=q.reference.text if q.reference else None,
             )
         except ValidationError as err:
             problems.append(f"{qid}: {err}")

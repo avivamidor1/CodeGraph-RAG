@@ -6,6 +6,7 @@
 #   absence    one essential point for a feature that does not exist: FastAPI does not provide it
 #   not_asked  a point the question does not ask about is supporting
 #   asked      a point the question asks about is essential
+#   correction the v1 text is wrong against the code; reference holds the corrected answer
 # point: the v1 point's number, from 0. was: its v1 text (the build refuses a mismatch).
 # drop, role and text say what changes; split makes the rest of a v1 point its own point.
 # absence_point: the point the agent's fixed refusal sentence states. must_not_claim: claims that stop an answer from being fully correct.
@@ -35,6 +36,23 @@ questions:
         role: supporting
         rule: not_asked
         reason: The question is about malformed credentials, not a missing header.
+  lookup-013:
+    reference:
+      was_sha256: 9b173dc65df2f1cd893ed18dec79ca6738cbd40fba5bf383c3141fd677089d5c
+      text: "The grant_type form field itself: the strict form declares it as a required form field that must
+        match the pattern ^password$, as the OAuth2 spec requires (fastapi/security/oauth2.py:228-236).
+        OAuth2PasswordRequestForm accepts a request without grant_type, but a value that is sent must
+        match the same pattern (fastapi/security/oauth2.py:62-76), so grant_type=foo returns a 422 there
+        too."
+      reason: v1 says the plain form "does not enforce its value". It declares the same pattern, and
+        grant_type=foo returned 422 when run at 0124309 (2026-12-24); a missing value returned 200.
+    edits:
+      - point: 2
+        was: OAuth2PasswordRequestForm accepts grant_type as optional and does not enforce its value.
+        text: OAuth2PasswordRequestForm accepts a request without grant_type, but a value that is sent
+          must match the same pattern.
+        rule: correction
+        reason: The class declares Form(pattern="^password$"); see the corrected reference.
   lookup-019:
     edits: []
     absence_point: 0

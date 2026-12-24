@@ -586,7 +586,7 @@ class Contexts:
         answer = record["answer"]
         return JudgeInput(
             question=item.question,
-            reference=item.reference_answer,
+            reference=points.reference or item.reference_answer,
             points=points,
             answer=answer["answer"],
             context=self.context(record),

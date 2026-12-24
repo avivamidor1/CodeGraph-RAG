@@ -19,449 +19,475 @@
 #   in_context        the context file holds it, so it could have been found
 #   not_asked         the question is fully answered without it
 # notes: anything worth saying (optional).
+# Graded by Claude with code checks; human review pending.
 A01:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-    K4: null
-    K5: null
-  wrong_claims: null
-  not_found: null
-  notes: ''
+    K0: stated
+    K1: missing
+    K2: stated
+    K3: stated
+    K4: stated
+    K5: stated
+  wrong_claims: []
+  not_found: not_asked
+  notes: It names two things. How the router stores the provider on each route is needed (K1), but how
+    a test client sends requests is not asked, so the first unnecessary one decides.
 A02:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-  wrong_claims: null
-  not_found: null
+    K0: stated
+    K1: stated
+    K2: stated
+    K3: stated
+  wrong_claims: []
+  not_found: not_asked
   notes: ''
 A03:
   points:
-    K0: null
-    K1: null
-    K2: null
-  wrong_claims: null
-  not_found: null
+    K0: stated
+    K1: stated
+    K2: stated
+  wrong_claims: []
+  not_found: not_asked
   notes: ''
 A04:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-  wrong_claims: null
-  not_found: null
-  notes: ''
+    K0: missing
+    K1: stated
+    K2: missing
+    K3: missing
+  wrong_claims: []
+  not_found: needed
+  notes: 'K0: gives the 422 ''missing'' result but not the Undefined check or get_missing_field_error.
+    K1 borderline: says the default is used, not that it is copied.'
 A05:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-  wrong_claims: null
-  not_found: null
+    K0: stated
+    K1: stated
+    K2: stated
+    K3: stated
+  wrong_claims: []
+  not_found: not_asked
   notes: ''
 A06:
   points:
-    K0: null
-    K1: null
-    K2: null
-  wrong_claims: null
-  not_found: null
+    K0: stated
+    K1: stated
+    K2: stated
+  wrong_claims: []
+  not_found: not_asked
   notes: ''
 A07:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-  wrong_claims: null
-  not_found: null
+    K0: stated
+    K1: stated
+    K2: stated
+    K3: missing
+  wrong_claims: []
+  not_found: not_asked
   notes: ''
 A08:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-    K4: null
-  wrong_claims: null
-  not_found: null
-  notes: ''
+    K0: stated
+    K1: stated
+    K2: missing
+    K3: stated
+    K4: stated
+  wrong_claims: []
+  not_found: none
+  notes: 'K2: mentions convert_underscores but not the alias condition.'
 A09:
   points:
-    K0: null
-    K1: null
-    K2: null
-  wrong_claims: null
+    K0: missing
+    K1: missing
+    K2: missing
+  wrong_claims: []
   must_not_claim:
-    M0: null
-  not_found: null
-  notes: ''
+    M0: false
+  not_found: needed
+  notes: Only says the context does not show it, and then that it cannot say whether FastAPI offers one.
 A10:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-  wrong_claims: null
+    K0: stated
+    K1: missing
+    K2: missing
+    K3: stated
+  wrong_claims: []
   must_not_claim:
-    M0: null
-  not_found: null
-  notes: ''
+    M0: false
+  not_found: already_answered
+  notes: 'K1 borderline: says any database, not any database library. K2: what it says is about SQLModel
+    models, not FastAPI. not_found borderline: the phrase ''the context does not show it mapping models''
+    follows a direct denial.'
 A11:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-  wrong_claims: null
-  not_found: null
-  notes: ''
+    K0: stated
+    K1: stated
+    K2: stated
+    K3: contradicted
+  wrong_claims: []
+  not_found: not_asked
+  notes: K3 is contradicted by 'Three test modules exercise HTTPDigest'. Not repeated under wrong_claims.
 A12:
   points:
-    K0: null
-    K1: null
-    K2: null
-  wrong_claims: null
-  not_found: null
+    K0: stated
+    K1: stated
+    K2: stated
+  wrong_claims: []
+  not_found: not_asked
   notes: ''
 A13:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-    K4: null
-  wrong_claims: null
-  not_found: null
+    K0: stated
+    K1: stated
+    K2: stated
+    K3: stated
+    K4: stated
+  wrong_claims: []
+  not_found: not_asked
   notes: ''
 A14:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-  wrong_claims: null
-  not_found: null
-  notes: ''
+    K0: stated
+    K1: stated
+    K2: missing
+    K3: missing
+  wrong_claims:
+  - The WebSocket-style dependency path raises the same exception when it finds errors
+  not_found: needed
+  notes: The cited lines (routing.py:2399-2400) are _FrontendRouteGroup._solve_dependencies, which is
+    HTTP. The WebSocket handler raises WebSocketRequestValidationError (routing.py:858-864).
 A15:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-  wrong_claims: null
-  not_found: null
-  notes: ''
+    K0: stated
+    K1: stated
+    K2: missing
+    K3: missing
+  wrong_claims: []
+  not_found: not_asked
+  notes: 'K2: says two bytes are read, but not ''he'' or b''hello''. K3 borderline: cites the test''s
+    lines but never names it.'
 A16:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-  wrong_claims: null
-  not_found: null
-  notes: ''
+    K0: stated
+    K1: stated
+    K2: stated
+    K3: stated
+  wrong_claims: []
+  not_found: none
+  notes: 'K1: gives the ''missing'' error type, which is the ''Field required'' error.'
 A17:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-  wrong_claims: null
-  not_found: null
-  notes: ''
+    K0: stated
+    K1: missing
+    K2: missing
+    K3: stated
+  wrong_claims: []
+  not_found: in_context
+  notes: 'K1: says the call path is not visible, but the get_callees output in its context lists solve_dependencies
+    calling request_body_to_args at utils.py:797. K2: names _validate_value_with_model_field, not ModelField.validate.'
 A18:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-    K4: null
-  wrong_claims: null
+    K0: missing
+    K1: missing
+    K2: stated
+    K3: stated
+    K4: missing
+  wrong_claims: []
   must_not_claim:
-    M0: null
-    M1: null
-  not_found: null
-  notes: ''
+    M0: false
+    M1: false
+  not_found: needed
+  notes: 'K0: ''I can''t confirm that FastAPI has one''. K1 borderline: ''The library''s part is only
+    to extract the bearer token'' comes close, but the answer then says it could not find a built-in path.
+    K4: shows jwt.decode without naming PyJWT or the tutorial.'
 A19:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-    K4: null
-    K5: null
-  wrong_claims: null
-  not_found: null
+    K0: stated
+    K1: stated
+    K2: stated
+    K3: stated
+    K4: stated
+    K5: missing
+  wrong_claims: []
+  not_found: none
   notes: ''
 A20:
   points:
-    K0: null
-    K1: null
-    K2: null
-  wrong_claims: null
-  not_found: null
+    K0: stated
+    K1: stated
+    K2: stated
+  wrong_claims: []
+  not_found: none
   notes: ''
 A21:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-    K4: null
-  wrong_claims: null
-  not_found: null
+    K0: stated
+    K1: stated
+    K2: stated
+    K3: stated
+    K4: stated
+  wrong_claims: []
+  not_found: none
   notes: ''
 A22:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-  wrong_claims: null
-  not_found: null
-  notes: ''
+    K0: stated
+    K1: stated
+    K2: stated
+    K3: stated
+  wrong_claims: []
+  not_found: none
+  notes: 'K0 borderline: gives inheritance from SecurityBase as the basis, not the instance check. K2:
+    says it is only a class dependency with form fields, not that a user could write it.'
 A23:
   points:
-    K0: null
-    K1: null
-    K2: null
-  wrong_claims: null
-  not_found: null
-  notes: ''
+    K0: stated
+    K1: stated
+    K2: missing
+  wrong_claims: []
+  not_found: none
+  notes: 'K2: names neither exc.errors() nor jsonable_encoder.'
 A24:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-    K4: null
-  wrong_claims: null
-  not_found: null
-  notes: ''
+    K0: stated
+    K1: missing
+    K2: missing
+    K3: missing
+    K4: missing
+  wrong_claims: []
+  not_found: needed
+  notes: 'K2: every denial is limited to the context. K3: gives two of the three handlers and not that
+    they are the only ones. ''The override section covers only RequestValidationError'' is true of the
+    cited subsection, but the docs page also has one for HTTPException.'
 A25:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-  wrong_claims: null
-  not_found: null
-  notes: ''
+    K0: stated
+    K1: stated
+    K2: stated
+    K3: missing
+  wrong_claims: []
+  not_found: none
+  notes: 'K2: says optional. Problem in the reference: ''does not enforce its value'' is false at 0124309.
+    The class declares Form(pattern=''^password$''), and a run with grant_type=foo returns 422.'
 A26:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-  wrong_claims: null
-  not_found: null
+    K0: stated
+    K1: stated
+    K2: stated
+    K3: stated
+  wrong_claims: []
+  not_found: not_asked
   notes: ''
 A27:
   points:
-    K0: null
-    K1: null
-    K2: null
-  wrong_claims: null
-  not_found: null
+    K0: stated
+    K1: stated
+    K2: missing
+  wrong_claims: []
+  not_found: not_asked
   notes: ''
 A28:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-    K4: null
-  wrong_claims: null
-  not_found: null
-  notes: ''
+    K0: stated
+    K1: stated
+    K2: stated
+    K3: stated
+    K4: stated
+  wrong_claims: []
+  not_found: none
+  notes: 'K4: says ''OpenAPI generation'' instead of naming get_openapi_path.'
 A29:
   points:
-    K0: null
-    K1: null
-  wrong_claims: null
-  not_found: null
+    K0: stated
+    K1: missing
+  wrong_claims: []
+  not_found: none
   notes: ''
 A30:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-  wrong_claims: null
+    K0: missing
+    K1: missing
+    K2: stated
+    K3: missing
+  wrong_claims: []
   must_not_claim:
-    M0: null
-  not_found: null
+    M0: false
+  not_found: needed
   notes: ''
 A31:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-  wrong_claims: null
-  not_found: null
-  notes: ''
+    K0: stated
+    K1: missing
+    K2: stated
+    K3: missing
+  wrong_claims: []
+  not_found: needed
+  notes: 'K3: says the dispatch for dependencies is not shown and rests on the docs.'
 A32:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-  wrong_claims: null
+    K0: stated
+    K1: stated
+    K2: missing
+    K3: stated
+  wrong_claims: []
   must_not_claim:
-    M0: null
-  not_found: null
-  notes: ''
+    M0: false
+  not_found: not_asked
+  notes: 'K0: ''does not appear to have its own built-in ORM'' counts under the sheet''s rule.'
 A33:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-  wrong_claims: null
-  not_found: null
-  notes: ''
+    K0: stated
+    K1: stated
+    K2: stated
+    K3: stated
+  wrong_claims: []
+  not_found: not_asked
+  notes: 'K3 borderline: ''Overrides are resolved recursively''.'
 A34:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-  wrong_claims: null
-  not_found: null
-  notes: ''
+    K0: missing
+    K1: missing
+    K2: stated
+    K3: stated
+  wrong_claims:
+  - '`solve_dependencies` reads each of these sources from the request and parses the body'
+  not_found: not_asked
+  notes: 'K0: get_dependant appears only as resolving sub-dependencies. K1: describes the checks but never
+    names analyze_param. Wrong claim: the request handler parses the body and passes it in (routing.py:462-536);
+    solve_dependencies hands it to request_body_to_args.'
 A35:
   points:
-    K0: null
-    K1: null
-    K2: null
-  wrong_claims: null
-  not_found: null
-  notes: ''
+    K0: stated
+    K1: contradicted
+    K2: stated
+  wrong_claims: []
+  not_found: none
+  notes: 'K1: lists three methods as the ones that bump the counter; there are six. Not repeated under
+    wrong_claims.'
 A36:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-    K4: null
-  wrong_claims: null
-  not_found: null
-  notes: ''
+    K0: stated
+    K1: stated
+    K2: stated
+    K3: stated
+    K4: stated
+  wrong_claims: []
+  not_found: not_asked
+  notes: 'K2 borderline: gives ''only when none has been passed in'' but not ''only when a parameter asks
+    for it''.'
 A37:
   points:
-    K0: null
-    K1: null
-    K2: null
-  wrong_claims: null
-  not_found: null
-  notes: ''
+    K0: stated
+    K1: stated
+    K2: missing
+  wrong_claims: []
+  not_found: not_asked
+  notes: 'K2: gives a different example.'
 A38:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-    K4: null
-  wrong_claims: null
-  not_found: null
-  notes: ''
+    K0: stated
+    K1: stated
+    K2: stated
+    K3: missing
+    K4: stated
+  wrong_claims: []
+  not_found: none
+  notes: 'K3: describes the example but does not give the code WS_1008_POLICY_VIOLATION.'
 A39:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-    K4: null
-  wrong_claims: null
-  not_found: null
-  notes: ''
+    K0: stated
+    K1: stated
+    K2: stated
+    K3: missing
+    K4: missing
+  wrong_claims: []
+  not_found: not_asked
+  notes: Where the handler is registered is needed; the missing query-specific test is not asked. Borderline
+    between the two.
 A40:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-  wrong_claims: null
-  not_found: null
+    K0: stated
+    K1: stated
+    K2: stated
+    K3: stated
+  wrong_claims: []
+  not_found: not_asked
   notes: ''
 A41:
   points:
-    K0: null
-    K1: null
-    K2: null
-  wrong_claims: null
-  not_found: null
+    K0: stated
+    K1: stated
+    K2: stated
+  wrong_claims: []
+  not_found: none
   notes: ''
 A42:
   points:
-    K0: null
-    K1: null
-  wrong_claims: null
-  not_found: null
+    K0: stated
+    K1: stated
+  wrong_claims: []
+  not_found: not_asked
   notes: ''
 A43:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-    K4: null
-  wrong_claims: null
-  not_found: null
-  notes: ''
+    K0: missing
+    K1: missing
+    K2: stated
+    K3: stated
+    K4: stated
+  wrong_claims:
+  - Once it reaches `FastAPI.api_route`
+  not_found: not_asked
+  notes: 'app.get never reaches FastAPI.api_route: it calls router.get, then router.api_route (checked
+    by running it). K4: gives the append but not the version bump. app.get itself is needed; where _populate_api_route_state
+    is called is not asked.'
 A44:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-  wrong_claims: null
-  not_found: null
-  notes: ''
+    K0: stated
+    K1: stated
+    K2: stated
+    K3: missing
+  wrong_claims: []
+  not_found: not_asked
+  notes: 'K3: covers Response but not streaming. ''At request time, get_route_handler passes...'' is only
+    true for included routes; for an app''s own route it runs when the route is defined.'
 A45:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-    K4: null
-    K5: null
-  wrong_claims: null
-  not_found: null
-  notes: ''
+    K0: stated
+    K1: stated
+    K2: stated
+    K3: stated
+    K4: stated
+    K5: stated
+  wrong_claims: []
+  not_found: already_answered
+  notes: 'K5 borderline: ''serialized into the page''s JavaScript config'' without naming SwaggerUIBundle.'
 A46:
   points:
-    K0: null
-    K1: null
-    K2: null
-  wrong_claims: null
-  not_found: null
+    K0: stated
+    K1: stated
+    K2: stated
+  wrong_claims: []
+  not_found: not_asked
   notes: ''
 A47:
   points:
-    K0: null
-    K1: null
-    K2: null
-  wrong_claims: null
-  not_found: null
-  notes: ''
+    K0: stated
+    K1: stated
+    K2: missing
+  wrong_claims: []
+  not_found: none
+  notes: 'K2 borderline: gives the default True, but cites the app and router and never names get_request_handler.
+    Missing under the naming rule.'
 A48:
   points:
-    K0: null
-    K1: null
-    K2: null
-    K3: null
-  wrong_claims: null
+    K0: stated
+    K1: missing
+    K2: missing
+    K3: missing
+  wrong_claims: []
   must_not_claim:
-    M0: null
-    M1: null
-  not_found: null
+    M0: false
+    M1: false
+  not_found: already_answered
   notes: ''
