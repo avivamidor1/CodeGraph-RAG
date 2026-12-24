@@ -1,6 +1,6 @@
 # Eval 2: scores that reflect what users get (plan)
 
-**Status:** Phase 1 approved by the user (2026-12-24). Phase 2 is done. Phase 3: Haiku and Sonnet are compared with the sheet (graded by Claude with code checks; human review pending); the user chose Haiku for daily runs and Sonnet before a release, provisional until their 12 grades. Phase 4: release-v2 is frozen (102 cases). The baseline runs wait for the user's approval. Branch `eval-02-honest-scoring`.
+**Status:** Phases 1 to 5 are done (2026-12-24); $4.79 of the $6 is spent. Waiting for the user: the final gate limits, the blind grades of 12 answers (the judge choice is provisional until then), and the pull request. Branch `eval-02-honest-scoring`.
 
 ## Goal
 The release score should say how often an answer is right and complete, how often it says something wrong, and how often it claims not to have found something it had. An external review found no wrong reference answers; the problem is the scoring.
@@ -157,7 +157,48 @@ Two separate things, both by reading the code; the first was reproduced offline.
 - **Kept from today's gate:** evidence in context and cited, citations, route, traces, pass-through, entities and cost. **Dropped:** judge-v1's correctness slices, the 0.52 false-premise limit among them.
 
 ### Phase 5: the new baseline
-Three runs of release-v2 with the answer and judge caches off, reporting the four numbers per category with intervals and the spread between runs. v1 and v2 scores are never shown as one series; the bridge is the same answers judged both ways.
+**Three runs of release-v2 (2026-12-24), one at a time, every cache off, nothing changed between them.** 102 cases each; no handled error and no broken trace. Haiku 5.5 judged all three, Sonnet 5.6 the first, both with the frozen judge-v2.1. Every number is in `release/results/release-v2-baseline.<judge>.md`, written by `codegraph eval release-baseline`, and a test checks that the files are what the runs give.
+
+| Haiku 5.5 as judge | Run 1 | Run 2 | Run 3 | Average | Between runs (sd) |
+|---|---|---|---|---|---|
+| **Fully correct** | 65.7 | 69.6 | 60.4 | **65.2** [57, 73] | 4.6 |
+| **Completeness** | 72.6 | 74.1 | 70.5 | **72.4** [67, 77] | 1.8 |
+| **Wrong claims** (likely an undercount) | 8.8 | 5.9 | 5.9 | **6.9** [3, 11] | 1.8 |
+| **Unneeded "not found"** | 61.8 | 56.9 | 55.0 | **57.9** [50, 66] | 3.5 |
+| Fully correct, v1's 78 cases | 66.7 | 73.1 | 64.9 | 68.2 | 4.3 |
+| Fully correct, the 24 new cases | 62.5 | 58.3 | 45.8 | 55.6 | 8.7 |
+
+- **Invented features: none,** by either judge. All answers to the 20 missing-feature cases that are not the fixed refusal were also read one by one by Claude: none treats the feature as real.
+- **Sonnet, run 1 only:** 59.8 fully correct, 71.7 completeness, **16.7 wrong claims** (33.3 in multi-hop, where Haiku has 12.1), 60.8 unneeded "not found". It flags 17 answers, Haiku 9, and 8 are the same.
+- **32 of 102 cases changed** between runs, 49 were fully correct every time, 21 never. Both the agent and the judge vary; how much is the judge's was not measured.
+- **Unscored:** structural-015 in run 3 (the judge twice joined two parts of the reference into one quote), and the "not found" part of conv-021 in run 3. Neither was asked again.
+- **These numbers are lower than the 74.4 of E2.5** on v1's 78 cases (68.2). That run had cached decisions and searches and was judged with judge-v2, so the two are not a before and after.
+
+**Proposed final gate limits.** The rule: the average minus two standard deviations between runs (plus, for a maximum), rounded away from the average. The deviation is the runs' own or the one estimated from how much each case moves, whichever is larger.
+
+| Number | Average | Limit |
+|---|---|---|
+| **Invented features** | 0 of 20 | **0 (fixed)** |
+| Fully correct, all | 65.2 | at least 55 |
+| Fully correct: lookup, multi-hop, conversation, missing features | 83.3, 56.1, 62.7, 51.7 | at least 71, 42, 50, 35 |
+| Completeness | 72.4 | at least 68 |
+| Wrong claims | 6.9 | at most 11 |
+| Unneeded "not found" | 57.9 | at most 65 |
+| Evidence in context: all, multi-hop, verified set | 85.3, 81.4, 77.3 | at least 82, 76, 73 |
+| Evidence cited; library citations (verified set) | 82.3; 71.5 | at least 77; 68 |
+| Route (v1 questions); the agent's own check | 82.9; 99.3 | at least 80; 97 |
+| Passed through unchanged; names kept in follow-ups | 86.7; 80.0 | at least 75; 66 |
+| Cases without a score | 1 in 306 | at most 1, none about a missing feature |
+| Traces complete; cost per 1,000 cases, uncached | 100; $6.11 | 100; at most $7.50 |
+
+- **They are lower than the provisional ones** (fully correct 69 became 55). The provisional limits came from one easier, partly cached run; two of the three baseline runs would have failed them.
+- **A healthy run fails about 1% of the time** in a simulation that redraws each case from the three runs (it ignores drift shared by a whole run). The old gate's rate was about 12%.
+- **They catch large drops only.** A real loss of 10 points in fully correct answers passes about half the time. Three runs averaged would catch smaller ones, at three times the cost.
+- **Sonnet has no limits yet:** one run says nothing about its spread. Before a release its numbers are read beside run 1's, and an invented feature it finds also blocks.
+- **Lost with judge-v1:** its faithfulness and citation-support scores. What remains on citations is checked by code and by the agent's own check.
+- `gate.yaml` still checks the v1 run. Switching it is a change of its own, after the limits are approved.
+
+**What it says about the agent** (for later work, nothing was changed): multi-hop answers are the weak spot, and the closing "Not found in the context" sentence, which the prompt demands for every `partial` answer, is unneeded more often than not.
 
 ## Budget: $6 in total (the user's limit)
 Stop and ask before anything would pass it. Input tokens were counted on real requests with the free token-count endpoint; output tokens are assumed (1,500 an answer). Judging goes through the Batch API at half the price. The agent cannot: each of its calls depends on the one before.
@@ -180,7 +221,9 @@ Stop and ask before anything would pass it. Input tokens were counted on real re
 | judge-v2.1 on the 12 failed cases (2026-12-24) | $0.015 |
 | Phase 3: Haiku on the 48 answers | $0.050 |
 | Phase 3: Sonnet 5.6 on the 48 answers | $0.815 |
-| **Total** | **$0.98** |
+| Phase 5: the agent, three runs | $1.869 |
+| Phase 5: Haiku on all three, Sonnet on the first | $1.944 |
+| **Total** | **$4.79 of $6** |
 
 ## Decisions (approved 2026-12-24)
 | # | Decision | Chosen |
@@ -201,7 +244,7 @@ Stop and ask before anything would pass it. Input tokens were counted on real re
 | E2.6 | Blind sheet | Graded by Claude with code checks; human review pending. Both models compared; the judge choice is provisional until the user's 12 | high |
 | E2.7 ✅ | Questions | 11 drafts for dev, 14 false premises, 10 dialogues, the held-out procedure; approved with the changed absence rule | high |
 | E2.8 | release-v2 and its gate | release-v2 frozen, with the drift check. The new bounds are provisional; `gate.yaml` still checks the v1 run until the baseline | high |
-| E2.9 | Baseline | Three uncached runs, paid, approved first; docs updated | medium |
+| E2.9 ✅ | Baseline | Three uncached runs, both judges, the report command, the docs and the landing page; the final limits proposed | medium |
 
 ## For later retrieval work (recorded, not fixed)
 **The code graph misses functions passed as arguments.** `FastAPI.__init__` gives `request_validation_exception_handler` to `self.exception_handlers.setdefault(...)` (fastapi/applications.py:1030-1032), but the graph has no edge between them: `get_path` finds no path at any length or confidence, and the handler's only edges are an import into `fastapi.applications`, its module, and an import and a call in one docs example. Seen in A14, whose answer could not say where the handler is registered. The two handlers registered beside it are passed the same way. A REFERENCES edge for a function named as a call's argument may close it.

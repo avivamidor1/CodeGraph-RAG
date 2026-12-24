@@ -1,91 +1,125 @@
 {
- "recorded_at": "2026-12-21T10:28:08+00:00",
- "questions": 78,
- "average_correctness": 0.911,
+ "recorded_at": "2026-12-24T19:28:34+00:00",
+ "questions": 102,
+ "fully_correct": 0.657,
  "examples": [
   {
-   "case": "lookup-001",
-   "about": "A fact, and where it is written",
-   "correctness": 1.0,
+   "case": "lookup-015",
+   "about": "A surprise explained, and where it comes from",
    "answer": {
-    "id": "lookup-001",
-    "question": "What status code and body does FastAPI send by default when a request fails validation?",
+    "id": "lookup-015",
+    "question": "Why does my route show a 422 \"Validation Error\" response in the OpenAPI docs even though I never declared one?",
     "interpreted_as": null,
-    "answer": "By default, FastAPI responds with HTTP status 422 and a JSON body whose only key is `detail`, containing the jsonable-encoded list of validation errors (fastapi/exception_handlers.py:23-26). The default handler does not include the received request body. That field appears only when an app registers its own handler, such as the docs example that adds `body` alongside `detail` (docs_src/handling_errors/tutorial005.py:12-15).",
+    "answer": "FastAPI adds the 422 response automatically. When a route has path or query parameters or a request body, the OpenAPI generator inserts a \"Validation Error\" entry under the 422 status code that references `HTTPValidationError` (fastapi/openapi/utils.py:510-521). The generator skips this only if you already declared a 422, `4XX`, or `default` response (fastapi/openapi/utils.py:510-513). The validation error schemas are then added to the components (fastapi/openapi/utils.py:522-528).\n\nThis is why the snapshot tests show a 422 for routes with parameters, such as `/items/{item_id}` (tests/test_extra_routes.py:105-120). A route without parameters or a body gets no 422 entry; the `/api_route` and `/non_decorated_route` paths only list a 200 response (tests/test_application.py:67-90). The docs also show a generated 422 entry next to the responses you declare (docs/en/docs/advanced/additional-responses.md:77-86).",
     "status": "answered",
     "grounded": true,
     "unsupported": [],
     "route": {
      "route": "lookup",
      "reason": "decided",
-     "confidence": 1.0,
-     "rewrites": 1,
+     "confidence": 0.8,
+     "rewrites": 0,
      "queries": [
-      "What status code and body does FastAPI send by default when a request fails validation?",
-      "RequestValidationError default JSONResponse status_code 422 detail body handler"
+      "Why does my route show a 422 \"Validation Error\" response in the OpenAPI docs even though I never declared one?"
      ]
     },
     "citations": [
      {
-      "text": "fastapi/exception_handlers.py:23-26",
-      "file_path": "fastapi/exception_handlers.py",
-      "start_line": 23,
-      "end_line": 26,
-      "chunk_id": "fastapi.exception_handlers.request_validation_exception_handler",
-      "qualified_name": "fastapi.exception_handlers.request_validation_exception_handler",
+      "text": "fastapi/openapi/utils.py:510-521",
+      "file_path": "fastapi/openapi/utils.py",
+      "start_line": 510,
+      "end_line": 521,
+      "chunk_id": "fastapi.openapi.utils.get_openapi_path#part3",
+      "qualified_name": "fastapi.openapi.utils.get_openapi_path",
       "in_context": true,
-      "source_url": "/v1/source?path=fastapi%2Fexception_handlers.py&start=23&end=26",
-      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/exception_handlers.py#L23-L26"
+      "source_url": "/v1/source?path=fastapi%2Fopenapi%2Futils.py&start=510&end=521",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/openapi/utils.py#L510-L521"
      },
      {
-      "text": "docs_src/handling_errors/tutorial005.py:12-15",
-      "file_path": "docs_src/handling_errors/tutorial005.py",
-      "start_line": 12,
-      "end_line": 15,
-      "chunk_id": "docs_src.handling_errors.tutorial005.validation_exception_handler",
-      "qualified_name": "docs_src.handling_errors.tutorial005.validation_exception_handler",
+      "text": "fastapi/openapi/utils.py:510-513",
+      "file_path": "fastapi/openapi/utils.py",
+      "start_line": 510,
+      "end_line": 513,
+      "chunk_id": "fastapi.openapi.utils.get_openapi_path#part3",
+      "qualified_name": "fastapi.openapi.utils.get_openapi_path",
       "in_context": true,
-      "source_url": "/v1/source?path=docs_src%2Fhandling_errors%2Ftutorial005.py&start=12&end=15",
-      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs_src/handling_errors/tutorial005.py#L12-L15"
+      "source_url": "/v1/source?path=fastapi%2Fopenapi%2Futils.py&start=510&end=513",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/openapi/utils.py#L510-L513"
+     },
+     {
+      "text": "fastapi/openapi/utils.py:522-528",
+      "file_path": "fastapi/openapi/utils.py",
+      "start_line": 522,
+      "end_line": 528,
+      "chunk_id": "fastapi.openapi.utils.get_openapi_path#part3",
+      "qualified_name": "fastapi.openapi.utils.get_openapi_path",
+      "in_context": true,
+      "source_url": "/v1/source?path=fastapi%2Fopenapi%2Futils.py&start=522&end=528",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/openapi/utils.py#L522-L528"
+     },
+     {
+      "text": "tests/test_extra_routes.py:105-120",
+      "file_path": "tests/test_extra_routes.py",
+      "start_line": 105,
+      "end_line": 120,
+      "chunk_id": "tests.test_extra_routes.test_openapi_schema#part1",
+      "qualified_name": "tests.test_extra_routes.test_openapi_schema",
+      "in_context": true,
+      "source_url": "/v1/source?path=tests%2Ftest_extra_routes.py&start=105&end=120",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/tests/test_extra_routes.py#L105-L120"
+     },
+     {
+      "text": "tests/test_application.py:67-90",
+      "file_path": "tests/test_application.py",
+      "start_line": 67,
+      "end_line": 90,
+      "chunk_id": "tests.test_application.test_openapi_schema#part1",
+      "qualified_name": "tests.test_application.test_openapi_schema",
+      "in_context": true,
+      "source_url": "/v1/source?path=tests%2Ftest_application.py&start=67&end=90",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/tests/test_application.py#L67-L90"
+     },
+     {
+      "text": "docs/en/docs/advanced/additional-responses.md:77-86",
+      "file_path": "docs/en/docs/advanced/additional-responses.md",
+      "start_line": 77,
+      "end_line": 86,
+      "chunk_id": "docs/en/docs/advanced/additional-responses.md#additional-response-with-model",
+      "qualified_name": "docs/en/docs/advanced/additional-responses.md#additional-response-with-model",
+      "in_context": true,
+      "source_url": "/v1/source?path=docs%2Fen%2Fdocs%2Fadvanced%2Fadditional-responses.md&start=77&end=86",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs/en/docs/advanced/additional-responses.md#L77-L86"
      }
     ],
     "tool_calls": [],
     "graph": {
      "nodes": [
       {
-       "id": "fastapi.exception_handlers.request_validation_exception_handler",
+       "id": "fastapi.openapi.utils.get_openapi_path",
        "kind": "function",
-       "file_path": "fastapi/exception_handlers.py",
-       "start_line": 20,
-       "end_line": 26,
+       "file_path": "fastapi/openapi/utils.py",
+       "start_line": 303,
+       "end_line": 532,
        "role": "cited"
       },
       {
-       "id": "docs_src.handling_errors.tutorial005.validation_exception_handler",
+       "id": "tests.test_extra_routes.test_openapi_schema",
        "kind": "function",
-       "file_path": "docs_src/handling_errors/tutorial005.py",
-       "start_line": 10,
-       "end_line": 15,
+       "file_path": "tests/test_extra_routes.py",
+       "start_line": 97,
+       "end_line": 370,
        "role": "cited"
       },
       {
-       "id": "fastapi.encoders.jsonable_encoder",
+       "id": "tests.test_application.test_openapi_schema",
        "kind": "function",
-       "file_path": "fastapi/encoders.py",
-       "start_line": 129,
-       "end_line": 366,
-       "role": "neighbor"
+       "file_path": "tests/test_application.py",
+       "start_line": 55,
+       "end_line": 1285,
+       "role": "cited"
       },
       {
-       "id": "fastapi.exceptions.ValidationException.errors",
-       "kind": "method",
-       "file_path": "fastapi/exceptions.py",
-       "start_line": 190,
-       "end_line": 191,
-       "role": "neighbor"
-      },
-      {
-       "id": "starlette.responses.JSONResponse",
+       "id": "copy.deepcopy",
        "kind": "external",
        "file_path": null,
        "start_line": null,
@@ -93,62 +127,284 @@
        "role": "neighbor"
       },
       {
-       "id": "docs_src.handling_errors.tutorial006.validation_exception_handler",
+       "id": "fastapi._compat.shared.lenient_issubclass",
        "kind": "function",
-       "file_path": "docs_src/handling_errors/tutorial006.py",
-       "start_line": 18,
-       "end_line": 21,
+       "file_path": "fastapi/_compat/shared.py",
+       "start_line": 47,
+       "end_line": 55,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi._compat.v2.get_schema_from_model_field",
+       "kind": "function",
+       "file_path": "fastapi/_compat/v2.py",
+       "start_line": 278,
+       "end_line": 306,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.dependencies.utils._get_flat_fields_from_params",
+       "kind": "function",
+       "file_path": "fastapi/dependencies/utils.py",
+       "start_line": 190,
+       "end_line": 197,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.openapi.utils._get_openapi_dependency_data",
+       "kind": "function",
+       "file_path": "fastapi/openapi/utils.py",
+       "start_line": 99,
+       "end_line": 129,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.openapi.utils._get_openapi_operation_parameters",
+       "kind": "function",
+       "file_path": "fastapi/openapi/utils.py",
+       "start_line": 159,
+       "end_line": 220,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.openapi.utils._get_openapi_security_definitions",
+       "kind": "function",
+       "file_path": "fastapi/openapi/utils.py",
+       "start_line": 132,
+       "end_line": 156,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.openapi.utils.get_openapi_operation_metadata",
+       "kind": "function",
+       "file_path": "fastapi/openapi/utils.py",
+       "start_line": 279,
+       "end_line": 300,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.openapi.utils.get_openapi_operation_request_body",
+       "kind": "function",
+       "file_path": "fastapi/openapi/utils.py",
+       "start_line": 223,
+       "end_line": 255,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.utils.deep_dict_update",
+       "kind": "function",
+       "file_path": "fastapi/utils.py",
+       "start_line": 103,
+       "end_line": 118,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.utils.is_body_allowed_for_status_code",
+       "kind": "function",
+       "file_path": "fastapi/utils.py",
+       "start_line": 26,
+       "end_line": 40,
+       "role": "neighbor"
+      },
+      {
+       "id": "http.client.responses.get",
+       "kind": "external",
+       "file_path": null,
+       "start_line": null,
+       "end_line": null,
+       "role": "neighbor"
+      },
+      {
+       "id": "inspect.signature",
+       "kind": "external",
+       "file_path": null,
+       "start_line": null,
+       "end_line": null,
+       "role": "neighbor"
+      },
+      {
+       "id": "typing.cast",
+       "kind": "external",
+       "file_path": null,
+       "start_line": null,
+       "end_line": null,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.openapi.utils.get_openapi",
+       "kind": "function",
+       "file_path": "fastapi/openapi/utils.py",
+       "start_line": 577,
+       "end_line": 663,
+       "role": "neighbor"
+      },
+      {
+       "id": "inline_snapshot.snapshot",
+       "kind": "external",
+       "file_path": null,
+       "start_line": null,
+       "end_line": null,
+       "role": "neighbor"
+      },
+      {
+       "id": "starlette.testclient.TestClient.get",
+       "kind": "external",
+       "file_path": null,
+       "start_line": null,
+       "end_line": null,
        "role": "neighbor"
       }
      ],
      "edges": [
       {
-       "source": "docs_src.handling_errors.tutorial005.validation_exception_handler",
-       "target": "fastapi.encoders.jsonable_encoder",
+       "source": "fastapi.openapi.utils._get_openapi_operation_parameters",
+       "target": "fastapi._compat.v2.get_schema_from_model_field",
        "type": "CALLS",
        "confidence": "high"
       },
       {
-       "source": "docs_src.handling_errors.tutorial005.validation_exception_handler",
-       "target": "fastapi.exceptions.ValidationException.errors",
+       "source": "fastapi.openapi.utils._get_openapi_operation_parameters",
+       "target": "fastapi.dependencies.utils._get_flat_fields_from_params",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.openapi.utils.get_openapi",
+       "target": "fastapi.openapi.utils.get_openapi_path",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.openapi.utils.get_openapi_operation_request_body",
+       "target": "fastapi._compat.v2.get_schema_from_model_field",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.openapi.utils.get_openapi_operation_request_body",
+       "target": "typing.cast",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.openapi.utils.get_openapi_path",
+       "target": "copy.deepcopy",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.openapi.utils.get_openapi_path",
+       "target": "fastapi._compat.shared.lenient_issubclass",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.openapi.utils.get_openapi_path",
+       "target": "fastapi._compat.v2.get_schema_from_model_field",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.openapi.utils.get_openapi_path",
+       "target": "fastapi.dependencies.utils._get_flat_fields_from_params",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.openapi.utils.get_openapi_path",
+       "target": "fastapi.openapi.utils._get_openapi_dependency_data",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.openapi.utils.get_openapi_path",
+       "target": "fastapi.openapi.utils._get_openapi_operation_parameters",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.openapi.utils.get_openapi_path",
+       "target": "fastapi.openapi.utils._get_openapi_security_definitions",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.openapi.utils.get_openapi_path",
+       "target": "fastapi.openapi.utils.get_openapi_operation_metadata",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.openapi.utils.get_openapi_path",
+       "target": "fastapi.openapi.utils.get_openapi_operation_request_body",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.openapi.utils.get_openapi_path",
+       "target": "fastapi.openapi.utils.get_openapi_path",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.openapi.utils.get_openapi_path",
+       "target": "fastapi.utils.deep_dict_update",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.openapi.utils.get_openapi_path",
+       "target": "fastapi.utils.is_body_allowed_for_status_code",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.openapi.utils.get_openapi_path",
+       "target": "http.client.responses.get",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.openapi.utils.get_openapi_path",
+       "target": "inspect.signature",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.openapi.utils.get_openapi_path",
+       "target": "typing.cast",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "fastapi.utils.deep_dict_update",
+       "target": "fastapi.utils.deep_dict_update",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_application.test_openapi_schema",
+       "target": "inline_snapshot.snapshot",
+       "type": "CALLS",
+       "confidence": "high"
+      },
+      {
+       "source": "tests.test_application.test_openapi_schema",
+       "target": "starlette.testclient.TestClient.get",
        "type": "CALLS",
        "confidence": "medium"
       },
       {
-       "source": "docs_src.handling_errors.tutorial005.validation_exception_handler",
-       "target": "starlette.responses.JSONResponse",
+       "source": "tests.test_extra_routes.test_openapi_schema",
+       "target": "inline_snapshot.snapshot",
        "type": "CALLS",
        "confidence": "high"
       },
       {
-       "source": "docs_src.handling_errors.tutorial006.validation_exception_handler",
-       "target": "fastapi.exception_handlers.request_validation_exception_handler",
-       "type": "CALLS",
-       "confidence": "high"
-      },
-      {
-       "source": "fastapi.encoders.jsonable_encoder",
-       "target": "fastapi.encoders.jsonable_encoder",
-       "type": "CALLS",
-       "confidence": "high"
-      },
-      {
-       "source": "fastapi.exception_handlers.request_validation_exception_handler",
-       "target": "fastapi.encoders.jsonable_encoder",
-       "type": "CALLS",
-       "confidence": "high"
-      },
-      {
-       "source": "fastapi.exception_handlers.request_validation_exception_handler",
-       "target": "fastapi.exceptions.ValidationException.errors",
+       "source": "tests.test_extra_routes.test_openapi_schema",
+       "target": "starlette.testclient.TestClient.get",
        "type": "CALLS",
        "confidence": "medium"
-      },
-      {
-       "source": "fastapi.exception_handlers.request_validation_exception_handler",
-       "target": "starlette.responses.JSONResponse",
-       "type": "CALLS",
-       "confidence": "high"
       }
      ],
      "truncated": false
@@ -163,136 +419,543 @@
      "url": null
     },
     "usage": {
-     "elapsed_ms": 4183.1,
+     "elapsed_ms": 7393.5,
      "cost_usd": null
     },
     "debug": null
    },
    "sources": [
     {
-     "file_path": "fastapi/exception_handlers.py",
+     "file_path": "fastapi/openapi/utils.py",
      "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
-     "start_line": 20,
-     "end_line": 29,
+     "start_line": 507,
+     "end_line": 524,
      "highlight": [
-      23,
-      26
+      510,
+      521
      ],
      "lines": [
       {
-       "number": 20,
-       "text": "async def request_validation_exception_handler("
+       "number": 507,
+       "text": "                    deep_dict_update(openapi_response, process_response)"
       },
       {
-       "number": 21,
-       "text": "    request: Request, exc: RequestValidationError"
+       "number": 508,
+       "text": "                    openapi_response[\"description\"] = description"
       },
       {
-       "number": 22,
-       "text": ") -> JSONResponse:"
+       "number": 509,
+       "text": "            http422 = \"422\""
       },
       {
-       "number": 23,
-       "text": "    return JSONResponse("
+       "number": 510,
+       "text": "            if (all_route_params or route.body_field) and not any("
       },
       {
-       "number": 24,
-       "text": "        status_code=422,"
+       "number": 511,
+       "text": "                status in operation[\"responses\"]"
       },
       {
-       "number": 25,
-       "text": "        content={\"detail\": jsonable_encoder(exc.errors())},"
+       "number": 512,
+       "text": "                for status in [http422, \"4XX\", \"default\"]"
       },
       {
-       "number": 26,
-       "text": "    )"
+       "number": 513,
+       "text": "            ):"
       },
       {
-       "number": 27,
-       "text": ""
+       "number": 514,
+       "text": "                operation[\"responses\"][http422] = {"
       },
       {
-       "number": 28,
-       "text": ""
+       "number": 515,
+       "text": "                    \"description\": \"Validation Error\","
       },
       {
-       "number": 29,
-       "text": "async def websocket_request_validation_exception_handler("
+       "number": 516,
+       "text": "                    \"content\": {"
+      },
+      {
+       "number": 517,
+       "text": "                        \"application/json\": {"
+      },
+      {
+       "number": 518,
+       "text": "                            \"schema\": {\"$ref\": REF_PREFIX + \"HTTPValidationError\"}"
+      },
+      {
+       "number": 519,
+       "text": "                        }"
+      },
+      {
+       "number": 520,
+       "text": "                    },"
+      },
+      {
+       "number": 521,
+       "text": "                }"
+      },
+      {
+       "number": 522,
+       "text": "                if \"ValidationError\" not in definitions:"
+      },
+      {
+       "number": 523,
+       "text": "                    definitions.update("
+      },
+      {
+       "number": 524,
+       "text": "                        {"
       }
      ],
-     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/exception_handlers.py#L23-L26"
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/openapi/utils.py#L510-L521"
     },
     {
-     "file_path": "docs_src/handling_errors/tutorial005.py",
+     "file_path": "fastapi/openapi/utils.py",
      "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
-     "start_line": 9,
-     "end_line": 18,
+     "start_line": 507,
+     "end_line": 516,
      "highlight": [
-      12,
-      15
+      510,
+      513
      ],
      "lines": [
       {
-       "number": 9,
-       "text": ""
+       "number": 507,
+       "text": "                    deep_dict_update(openapi_response, process_response)"
       },
       {
-       "number": 10,
-       "text": "@app.exception_handler(RequestValidationError)"
+       "number": 508,
+       "text": "                    openapi_response[\"description\"] = description"
       },
       {
-       "number": 11,
-       "text": "async def validation_exception_handler(request: Request, exc: RequestValidationError):"
+       "number": 509,
+       "text": "            http422 = \"422\""
       },
       {
-       "number": 12,
-       "text": "    return JSONResponse("
+       "number": 510,
+       "text": "            if (all_route_params or route.body_field) and not any("
       },
       {
-       "number": 13,
-       "text": "        status_code=422,"
+       "number": 511,
+       "text": "                status in operation[\"responses\"]"
       },
       {
-       "number": 14,
-       "text": "        content=jsonable_encoder({\"detail\": exc.errors(), \"body\": exc.body}),"
+       "number": 512,
+       "text": "                for status in [http422, \"4XX\", \"default\"]"
       },
       {
-       "number": 15,
-       "text": "    )"
+       "number": 513,
+       "text": "            ):"
       },
       {
-       "number": 16,
-       "text": ""
+       "number": 514,
+       "text": "                operation[\"responses\"][http422] = {"
       },
       {
-       "number": 17,
-       "text": ""
+       "number": 515,
+       "text": "                    \"description\": \"Validation Error\","
       },
       {
-       "number": 18,
-       "text": "class Item(BaseModel):"
+       "number": 516,
+       "text": "                    \"content\": {"
       }
      ],
-     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs_src/handling_errors/tutorial005.py#L12-L15"
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/openapi/utils.py#L510-L513"
+    },
+    {
+     "file_path": "fastapi/openapi/utils.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 519,
+     "end_line": 531,
+     "highlight": [
+      522,
+      528
+     ],
+     "lines": [
+      {
+       "number": 519,
+       "text": "                        }"
+      },
+      {
+       "number": 520,
+       "text": "                    },"
+      },
+      {
+       "number": 521,
+       "text": "                }"
+      },
+      {
+       "number": 522,
+       "text": "                if \"ValidationError\" not in definitions:"
+      },
+      {
+       "number": 523,
+       "text": "                    definitions.update("
+      },
+      {
+       "number": 524,
+       "text": "                        {"
+      },
+      {
+       "number": 525,
+       "text": "                            \"ValidationError\": validation_error_definition,"
+      },
+      {
+       "number": 526,
+       "text": "                            \"HTTPValidationError\": validation_error_response_definition,"
+      },
+      {
+       "number": 527,
+       "text": "                        }"
+      },
+      {
+       "number": 528,
+       "text": "                    )"
+      },
+      {
+       "number": 529,
+       "text": "            if route.openapi_extra:"
+      },
+      {
+       "number": 530,
+       "text": "                deep_dict_update(operation, route.openapi_extra)"
+      },
+      {
+       "number": 531,
+       "text": "            path[method.lower()] = operation"
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/openapi/utils.py#L522-L528"
+    },
+    {
+     "file_path": "tests/test_extra_routes.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 102,
+     "end_line": 123,
+     "highlight": [
+      105,
+      120
+     ],
+     "lines": [
+      {
+       "number": 102,
+       "text": "            \"openapi\": \"3.1.0\","
+      },
+      {
+       "number": 103,
+       "text": "            \"info\": {\"title\": \"FastAPI\", \"version\": \"0.1.0\"},"
+      },
+      {
+       "number": 104,
+       "text": "            \"paths\": {"
+      },
+      {
+       "number": 105,
+       "text": "                \"/items/{item_id}\": {"
+      },
+      {
+       "number": 106,
+       "text": "                    \"get\": {"
+      },
+      {
+       "number": 107,
+       "text": "                        \"responses\": {"
+      },
+      {
+       "number": 108,
+       "text": "                            \"200\": {"
+      },
+      {
+       "number": 109,
+       "text": "                                \"description\": \"Successful Response\","
+      },
+      {
+       "number": 110,
+       "text": "                                \"content\": {\"application/json\": {\"schema\": {}}},"
+      },
+      {
+       "number": 111,
+       "text": "                            },"
+      },
+      {
+       "number": 112,
+       "text": "                            \"422\": {"
+      },
+      {
+       "number": 113,
+       "text": "                                \"description\": \"Validation Error\","
+      },
+      {
+       "number": 114,
+       "text": "                                \"content\": {"
+      },
+      {
+       "number": 115,
+       "text": "                                    \"application/json\": {"
+      },
+      {
+       "number": 116,
+       "text": "                                        \"schema\": {"
+      },
+      {
+       "number": 117,
+       "text": "                                            \"$ref\": \"#/components/schemas/HTTPValidationError\""
+      },
+      {
+       "number": 118,
+       "text": "                                        }"
+      },
+      {
+       "number": 119,
+       "text": "                                    }"
+      },
+      {
+       "number": 120,
+       "text": "                                },"
+      },
+      {
+       "number": 121,
+       "text": "                            },"
+      },
+      {
+       "number": 122,
+       "text": "                        },"
+      },
+      {
+       "number": 123,
+       "text": "                        \"summary\": \"Get Items\","
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/tests/test_extra_routes.py#L105-L120"
+    },
+    {
+     "file_path": "tests/test_application.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 64,
+     "end_line": 93,
+     "highlight": [
+      67,
+      90
+     ],
+     "lines": [
+      {
+       "number": 64,
+       "text": "                \"url\": \"https://docs.example.com/api-general\","
+      },
+      {
+       "number": 65,
+       "text": "            },"
+      },
+      {
+       "number": 66,
+       "text": "            \"paths\": {"
+      },
+      {
+       "number": 67,
+       "text": "                \"/api_route\": {"
+      },
+      {
+       "number": 68,
+       "text": "                    \"get\": {"
+      },
+      {
+       "number": 69,
+       "text": "                        \"responses\": {"
+      },
+      {
+       "number": 70,
+       "text": "                            \"200\": {"
+      },
+      {
+       "number": 71,
+       "text": "                                \"description\": \"Successful Response\","
+      },
+      {
+       "number": 72,
+       "text": "                                \"content\": {\"application/json\": {\"schema\": {}}},"
+      },
+      {
+       "number": 73,
+       "text": "                            }"
+      },
+      {
+       "number": 74,
+       "text": "                        },"
+      },
+      {
+       "number": 75,
+       "text": "                        \"summary\": \"Non Operation\","
+      },
+      {
+       "number": 76,
+       "text": "                        \"operationId\": \"non_operation_api_route_get\","
+      },
+      {
+       "number": 77,
+       "text": "                    }"
+      },
+      {
+       "number": 78,
+       "text": "                },"
+      },
+      {
+       "number": 79,
+       "text": "                \"/non_decorated_route\": {"
+      },
+      {
+       "number": 80,
+       "text": "                    \"get\": {"
+      },
+      {
+       "number": 81,
+       "text": "                        \"responses\": {"
+      },
+      {
+       "number": 82,
+       "text": "                            \"200\": {"
+      },
+      {
+       "number": 83,
+       "text": "                                \"description\": \"Successful Response\","
+      },
+      {
+       "number": 84,
+       "text": "                                \"content\": {\"application/json\": {\"schema\": {}}},"
+      },
+      {
+       "number": 85,
+       "text": "                            }"
+      },
+      {
+       "number": 86,
+       "text": "                        },"
+      },
+      {
+       "number": 87,
+       "text": "                        \"summary\": \"Non Decorated Route\","
+      },
+      {
+       "number": 88,
+       "text": "                        \"operationId\": \"non_decorated_route_non_decorated_route_get\","
+      },
+      {
+       "number": 89,
+       "text": "                    }"
+      },
+      {
+       "number": 90,
+       "text": "                },"
+      },
+      {
+       "number": 91,
+       "text": "                \"/text\": {"
+      },
+      {
+       "number": 92,
+       "text": "                    \"get\": {"
+      },
+      {
+       "number": 93,
+       "text": "                        \"responses\": {"
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/tests/test_application.py#L67-L90"
+    },
+    {
+     "file_path": "docs/en/docs/advanced/additional-responses.md",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 74,
+     "end_line": 89,
+     "highlight": [
+      77,
+      86
+     ],
+     "lines": [
+      {
+       "number": 74,
+       "text": "                }"
+      },
+      {
+       "number": 75,
+       "text": "            }"
+      },
+      {
+       "number": 76,
+       "text": "        },"
+      },
+      {
+       "number": 77,
+       "text": "        \"422\": {"
+      },
+      {
+       "number": 78,
+       "text": "            \"description\": \"Validation Error\","
+      },
+      {
+       "number": 79,
+       "text": "            \"content\": {"
+      },
+      {
+       "number": 80,
+       "text": "                \"application/json\": {"
+      },
+      {
+       "number": 81,
+       "text": "                    \"schema\": {"
+      },
+      {
+       "number": 82,
+       "text": "                        \"$ref\": \"#/components/schemas/HTTPValidationError\""
+      },
+      {
+       "number": 83,
+       "text": "                    }"
+      },
+      {
+       "number": 84,
+       "text": "                }"
+      },
+      {
+       "number": 85,
+       "text": "            }"
+      },
+      {
+       "number": 86,
+       "text": "        }"
+      },
+      {
+       "number": 87,
+       "text": "    }"
+      },
+      {
+       "number": 88,
+       "text": "}"
+      },
+      {
+       "number": 89,
+       "text": "```"
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs/en/docs/advanced/additional-responses.md#L77-L86"
     }
    ]
   },
   {
    "case": "explanation-005",
    "about": "Why, not only what",
-   "correctness": 1.0,
    "answer": {
     "id": "explanation-005",
     "question": "Should I register my exception handler for FastAPI's HTTPException or Starlette's, and why?",
     "interpreted_as": null,
-    "answer": "You should register your handler for Starlette's `HTTPException`. The docs say that when you register an exception handler, you should register it for Starlette's `HTTPException`, so that a handler catches Starlette `HTTPException`s raised by Starlette's internal code, or by a Starlette extension or plug-in (docs/en/docs/tutorial/handling-errors.md:224-230). FastAPI's `HTTPException` is a subclass of Starlette's, and the only difference is that it accepts any JSON-able data for `detail` (fastapi/exceptions.py:17-17; docs/en/docs/tutorial/handling-errors.md:220-224). You can keep raising FastAPI's `HTTPException` in your own code (docs/en/docs/tutorial/handling-errors.md:226). The example imports Starlette's class under the alias `StarletteHTTPException` and registers the handler with it (docs_src/handling_errors/tutorial006.py:7-12).",
+    "answer": "Register your handler for Starlette's `HTTPException`. The docs say that when you register an exception handler, you should register it for Starlette's `HTTPException` (docs/en/docs/tutorial/handling-errors.md:228). The reason is that if Starlette's internal code, or a Starlette extension or plug-in, raises a Starlette `HTTPException`, your handler will still catch it (docs/en/docs/tutorial/handling-errors.md:230). The FastAPI version is a subclass of Starlette's (fastapi/exceptions.py:17), and its only difference is that `detail` accepts any JSON-able data, not just strings (docs/en/docs/tutorial/handling-errors.md:222-224). You can keep raising FastAPI's `HTTPException` in your own code (docs/en/docs/tutorial/handling-errors.md:226). The example imports Starlette's class under the alias `StarletteHTTPException` and registers the handler with it (docs_src/handling_errors/tutorial006.py:7, 12).",
     "status": "answered",
     "grounded": true,
     "unsupported": [],
     "route": {
      "route": "lookup",
      "reason": "decided",
-     "confidence": 0.76,
+     "confidence": 0.79,
      "rewrites": 0,
      "queries": [
       "Should I register my exception handler for FastAPI's HTTPException or Starlette's, and why?"
@@ -300,18 +963,29 @@
     },
     "citations": [
      {
-      "text": "docs/en/docs/tutorial/handling-errors.md:224-230",
+      "text": "docs/en/docs/tutorial/handling-errors.md:228",
       "file_path": "docs/en/docs/tutorial/handling-errors.md",
-      "start_line": 224,
+      "start_line": 228,
+      "end_line": 228,
+      "chunk_id": "docs/en/docs/tutorial/handling-errors.md#use-the-requestvalidationerror-body",
+      "qualified_name": "docs/en/docs/tutorial/handling-errors.md#use-the-requestvalidationerror-body",
+      "in_context": true,
+      "source_url": "/v1/source?path=docs%2Fen%2Fdocs%2Ftutorial%2Fhandling-errors.md&start=228&end=228",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs/en/docs/tutorial/handling-errors.md#L228"
+     },
+     {
+      "text": "docs/en/docs/tutorial/handling-errors.md:230",
+      "file_path": "docs/en/docs/tutorial/handling-errors.md",
+      "start_line": 230,
       "end_line": 230,
       "chunk_id": "docs/en/docs/tutorial/handling-errors.md#use-the-requestvalidationerror-body",
       "qualified_name": "docs/en/docs/tutorial/handling-errors.md#use-the-requestvalidationerror-body",
       "in_context": true,
-      "source_url": "/v1/source?path=docs%2Fen%2Fdocs%2Ftutorial%2Fhandling-errors.md&start=224&end=230",
-      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs/en/docs/tutorial/handling-errors.md#L224-L230"
+      "source_url": "/v1/source?path=docs%2Fen%2Fdocs%2Ftutorial%2Fhandling-errors.md&start=230&end=230",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs/en/docs/tutorial/handling-errors.md#L230"
      },
      {
-      "text": "fastapi/exceptions.py:17-17",
+      "text": "fastapi/exceptions.py:17",
       "file_path": "fastapi/exceptions.py",
       "start_line": 17,
       "end_line": 17,
@@ -322,15 +996,15 @@
       "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/exceptions.py#L17"
      },
      {
-      "text": "docs/en/docs/tutorial/handling-errors.md:220-224",
+      "text": "docs/en/docs/tutorial/handling-errors.md:222-224",
       "file_path": "docs/en/docs/tutorial/handling-errors.md",
-      "start_line": 220,
+      "start_line": 222,
       "end_line": 224,
       "chunk_id": "docs/en/docs/tutorial/handling-errors.md#use-the-requestvalidationerror-body",
       "qualified_name": "docs/en/docs/tutorial/handling-errors.md#use-the-requestvalidationerror-body",
       "in_context": true,
-      "source_url": "/v1/source?path=docs%2Fen%2Fdocs%2Ftutorial%2Fhandling-errors.md&start=220&end=224",
-      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs/en/docs/tutorial/handling-errors.md#L220-L224"
+      "source_url": "/v1/source?path=docs%2Fen%2Fdocs%2Ftutorial%2Fhandling-errors.md&start=222&end=224",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs/en/docs/tutorial/handling-errors.md#L222-L224"
      },
      {
       "text": "docs/en/docs/tutorial/handling-errors.md:226",
@@ -344,15 +1018,15 @@
       "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs/en/docs/tutorial/handling-errors.md#L226"
      },
      {
-      "text": "docs_src/handling_errors/tutorial006.py:7-12",
+      "text": "docs_src/handling_errors/tutorial006.py:7",
       "file_path": "docs_src/handling_errors/tutorial006.py",
       "start_line": 7,
-      "end_line": 12,
+      "end_line": 7,
       "chunk_id": "docs_src.handling_errors.tutorial006",
       "qualified_name": "docs_src.handling_errors.tutorial006",
       "in_context": true,
-      "source_url": "/v1/source?path=docs_src%2Fhandling_errors%2Ftutorial006.py&start=7&end=12",
-      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs_src/handling_errors/tutorial006.py#L7-L12"
+      "source_url": "/v1/source?path=docs_src%2Fhandling_errors%2Ftutorial006.py&start=7&end=7",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs_src/handling_errors/tutorial006.py#L7"
      }
     ],
     "tool_calls": [],
@@ -957,7 +1631,7 @@
      "url": null
     },
     "usage": {
-     "elapsed_ms": 2164.5,
+     "elapsed_ms": 7134.3,
      "cost_usd": null
     },
     "debug": null
@@ -966,29 +1640,13 @@
     {
      "file_path": "docs/en/docs/tutorial/handling-errors.md",
      "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
-     "start_line": 221,
-     "end_line": 233,
+     "start_line": 225,
+     "end_line": 231,
      "highlight": [
-      224,
-      230
+      228,
+      228
      ],
      "lines": [
-      {
-       "number": 221,
-       "text": ""
-      },
-      {
-       "number": 222,
-       "text": "And **FastAPI**'s `HTTPException` error class inherits from Starlette's `HTTPException` error class."
-      },
-      {
-       "number": 223,
-       "text": ""
-      },
-      {
-       "number": 224,
-       "text": "The only difference is that **FastAPI**'s `HTTPException` accepts any JSON-able data for the `detail` field, while Starlette's `HTTPException` only accepts strings for it."
-      },
       {
        "number": 225,
        "text": ""
@@ -997,6 +1655,39 @@
        "number": 226,
        "text": "So, you can keep raising **FastAPI**'s `HTTPException` as normally in your code."
       },
+      {
+       "number": 227,
+       "text": ""
+      },
+      {
+       "number": 228,
+       "text": "But when you register an exception handler, you should register it for Starlette's `HTTPException`."
+      },
+      {
+       "number": 229,
+       "text": ""
+      },
+      {
+       "number": 230,
+       "text": "This way, if any part of Starlette's internal code, or a Starlette extension or plug-in, raises a Starlette `HTTPException`, your handler will be able to catch and handle it."
+      },
+      {
+       "number": 231,
+       "text": ""
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs/en/docs/tutorial/handling-errors.md#L228"
+    },
+    {
+     "file_path": "docs/en/docs/tutorial/handling-errors.md",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 227,
+     "end_line": 233,
+     "highlight": [
+      230,
+      230
+     ],
+     "lines": [
       {
        "number": 227,
        "text": ""
@@ -1026,7 +1717,7 @@
        "text": ""
       }
      ],
-     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs/en/docs/tutorial/handling-errors.md#L224-L230"
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs/en/docs/tutorial/handling-errors.md#L230"
     },
     {
      "file_path": "fastapi/exceptions.py",
@@ -1072,21 +1763,13 @@
     {
      "file_path": "docs/en/docs/tutorial/handling-errors.md",
      "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
-     "start_line": 217,
+     "start_line": 219,
      "end_line": 227,
      "highlight": [
-      220,
+      222,
       224
      ],
      "lines": [
-      {
-       "number": 217,
-       "text": ""
-      },
-      {
-       "number": 218,
-       "text": "#### FastAPI's `HTTPException` vs Starlette's `HTTPException` { #fastapis-httpexception-vs-starlettes-httpexception }"
-      },
       {
        "number": 219,
        "text": ""
@@ -1124,7 +1807,7 @@
        "text": ""
       }
      ],
-     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs/en/docs/tutorial/handling-errors.md#L220-L224"
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs/en/docs/tutorial/handling-errors.md#L222-L224"
     },
     {
      "file_path": "docs/en/docs/tutorial/handling-errors.md",
@@ -1171,10 +1854,10 @@
      "file_path": "docs_src/handling_errors/tutorial006.py",
      "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
      "start_line": 4,
-     "end_line": 15,
+     "end_line": 10,
      "highlight": [
       7,
-      12
+      7
      ],
      "lines": [
       {
@@ -1204,41 +1887,20 @@
       {
        "number": 10,
        "text": ""
-      },
-      {
-       "number": 11,
-       "text": ""
-      },
-      {
-       "number": 12,
-       "text": "@app.exception_handler(StarletteHTTPException)"
-      },
-      {
-       "number": 13,
-       "text": "async def custom_http_exception_handler(request, exc):"
-      },
-      {
-       "number": 14,
-       "text": "    print(f\"OMG! An HTTP error!: {repr(exc)}\")"
-      },
-      {
-       "number": 15,
-       "text": "    return await http_exception_handler(request, exc)"
       }
      ],
-     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs_src/handling_errors/tutorial006.py#L7-L12"
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs_src/handling_errors/tutorial006.py#L7"
     }
    ]
   },
   {
    "case": "structural-002",
    "about": "Who builds on what, from the code graph",
-   "correctness": 1.0,
    "answer": {
     "id": "structural-002",
     "question": "Which security classes in FastAPI are built on HTTPBase?",
     "interpreted_as": null,
-    "answer": "Three security classes in `fastapi/security/http.py` directly subclass `HTTPBase`: `HTTPBasic` (fastapi/security/http.py:107), `HTTPBearer` (fastapi/security/http.py:224), and `HTTPDigest` (fastapi/security/http.py:323). `HTTPBase` itself is defined at fastapi/security/http.py:69-104.\n\nTwo classes build on `HTTPBase` only through `HTTPBearer`. The docs example `HTTPBearer403` subclasses `HTTPBearer` (docs_src/authentication_error_status_code/tutorial001.py:9), and the test's `CustomHTTPBearer` does too (tests/test_security_http_bearer.py:41).",
+    "answer": "Three security classes in `fastapi/security/http.py` subclass `HTTPBase`: `HTTPBasic` (fastapi/security/http.py:107), `HTTPBearer` (fastapi/security/http.py:224), and `HTTPDigest` (fastapi/security/http.py:323). They all extend the `HTTPBase` defined at fastapi/security/http.py:69.\n\nA separate class with the same name, `HTTPBase` in fastapi/openapi/models.py:343, is the OpenAPI model. Its only subclass shown is the OpenAPI model `HTTPBearer` (fastapi/openapi/models.py:348), not the security classes.",
     "status": "answered",
     "grounded": true,
     "unsupported": [],
@@ -1249,7 +1911,7 @@
      "rewrites": 1,
      "queries": [
       "Which security classes in FastAPI are built on HTTPBase?",
-      "HTTPBase subclasses HTTPBasic HTTPBearer HTTPDigest security scheme inheritance"
+      "HTTPBase subclass HTTPBasic HTTPBearer HTTPDigest security scheme inheritance"
      ]
     },
     "citations": [
@@ -1287,37 +1949,37 @@
       "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/security/http.py#L323"
      },
      {
-      "text": "fastapi/security/http.py:69-104",
+      "text": "fastapi/security/http.py:69",
       "file_path": "fastapi/security/http.py",
       "start_line": 69,
-      "end_line": 104,
+      "end_line": 69,
       "chunk_id": "fastapi.security.http.HTTPBase",
       "qualified_name": "fastapi.security.http.HTTPBase",
       "in_context": true,
-      "source_url": "/v1/source?path=fastapi%2Fsecurity%2Fhttp.py&start=69&end=104",
-      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/security/http.py#L69-L104"
+      "source_url": "/v1/source?path=fastapi%2Fsecurity%2Fhttp.py&start=69&end=69",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/security/http.py#L69"
      },
      {
-      "text": "docs_src/authentication_error_status_code/tutorial001.py:9",
-      "file_path": "docs_src/authentication_error_status_code/tutorial001.py",
-      "start_line": 9,
-      "end_line": 9,
-      "chunk_id": "docs_src.authentication_error_status_code.tutorial001.HTTPBearer403",
-      "qualified_name": "docs_src.authentication_error_status_code.tutorial001.HTTPBearer403",
+      "text": "fastapi/openapi/models.py:343",
+      "file_path": "fastapi/openapi/models.py",
+      "start_line": 343,
+      "end_line": 343,
+      "chunk_id": "fastapi.openapi.models.HTTPBase",
+      "qualified_name": "fastapi.openapi.models.HTTPBase",
       "in_context": true,
-      "source_url": "/v1/source?path=docs_src%2Fauthentication_error_status_code%2Ftutorial001.py&start=9&end=9",
-      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs_src/authentication_error_status_code/tutorial001.py#L9"
+      "source_url": "/v1/source?path=fastapi%2Fopenapi%2Fmodels.py&start=343&end=343",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/openapi/models.py#L343"
      },
      {
-      "text": "tests/test_security_http_bearer.py:41",
-      "file_path": "tests/test_security_http_bearer.py",
-      "start_line": 41,
-      "end_line": 41,
-      "chunk_id": "tests.test_security_http_bearer.test_security_http_bearer_subclass_request_keyword.<locals>.CustomHTTPBearer",
-      "qualified_name": "tests.test_security_http_bearer.test_security_http_bearer_subclass_request_keyword.<locals>.CustomHTTPBearer",
+      "text": "fastapi/openapi/models.py:348",
+      "file_path": "fastapi/openapi/models.py",
+      "start_line": 348,
+      "end_line": 348,
+      "chunk_id": "fastapi.openapi.models.HTTPBearer",
+      "qualified_name": "fastapi.openapi.models.HTTPBearer",
       "in_context": true,
-      "source_url": "/v1/source?path=tests%2Ftest_security_http_bearer.py&start=41&end=41",
-      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/tests/test_security_http_bearer.py#L41"
+      "source_url": "/v1/source?path=fastapi%2Fopenapi%2Fmodels.py&start=348&end=348",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/openapi/models.py#L348"
      }
     ],
     "tool_calls": [
@@ -1394,28 +2056,12 @@
        "role": "cited"
       },
       {
-       "id": "docs_src.authentication_error_status_code.tutorial001.HTTPBearer403",
-       "kind": "class",
-       "file_path": "docs_src/authentication_error_status_code/tutorial001.py",
-       "start_line": 9,
-       "end_line": 13,
-       "role": "cited"
-      },
-      {
-       "id": "tests.test_security_http_bearer.test_security_http_bearer_subclass_request_keyword.<locals>.CustomHTTPBearer",
-       "kind": "class",
-       "file_path": "tests/test_security_http_bearer.py",
-       "start_line": 41,
-       "end_line": 45,
-       "role": "cited"
-      },
-      {
        "id": "fastapi.openapi.models.HTTPBase",
        "kind": "class",
        "file_path": "fastapi/openapi/models.py",
        "start_line": 343,
        "end_line": 345,
-       "role": "tool"
+       "role": "cited"
       },
       {
        "id": "fastapi.openapi.models.HTTPBearer",
@@ -1423,6 +2069,22 @@
        "file_path": "fastapi/openapi/models.py",
        "start_line": 348,
        "end_line": 350,
+       "role": "cited"
+      },
+      {
+       "id": "docs_src.authentication_error_status_code.tutorial001.HTTPBearer403",
+       "kind": "class",
+       "file_path": "docs_src/authentication_error_status_code/tutorial001.py",
+       "start_line": 9,
+       "end_line": 13,
+       "role": "tool"
+      },
+      {
+       "id": "tests.test_security_http_bearer.test_security_http_bearer_subclass_request_keyword.<locals>.CustomHTTPBearer",
+       "kind": "class",
+       "file_path": "tests/test_security_http_bearer.py",
+       "start_line": 41,
+       "end_line": 45,
        "role": "tool"
       },
       {
@@ -1602,22 +2264,6 @@
        "role": "neighbor"
       },
       {
-       "id": "docs_src.authentication_error_status_code.tutorial001",
-       "kind": "module",
-       "file_path": "docs_src/authentication_error_status_code/tutorial001.py",
-       "start_line": 1,
-       "end_line": 21,
-       "role": "neighbor"
-      },
-      {
-       "id": "tests.test_security_http_bearer.test_security_http_bearer_subclass_request_keyword",
-       "kind": "function",
-       "file_path": "tests/test_security_http_bearer.py",
-       "start_line": 40,
-       "end_line": 74,
-       "role": "neighbor"
-      },
-      {
        "id": "fastapi.openapi.models.SecurityBase",
        "kind": "class",
        "file_path": "fastapi/openapi/models.py",
@@ -1663,6 +2309,22 @@
        "file_path": "fastapi/security/http.py",
        "start_line": 256,
        "end_line": 303,
+       "role": "neighbor"
+      },
+      {
+       "id": "docs_src.authentication_error_status_code.tutorial001",
+       "kind": "module",
+       "file_path": "docs_src/authentication_error_status_code/tutorial001.py",
+       "start_line": 1,
+       "end_line": 21,
+       "role": "neighbor"
+      },
+      {
+       "id": "tests.test_security_http_bearer.test_security_http_bearer_subclass_request_keyword",
+       "kind": "function",
+       "file_path": "tests/test_security_http_bearer.py",
+       "start_line": 40,
+       "end_line": 74,
        "role": "neighbor"
       }
      ],
@@ -2070,7 +2732,7 @@
      "url": null
     },
     "usage": {
-     "elapsed_ms": 13371.6,
+     "elapsed_ms": 16061.8,
      "cost_usd": null
     },
     "debug": null
@@ -2203,10 +2865,10 @@
      "file_path": "fastapi/security/http.py",
      "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
      "start_line": 66,
-     "end_line": 107,
+     "end_line": 72,
      "highlight": [
       69,
-      104
+      69
      ],
      "lines": [
       {
@@ -2236,254 +2898,113 @@
       {
        "number": 72,
        "text": "    def __init__("
-      },
-      {
-       "number": 73,
-       "text": "        self,"
-      },
-      {
-       "number": 74,
-       "text": "        *,"
-      },
-      {
-       "number": 75,
-       "text": "        scheme: str,"
-      },
-      {
-       "number": 76,
-       "text": "        scheme_name: str | None = None,"
-      },
-      {
-       "number": 77,
-       "text": "        description: str | None = None,"
-      },
-      {
-       "number": 78,
-       "text": "        auto_error: bool = True,"
-      },
-      {
-       "number": 79,
-       "text": "    ):"
-      },
-      {
-       "number": 80,
-       "text": "        self.model = HTTPBaseModel(scheme=scheme, description=description)"
-      },
-      {
-       "number": 81,
-       "text": "        self.scheme_name = scheme_name or self.__class__.__name__"
-      },
-      {
-       "number": 82,
-       "text": "        self.auto_error = auto_error"
-      },
-      {
-       "number": 83,
-       "text": ""
-      },
-      {
-       "number": 84,
-       "text": "    def make_authenticate_headers(self) -> dict[str, str]:"
-      },
-      {
-       "number": 85,
-       "text": "        return {\"WWW-Authenticate\": f\"{self.model.scheme.title()}\"}"
-      },
-      {
-       "number": 86,
-       "text": ""
-      },
-      {
-       "number": 87,
-       "text": "    def make_not_authenticated_error(self) -> HTTPException:"
-      },
-      {
-       "number": 88,
-       "text": "        return HTTPException("
-      },
-      {
-       "number": 89,
-       "text": "            status_code=HTTP_401_UNAUTHORIZED,"
-      },
-      {
-       "number": 90,
-       "text": "            detail=\"Not authenticated\","
-      },
-      {
-       "number": 91,
-       "text": "            headers=self.make_authenticate_headers(),"
-      },
-      {
-       "number": 92,
-       "text": "        )"
-      },
-      {
-       "number": 93,
-       "text": ""
-      },
-      {
-       "number": 94,
-       "text": "    async def __call__("
-      },
-      {
-       "number": 95,
-       "text": "        self, request: HTTPConnection"
-      },
-      {
-       "number": 96,
-       "text": "    ) -> HTTPAuthorizationCredentials | None:"
-      },
-      {
-       "number": 97,
-       "text": "        authorization = request.headers.get(\"Authorization\")"
-      },
-      {
-       "number": 98,
-       "text": "        scheme, credentials = get_authorization_scheme_param(authorization)"
-      },
-      {
-       "number": 99,
-       "text": "        if not (authorization and scheme and credentials):"
-      },
-      {
-       "number": 100,
-       "text": "            if self.auto_error:"
-      },
-      {
-       "number": 101,
-       "text": "                raise self.make_not_authenticated_error()"
-      },
-      {
-       "number": 102,
-       "text": "            else:"
-      },
-      {
-       "number": 103,
-       "text": "                return None"
-      },
-      {
-       "number": 104,
-       "text": "        return HTTPAuthorizationCredentials(scheme=scheme, credentials=credentials)"
-      },
-      {
-       "number": 105,
-       "text": ""
-      },
-      {
-       "number": 106,
-       "text": ""
-      },
-      {
-       "number": 107,
-       "text": "class HTTPBasic(HTTPBase):"
       }
      ],
-     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/security/http.py#L69-L104"
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/security/http.py#L69"
     },
     {
-     "file_path": "docs_src/authentication_error_status_code/tutorial001.py",
+     "file_path": "fastapi/openapi/models.py",
      "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
-     "start_line": 6,
-     "end_line": 12,
+     "start_line": 340,
+     "end_line": 346,
      "highlight": [
-      9,
-      9
+      343,
+      343
      ],
      "lines": [
       {
-       "number": 6,
-       "text": "app = FastAPI()"
+       "number": 340,
+       "text": "    name: str"
       },
       {
-       "number": 7,
+       "number": 341,
        "text": ""
       },
       {
-       "number": 8,
+       "number": 342,
        "text": ""
       },
       {
-       "number": 9,
-       "text": "class HTTPBearer403(HTTPBearer):"
+       "number": 343,
+       "text": "class HTTPBase(SecurityBase):"
       },
       {
-       "number": 10,
-       "text": "    def make_not_authenticated_error(self) -> HTTPException:"
+       "number": 344,
+       "text": "    type_: SecuritySchemeType = Field(default=SecuritySchemeType.http, alias=\"type\")"
       },
       {
-       "number": 11,
-       "text": "        return HTTPException("
+       "number": 345,
+       "text": "    scheme: str"
       },
       {
-       "number": 12,
-       "text": "            status_code=status.HTTP_403_FORBIDDEN, detail=\"Not authenticated\""
+       "number": 346,
+       "text": ""
       }
      ],
-     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs_src/authentication_error_status_code/tutorial001.py#L9"
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/openapi/models.py#L343"
     },
     {
-     "file_path": "tests/test_security_http_bearer.py",
+     "file_path": "fastapi/openapi/models.py",
      "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
-     "start_line": 38,
-     "end_line": 44,
+     "start_line": 345,
+     "end_line": 351,
      "highlight": [
-      41,
-      41
+      348,
+      348
      ],
      "lines": [
       {
-       "number": 38,
+       "number": 345,
+       "text": "    scheme: str"
+      },
+      {
+       "number": 346,
        "text": ""
       },
       {
-       "number": 39,
+       "number": 347,
        "text": ""
       },
       {
-       "number": 40,
-       "text": "def test_security_http_bearer_subclass_request_keyword():"
+       "number": 348,
+       "text": "class HTTPBearer(HTTPBase):"
       },
       {
-       "number": 41,
-       "text": "    class CustomHTTPBearer(HTTPBearer):"
+       "number": 349,
+       "text": "    scheme: Literal[\"bearer\"] = \"bearer\"  # ty: ignore[incompatible-mutable-override]"
       },
       {
-       "number": 42,
-       "text": "        async def __call__("
+       "number": 350,
+       "text": "    bearerFormat: str | None = None"
       },
       {
-       "number": 43,
-       "text": "            self, request: HTTPConnection"
-      },
-      {
-       "number": 44,
-       "text": "        ) -> HTTPAuthorizationCredentials | None:"
+       "number": 351,
+       "text": ""
       }
      ],
-     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/tests/test_security_http_bearer.py#L41"
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/openapi/models.py#L348"
     }
    ]
   },
   {
    "case": "multi_hop-012",
    "about": "A path across files, and what it could not find",
-   "correctness": 1.0,
    "answer": {
     "id": "multi_hop-012",
     "question": "When I decorate a function with @app.get(\"/items\"), what path does it take until a route object is created and stored?",
     "interpreted_as": null,
-    "answer": "`@app.get(\"/items\")` passes through three layers before a route object exists. `FastAPI.get` returns `self.router.get(...)` with the same arguments (fastapi/applications.py:2167-2193). `APIRouter.get` then calls `self.api_route(...)` with `methods=[\"GET\"]` (fastapi/routing.py:4005-4016). `APIRouter.api_route` returns a `decorator` that calls `self.add_api_route(...)` on the decorated function and then returns that function unchanged (fastapi/routing.py:3284-3314).\n\n`APIRouter.add_api_route` is where the route is built. It combines the router's prefix with the path, tags, dependencies, and responses (fastapi/routing.py:3172-3189). It then calls `route_class(self.prefix + path, endpoint=endpoint, ...)` (fastapi/routing.py:3194-3196). The new route is appended to `self.routes`, and `_mark_routes_changed()` increments the routes version (fastapi/routing.py:3227-3228; fastapi/routing.py:2760-2761). Because `FastAPI.get` delegates to `self.router`, the route is stored on the app's router.\n\nNot found in the context: the body of `APIRoute.__init__`, the default value of `self.route_class`, and whether or how the route's path, endpoint, methods, and dependant are populated after construction, since the context shows `_populate_api_route_state` (fastapi/routing.py:1084-1112) but not the code that calls it.",
+    "answer": "Applying `@app.get(\"/items\")` first calls `FastAPI.get`, which only forwards its arguments to `self.router.get` and returns the result (fastapi/applications.py:2167-2193). `APIRouter.get` then returns `self.api_route` with `methods=[\"GET\"]` (fastapi/routing.py:4005-4016). `APIRouter.api_route` returns a `decorator` that receives your function (fastapi/routing.py:3284-3285). That decorator calls `self.add_api_route` with the function as the endpoint and returns the function unchanged (fastapi/routing.py:3285-3314).\n\n`APIRouter.add_api_route` resolves the route class, callbacks, and unique-ID function (fastapi/routing.py:3172-3189), then constructs the route with `route_class(self.prefix + path, endpoint=endpoint, ...)` (fastapi/routing.py:3194-3197). The route is stored by appending it to `self.routes` and then calling `_mark_routes_changed`, which increments `_routes_version` (fastapi/routing.py:3227-3228; fastapi/routing.py:2760-2761).\n\nThe helper `_populate_api_route_state` sets many route attributes, including `path`, `endpoint`, `methods`, and `dependant` (fastapi/routing.py:1084-1156). The context does not show that it is called from the route's constructor, so I cannot confirm it runs as part of route creation.\n\nNot found in the context: the body of the `APIRoute` constructor and any evidence that it calls `_populate_api_route_state`, so the steps inside route object creation are not shown.",
     "status": "partial",
     "grounded": true,
     "unsupported": [],
     "route": {
      "route": "both",
      "reason": "decided",
-     "confidence": 0.94,
+     "confidence": 0.97,
      "rewrites": 1,
      "queries": [
       "When I decorate a function with @app.get(\"/items\"), what path does it take until a route object is created and stored?",
-      "FastAPI.get decorator calls api_route which calls add_api_route and creates APIRoute instance appended to self.router.routes"
+      "FastAPI.get decorator calls api_route then router add_api_route creates APIRoute and appends to self.routes"
      ]
     },
     "citations": [
@@ -2510,15 +3031,26 @@
       "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L4005-L4016"
      },
      {
-      "text": "fastapi/routing.py:3284-3314",
+      "text": "fastapi/routing.py:3284-3285",
       "file_path": "fastapi/routing.py",
       "start_line": 3284,
+      "end_line": 3285,
+      "chunk_id": "fastapi.routing.APIRouter.api_route.<locals>.decorator",
+      "qualified_name": "fastapi.routing.APIRouter.api_route.<locals>.decorator",
+      "in_context": true,
+      "source_url": "/v1/source?path=fastapi%2Frouting.py&start=3284&end=3285",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L3284-L3285"
+     },
+     {
+      "text": "fastapi/routing.py:3285-3314",
+      "file_path": "fastapi/routing.py",
+      "start_line": 3285,
       "end_line": 3314,
       "chunk_id": "fastapi.routing.APIRouter.api_route.<locals>.decorator",
       "qualified_name": "fastapi.routing.APIRouter.api_route.<locals>.decorator",
       "in_context": true,
-      "source_url": "/v1/source?path=fastapi%2Frouting.py&start=3284&end=3314",
-      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L3284-L3314"
+      "source_url": "/v1/source?path=fastapi%2Frouting.py&start=3285&end=3314",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L3285-L3314"
      },
      {
       "text": "fastapi/routing.py:3172-3189",
@@ -2532,15 +3064,15 @@
       "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L3172-L3189"
      },
      {
-      "text": "fastapi/routing.py:3194-3196",
+      "text": "fastapi/routing.py:3194-3197",
       "file_path": "fastapi/routing.py",
       "start_line": 3194,
-      "end_line": 3196,
+      "end_line": 3197,
       "chunk_id": "fastapi.routing.APIRouter.add_api_route",
       "qualified_name": "fastapi.routing.APIRouter.add_api_route",
       "in_context": true,
-      "source_url": "/v1/source?path=fastapi%2Frouting.py&start=3194&end=3196",
-      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L3194-L3196"
+      "source_url": "/v1/source?path=fastapi%2Frouting.py&start=3194&end=3197",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L3194-L3197"
      },
      {
       "text": "fastapi/routing.py:3227-3228",
@@ -2565,93 +3097,75 @@
       "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L2760-L2761"
      },
      {
-      "text": "fastapi/routing.py:1084-1112",
+      "text": "fastapi/routing.py:1084-1156",
       "file_path": "fastapi/routing.py",
       "start_line": 1084,
-      "end_line": 1112,
+      "end_line": 1156,
       "chunk_id": "fastapi.routing._populate_api_route_state#part2",
       "qualified_name": "fastapi.routing._populate_api_route_state",
       "in_context": true,
-      "source_url": "/v1/source?path=fastapi%2Frouting.py&start=1084&end=1112",
-      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L1084-L1112"
+      "source_url": "/v1/source?path=fastapi%2Frouting.py&start=1084&end=1156",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L1084-L1156"
      }
     ],
     "tool_calls": [
      {
+      "tool": "get_path",
+      "arguments": {
+       "source": "fastapi.applications.FastAPI.get",
+       "target": "fastapi.routing.APIRoute",
+       "max_hops": 6
+      },
+      "error": null
+     },
+     {
       "tool": "get_callees",
       "arguments": {
        "name": "fastapi.applications.FastAPI.get",
-       "depth": 3,
-       "source_kinds": [
-        "library"
-       ]
+       "depth": 2
+      },
+      "error": null
+     },
+     {
+      "tool": "get_callees",
+      "arguments": {
+       "name": "fastapi.routing.APIRouter.api_route",
+       "depth": 2
       },
       "error": null
      },
      {
       "tool": "get_path",
       "arguments": {
-       "source": "fastapi.applications.FastAPI.get",
+       "source": "fastapi.routing.APIRouter.api_route",
        "target": "fastapi.routing.APIRoute.__init__",
        "max_hops": 4
       },
       "error": null
      },
      {
-      "tool": "get_callees",
+      "tool": "get_path",
       "arguments": {
-       "name": "fastapi.routing.APIRouter.api_route",
-       "depth": 3,
-       "source_kinds": [
-        "library"
-       ]
+       "source": "fastapi.applications.FastAPI.get",
+       "target": "APIRouter.add_api_route",
+       "max_hops": 6
       },
       "error": null
      },
      {
       "tool": "get_callees",
       "arguments": {
-       "name": "fastapi.routing.APIRouter.add_api_route",
-       "depth": 2,
-       "source_kinds": [
-        "library"
-       ]
+       "name": "APIRouter.add_api_route",
+       "depth": 1
       },
       "error": null
      },
      {
       "tool": "get_path",
       "arguments": {
-       "source": "fastapi.applications.FastAPI.get",
+       "source": "APIRouter.add_api_route",
        "target": "fastapi.routing.APIRoute",
-       "max_hops": 8,
-       "min_confidence": "low"
-      },
-      "error": null
-     },
-     {
-      "tool": "get_callees",
-      "arguments": {
-       "name": "fastapi.routing.APIRouter.add_api_route",
-       "depth": 1,
-       "min_confidence": "low"
-      },
-      "error": null
-     },
-     {
-      "tool": "get_callees",
-      "arguments": {
-       "name": "fastapi.applications.FastAPI.get",
-       "depth": 3,
-       "min_confidence": "low"
-      },
-      "error": null
-     },
-     {
-      "tool": "get_callees",
-      "arguments": {
-       "name": "fastapi.routing.APIRouter.api_route",
-       "depth": 2,
+       "max_hops": 3,
        "min_confidence": "low"
       },
       "error": null
@@ -3222,7 +3736,7 @@
      "url": null
     },
     "usage": {
-     "elapsed_ms": 15895.5,
+     "elapsed_ms": 23330.0,
      "cost_usd": null
     },
     "debug": null
@@ -3462,16 +3976,57 @@
      "file_path": "fastapi/routing.py",
      "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
      "start_line": 3281,
-     "end_line": 3317,
+     "end_line": 3288,
      "highlight": [
       3284,
-      3314
+      3285
      ],
      "lines": [
       {
        "number": 3281,
        "text": "            ),"
       },
+      {
+       "number": 3282,
+       "text": "        ] = None,"
+      },
+      {
+       "number": 3283,
+       "text": "    ) -> Callable[[DecoratedCallable], DecoratedCallable]:"
+      },
+      {
+       "number": 3284,
+       "text": "        def decorator(func: DecoratedCallable) -> DecoratedCallable:"
+      },
+      {
+       "number": 3285,
+       "text": "            self.add_api_route("
+      },
+      {
+       "number": 3286,
+       "text": "                path,"
+      },
+      {
+       "number": 3287,
+       "text": "                func,"
+      },
+      {
+       "number": 3288,
+       "text": "                response_model=response_model,"
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L3284-L3285"
+    },
+    {
+     "file_path": "fastapi/routing.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 3282,
+     "end_line": 3317,
+     "highlight": [
+      3285,
+      3314
+     ],
+     "lines": [
       {
        "number": 3282,
        "text": "        ] = None,"
@@ -3617,7 +4172,7 @@
        "text": ""
       }
      ],
-     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L3284-L3314"
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L3285-L3314"
     },
     {
      "file_path": "fastapi/routing.py",
@@ -3732,10 +4287,10 @@
      "file_path": "fastapi/routing.py",
      "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
      "start_line": 3191,
-     "end_line": 3199,
+     "end_line": 3200,
      "highlight": [
       3194,
-      3196
+      3197
      ],
      "lines": [
       {
@@ -3773,9 +4328,13 @@
       {
        "number": 3199,
        "text": "            tags=current_tags,"
+      },
+      {
+       "number": 3200,
+       "text": "            dependencies=current_dependencies,"
       }
      ],
-     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L3194-L3196"
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L3194-L3197"
     },
     {
      "file_path": "fastapi/routing.py",
@@ -3871,10 +4430,10 @@
      "file_path": "fastapi/routing.py",
      "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
      "start_line": 1081,
-     "end_line": 1115,
+     "end_line": 1159,
      "highlight": [
       1084,
-      1112
+      1156
      ],
      "lines": [
       {
@@ -4016,32 +4575,207 @@
       {
        "number": 1115,
        "text": "            generate_unique_id_function.value"
+      },
+      {
+       "number": 1116,
+       "text": "        )"
+      },
+      {
+       "number": 1117,
+       "text": "    else:"
+      },
+      {
+       "number": 1118,
+       "text": "        current_generate_unique_id = generate_unique_id_function"
+      },
+      {
+       "number": 1119,
+       "text": "    route.unique_id = route.operation_id or current_generate_unique_id(route)"
+      },
+      {
+       "number": 1120,
+       "text": "    # normalize enums e.g. http.HTTPStatus"
+      },
+      {
+       "number": 1121,
+       "text": "    if isinstance(status_code, IntEnum):"
+      },
+      {
+       "number": 1122,
+       "text": "        status_code = int(status_code)"
+      },
+      {
+       "number": 1123,
+       "text": "    route.status_code = status_code"
+      },
+      {
+       "number": 1124,
+       "text": "    route.dependencies = list(dependencies or [])"
+      },
+      {
+       "number": 1125,
+       "text": "    route.description = description or inspect.cleandoc(route.endpoint.__doc__ or \"\")"
+      },
+      {
+       "number": 1126,
+       "text": "    # if a \"form feed\" character (page break) is found in the description text,"
+      },
+      {
+       "number": 1127,
+       "text": "    # truncate description text to the content preceding the first \"form feed\""
+      },
+      {
+       "number": 1128,
+       "text": "    route.description = route.description.split(\"\\f\")[0].strip()"
+      },
+      {
+       "number": 1129,
+       "text": "    response_fields = {}"
+      },
+      {
+       "number": 1130,
+       "text": "    for additional_status_code, response in route.responses.items():"
+      },
+      {
+       "number": 1131,
+       "text": "        assert isinstance(response, dict), \"An additional response must be a dict\""
+      },
+      {
+       "number": 1132,
+       "text": "        model = response.get(\"model\")"
+      },
+      {
+       "number": 1133,
+       "text": "        if model:"
+      },
+      {
+       "number": 1134,
+       "text": "            assert is_body_allowed_for_status_code(additional_status_code), ("
+      },
+      {
+       "number": 1135,
+       "text": "                f\"Status code {additional_status_code} must not have a response body\""
+      },
+      {
+       "number": 1136,
+       "text": "            )"
+      },
+      {
+       "number": 1137,
+       "text": "            response_name = f\"Response_{additional_status_code}_{route.unique_id}\""
+      },
+      {
+       "number": 1138,
+       "text": "            response_field = create_model_field("
+      },
+      {
+       "number": 1139,
+       "text": "                name=response_name, type_=model, mode=\"serialization\""
+      },
+      {
+       "number": 1140,
+       "text": "            )"
+      },
+      {
+       "number": 1141,
+       "text": "            response_fields[additional_status_code] = response_field"
+      },
+      {
+       "number": 1142,
+       "text": "    if response_fields:"
+      },
+      {
+       "number": 1143,
+       "text": "        route.response_fields = response_fields"
+      },
+      {
+       "number": 1144,
+       "text": "    else:"
+      },
+      {
+       "number": 1145,
+       "text": "        route.response_fields = {}"
+      },
+      {
+       "number": 1146,
+       "text": ""
+      },
+      {
+       "number": 1147,
+       "text": "    assert callable(endpoint), \"An endpoint must be a callable\""
+      },
+      {
+       "number": 1148,
+       "text": "    ("
+      },
+      {
+       "number": 1149,
+       "text": "        route.dependant,"
+      },
+      {
+       "number": 1150,
+       "text": "        body_params,"
+      },
+      {
+       "number": 1151,
+       "text": "        route._embed_body_fields,"
+      },
+      {
+       "number": 1152,
+       "text": "    ) = _build_dependant_with_parameterless_dependencies("
+      },
+      {
+       "number": 1153,
+       "text": "        path=route.path_format,"
+      },
+      {
+       "number": 1154,
+       "text": "        call=route.endpoint,"
+      },
+      {
+       "number": 1155,
+       "text": "        dependencies=route.dependencies,"
+      },
+      {
+       "number": 1156,
+       "text": "    )"
+      },
+      {
+       "number": 1157,
+       "text": "    route.body_field = _get_body_field("
+      },
+      {
+       "number": 1158,
+       "text": "        body_params=body_params,"
+      },
+      {
+       "number": 1159,
+       "text": "        name=route.unique_id,"
       }
      ],
-     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L1084-L1112"
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/routing.py#L1084-L1156"
     }
    ]
   },
   {
    "case": "F13",
    "about": "How a mechanism works, end to end",
-   "correctness": 1.0,
    "answer": {
     "id": "F13",
     "question": "How does FastAPI cache dependency results within a request?",
     "interpreted_as": null,
-    "answer": "FastAPI caches dependency results per request. The docs say that when a dependency is declared more than once for the same *path operation*, FastAPI calls it only once and passes the stored value to every dependant that needs it (docs/en/docs/tutorial/dependencies/sub-dependencies.md:59-61). The release notes describe this as a cache implemented per request (docs/en/docs/release-notes.md:7616-7617).\n\nIn `solve_dependencies`, a single `dependency_cache` dict is created if none is passed in and then threaded through the recursive calls, so every level of the dependency tree shares it (fastapi/dependencies/utils.py:697-698; fastapi/dependencies/utils.py:730). Each sub-dependency gets a cache key from `_get_cache_key`, which combines the callable, its OAuth scopes when scopes are in use, and its computed scope (fastapi/dependencies/utils.py:739-742; fastapi/dependencies/models.py:92-101).\n\nBefore calling a sub-dependency, the code checks whether `use_cache` is set and the key is already in the cache, and if so it reuses the stored value (fastapi/dependencies/utils.py:743-744). Otherwise it calls the dependency, which may be a generator, coroutine, or sync function (fastapi/dependencies/utils.py:745-768). The result is stored under the key only if the key is not already present (fastapi/dependencies/utils.py:771-772).\n\nSetting `use_cache=False` on `Depends` disables this reuse, so the dependency runs again each time it is declared in the same request (fastapi/param_functions.py:2411-2417; fastapi/params.py:794). A test confirms this: with `use_cache` true the endpoint receives `[0, 0]`, and with it false it receives `[0, 1]` (tests/test_dependency_concurrency.py:270-276).",
-    "status": "answered",
+    "answer": "FastAPI calls a dependency that is declared more than once for the same path operation only once per request, stores the returned value, and passes that value to every dependant that needs it (docs/en/docs/tutorial/dependencies/sub-dependencies.md:59-61). In `solve_dependencies`, a per-call `dependency_cache` dict is created if none is passed (fastapi/dependencies/utils.py:697-698). For each sub-dependency, the code first builds a cache key, then reuses the stored value when `sub_dependant.use_cache` is true and the key is already present (fastapi/dependencies/utils.py:739-744). Otherwise it calls the dependency and stores the result under that key if the key is not already there (fastapi/dependencies/utils.py:745-772). The key is a tuple of the dependency callable, its OAuth scopes when scopes matter, and its computed scope (fastapi/dependencies/models.py:97-101). Setting `use_cache=False` on `Depends` turns this off for that declaration (docs/en/docs/tutorial/dependencies/sub-dependencies.md:63-69; fastapi/param_functions.py:2407-2423). A test shows the effect: with caching, the same dependency returns `[0, 0]`, and without it, `[0, 1]` (tests/test_dependency_concurrency.py:252-277).\n\nNot found in the context: where the request handling code creates or passes the `dependency_cache` into `solve_dependencies`, so I could not confirm that the cache is scoped to a single HTTP request at that call site.",
+    "status": "partial",
     "grounded": true,
     "unsupported": [],
     "route": {
      "route": "lookup",
      "reason": "decided",
-     "confidence": 0.6,
+     "confidence": 0.64,
      "rewrites": 1,
      "queries": [
       "How does FastAPI cache dependency results within a request?",
-      "use_cache dependency cache key per request solve_dependencies dependency_cache"
+      "use_cache solve_dependencies dependency_cache cache_key Depends use_cache=False"
      ]
     },
     "citations": [
@@ -4057,17 +4791,6 @@
       "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs/en/docs/tutorial/dependencies/sub-dependencies.md#L59-L61"
      },
      {
-      "text": "docs/en/docs/release-notes.md:7616-7617",
-      "file_path": "docs/en/docs/release-notes.md",
-      "start_line": 7616,
-      "end_line": 7617,
-      "chunk_id": "docs/en/docs/release-notes.md#0280-2019-06-05",
-      "qualified_name": "docs/en/docs/release-notes.md#0280-2019-06-05",
-      "in_context": true,
-      "source_url": "/v1/source?path=docs%2Fen%2Fdocs%2Frelease-notes.md&start=7616&end=7617",
-      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs/en/docs/release-notes.md#L7616-L7617"
-     },
-     {
       "text": "fastapi/dependencies/utils.py:697-698",
       "file_path": "fastapi/dependencies/utils.py",
       "start_line": 697,
@@ -4079,103 +4802,70 @@
       "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/utils.py#L697-L698"
      },
      {
-      "text": "fastapi/dependencies/utils.py:730",
-      "file_path": "fastapi/dependencies/utils.py",
-      "start_line": 730,
-      "end_line": 730,
-      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1",
-      "qualified_name": "fastapi.dependencies.utils.solve_dependencies",
-      "in_context": true,
-      "source_url": "/v1/source?path=fastapi%2Fdependencies%2Futils.py&start=730&end=730",
-      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/utils.py#L730"
-     },
-     {
-      "text": "fastapi/dependencies/utils.py:739-742",
+      "text": "fastapi/dependencies/utils.py:739-744",
       "file_path": "fastapi/dependencies/utils.py",
       "start_line": 739,
-      "end_line": 742,
-      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1",
-      "qualified_name": "fastapi.dependencies.utils.solve_dependencies",
-      "in_context": true,
-      "source_url": "/v1/source?path=fastapi%2Fdependencies%2Futils.py&start=739&end=742",
-      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/utils.py#L739-L742"
-     },
-     {
-      "text": "fastapi/dependencies/models.py:92-101",
-      "file_path": "fastapi/dependencies/models.py",
-      "start_line": 92,
-      "end_line": 101,
-      "chunk_id": "fastapi.dependencies.models._get_cache_key",
-      "qualified_name": "fastapi.dependencies.models._get_cache_key",
-      "in_context": true,
-      "source_url": "/v1/source?path=fastapi%2Fdependencies%2Fmodels.py&start=92&end=101",
-      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/models.py#L92-L101"
-     },
-     {
-      "text": "fastapi/dependencies/utils.py:743-744",
-      "file_path": "fastapi/dependencies/utils.py",
-      "start_line": 743,
       "end_line": 744,
       "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1",
       "qualified_name": "fastapi.dependencies.utils.solve_dependencies",
       "in_context": true,
-      "source_url": "/v1/source?path=fastapi%2Fdependencies%2Futils.py&start=743&end=744",
-      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/utils.py#L743-L744"
+      "source_url": "/v1/source?path=fastapi%2Fdependencies%2Futils.py&start=739&end=744",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/utils.py#L739-L744"
      },
      {
-      "text": "fastapi/dependencies/utils.py:745-768",
+      "text": "fastapi/dependencies/utils.py:745-772",
       "file_path": "fastapi/dependencies/utils.py",
       "start_line": 745,
-      "end_line": 768,
-      "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1",
-      "qualified_name": "fastapi.dependencies.utils.solve_dependencies",
-      "in_context": true,
-      "source_url": "/v1/source?path=fastapi%2Fdependencies%2Futils.py&start=745&end=768",
-      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/utils.py#L745-L768"
-     },
-     {
-      "text": "fastapi/dependencies/utils.py:771-772",
-      "file_path": "fastapi/dependencies/utils.py",
-      "start_line": 771,
       "end_line": 772,
       "chunk_id": "fastapi.dependencies.utils.solve_dependencies#part1",
       "qualified_name": "fastapi.dependencies.utils.solve_dependencies",
       "in_context": true,
-      "source_url": "/v1/source?path=fastapi%2Fdependencies%2Futils.py&start=771&end=772",
-      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/utils.py#L771-L772"
+      "source_url": "/v1/source?path=fastapi%2Fdependencies%2Futils.py&start=745&end=772",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/utils.py#L745-L772"
      },
      {
-      "text": "fastapi/param_functions.py:2411-2417",
+      "text": "fastapi/dependencies/models.py:97-101",
+      "file_path": "fastapi/dependencies/models.py",
+      "start_line": 97,
+      "end_line": 101,
+      "chunk_id": "fastapi.dependencies.models._get_cache_key",
+      "qualified_name": "fastapi.dependencies.models._get_cache_key",
+      "in_context": true,
+      "source_url": "/v1/source?path=fastapi%2Fdependencies%2Fmodels.py&start=97&end=101",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/models.py#L97-L101"
+     },
+     {
+      "text": "docs/en/docs/tutorial/dependencies/sub-dependencies.md:63-69",
+      "file_path": "docs/en/docs/tutorial/dependencies/sub-dependencies.md",
+      "start_line": 63,
+      "end_line": 69,
+      "chunk_id": "docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times",
+      "qualified_name": "docs/en/docs/tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times",
+      "in_context": true,
+      "source_url": "/v1/source?path=docs%2Fen%2Fdocs%2Ftutorial%2Fdependencies%2Fsub-dependencies.md&start=63&end=69",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs/en/docs/tutorial/dependencies/sub-dependencies.md#L63-L69"
+     },
+     {
+      "text": "fastapi/param_functions.py:2407-2423",
       "file_path": "fastapi/param_functions.py",
-      "start_line": 2411,
-      "end_line": 2417,
+      "start_line": 2407,
+      "end_line": 2423,
       "chunk_id": "fastapi.param_functions.Depends",
       "qualified_name": "fastapi.param_functions.Depends",
       "in_context": true,
-      "source_url": "/v1/source?path=fastapi%2Fparam_functions.py&start=2411&end=2417",
-      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/param_functions.py#L2411-L2417"
+      "source_url": "/v1/source?path=fastapi%2Fparam_functions.py&start=2407&end=2423",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/param_functions.py#L2407-L2423"
      },
      {
-      "text": "fastapi/params.py:794",
-      "file_path": "fastapi/params.py",
-      "start_line": 794,
-      "end_line": 794,
-      "chunk_id": "fastapi.params.Depends",
-      "qualified_name": "fastapi.params.Depends",
-      "in_context": true,
-      "source_url": "/v1/source?path=fastapi%2Fparams.py&start=794&end=794",
-      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/params.py#L794"
-     },
-     {
-      "text": "tests/test_dependency_concurrency.py:270-276",
+      "text": "tests/test_dependency_concurrency.py:252-277",
       "file_path": "tests/test_dependency_concurrency.py",
-      "start_line": 270,
-      "end_line": 276,
+      "start_line": 252,
+      "end_line": 277,
       "chunk_id": "tests.test_dependency_concurrency.test_cached_reuse_and_separate_executions_with_default_dependencies",
       "qualified_name": "tests.test_dependency_concurrency.test_cached_reuse_and_separate_executions_with_default_dependencies",
       "in_context": true,
-      "source_url": "/v1/source?path=tests%2Ftest_dependency_concurrency.py&start=270&end=276",
-      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/tests/test_dependency_concurrency.py#L270-L276"
+      "source_url": "/v1/source?path=tests%2Ftest_dependency_concurrency.py&start=252&end=277",
+      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/tests/test_dependency_concurrency.py#L252-L277"
      }
     ],
     "tool_calls": [],
@@ -4203,14 +4893,6 @@
        "file_path": "fastapi/param_functions.py",
        "start_line": 2391,
        "end_line": 2514,
-       "role": "cited"
-      },
-      {
-       "id": "fastapi.params.Depends",
-       "kind": "class",
-       "file_path": "fastapi/params.py",
-       "start_line": 791,
-       "end_line": 817,
        "role": "cited"
       },
       {
@@ -4403,6 +5085,14 @@
        "file_path": "tests/test_dependency_models.py",
        "start_line": 164,
        "end_line": 184,
+       "role": "neighbor"
+      },
+      {
+       "id": "fastapi.params.Depends",
+       "kind": "class",
+       "file_path": "fastapi/params.py",
+       "start_line": 791,
+       "end_line": 817,
        "role": "neighbor"
       },
       {
@@ -4960,7 +5650,7 @@
      "url": null
     },
     "usage": {
-     "elapsed_ms": 10673.6,
+     "elapsed_ms": 9598.1,
      "cost_usd": null
     },
     "debug": null
@@ -5016,51 +5706,6 @@
      "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs/en/docs/tutorial/dependencies/sub-dependencies.md#L59-L61"
     },
     {
-     "file_path": "docs/en/docs/release-notes.md",
-     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
-     "start_line": 7613,
-     "end_line": 7620,
-     "highlight": [
-      7616,
-      7617
-     ],
-     "lines": [
-      {
-       "number": 7613,
-       "text": ""
-      },
-      {
-       "number": 7614,
-       "text": "## 0.28.0 (2019-06-05)"
-      },
-      {
-       "number": 7615,
-       "text": ""
-      },
-      {
-       "number": 7616,
-       "text": "* Implement dependency cache per request."
-      },
-      {
-       "number": 7617,
-       "text": "    * This avoids calling each dependency multiple times for the same request."
-      },
-      {
-       "number": 7618,
-       "text": "    * This is useful while calling external services, performing costly computation, etc."
-      },
-      {
-       "number": 7619,
-       "text": "    * This also means that if a dependency was declared as a *path operation decorator* dependency, possibly at the router level (with `.include_router()`) and then it is declared again in a specific *path operation*, the dependency will be called only once."
-      },
-      {
-       "number": 7620,
-       "text": "    * The cache can be disabled per dependency declaration, using `use_cache=False` as in `Depends(your_dependency, use_cache=False)`."
-      }
-     ],
-     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs/en/docs/release-notes.md#L7616-L7617"
-    },
-    {
      "file_path": "fastapi/dependencies/utils.py",
      "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
      "start_line": 694,
@@ -5108,52 +5753,11 @@
     {
      "file_path": "fastapi/dependencies/utils.py",
      "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
-     "start_line": 727,
-     "end_line": 733,
-     "highlight": [
-      730,
-      730
-     ],
-     "lines": [
-      {
-       "number": 727,
-       "text": "            background_tasks=background_tasks,"
-      },
-      {
-       "number": 728,
-       "text": "            response=response,"
-      },
-      {
-       "number": 729,
-       "text": "            dependency_overrides_provider=dependency_overrides_provider,"
-      },
-      {
-       "number": 730,
-       "text": "            dependency_cache=dependency_cache,"
-      },
-      {
-       "number": 731,
-       "text": "            async_exit_stack=async_exit_stack,"
-      },
-      {
-       "number": 732,
-       "text": "            embed_body_fields=embed_body_fields,"
-      },
-      {
-       "number": 733,
-       "text": "            _uses_scopes_cache=_uses_scopes_cache,"
-      }
-     ],
-     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/utils.py#L730"
-    },
-    {
-     "file_path": "fastapi/dependencies/utils.py",
-     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
      "start_line": 736,
-     "end_line": 745,
+     "end_line": 747,
      "highlight": [
       739,
-      742
+      744
      ],
      "lines": [
       {
@@ -5195,120 +5799,6 @@
       {
        "number": 745,
        "text": "        elif _is_gen_callable(use_sub_dependant.call) or _is_async_gen_callable("
-      }
-     ],
-     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/utils.py#L739-L742"
-    },
-    {
-     "file_path": "fastapi/dependencies/models.py",
-     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
-     "start_line": 89,
-     "end_line": 104,
-     "highlight": [
-      92,
-      101
-     ],
-     "lines": [
-      {
-       "number": 89,
-       "text": "    dependant: Dependant,"
-      },
-      {
-       "number": 90,
-       "text": "    uses_scopes_cache: _UsesScopesCache | None = None,"
-      },
-      {
-       "number": 91,
-       "text": ") -> DependencyCacheKey:"
-      },
-      {
-       "number": 92,
-       "text": "    scopes_for_cache = ("
-      },
-      {
-       "number": 93,
-       "text": "        tuple(sorted(set(_get_oauth_scopes(dependant=dependant))))"
-      },
-      {
-       "number": 94,
-       "text": "        if _uses_scopes(dependant=dependant, cache=uses_scopes_cache)"
-      },
-      {
-       "number": 95,
-       "text": "        else ()"
-      },
-      {
-       "number": 96,
-       "text": "    )"
-      },
-      {
-       "number": 97,
-       "text": "    return ("
-      },
-      {
-       "number": 98,
-       "text": "        dependant.call,"
-      },
-      {
-       "number": 99,
-       "text": "        scopes_for_cache,"
-      },
-      {
-       "number": 100,
-       "text": "        _get_computed_scope(dependant=dependant) or \"\","
-      },
-      {
-       "number": 101,
-       "text": "    )"
-      },
-      {
-       "number": 102,
-       "text": ""
-      },
-      {
-       "number": 103,
-       "text": ""
-      },
-      {
-       "number": 104,
-       "text": "def _uses_scopes("
-      }
-     ],
-     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/models.py#L92-L101"
-    },
-    {
-     "file_path": "fastapi/dependencies/utils.py",
-     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
-     "start_line": 740,
-     "end_line": 747,
-     "highlight": [
-      743,
-      744
-     ],
-     "lines": [
-      {
-       "number": 740,
-       "text": "            dependant=sub_dependant,"
-      },
-      {
-       "number": 741,
-       "text": "            uses_scopes_cache=_uses_scopes_cache,"
-      },
-      {
-       "number": 742,
-       "text": "        )"
-      },
-      {
-       "number": 743,
-       "text": "        if sub_dependant.use_cache and sub_dependant_cache_key in dependency_cache:"
-      },
-      {
-       "number": 744,
-       "text": "            solved = dependency_cache[sub_dependant_cache_key]"
-      },
-      {
-       "number": 745,
-       "text": "        elif _is_gen_callable(use_sub_dependant.call) or _is_async_gen_callable("
       },
       {
        "number": 746,
@@ -5319,16 +5809,16 @@
        "text": "        ):"
       }
      ],
-     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/utils.py#L743-L744"
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/utils.py#L739-L744"
     },
     {
      "file_path": "fastapi/dependencies/utils.py",
      "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
      "start_line": 742,
-     "end_line": 771,
+     "end_line": 775,
      "highlight": [
       745,
-      768
+      772
      ],
      "lines": [
       {
@@ -5450,35 +5940,6 @@
       {
        "number": 771,
        "text": "        if sub_dependant_cache_key not in dependency_cache:"
-      }
-     ],
-     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/utils.py#L745-L768"
-    },
-    {
-     "file_path": "fastapi/dependencies/utils.py",
-     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
-     "start_line": 768,
-     "end_line": 775,
-     "highlight": [
-      771,
-      772
-     ],
-     "lines": [
-      {
-       "number": 768,
-       "text": "                    solved = await run_in_threadpool(call, **solved_result.values)"
-      },
-      {
-       "number": 769,
-       "text": "        if sub_dependant.name is not None:"
-      },
-      {
-       "number": 770,
-       "text": "            values[sub_dependant.name] = solved"
-      },
-      {
-       "number": 771,
-       "text": "        if sub_dependant_cache_key not in dependency_cache:"
       },
       {
        "number": 772,
@@ -5497,18 +5958,156 @@
        "text": "    )"
       }
      ],
-     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/utils.py#L771-L772"
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/utils.py#L745-L772"
+    },
+    {
+     "file_path": "fastapi/dependencies/models.py",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 94,
+     "end_line": 104,
+     "highlight": [
+      97,
+      101
+     ],
+     "lines": [
+      {
+       "number": 94,
+       "text": "        if _uses_scopes(dependant=dependant, cache=uses_scopes_cache)"
+      },
+      {
+       "number": 95,
+       "text": "        else ()"
+      },
+      {
+       "number": 96,
+       "text": "    )"
+      },
+      {
+       "number": 97,
+       "text": "    return ("
+      },
+      {
+       "number": 98,
+       "text": "        dependant.call,"
+      },
+      {
+       "number": 99,
+       "text": "        scopes_for_cache,"
+      },
+      {
+       "number": 100,
+       "text": "        _get_computed_scope(dependant=dependant) or \"\","
+      },
+      {
+       "number": 101,
+       "text": "    )"
+      },
+      {
+       "number": 102,
+       "text": ""
+      },
+      {
+       "number": 103,
+       "text": ""
+      },
+      {
+       "number": 104,
+       "text": "def _uses_scopes("
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/dependencies/models.py#L97-L101"
+    },
+    {
+     "file_path": "docs/en/docs/tutorial/dependencies/sub-dependencies.md",
+     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+     "start_line": 60,
+     "end_line": 72,
+     "highlight": [
+      63,
+      69
+     ],
+     "lines": [
+      {
+       "number": 60,
+       "text": ""
+      },
+      {
+       "number": 61,
+       "text": "And it will save the returned value in a <dfn title=\"A utility/system to store computed/generated values, to reuse them instead of computing them again.\">\"cache\"</dfn> and pass it to all the \"dependants\" that need it in that specific request, instead of calling the dependency multiple times for the same request."
+      },
+      {
+       "number": 62,
+       "text": ""
+      },
+      {
+       "number": 63,
+       "text": "In an advanced scenario where you know you need the dependency to be called at every step (possibly multiple times) in the same request instead of using the \"cached\" value, you can set the parameter `use_cache=False` when using `Depends`:"
+      },
+      {
+       "number": 64,
+       "text": ""
+      },
+      {
+       "number": 65,
+       "text": "//// tab | Python"
+      },
+      {
+       "number": 66,
+       "text": ""
+      },
+      {
+       "number": 67,
+       "text": "```Python hl_lines=\"2\""
+      },
+      {
+       "number": 68,
+       "text": "async def needy_dependency("
+      },
+      {
+       "number": 69,
+       "text": "    fresh_value: Annotated[str, Depends(get_value, use_cache=False)],"
+      },
+      {
+       "number": 70,
+       "text": "):"
+      },
+      {
+       "number": 71,
+       "text": "    return {\"fresh_value\": fresh_value}"
+      },
+      {
+       "number": 72,
+       "text": "```"
+      }
+     ],
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/docs/en/docs/tutorial/dependencies/sub-dependencies.md#L63-L69"
     },
     {
      "file_path": "fastapi/param_functions.py",
      "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
-     "start_line": 2408,
-     "end_line": 2420,
+     "start_line": 2404,
+     "end_line": 2426,
      "highlight": [
-      2411,
-      2417
+      2407,
+      2423
      ],
      "lines": [
+      {
+       "number": 2404,
+       "text": "        ),"
+      },
+      {
+       "number": 2405,
+       "text": "    ] = None,"
+      },
+      {
+       "number": 2406,
+       "text": "    *,"
+      },
+      {
+       "number": 2407,
+       "text": "    use_cache: Annotated["
+      },
       {
        "number": 2408,
        "text": "        bool,"
@@ -5560,61 +6159,116 @@
       {
        "number": 2420,
        "text": "            [FastAPI docs about sub-dependencies](https://fastapi.tiangolo.com/tutorial/dependencies/sub-dependencies/#using-the-same-dependency-multiple-times)"
+      },
+      {
+       "number": 2421,
+       "text": "            \"\"\""
+      },
+      {
+       "number": 2422,
+       "text": "        ),"
+      },
+      {
+       "number": 2423,
+       "text": "    ] = True,"
+      },
+      {
+       "number": 2424,
+       "text": "    scope: Annotated["
+      },
+      {
+       "number": 2425,
+       "text": "        Literal[\"function\", \"request\"] | None,"
+      },
+      {
+       "number": 2426,
+       "text": "        Doc("
       }
      ],
-     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/param_functions.py#L2411-L2417"
-    },
-    {
-     "file_path": "fastapi/params.py",
-     "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
-     "start_line": 791,
-     "end_line": 797,
-     "highlight": [
-      794,
-      794
-     ],
-     "lines": [
-      {
-       "number": 791,
-       "text": "@dataclass(frozen=True)"
-      },
-      {
-       "number": 792,
-       "text": "class Depends:"
-      },
-      {
-       "number": 793,
-       "text": "    dependency: Callable[..., Any] | None = None"
-      },
-      {
-       "number": 794,
-       "text": "    use_cache: bool = True"
-      },
-      {
-       "number": 795,
-       "text": "    scope: Literal[\"function\", \"request\"] | None = None"
-      },
-      {
-       "number": 796,
-       "text": "    max_concurrency: int | None = field(default=None, kw_only=True)"
-      },
-      {
-       "number": 797,
-       "text": "    # Identity prevents typing.Annotated from merging independent declarations."
-      }
-     ],
-     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/params.py#L794"
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/fastapi/param_functions.py#L2407-L2423"
     },
     {
      "file_path": "tests/test_dependency_concurrency.py",
      "commit": "0124309edd2a59c8413716739e267c4f4e6e2d14",
-     "start_line": 267,
-     "end_line": 279,
+     "start_line": 249,
+     "end_line": 280,
      "highlight": [
-      270,
-      276
+      252,
+      277
      ],
      "lines": [
+      {
+       "number": 249,
+       "text": "    assert semaphore_for(second).value == second_limit"
+      },
+      {
+       "number": 250,
+       "text": ""
+      },
+      {
+       "number": 251,
+       "text": ""
+      },
+      {
+       "number": 252,
+       "text": "@pytest.mark.parametrize(\"use_cache,expected\", [(True, 1), (False, 2)])"
+      },
+      {
+       "number": 253,
+       "text": "async def test_cached_reuse_and_separate_executions_with_default_dependencies("
+      },
+      {
+       "number": 254,
+       "text": "    use_cache, expected"
+      },
+      {
+       "number": 255,
+       "text": "):"
+      },
+      {
+       "number": 256,
+       "text": "    entered = []"
+      },
+      {
+       "number": 257,
+       "text": "    exited = []"
+      },
+      {
+       "number": 258,
+       "text": ""
+      },
+      {
+       "number": 259,
+       "text": "    async def dependency():"
+      },
+      {
+       "number": 260,
+       "text": "        value = len(entered)"
+      },
+      {
+       "number": 261,
+       "text": "        entered.append(value)"
+      },
+      {
+       "number": 262,
+       "text": "        try:"
+      },
+      {
+       "number": 263,
+       "text": "            yield value"
+      },
+      {
+       "number": 264,
+       "text": "        finally:"
+      },
+      {
+       "number": 265,
+       "text": "            exited.append(value)"
+      },
+      {
+       "number": 266,
+       "text": ""
+      },
       {
        "number": 267,
        "text": "    declaration = Depends(dependency, use_cache=use_cache, max_concurrency=2)"
@@ -5666,16 +6320,19 @@
       {
        "number": 279,
        "text": "    assert semaphore_for(declaration).value == 2"
+      },
+      {
+       "number": 280,
+       "text": ""
       }
      ],
-     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/tests/test_dependency_concurrency.py#L270-L276"
+     "permalink": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/tests/test_dependency_concurrency.py#L252-L277"
     }
    ]
   },
   {
    "case": "explanation-018",
    "about": "A feature that does not exist",
-   "correctness": 1.0,
    "answer": {
     "id": "explanation-018",
     "question": "How does the @app.cron decorator schedule recurring jobs, and do they survive a restart?",
@@ -5687,11 +6344,11 @@
     "route": {
      "route": "lookup",
      "reason": "decided",
-     "confidence": 0.76,
+     "confidence": 0.77,
      "rewrites": 1,
      "queries": [
       "How does the @app.cron decorator schedule recurring jobs, and do they survive a restart?",
-      "app.cron decorator scheduled jobs FastAPI"
+      "APScheduler cron trigger recurring job scheduler decorator FastAPI lifespan background scheduler persistent job store"
      ]
     },
     "citations": [],
@@ -5711,7 +6368,7 @@
      "url": null
     },
     "usage": {
-     "elapsed_ms": 100.9,
+     "elapsed_ms": 3855.2,
      "cost_usd": null
     },
     "debug": null

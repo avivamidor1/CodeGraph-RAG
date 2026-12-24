@@ -136,7 +136,6 @@ def example(case: str, question: str, about: str) -> dict[str, Any]:
     return {
         "case": case,
         "about": about,
-        "correctness": 1.0,
         "answer": {
             **recorded,
             "id": case,
@@ -184,9 +183,9 @@ SOURCE = {
 
 
 EXAMPLES = {
-    "recorded_at": "2026-12-21T10:28:08+00:00",
-    "questions": 78,
-    "average_correctness": 0.911,
+    "recorded_at": "2026-12-24T19:15:00+00:00",
+    "questions": 102,
+    "fully_correct": 0.657,
     "examples": [
         example("structural-002", "Which classes build on HTTPBase?", "From the code graph"),
         example("lookup-001", "What happens when validation fails?", "A fact"),

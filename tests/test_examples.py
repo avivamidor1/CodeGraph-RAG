@@ -4,7 +4,14 @@ import json
 
 import pytest
 
-from codegraph.api.examples import CHOSEN, EXAMPLES_PATH, RUN_PATH, load_examples, render
+from codegraph.api.examples import (
+    CHOSEN,
+    EXAMPLES_PATH,
+    JUDGMENTS_PATH,
+    RUN_PATH,
+    load_examples,
+    render,
+)
 from tests.test_admin_api import AdminDemo
 from tests.test_api import build_served, build_upstream, is_problem
 
@@ -14,11 +21,13 @@ pytestmark = pytest.mark.filterwarnings("ignore:Payload indexes have no effect")
 def test_the_examples_are_the_runs_answers_unchanged() -> None:
     run = json.loads(RUN_PATH.read_text(encoding="utf-8"))
     cases = {q["case"]: q for q in run["questions"]}
+    judgments = json.loads(JUDGMENTS_PATH.read_text(encoding="utf-8"))
+    verdicts = {row["case"]: row["metrics"]["fully_correct"] for row in judgments["cases"]}
     examples = load_examples()
     assert [e.case for e in examples.examples] == list(CHOSEN)
     assert examples.recorded_at == run["created_at"]
-    assert examples.questions == run["summary"]["cases"] == 78
-    assert examples.average_correctness == round(run["summary"]["correctness"], 3)
+    assert examples.questions == run["summary"]["cases"] == 102
+    assert examples.fully_correct == round(sum(verdicts.values()) / 102, 3) == 0.657
     for example in examples.examples:
         record, answer = cases[example.case], example.answer
         assert (answer.question, answer.answer, answer.status) == (
@@ -26,7 +35,7 @@ def test_the_examples_are_the_runs_answers_unchanged() -> None:
             record["answer"]["answer"],
             record["answer"]["status"],
         )
-        assert example.correctness == record["metrics"]["correctness"]
+        assert verdicts[example.case] == 1.0
         assert [c.text for c in answer.citations] == [
             c["text"] for c in record["answer"]["citations"]
         ]

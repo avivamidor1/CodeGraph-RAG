@@ -620,17 +620,12 @@
           },
           "answer": {
             "$ref": "#/components/schemas/Answer",
-            "description": "As the API answers, without a trace or a cost. Its time is not a live answer's: the run reused cached decisions."
+            "description": "As the API answers, without a trace or a cost. It was judged fully correct."
           },
           "case": {
             "description": "Its id in the release evaluation.",
             "title": "Case",
             "type": "string"
-          },
-          "correctness": {
-            "description": "The evaluation judge's score, 0 to 1.",
-            "title": "Correctness",
-            "type": "number"
           },
           "sources": {
             "description": "The cited lines, one per citation, in order.",
@@ -644,7 +639,6 @@
         "required": [
           "case",
           "about",
-          "correctness",
           "answer",
           "sources"
         ],
@@ -654,17 +648,17 @@
       "Examples": {
         "additionalProperties": false,
         "properties": {
-          "average_correctness": {
-            "description": "Over all of that run's questions, 0 to 1.",
-            "title": "Average Correctness",
-            "type": "number"
-          },
           "examples": {
             "items": {
               "$ref": "#/components/schemas/Example"
             },
             "title": "Examples",
             "type": "array"
+          },
+          "fully_correct": {
+            "description": "The share of that run's answers judged fully correct, 0 to 1.",
+            "title": "Fully Correct",
+            "type": "number"
           },
           "questions": {
             "description": "Questions in the evaluation run they come from.",
@@ -679,7 +673,7 @@
         "required": [
           "recorded_at",
           "questions",
-          "average_correctness",
+          "fully_correct",
           "examples"
         ],
         "title": "Examples",

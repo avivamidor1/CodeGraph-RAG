@@ -46,6 +46,7 @@ Run every command with `uv run`, for example `uv run codegraph doctor`. `--help`
 | `codegraph eval release` $ | Runs and judges all 78 release cases, about $0.42. `--dry-run` prices it. `--set v2` runs release-v2 (102 cases), which judge-v2 then judges |
 | `codegraph eval gate` | Checks the committed run against `gate.yaml`. Free: CI runs it on every pull request |
 | `codegraph eval release-build` | Freezes the list of cases with the checksums of its sources. `--set v2` for release-v2 |
+| `codegraph eval release-baseline RUNS --name NAME` | Saved release runs side by side under one judge: averages, spread, what moved, and the limits they give. Free |
 | `codegraph eval release-drift --to REF` | Lists the cases whose evidence a newer FastAPI release changed. Free |
 
 **Agent runs**

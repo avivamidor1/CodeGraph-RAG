@@ -1,14 +1,13 @@
 """Recorded answers for visitors who have not signed in (12.8, D14).
 
-``examples.json``, next to this file so it is in the image, holds a few answers of the judged
-release run (Eval 1), converted exactly as the API converts a live answer, with the cited lines
-embedded: showing them needs no index, no session and no money. It is written by
-``codegraph serve examples`` from the committed run and the serving bundle, never by hand; a
-unit test compares it with the run.
+``examples.json``, next to this file so it is in the image, holds a few answers of a judged
+release run (Eval 2's first baseline run), converted exactly as the API converts a live answer,
+with the cited lines embedded: showing them needs no index, no session and no money. It is
+written by ``codegraph serve examples`` from the committed run, its judgments and the serving
+bundle, never by hand; a unit test compares it with the run.
 
-What is left out on purpose: the trace (it is in the evaluation's own Langfuse) and the cost
-(the run reused cached decisions, so its figure is lower than a live answer's; its time is
-still there, and no more a live answer's).
+What is left out on purpose: the trace (it is in the evaluation's own Langfuse) and the cost (a
+visitor is not charged for them).
 """
 
 import json
@@ -22,13 +21,16 @@ from codegraph.api.schemas import Example, Examples, SourceSlice, TraceRef
 from codegraph.serving.bundle import Bundle
 
 EXAMPLES_PATH = Path(__file__).with_name("examples.json")
-RUN_PATH = Path("evals/fastapi-0124309/release/results/release-v1-dstar-fix1.json")
+RESULTS = Path("evals/fastapi-0124309/release/results")
+RUN_PATH = RESULTS / "release-v2-baseline-1.json"
+JUDGMENTS_PATH = RESULTS / "judgments/release-v2-baseline-1.judge-v2.1.claude-haiku-5-5.json"
 CONTEXT_LINES = 3
 
-# The release run's case and what it shows. Chosen for variety among the cases judged correct;
-# the run's average goes with them, so they are not taken for the norm.
+# The run's case and what it shows. Chosen for variety among the cases that both judges of that
+# run (Haiku 5.5 and Sonnet 5.6) found fully correct; the share of all its answers that were goes
+# with them, so they are not taken for the norm.
 CHOSEN = {
-    "lookup-001": "A fact, and where it is written",
+    "lookup-015": "A surprise explained, and where it comes from",
     "explanation-005": "Why, not only what",
     "structural-002": "Who builds on what, from the code graph",
     "multi_hop-012": "A path across files, and what it could not find",
@@ -69,10 +71,16 @@ def _sources(answer: Any, bundle: Bundle, served: Served) -> list[SourceSlice]:
     return slices
 
 
-def build_examples(run: dict[str, Any], bundle: Bundle, served: Served) -> Examples:
+def build_examples(
+    run: dict[str, Any], judgments: dict[str, Any], bundle: Bundle, served: Served
+) -> Examples:
     if run["config"]["config"]["commit"] != served.commit:
         raise ValueError("the run and the bundle are of different commits")
     cases = {q["case"]: q for q in run["questions"]}
+    verdicts = {row["case"]: row["metrics"] for row in judgments["cases"] if "metrics" in row}
+    wrong = [case for case in CHOSEN if not verdicts[case]["fully_correct"]]
+    if wrong:
+        raise ValueError(f"not judged fully correct: {', '.join(wrong)}")
     examples = []
     for case, about in CHOSEN.items():
         record = cases[case]
@@ -86,16 +94,15 @@ def build_examples(run: dict[str, Any], bundle: Bundle, served: Served) -> Examp
             Example(
                 case=case,
                 about=about,
-                correctness=record["metrics"]["correctness"],
                 answer=answer,
                 sources=_sources(answer, bundle, served),
             )
         )
-    summary = run["summary"]
+    share = sum(m["fully_correct"] for m in verdicts.values()) / len(verdicts)
     return Examples(
         recorded_at=run["created_at"],
-        questions=summary["cases"],
-        average_correctness=round(summary["correctness"], 3),
+        questions=len(verdicts),
+        fully_correct=round(share, 3),
         examples=examples,
     )
 

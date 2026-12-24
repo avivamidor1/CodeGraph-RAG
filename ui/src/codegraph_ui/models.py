@@ -154,7 +154,6 @@ class Example(BaseModel):
 
     case: str
     about: str
-    correctness: float
     answer: Answer
     sources: list[SourceSlice] = []
 
@@ -164,7 +163,7 @@ class Examples(BaseModel):
 
     recorded_at: str
     questions: int
-    average_correctness: float
+    fully_correct: float
     examples: list[Example] = []
 
 

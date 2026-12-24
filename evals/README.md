@@ -410,3 +410,5 @@ Workflow: `eval build --dataset verified` (repeatable; refuses to change a froze
 - **Build:** `uv run codegraph eval release-build`.
 - **Run:** `uv run codegraph eval release --dry-run` first (it prices the run), then `eval release --tag T`. The run answers every case through the production path, judges it and writes `release/results/release-v1-T.json`.
 - **Gate:** the release run is the only run `gate.yaml` checks, with bounds per capability. Rationale and thresholds: `docs/stages/eval-01-release-dataset.md`.
+
+**release-v2 (Eval 2)** is a second set beside it, with `--set v2`: v1's 78 cases, 14 questions about features FastAPI does not have (`release/questions-v2.yaml`) and 10 dialogues on new targets (`release/conversations-v2.yaml`). It is judged by judge-v2 only, against `release/key-points-v2.yaml` and the new questions' own points. A question that names a real feature and misunderstands it has two essential points: what is missing, and what the feature really does. The baseline is three uncached runs (`release-v2-baseline-1` to `-3`), side by side in `release/results/release-v2-baseline.<judge>.md`. Rationale: `docs/stages/eval-02-honest-scoring.md`.

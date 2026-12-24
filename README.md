@@ -11,15 +11,18 @@ It searches the code in two ways: as **text**, and through a **graph of what cal
 **Try it:** [codegraph.autofiy.app](https://codegraph.autofiy.app). Six recorded answers are open to everyone. Asking your own questions needs approval, because each one costs real money.
 
 ## Does it work?
-Measured on 50 questions that were kept out of tuning, against one well-tuned search with the same answer model:
+Measured on a frozen release test of 102 cases, run three times with nothing cached (24 December 2026). A judge model marks every answer against a list of facts, and must quote its evidence.
 
-| Correctness | One search | This agent | Difference (95% interval) |
-|---|---|---|---|
-| **All 50 questions** | 84.9 | **91.6** | **+6.7** (0.9 to 13.6) |
-| Questions that span several files | 68.1 | **78.6** | **+10.6** (2.8 to 20.0) |
-| Simple lookups | 100 | 100 | 0 |
+| | Average of three runs | Lowest and highest run |
+|---|---|---|
+| **Fully correct:** every needed fact, and nothing wrong | **65.2%** | 60.4 to 69.6 |
+| **Completeness:** share of all listed facts stated | **72.4%** | 70.5 to 74.1 |
+| **Answers with a wrong claim** (likely an undercount) | **6.9%** | 5.9 to 8.8 |
+| **Says it did not find something** it had, or was not asked for | **57.9%** | 55.0 to 61.8 |
 
-- **A larger release test** of 78 cases, 20 of them written outside the project, averages 91.1. Of its answers, 59 are fully correct, 15 partly correct and 4 incorrect. CI blocks any change to the agent until a new run passes.
+- **It invented no feature:** 20 of the cases ask about something FastAPI does not have, and no answer in any run treated it as real.
+- **A stricter judge finds more mistakes.** Claude Sonnet 5.6, on the first run, found 59.8% fully correct and a wrong claim in 16.7%. The table is Claude Haiku 5.5's.
+- **Against one well-tuned search:** on 50 questions, the agent covered 6.7 points more of the needed facts (0.9 to 13.6), and 10.6 more on questions that span several files. That was measured with an older, more lenient scoring and has not been repeated with this one.
 - **Cost and speed:** $5.05 per 1,000 questions and 8.8 seconds for a typical one, measured with nothing cached.
 - **The search underneath:** reranking lifted recall at 10 from 60.9 to 78.9. On questions about code structure, the graph tools reach 97.7, against 82.9 for search.
 
@@ -71,11 +74,11 @@ flowchart LR
 
 ## Limits
 - **One codebase, Python only.** Everything is measured on FastAPI. A test on a second library was skipped, so nothing shows that the scores carry over.
-- **Complete lists are its weak spot.** Three of the four incorrect answers in the release test missed or miscounted items in a "which functions..." question.
+- **Questions that span several files are its weak spot:** 56% of those answers are fully correct, against 83% for lookups.
 - **The code graph is approximate.** 14.3% of the library's calls cannot be resolved, mostly methods on objects whose type is unclear.
-- **It is cautious.** It marked 49 of 78 answers `partial`, though those still averaged 87.5 for correctness.
-- **Follow-up questions** score 6.3 points lower than the same question asked alone. The target was 5.
-- **Claude wrote and checked most of the test questions,** and Claude models write and judge the answers. The outside checks are 20 questions from elsewhere, and 24 answers the owner graded blind, which agreed with the judge on 95.8%.
+- **It is cautious, often without need.** It marks about 63% of its answers `partial` and then has to say what it did not find. In more than half of all answers, that was something it had or was not asked for.
+- **Follow-up questions** covered 6.3 points fewer facts than the same question asked alone (older scoring). The target was 5.
+- **Claude wrote and checked most of the test questions,** and Claude models write and judge the answers. No person has reviewed most reference answers. The outside checks are 20 questions from elsewhere and a review of the reference answers. The judge was compared with 48 answers graded by Claude with code checks; the owner's own review of 12 is still to come.
 - **Not tested under load.** The live site runs as a single instance for at most 10 people.
 
 ## Run it yourself

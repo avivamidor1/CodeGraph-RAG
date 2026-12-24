@@ -182,6 +182,8 @@ def _eval(args: argparse.Namespace) -> int:
         return (_eval_judge_v2 if args.judge == "v2" else _eval_judge)(args, settings)
     if args.eval_command == "conversation":
         return _eval_conversation(args, settings)
+    if args.eval_command == "release-baseline":
+        return _eval_release_baseline(args, settings)
     if args.eval_command in ("release", "release-build", "release-drift"):
         return _eval_release(args, settings)
     if args.eval_command == "judge-check":
@@ -1128,6 +1130,31 @@ def _eval_release(args, settings) -> int:  # type: ignore[no-untyped-def]
     print(rl.format_summary(run))
     if version != "v1":
         print(f"\nNext: codegraph eval judge {path.stem} --dataset release --judge v2 --batch")
+    return 0
+
+
+def _eval_release_baseline(args, settings) -> int:  # type: ignore[no-untyped-def]
+    """Eval 2, Phase 5: saved runs of one release set side by side, under one judge. Free."""
+    from codegraph.evaluation import agent_eval as ae
+    from codegraph.evaluation import baseline as bl
+    from codegraph.evaluation import judge_v2 as j2
+    from codegraph.evaluation import release as rl
+
+    v1 = _dataset_paths(settings)
+    model = args.model or settings.judge_v2_llm_model
+    try:
+        files = [rl.results_dir(v1) / f"{name.removesuffix('.json')}.json" for name in args.runs]
+        runs = [ae.read_run(f) for f in files]
+        judgments = [ae.read_run(j2.judgments_path(f, model)) for f in files]
+        older = [c.id for c in rl.read_release(v1)[0]]
+        text = bl.report([f.stem for f in files], runs, judgments, older, rl.case_cost)
+    except (FileNotFoundError, ValueError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    path = rl.results_dir(v1) / f"{args.name}.{model}.md"
+    path.write_text(text, encoding="utf-8")
+    print(text)
+    print(f"Wrote {path}")
     return 0
 
 
@@ -3088,6 +3115,7 @@ def _serve_openapi(args: argparse.Namespace) -> int:
 def _serve_examples(args: argparse.Namespace) -> int:
     from codegraph.api.examples import (
         EXAMPLES_PATH,
+        JUDGMENTS_PATH,
         RUN_PATH,
         build_examples,
         render,
@@ -3096,11 +3124,12 @@ def _serve_examples(args: argparse.Namespace) -> int:
     from codegraph.serving.bundle import bundle_path, load_bundle
 
     run = json.loads(RUN_PATH.read_text(encoding="utf-8"))
+    judgments = json.loads(JUDGMENTS_PATH.read_text(encoding="utf-8"))
     settings = get_settings()
     root = bundle_path(settings.bundle_dir, "fastapi", run["config"]["config"]["commit"])
     try:
         bundle = load_bundle(root)
-        examples = build_examples(run, bundle, served_from_bundle(bundle))
+        examples = build_examples(run, judgments, bundle, served_from_bundle(bundle))
     except (*_serve_errors(), ValueError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 1
@@ -3448,6 +3477,13 @@ def build_parser() -> argparse.ArgumentParser:
         "release-build", help="resolve and freeze the release set's manifest (Eval 1)"
     )
     eval_release_build.set_defaults(handler=_eval)
+    eval_release_baseline = eval_commands.add_parser(
+        "release-baseline", help="saved release runs side by side, with their spread (Eval 2)"
+    )
+    eval_release_baseline.add_argument("runs", nargs="+", help="run names in release/results")
+    eval_release_baseline.add_argument("--model", help="the judge, not JUDGE_V2_LLM_MODEL")
+    eval_release_baseline.add_argument("--name", default="baseline", help="the report's name")
+    eval_release_baseline.set_defaults(handler=_eval)
     eval_release_drift = eval_commands.add_parser(
         "release-drift", help="the cases whose evidence a newer FastAPI release changed (Eval 2)"
     )

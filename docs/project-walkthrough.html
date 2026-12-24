@@ -205,13 +205,13 @@ button:disabled { opacity: .4; cursor: default; }
   <p>The evaluation dataset came second, before any search existed, so every later stage could be measured against the same questions. Open a stage for what it added, what it measured, and what was tried and dropped.</p>
   <ol class="stages" id="stagelist"></ol>
   <h3>How the scores moved</h3>
-  <p>Three measurements, each comparing like with like. They cannot be put on one chart: they use different questions, different answer models and different measures.</p>
+  <p>Three measurements, each with its own questions. They cannot be put on one chart: they use different questions, different answer models and different measures.</p>
   <div class="charts">
     <figure class="chart" id="c-recall" style="margin:0"></figure>
     <figure class="chart" id="c-dev" style="margin:0"></figure>
     <figure class="chart" id="c-test" style="margin:0"></figure>
   </div>
-  <p>The middle chart rests on only 20 questions, and repeating a run moves a single question by 7.2 points on average, so read its direction and not its decimals. The right-hand chart is the one to quote: 50 questions held back until the end, with an overall gain of 6.7 points (95% interval 0.9 to 13.6).</p>
+  <p>The middle chart rests on only 20 questions and an older scoring, so read its direction and not its decimals. The right-hand chart is the one to quote: 102 questions, three runs, nothing cached. On 50 held-back questions the agent also beat one plain search by 6.7 points (95% interval 0.9 to 13.6), measured with the older scoring.</p>
   <p class="sources">Run files: <code>evals/fastapi-0124309/results/</code>. Tables and intervals: <a href="stages/stage-03-hybrid-retrieval.md">Stage 3</a> and <a href="stages/stage-08-full-evaluation.md">Stage 8</a>. D* costs and times are left out here because those runs were partly cached; see "Facts" in the <a href="stages/stage-13-documentation.md">Stage 13 file</a>.</p>
 </section>
 
@@ -302,7 +302,7 @@ button:disabled { opacity: .4; cursor: default; }
   <div class="figure" id="fig-q"><div class="path" role="group" aria-label="Steps of the run"></div><div class="stepbody" aria-live="polite"></div><div class="stepnav"><button type="button" data-go="-1">Previous</button><button type="button" data-go="1">Next</button></div></div>
   <h3>What this run teaches</h3>
   <ul>
-    <li><strong>The judge gave it full marks, and the agent still doubted itself.</strong> The answer covers all three facts the question needs. The agent labeled it <code>partial</code> because the grader's confidence was 0.89 and the bar is 0.90. That caution is common: 49 of the 78 answers in the release run are labeled partial. They average 87.5 on correctness, against 96.8 for those labeled <code>answered</code>, so the label means something, but most partial answers are good.</li>
+    <li><strong>The judge gave it full marks, and the agent still doubted itself.</strong> The answer covers all three facts the question needs. The agent labeled it <code>partial</code> because the grader's confidence was 0.89 and the bar is 0.90. That caution is common: in the three baseline runs of the release test, 194 of 306 answers are labeled partial. 55% of those are fully correct, against 84% of the ones labeled <code>answered</code>, so the label means something, but more than half of the partial answers needed no such warning.</li>
     <li><strong>Here, the second round did not help.</strong> All three needed pieces were in hand after the first. The second round brought in new code, and the limit of 20 pushed out part 1 of <code>solve_dependencies</code>. That part holds the recursive call at line 723, which is exactly what the final answer says it could not find. Over all the tuning questions one retry is still worth having: without it, correctness fell by 11 points.</li>
     <li><strong>The correction fixed a file name, not a fact.</strong> The first draft was right, but cited <code>utils.py</code> instead of the full path. Of the 15 answers revised in that run, 3 were sent back for this alone. Here that cost four seconds and more than a quarter of the question's price, so accepting a short name when only one file fits would be a cheap improvement.</li>
     <li><strong>The pinned piece made no difference.</strong> This is the only question in the run where the code graph rescued a cut chunk. The grader then called that chunk only partly useful, and both pieces it connected irrelevant.</li>
@@ -377,37 +377,41 @@ button:disabled { opacity: .4; cursor: default; }
       <tr><th>Held-back questions (test)</th><td class="num">50</td><td>Used to report results, not to choose settings</td><td class="num">43</td></tr>
       <tr><th>The verified set</th><td class="num">20</td><td>Came from outside the project and is never edited or tuned on. The most independent check there is</td><td class="num">20</td></tr>
       <tr><th>Conversations</th><td class="num">33</td><td>Follow-up questions. Built on tuning questions, so they catch breakage but do not prove quality</td><td class="num">15</td></tr>
-      <tr><th>Release test</th><td class="num">78</td><td>The mix of the above that every change to the agent must pass</td><td class="num">78</td></tr>
+      <tr><th>New in the second release test</th><td class="num">24</td><td>14 questions about features FastAPI does not have, and 10 conversations on questions no other set uses</td><td class="num">24</td></tr>
+      <tr><th>Release test</th><td class="num">102</td><td>The mix of the above that the scores on this page come from</td><td class="num">102</td></tr>
     </tbody>
   </table></div>
   <h3>What is scored</h3>
   <ul>
     <li><strong>Evidence.</strong> Each question lists the pieces of code that prove its answer. Ordinary code checks whether the agent found and cited them. No opinion is involved.</li>
-    <li><strong>Correctness.</strong> Each question has a short list of facts a right answer must contain. A judge model marks each one as covered, missing or contradicted. The score is the share covered.</li>
-    <li><strong>Faithfulness.</strong> The judge reads each sentence next to the lines it cites and says whether they support it. This score is noisy, so only its average is used.</li>
+    <li><strong>Fully correct.</strong> Each question has a short list of facts. A judge model marks each one as stated, missing or contradicted, and must quote its evidence. An answer is fully correct when every essential fact is stated and nothing in it is wrong.</li>
+    <li><strong>Completeness.</strong> The share of all the listed facts that the answer states.</li>
+    <li><strong>Wrong claims.</strong> Whether the answer says anything that the reference or the code proves wrong.</li>
+    <li><strong>Unneeded "not found".</strong> Whether it says it could not find something that it had, or that nobody asked for.</li>
+    <li><strong>An older score</strong> gave only the share of needed facts covered. It hid incomplete answers and wrong claims, so it was replaced in December 2026. Where this page still compares two systems by it, it says so and gives only the difference.</li>
   </ul>
   <h3>Can the judge be trusted?</h3>
-  <p>You graded 24 answers without knowing which version wrote them, and the judge graded the same ones. On whether an answer is correct you agreed 95.8% of the time. On single sentences you agreed 83.2%, which is only moderately better than chance, since most sentences are fine anyway. So decisions rest on correctness, not on faithfulness.</p>
+  <p>Partly. Two judges, Claude Haiku and Claude Sonnet, were compared with 48 answers <strong>graded by Claude with code checks; human review pending</strong>. On whether an answer is fully correct, Haiku agreed 93.6% of the time and Sonnet 91.5%. But of the 5 answers with a wrong claim, Haiku found 2 and Sonnet 3, so the wrong-claim numbers are too low. Haiku judges daily runs because it costs a sixteenth as much. Sonnet is used before a release, and their scores are never mixed. You will grade 12 of the 48 blind, and the choice is provisional until then.</p>
   <h3>Who checked what</h3>
   <p>This matters more than any score, because Claude did much of the checking and also writes the answers and judges them.</p>
   <div class="tablewrap"><table>
     <thead><tr><th>Part</th><th>Made by</th><th>Checked by</th></tr></thead>
     <tbody>
       <tr><th>The 70 questions and their evidence</th><td>Claude, one by one</td><td>Claude, against the source with search and Python's parser</td></tr>
-      <tr><th>The facts each answer must contain</th><td>Claude Haiku, from the reference answers</td><td>Claude</td></tr>
+      <tr><th>The facts each answer must contain</th><td>Claude Haiku, from the reference answers</td><td>Claude. <strong>You</strong> reviewed the changes made to them in December 2026, but no person has read the 70 reference answers themselves</td></tr>
       <tr><th>The sample of 48 code-graph edges</th><td>A random draw</td><td>Claude, reading the source. All library imports and base classes that could be compared were also checked against FastAPI running</td></tr>
       <tr><th>The conversations</th><td>Claude</td><td><strong>You</strong>: 33 accepted, 2 rejected</td></tr>
-      <tr><th>The judge</th><td>Claude Haiku</td><td><strong>You</strong>, by grading 24 answers blind</td></tr>
+      <tr><th>The judge</th><td>Claude Haiku and Claude Sonnet</td><td>Claude, by grading 48 answers with code checks. <strong>You</strong> have 12 of them still to grade</td></tr>
       <tr><th>The verified set</th><td>Outside the project</td><td>Outside the project</td></tr>
     </tbody>
   </table></div>
   <h3>The gate</h3>
-  <p>CI cannot run the agent: that needs keys and costs money. So the result of a run is saved in the repository, and CI asks two questions about it. <strong>Is it a run of this code?</strong> The saved run records its prompts, settings, models and dataset, and any difference fails the build. <strong>Is it good enough?</strong> Every ability has its own minimum, set at the measured level minus the usual wobble between runs. In practice, a change to the agent cannot be merged until a new run, costing about 40 cents, has passed.</p>
+  <p>CI cannot run the agent: that needs keys and costs money. So the result of a run is saved in the repository, and CI asks two questions about it. <strong>Is it a run of this code?</strong> The saved run records its prompts, settings, models and dataset, and any difference fails the build. <strong>Is it good enough?</strong> Every ability has its own minimum, set at the measured level minus the usual wobble between runs. In practice, a change to the agent cannot be merged until a new run has passed. The gate still checks the first release test. The chart shows the minimums proposed for the second one, which come from its three baseline runs. One rule needs no margin: no invented feature, in any answer.</p>
   <div class="gate"><figure class="chart" id="c-gate"></figure></div>
   <h3>What these numbers cannot tell you</h3>
   <ul>
     <li><strong>Whether it works on other code.</strong> Everything is measured on FastAPI. The test on a second library was skipped.</li>
-    <li><strong>Small differences.</strong> Running the same setup twice moves a question by 7.2 points on average. A change of a few points on 20 questions means nothing.</li>
+    <li><strong>Small differences.</strong> Three runs of the same agent gave 60.4%, 65.7% and 69.6% fully correct answers. One run can be five points off the average, so a change of a few points means nothing.</li>
     <li><strong>How it behaves under load,</strong> or whether the API gives the same scores as the agent alone. Those runs were put off.</li>
   </ul>
   <p class="sources">The guide to the questions: <a href="../evals/README.md"><code>evals/README.md</code></a>. The minimums: <a href="../evals/fastapi-0124309/gate.yaml"><code>gate.yaml</code></a>. How the release test was put together: <a href="stages/eval-01-release-dataset.md">Eval 1</a>.</p>
@@ -624,7 +628,7 @@ const PARTS = {
     d: "Sends sign-in links to people and notices to the admin. During development, emails are written to the log instead.", code: "codegraph.api.mail"},
   traces: {t: "Langfuse", c: "", at: [534, 548, 148, 64], s: {all: ["a record of each run"], local: ["your own, port 3000"], prod: ["Langfuse Cloud"]}, ch: "measure",
     d: "Records every step of every question: what was decided, which code was found, what it cost. The evaluation writes to your own Langfuse and the live site to Langfuse Cloud, so the two never mix.", code: "codegraph.tracing"},
-  evals: {t: "Evaluation and gate", c: "", at: [756, 548, 176, 64], s: {all: ["78 cases, checked in CI"]}, ch: "measure", only: "local",
+  evals: {t: "Evaluation and gate", c: "", at: [756, 548, 176, 64], s: {all: ["102 cases, and a gate"]}, ch: "measure", only: "local",
     d: "Runs the agent on questions with known answers and scores it. The result is committed, and CI refuses a change to the agent until a new passing result is committed with it.", code: "codegraph.evaluation"},
 };
 (() => {
@@ -688,10 +692,10 @@ const STAGES = [
     Built: "One interface for three decisions, with two models behind it: which search to use, whether the code found is enough, and whether each sentence of an answer is supported.",
     Measured: "Jev and Claude Haiku are close on accuracy, but Jev is 10 to 16 times faster and about a fifth of the cost. It became the first choice, with Haiku as the fallback.",
     Dropped: "Letting the model exclude test code. Every mistake it made hid an answer that was in the tests."}, "stage-06-decision-layer"],
-  ["7", "10 Dec", "The agent", "The parts become one workflow, 93.4 on the tuning questions.", {
+  ["7", "10 Dec", "The agent", "The parts become one workflow.", {
     Built: "The LangGraph workflow, answers with citations checked by code, a refusal when nothing relevant is found, and a trace of every step.",
     Measured: "Rewriting the answer prompt after reading its failures raised grounded answers from 88.9% to 100%. A typical question cost 3.6 cents and took 13.9 seconds, with Claude Sonnet answering."}, "stage-07-langgraph-agent"],
-  ["8", "17 Dec", "Full evaluation", "On 50 held-back questions, 91.6 against 84.9 for one plain search.", {
+  ["8", "17 Dec", "Full evaluation", "On 50 held-back questions, 6.7 points better than one plain search.", {
     Built: "An automatic judge, checked against 24 answers you graded blind (it agrees on 95.8%), experiments on every setting, and a gate in CI. The winning settings are called D*.",
     Measured: "The gain is clearest on multi-hop questions: 10.6 points. One retry is worth having; a second is not.",
     Dropped: "Haiku as the decider, searching both ways when unsure, down-weighting tests, a shallower rerank, and a second retry. Each was run and lost or cost more.",
@@ -702,20 +706,24 @@ const STAGES = [
     Dropped: "Taking line numbers out of chunk headers, which would make updates cheaper still but did not help search. Updating the graph in pieces: a full rebuild takes about 3 seconds and cannot drift."}, "stage-09-incremental-indexing"],
   ["10", "20 Dec", "API and UI", "A service with keys, limits and streaming, and a separate UI.", {
     Built: "The FastAPI service, the NiceGUI interface, follow-up questions, Docker images, metrics and a runbook.",
-    Measured: "Follow-up questions score 6.3 points below the same question asked on its own. The target was 5, so it is recorded as missed.",
+    Measured: "Follow-up questions covered 6.3 points fewer facts than the same question asked on its own. The target was 5, so it is recorded as missed.",
     Skipped: "The load test, the live-update test and the failure drills on the real stack (10.13), to save time and money. Unit tests are all that covers them."}, "stage-10-serving-ui"],
   ["Fix 1", "21 Dec", "Evidence lost at the merge", "The graph found the right code, and the merge threw it away.", {
     Built: "The merge now orders new code by relevance instead of the order it was found, and can keep a piece that links two important ones. A second dataset of 20 questions, written outside the project, checks the result.",
-    Measured: "On the test questions, overall correctness did not change (91.5). For multi-hop questions, 13.9 points more of the needed evidence reached the agent.",
+    Measured: "On the test questions, the overall score did not change. For multi-hop questions, 13.9 points more of the needed evidence reached the agent.",
     Decided: "The linking rule was tightened after it was seen keeping code that did not matter."}, "fix-01-graph-merge"],
-  ["Eval 1", "21 Dec", "One release test", "78 cases, one run, one pass or fail.", {
+  ["Eval 1", "21 Dec", "One release test", "One run, one pass or fail.", {
     Built: "One evaluation in place of three, with a minimum score for each ability, so a good average cannot hide a weak spot.",
-    Measured: "91.1 overall, and every minimum held. A run costs about 40 cents."}, "eval-01-release-dataset"],
+    Then: "Its average hid incomplete answers and wrong claims, so Eval 2 replaced the scoring."}, "eval-01-release-dataset"],
   ["11", "Skipped", "A second codebase", "Planned, and skipped for now.", {
     Skipped: "The idea was to run everything on another library without tuning. Until that is done, nothing shows that the scores carry over to other code."}, "stage-11-generalization"],
   ["12", "22 Dec", "The public site", "Live at codegraph.autofiy.app, for up to 10 approved people.", {
     Built: "Access requests, admin approval, sign-in by emailed link, a $0.30 budget for each person, and hosting on Railway with a nightly database backup. The agent did not change.",
     Then: "On 23 December the nightly update was added, and it moved the site to FastAPI 0.168.4. The first two tries failed; both causes were fixed the same day."}, "stage-12-public-demo"],
+  ["Eval 2", "24 Dec", "Honest scores", "65.2% of answers are fully correct.", {
+    Built: "Four numbers in place of one average, a judge that must quote its evidence, and a second release test of 102 cases with 20 questions about features that do not exist.",
+    Found: "The live site named the wrong FastAPI version when it refused a question. That fix is on a branch of its own.",
+    Measured: "Three runs: 60.4% to 69.6% fully correct, no invented feature, and an unneeded \"not found\" in more than half of the answers."}, "eval-02-honest-scoring"],
   ["13", "Now", "Documentation", "The README for others, and this page for you.", {
     Found: "While checking the facts for this page: the costs and times reported for D* came from runs that reused stored results, so they looked better than they were. They have been corrected."}, "stage-13-documentation"],
 ];
@@ -748,8 +756,8 @@ function hover(host) {
 }
 const BLUE = "var(--text-side)", ORANGE = "var(--graph-side)";
 bars($("#c-recall"), {title: "Finding the evidence", what: "Recall at 10, 48 test questions with an answer", series: [{n: "Recall at 10", c: BLUE}], rows: [["Words only", [44.6]], ["Meaning", [62.1]], ["Both", [60.9]], ["Reranked", [78.9]]]});
-bars($("#c-dev"), {title: "Answers, as parts were added", what: "Correctness, 20 dev questions, Sonnet answering", series: [{n: "Correctness", c: BLUE}], rows: [["Meaning", [69.8]], ["Both", [74.5]], ["Reranked", [85.7]], ["The agent", [93.4]]]});
-bars($("#c-test"), {title: "The final agent against one search", what: "Correctness, 50 test questions, Haiku answering", series: [{n: "One search", c: BLUE}, {n: "The agent (D*)", c: ORANGE}], rows: [["Lookup", [100, 100]], ["Explanation", [84.6, 97.4]], ["Structural", [84.5, 88.2]], ["Multi-hop", [68.1, 78.6]], ["All", [84.9, 91.6]]]});
+bars($("#c-dev"), {title: "What each part added", what: "Points gained over search by meaning alone. 20 dev questions, Sonnet answering, older scoring", series: [{n: "Points gained", c: BLUE}], rows: [["+ words", [4.7]], ["+ reranker", [15.9]], ["The agent", [23.6]]]});
+bars($("#c-test"), {title: "The release test", what: "Percent of answers, average of three runs, 102 cases. Complete: share of facts stated", series: [{n: "Average", c: ORANGE}], rows: [["Fully right", [65.2]], ["Complete", [72.4]], ["Wrong claim", [6.9]], ["\"Not found\"", [57.9]]]});
 
 /* --- Chapter 3 ----------------------------------------------------------------------------- */
 (() => {
@@ -884,7 +892,7 @@ CALLS     OAuth2AuthorizationCodeBearer.__call__       line 644</pre><p>Its own 
     ["Write the answer", (v, i) => `<p>Claude Haiku gets the 14 remaining pieces with their line numbers, about ${v.tokens.toLocaleString("en")} tokens, and must cite the lines behind every claim. The first draft:</p><p class="answer">${cites(V[i + 1].answer)}</p>`],
     ["Check it", v => `<p>Two checks. Jev judges each sentence against the code, and all ${v.sentences.length} pass: the least certain has a probability of ${Math.min(...v.sentences.map(x => x[1]))}, and the bar is 0.50.</p><p>Then ordinary code checks the citations, and <strong>all ${v.outside.length} fail</strong>. The draft says <code>utils.py:323</code>, and FastAPI has several files called <code>utils.py</code>. A citation that does not name one exact place cannot be verified, so the draft goes back with the list of problems.</p>`],
     ["Correct it", (v, i) => `<p>The same facts, now with full paths. The last sentence is there because the answer is partial: it admits what was not seen. That is the piece cut in the second merge.</p><p class="answer">${cites(V[i + 1].answer)}</p>`],
-    ["Check it again", v => `<p>Every sentence passes and every citation points at lines the model was shown. The answer is returned. A second failure would not have caused a third draft: the answer would have been returned and marked.</p><p>Later, the judge compared it with the three facts a right answer must contain and found all three. Correctness: <strong>${100 * X.correctness}</strong>.</p>`],
+    ["Check it again", v => `<p>Every sentence passes and every citation points at lines the model was shown. The answer is returned. A second failure would not have caused a third draft: the answer would have been returned and marked.</p><p>Later, the judge compared it with the three facts a right answer must contain and found all three.</p>`],
   ];
   const fig = $("#fig-q"), body = $(".stepbody", fig), row = $(".path", fig); let at = 0;
   const groups = [["First round", 0, 5], ["Second round", 5, 10], ["The answer", 10, 14]];
@@ -946,11 +954,11 @@ CALLS     OAuth2AuthorizationCodeBearer.__call__       line 644</pre><p>Its own 
 (() => {
   const fig = $("#fig-measure"), below = $(".below", fig);
   const N = {
-    set: ["Questions", ["78, with known answers"], "", 10, 60, 154, 60, "Frozen files with a checksum. If a question or its evidence changes, the release test refuses to run until a new version is made, so scores from different days stay comparable."],
+    set: ["Questions", ["102, with known answers"], "", 10, 60, 154, 60, "Frozen files with a checksum. If a question or its evidence changes, the release test refuses to run until a new version is made, so scores from different days stay comparable."],
     agent: ["The agent", ["the same code as live"], "", 214, 60, 158, 60, "Each question goes through the same function the live site calls. The reference answers and evidence are never passed to it; only the scoring code reads them."],
     trace: ["Trace check", ["every step recorded?"], "", 424, 10, 172, 50, "Every run is read back from Langfuse and compared with what the agent says it did. A missing step, cost or decision fails the run, so the records can be relied on when something goes wrong."],
     code: ["Evidence check", ["found and cited?"], "", 424, 76, 172, 50, "Compares the code the agent found and cited with the code the question lists as proof. Plain comparison, no model."],
-    judge: ["The judge", ["correct? supported?"], "model", 424, 142, 172, 50, "Claude Haiku marks each required fact as covered, missing or contradicted, and each sentence as supported or not. It scores a saved answer, so judging again never runs the agent again."],
+    judge: ["The judge", ["complete? wrong?"], "model", 424, 142, 172, 50, "Claude Haiku marks each listed fact as stated, missing or contradicted, and looks for wrong claims and unneeded \"not found\" statements. Every mark needs a quote that code can find. It scores a saved answer, so judging again never runs the agent again."],
     file: ["Saved run", ["in the repository"], "", 648, 60, 150, 60, "One JSON file with every answer, step, cost and score, plus the prompts and settings that produced them. The numbers in the documentation come from these files."],
     gate: ["The gate", ["17 minimums, in CI"], "", 852, 60, 160, 60, "Runs on every pull request in a few seconds, with no keys and no cost, because it only reads files. It passes when the saved run matches the code and every minimum holds."],
   };
@@ -961,14 +969,14 @@ CALLS     OAuth2AuthorizationCodeBearer.__call__       line 644</pre><p>Its own 
     onPick: id => { below.innerHTML = `<h4>${N[id][0]}</h4><p>${N[id][7]}</p>`; }});
   below.innerHTML = "<h4>From a question to a pass or a fail</h4><p>Select a step to see what it does.</p>";
 
-  const G = [["Correctness, all cases", 91.1, 85], ["Correctness, lookup", 94.6, 90], ["Correctness, multi-hop", 88.5, 81], ["Correctness, verified set", 91.7, 82], ["Correctness, follow-ups", 92.9, 71], ["Correctness, false premises", 86.1, 52],
-    ["Evidence found", 84.0, 81], ["Evidence found, multi-hop", 81.0, 76], ["Evidence found, verified set", 74.5, 70], ["Evidence cited", 83.2, 80], ["Citations into the library", 70.5, 66], ["Faithfulness", 87.4, 85], ["Citations that show the claim", 99.1, 97], ["Answers passing their own check", 100, 95], ["Right route", 83.7, 81], ["Questions passed on unchanged", 83.3, 83], ["Names kept in follow-ups", 77.8, 66]];
-  const L = 214, W = 720, R = 52, H = 30, top = 8, x = v => L + (W - L - R) * (v - 40) / 60, bottom = top + G.length * H;
-  let g = `<svg viewBox="0 0 ${W} ${bottom + 24}" role="img" aria-label="The release run against the gate's minimums">`;
+  const G = [["Fully correct, all cases", 65.2, 55], ["Fully correct, lookup", 83.3, 71], ["Fully correct, multi-hop", 56.1, 42], ["Fully correct, conversation", 62.7, 50], ["Fully correct, missing features", 51.7, 35], ["Completeness", 72.4, 68],
+    ["Evidence found", 85.3, 82], ["Evidence found, multi-hop", 81.4, 76], ["Evidence found, verified set", 77.3, 73], ["Evidence cited", 82.3, 77], ["Citations into the library", 71.5, 68], ["Answers passing their own check", 99.3, 97], ["Right route", 82.9, 80], ["Questions passed on unchanged", 86.7, 75], ["Names kept in follow-ups", 80.0, 66]];
+  const L = 214, W = 720, R = 52, H = 30, top = 8, x = v => L + (W - L - R) * (v - 30) / 70, bottom = top + G.length * H;
+  let g = `<svg viewBox="0 0 ${W} ${bottom + 24}" role="img" aria-label="The baseline against the proposed minimums">`;
   for (const v of [40, 60, 80, 100]) g += `<line x1="${x(v)}" x2="${x(v)}" y1="${top}" y2="${bottom}"/><text class="t" x="${x(v)}" y="${bottom + 17}" text-anchor="middle">${v}</text>`;
   G.forEach(([n, v, m], i) => { const y = top + i * H + H / 2; g += `<text x="${L - 14}" y="${y + 4.5}" text-anchor="end">${n}</text><line x1="${x(m)}" x2="${x(v)}" y1="${y}" y2="${y}" style="stroke:var(--text-side);stroke-width:2"/><line x1="${x(m)}" x2="${x(m)}" y1="${y - 8}" y2="${y + 8}" style="stroke:var(--muted);stroke-width:2.5"/><circle cx="${x(v)}" cy="${y}" r="5.5" style="fill:var(--text-side);stroke:var(--panel);stroke-width:2"/><text class="v" x="${x(v) + 11}" y="${y + 4.5}">${v.toFixed(1)}</text><rect class="hit" x="0" y="${y - H / 2}" width="${W}" height="${H}" data-tip="${n}: ${v.toFixed(1)}, minimum ${m}"/>`; });
   const host = $("#c-gate");
-  host.innerHTML = `<h4>The release run of 21 December against its minimums</h4><p class="what">Percent. The scale starts at 40.</p><div class="legend"><span class="key" style="--c:var(--text-side)"><i style="border-radius:50%"></i>Measured</span><span class="key" style="--c:var(--muted)"><i style="width:.2rem"></i>Minimum</span></div>${g}</svg><details><summary>Show as a table</summary><table><thead><tr><th></th><th class="num">Measured</th><th class="num">Minimum</th></tr></thead><tbody>${G.map(([n, v, m]) => `<tr><th>${n}</th><td class="num">${v.toFixed(1)}</td><td class="num">${m}</td></tr>`).join("")}</tbody></table></details>`;
+  host.innerHTML = `<h4>The baseline against the minimums proposed for it</h4><p class="what">Percent, average of three runs. The scale starts at 30. Two numbers have a maximum instead: wrong claims 6.9 (at most 11), unneeded "not found" 57.9 (at most 65).</p><div class="legend"><span class="key" style="--c:var(--text-side)"><i style="border-radius:50%"></i>Measured</span><span class="key" style="--c:var(--muted)"><i style="width:.2rem"></i>Minimum</span></div>${g}</svg><details><summary>Show as a table</summary><table><thead><tr><th></th><th class="num">Measured</th><th class="num">Minimum</th></tr></thead><tbody>${G.map(([n, v, m]) => `<tr><th>${n}</th><td class="num">${v.toFixed(1)}</td><td class="num">${m}</td></tr>`).join("")}</tbody></table></details>`;
   hover(host);
 })();
 
@@ -1105,8 +1113,8 @@ CALLS     OAuth2AuthorizationCodeBearer.__call__       line 644</pre><p>Its own 
     ["Every prompt the agent uses", "agent/prompts.py", "test_agent_answer", "stage-07-langgraph-agent", "", "system prompt version"],
     ["Recording each step", "agent/node.py", "test_agent_core, test_tracing", "stage-07-langgraph-agent", "trace test", "langfuse span trace contract"],
     ["The questions", "/evals/README.md", "test_dataset, test_eval_build", "stage-02-eval-dataset", "eval check", "dataset gold dev test"],
-    ["The judge", "evaluation/judge.py", "test_judge, test_judge_check", "stage-08-full-evaluation", "eval judge RUN (paid)", "correctness faithfulness key points"],
-    ["The release test", "evaluation/release.py", "test_release", "eval-01-release-dataset", "eval release --dry-run", "78 cases"],
+    ["The judge", "evaluation/judge_v2.py", "test_judge_v2, test_judge_compare", "eval-02-honest-scoring", "eval judge RUN --judge v2 (paid)", "fully correct wrong claims key points"],
+    ["The release test", "evaluation/release.py", "test_release, test_baseline", "eval-02-honest-scoring", "eval release --set v2 --dry-run", "102 cases baseline"],
     ["The gate", "evaluation/gate.py", "test_gate", "stage-08-full-evaluation", "eval gate", "ci minimum threshold"],
     ["The API", "api/app.py", "test_api, test_api_hardening", "stage-10-serving-ui", "serve api", "fastapi routes admission"],
     ["Budgets", "api/budget.py", "test_budget_api", "stage-12-public-demo", "", "money reserve hold settle cost spend"],
