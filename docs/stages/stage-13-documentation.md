@@ -1,6 +1,6 @@
 # Stage 13: Documentation and portfolio packaging
 
-**Status:** In progress; 13.1 to 13.3 done, 13.4 written and waiting for the user's read-through. **P1–P6 and sub-tasks 13.1–13.10 approved by the user (2026-12-24)**, all as recommended. Branch `stage-13-documentation`, from `main` after PR #16.
+**Status:** In progress; 13.1 to 13.3 done, 13.4 written and waiting for the user's read-through, 13.5 done. **P1–P6 and sub-tasks 13.1–13.10 approved by the user (2026-12-24)**, all as recommended. Branch `stage-13-documentation`, from `main` after PR #16.
 
 ## Goal
 Two readers, two documents:
@@ -60,7 +60,7 @@ Each sub-task is one commit on `stage-13-documentation`. Effort: **medium** for 
 | 13.2 ✅ | **Walkthrough 1: the system and its data** | The page itself (layout, navigation, one diagram style, light and dark, no network requests) and chapters 1–4 | high |
 | 13.3 ✅ | **Walkthrough 2: answering and measuring** | Chapters 5–7. Chapter 5's data is extracted from the release run file by a small script, not retyped. The question is chosen for showing both searches, a rewrite and graph tool calls | high |
 | 13.4 ◐ written, waiting for the user's read-through | **Walkthrough 3: production** | Chapters 8–11. Then a full check: every link opens, every diagram is readable at laptop width and in both themes, and the user reads it and lists what is still unclear, which is fixed here | high |
-| 13.5 | **The detailed docs** | `docs/architecture.md`, `docs/results.md` and `docs/commands.md` from the README's current sections, corrected to today's code (P4). Results: retrieval A/B/C, the graph's validation, the decision layer, D\* against C on test, the release run, what was tried and rejected, how the judge was checked | medium |
+| 13.5 ✅ | **The detailed docs** | `docs/architecture.md`, `docs/results.md` and `docs/commands.md` from the README's current sections, corrected to today's code (P4). Results: retrieval A/B/C, the graph's validation, the decision layer, D\* against C on test, the release run, what was tried and rejected, how the judge was checked | medium |
 | 13.6 | **Demo GIF and trace screenshots** | The GIF (P5; under 5 MB, in `docs/images/`), a screenshot of an answer with its code-graph view, and a Langfuse trace with the node spans, costs and scores. The user signs in, and shares the one public trace (P6), with click-by-click instructions. No email address, key or other user's question in any image | medium |
 | 13.7 | **The README** | Rewritten for a stranger, about 200 lines: what it is, the GIF and the live link (sign-in needs approval; recorded answers are open to all), the architecture diagram (Mermaid, which GitHub draws), **the note separating the two graphs**, headline results with their intervals, design decisions with what each was chosen over (NetworkX over Neo4j, static analysis over an LLM-extracted graph, Jev with a Haiku fallback, voyage-code-4 and rerank-3 with the local alternatives, Haiku over Sonnet for answers), quick start, links. **Honest limits:** approximate call resolution, Python only, one repo with no generalization test (Stage 11 skipped), multi-hop still the weakest kind of question (which figure to quote: see Facts), Haiku less faithful than Sonnet, the agent often calls its own answer `partial` (49 of the release run's 78 cases, at 91.1 average correctness), no load test or parity run through the API (10.13), follow-ups below their target | high |
 | 13.8 | **The fresh-clone test** | Follow only the README in a new clone, up to a cited answer, and fix what is missing or wrong, including what a reader without Langfuse does. **Isolated from the real setup:** its own Qdrant container and port and its own Compose project name, because the Compose file fixes the name `codegraph-rag` and the default collection is the evaluation's `codegraph_chunks`. The embedding cache is copied in, so the index costs nothing | medium |
@@ -131,6 +131,11 @@ The source for 13.2–13.7. Read in the code or recomputed from the run files, n
 - **`partial` in numbers (release run):** 49 partial answers average 87.5 correctness, 26 `answered` ones 96.8.
 - **3 of the release run's 15 revisions fixed only a shortened file name** (`utils.py:323`), with every sentence already supported; 2 more cited lines outside the context, 10 had an unsupported sentence. Accepting a short name that matches one context file would save those calls. **Not done: it changes the agent, so it would need a new gated run.**
 - **The one pinned bridge did not help:** both chunks it connects were then graded irrelevant (`multi_hop-014`). This is new evidence for Fix 1's follow-up "revisit bridge pinning".
+
+### For the README (13.5)
+- `docs/architecture.md`, `docs/results.md` and `docs/commands.md` hold the README's old sections, corrected. The README still has its old copies until 13.7 replaces them with links.
+- **The agent's clearest weakness is a complete list:** 3 of the release run's 4 incorrect answers (`structural-006`, `-012`, `-015`) missed or miscounted items. The fourth (`conv-005`) is a strict verdict on a fair answer.
+- Costs and times are 13.1's estimates. An uncached run of the 50 test questions (about $0.22) would replace them; the user decides.
 
 ### How the walkthrough page is made (13.2–13.4)
 [docs/project-walkthrough.html](../project-walkthrough.html), all 11 chapters. Checked in 13.4: every file, test and command it names exists; every button and diagram part works; no text overflows its box; light, dark, laptop and phone widths. Chapter 5's data is written into the page by `scripts/walkthrough_example.py` (from the release run file and its trace in the local Langfuse), never by hand. To change it:
