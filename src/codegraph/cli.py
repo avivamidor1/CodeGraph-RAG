@@ -1368,15 +1368,22 @@ def _compare_judges(directory, points) -> int:  # type: ignore[no-untyped-def]
     key = json.loads((directory / "key.json").read_text(encoding="utf-8"))
     chosen = [js.SheetItem(**i) for i in key["items"]]
     sheet = yaml.safe_load((directory / "sheet.yaml").read_text(encoding="utf-8"))
-    results = {}
-    for path in sorted((directory / "judgments").glob("*.json")):
-        judgments = json.loads(path.read_text(encoding="utf-8"))
-        rows = {r["case"]: r for r in judgments["cases"]}
-        results[path.stem] = jp.compare(chosen, points, sheet, rows, rules)
+    rows = {
+        path.stem: {r["case"]: r for r in json.loads(path.read_text(encoding="utf-8"))["cases"]}
+        for path in sorted((directory / "judgments").glob("*.json"))
+    }
+    shared = {c.label for c in chosen if all("marks" in r[c.label] for r in rows.values())}
+    results = {
+        name: jp.compare(chosen, points, sheet, marks, rules, counted=shared)
+        for name, marks in rows.items()
+    }
     if not results:
         print("error: no judgments yet (--judge)", file=sys.stderr)
         return 1
-    head = f"Sheet: {rules.graded_by}. The grader had seen {rules.grader_had_seen}.\n"
+    head = (
+        f"Sheet: {rules.graded_by}. The grader had seen {rules.grader_had_seen}. The counts are "
+        f"over the {len(shared)} answers every model scored.\n"
+    )
     counts = "\n".join(jp.format_comparison(r, m) for m, r in results.items())
     shown = jp.format_differences(results, None, but=rules.withheld)
     others = [c.label for c in chosen if c.label not in rules.withheld]

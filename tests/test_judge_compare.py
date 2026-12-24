@@ -95,6 +95,13 @@ def test_excluded_and_borderline_marks() -> None:
     assert [d["borderline"] for d in out["differences"]] == [True]
 
 
+def test_counts_can_be_kept_to_the_answers_every_model_scored() -> None:
+    args = (entry("stated", "missing", "stated"), row("stated", "stated", "stated"))
+    sheet, model = {"A03": args[0]}, {"A03": args[1]}
+    out = jp.compare([item()], {"q": KP}, sheet, model, RULES, counted=set())
+    assert out["agreement"] == {} and len(out["differences"]) == 1
+
+
 def test_withheld_answers_are_never_shown() -> None:
     label = RULES.withheld[0]
     out = run(entry("stated", "missing", "stated"), row("stated", "stated", "stated"), label=label)

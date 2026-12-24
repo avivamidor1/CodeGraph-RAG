@@ -1,6 +1,6 @@
 # Eval 2: scores that reflect what users get (plan)
 
-**Status:** Phase 1 approved by the user (2026-12-24). Phase 2 is done. Phase 3: the blind sheet waits for its grades (by Claude in a separate session; the user's review of 12 is pending). Branch `eval-02-honest-scoring`.
+**Status:** Phase 1 approved by the user (2026-12-24). Phase 2 is done. Phase 3: Haiku and Sonnet are compared with the sheet (graded by Claude with code checks; human review pending); the choice of judge waits for the user. Branch `eval-02-honest-scoring`.
 
 ## Goal
 The release score should say how often an answer is right and complete, how often it says something wrong, and how often it claims not to have found something it had. An external review found no wrong reference answers; the problem is the scoring.
@@ -100,6 +100,25 @@ Two separate things, both by reading the code; the first was reproduced offline.
 - Work stops until the grades are in. The report gives agreement per question type, with too lenient and too strict counted separately.
 - **Then both judges, Haiku 5.5 and Sonnet 5.6, on the same 48 answers,** each against the grades, above all on missed wrong claims and on points credited without support.
 
+**The comparison (2026-12-24, $0.87).** The sheet is **graded by Claude with code checks; human review pending**. The grader had seen the summary reports and the older judge-v1 results, but no verdicts on these 48 answers. Both models used the frozen judge-v2.1 prompt. Haiku failed one answer (A10, twice quoting words that are not in it), so the counts are over the other 47. Files in `judge/check-v2/`: `comparison.md` (every count, and every difference outside the withheld 12); `withheld-do-not-open-before-grading.md` (the 12 the user will grade); `comparison-rules.yaml`, committed before any verdict.
+
+| Agreement with the sheet, % (kappa) | Haiku 5.5 | Sonnet 5.6 |
+|---|---|---|
+| Key points (187) | 95.7 (0.89) | 96.3 (0.90) |
+| Key points without the borderline ones (179) | 97.2 (0.93) | 97.8 (0.94) |
+| Fully correct (47) | 93.6 (0.86) | 91.5 (0.82) |
+| Has a wrong claim (47) | 91.5 (0.46) | 85.1 (0.38) |
+| "Not found" unnecessary or not (47) | 89.4 (0.82) | 93.6 (0.89) |
+| Points credited that the sheet calls missing (of 46) | 4; 2 without borderline | 1; 0 without borderline |
+| Answers with a wrong claim found (of 5) | 2 | 3 |
+| Cost of the 48 answers, Batch API | $0.050 | $0.815 |
+
+- **On points and fully correct they are close:** the gaps are one or two answers, too few to tell the models apart.
+- **On wrong claims Sonnet is better than the agreement figure says.** Its three extra claims outside the withheld 12 all hold when checked in the code: A03 (the scopes are `["items", "me"]`; the docs page the answer cites has them the other way round), A30 (the context does show other app-level decorators) and A40 (0.165.2 has a single `ModelField`, for Pydantic v2). All three are narrow. Haiku's one extra claim there is false: in A27 the answer is right, since malformed text sent as `text/plain` does give `model_attributes_type`. Haiku also missed A43's error, which Sonnet and the sheet have. No grade was changed after these checks.
+- **Recommendation, provisional until the user's 12:** Haiku for daily runs, Sonnet before a release. The two models' scores are never put in one series.
+
+**A reference error, found by the grader and corrected in v2:** lookup-013 said OAuth2PasswordRequestForm "does not enforce its value". Run at 0124309, `grant_type=foo` returns 422 there too; only a missing value is accepted. The reference and point 2 are corrected in `key-points-v2.yaml` (v1 is untouched), and A25's K2 is left out of the comparison. Still open: point 1 (the strict form's pattern) is true but no longer a difference between the two forms, and it is essential. The release answers were judged with the old reference; point 2 is supporting, so only lookup-013's completeness could change.
+
 ### Phase 4: questions and gate
 - **The 12 drafts:** run each against the code, map evidence to chunk ids, and put them in **dev**: they came from this system's own answers.
 - **More false premises:** about 14 new ones, so the release set has 20. With 6 cases, zero inventions still allows a true rate up to 39% (95% bound); with 20, up to 14%. Many should almost exist, such as a real parameter with an invented value.
@@ -123,13 +142,16 @@ Stop and ask before anything would pass it. Input tokens were counted on real re
 | Phase 5: judging them with Haiku | $0.42 | $0.60 |
 | **Total with Haiku as the judge** | **$4.62** | **$5.88** |
 
-- **Sonnet for all three baseline runs does not fit:** about $2.75 a run, so $8.25 for judging alone. Sonnet on one run fits only if the baseline is cut or the prompt is not revised. If Phase 3 points that way, work stops for a decision.
+- **Sonnet for all three baseline runs does not fit.** Measured in Phase 3: $0.017 an answer, so about $1.80 a run of 105 cases and $5.40 for three, on top of $2.00 for the agent. Three runs judged by Haiku ($0.33) with one of them also judged by Sonnet ($1.80) fit: about $5.10 in total with what is spent.
 - **Saved answers are reused** in E2.5 and Phase 3. Only Phase 5 makes new ones, since its runs must have the caches off.
 
 | Spent | |
 |---|---|
 | E2.5 (2026-12-24), 90 requests, F15's two test calls included | $0.096 |
 | judge-v2.1 on the 12 failed cases (2026-12-24) | $0.015 |
+| Phase 3: Haiku on the 48 answers | $0.050 |
+| Phase 3: Sonnet 5.6 on the 48 answers | $0.815 |
+| **Total** | **$0.98** |
 
 ## Decisions (approved 2026-12-24)
 | # | Decision | Chosen |
@@ -147,10 +169,13 @@ Stop and ask before anything would pass it. Input tokens were counted on real re
 | E2.3 ✅ | key-points-v2 | Built: 31 edits to 26 questions, `must_not_claim` for the 5 questions about missing features, in `release/key-points-v2.yaml`. Reviewed, corrected and confirmed by the user (2026-12-24) | high |
 | E2.4 ✅ | judge-v2 and the four numbers | Prompts, scoring rules, quote checks, tests with the named examples | high |
 | E2.5 ✅ | Judge the saved answers with v1 and v2 | Paid, approved first; every changed case listed | medium |
-| E2.6 | Blind sheet | Prepared; **waits for the grades**: "graded by Claude with code checks; human review pending". Then the agreement report, provisional until the user's 12 | high |
+| E2.6 | Blind sheet | Graded by Claude with code checks; human review pending. Both models compared; the judge choice **waits for the user** and is provisional until their 12 | high |
 | E2.7 | Questions | The 12 drafts checked and mapped; new false premises and dialogues proposed; held-out procedure | high |
 | E2.8 | release-v2 and its gate | Frozen set, drift check, new bounds proposed from measured results | high |
 | E2.9 | Baseline | Three uncached runs, paid, approved first; docs updated | medium |
+
+## For later retrieval work (recorded, not fixed)
+**The code graph misses functions passed as arguments.** `FastAPI.__init__` gives `request_validation_exception_handler` to `self.exception_handlers.setdefault(...)` (fastapi/applications.py:1030-1032), but the graph has no edge between them: `get_path` finds no path at any length or confidence, and the handler's only edges are an import into `fastapi.applications`, its module, and an import and a call in one docs example. Seen in A14, whose answer could not say where the handler is registered. The two handlers registered beside it are passed the same way. A REFERENCES edge for a function named as a call's argument may close it.
 
 ## Not certain yet
 - Whether the 16 cases with changed gold code still have right reference answers on 0.168.4.

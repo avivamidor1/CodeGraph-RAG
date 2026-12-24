@@ -188,6 +188,8 @@ def compare(
     sheet: Mapping[str, Mapping[str, Any]],
     rows: Mapping[str, Mapping[str, Any]],  # the model's judgments by label
     rules: Rules,
+    *,
+    counted: set[str] | None = None,  # the answers every model scored; None: all of them
 ) -> dict[str, Any]:
     kept: dict[tuple[str, str], list[tuple[str, str, str, str]]] = {}
     differences, failed, unscored = [], [], []
@@ -203,6 +205,8 @@ def compare(
         excluded = rules.excluded.get(item.label, ())
         borderline = rules.borderline.get(item.label, ())
         for name, skip in (("all", excluded), ("clear", (*excluded, *borderline))):
+            if counted is not None and item.label not in counted:
+                continue
             found = pairs(item, kp, human, model, skip)
             for half in ("both", item.half):
                 kept.setdefault((name, half), []).extend(found)
