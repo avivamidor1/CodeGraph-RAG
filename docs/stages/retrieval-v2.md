@@ -1,0 +1,232 @@
+# retrieval-v2: more complete answers, fewer wrong claims
+
+**Status:** Phase 1 (diagnosis) done, 2026-12-24. The plan below waits for the user's approval. No code was changed and nothing was paid for.
+
+**Read this after grading the 12 blind answers.** It uses no grade or verdict from that check, but it discusses many of the same questions.
+
+## Goals, in the user's order
+| # | Goal | Baseline (release-v2, 102 cases) |
+|---|---|---|
+| 1 | Invented features stay at zero | 0 |
+| 2 | Halve the wrong claims, measured with Sonnet 5.6 | 16.7% (17 answers) in one run; the target is at most 8% |
+| 3 | Unneeded "not found" at 25% or less | 57.9% |
+| 4 | At least 75% fully correct on average | 65.2% (Haiku, three runs) |
+
+**Rules (the user's):** the evaluation does not change. No fix is aimed at one case, symbol or FastAPI. One change at a time, compared on the same cases. Every paid run is priced and approved first. Nothing is merged or deployed without approval. The release cases may be used to find causes; they count as seen from now on, so the final proof comes from new held-out questions, which the user runs.
+
+## What went wrong, in short
+1. **Most failures happen while writing, not while searching.** In 53 of the 106 failing answers the first fault is in the text: it hedges, leaves a point out or states a rule too broadly.
+2. **The agent's self-check catches none of the 22 wrong claims.** All that were checked passed. It has also removed correct facts.
+3. **The search retry is blind.** The rewrite step sees chunk names and grades, never the code, so it cannot know what is missing. The answer step does say what is missing, after the last search.
+
+## How it was done
+From the three saved baseline runs, their judgments, and their 306 traces in the local Langfuse. For each failing case: the first step whose output was wrong, given what it had received. Reading the answers and choosing the first fault was done by Claude; the counts of evidence, routes, grades and costs come from code. An answer here means one case in one run, so there are 306, and 106 fail (1 is unscored).
+
+## Causes, counted
+One cause per case: the first fault in most of its failing runs. The last column is what fixing the cause completely would add to "fully correct", so it is a ceiling and not a forecast.
+
+| Cause | Never passed (21) | Unstable (32) | Failing answers (106) | Ceiling, points |
+|---|---|---|---|---|
+| **Writing:** a point left out, or a claim wrong | 5 | 10 | 28 | 9.2 |
+| **Writing:** a missing feature hedged ("the context does not show it") | 5 | 8 | 25 | 8.2 |
+| **Search:** the code was never found | 3 | 1 | 11 | 3.6 |
+| **Routing:** no graph tools on a multi-hop question | 2 | 1 | 8 | 2.6 |
+| **Graph:** a missing edge, or a name without its code | 2 | 2 | 8 | 2.6 |
+| **Sufficiency check:** nothing graded relevant, so a bare refusal | 1 | 2 | 6 | 2.0 |
+| **Follow-up rewriting:** the question lost its meaning | 2 | 0 | 6 | 2.0 |
+| **Merge:** found, then cut by the 20-chunk limit | 0 | 3 | 5 | 1.6 |
+| **Judge noise:** nearly the same words, another verdict | 0 | 4 | 5 | 1.6 |
+| **Reranking:** ranked below the first 10 | 1 | 0 | 3 | 1.0 |
+| **Self-check:** the revision removed the point | 0 | 1 | 1 | 0.3 |
+| Trimming | 0 | 0 | 0 | 0 |
+
+**Evidence.** Of 603 essential pieces of evidence (all answers together), 464 were there after the first search and 509 at the end. Of the 94 lost, 88 were in no search result and 6 were cut at the merge.
+
+## The seven leads
+| # | Verdict | Evidence |
+|---|---|---|
+| 1. The forced "Not found" sentence and the 0.9 threshold | **The sentence: confirmed. The threshold: too strict as a trigger for it, but lowering it is not the fix** | 169 of the 176 unneeded remarks are in `partial` answers, which must end with that sentence (88% of them); `answered` ones have 8%. Of 183 answers that had all the essential evidence, 106 (58%) scored below 0.9. But 0.8 would also accept 38 of the 63 answers that lack evidence, and Stage 8.8 measured that lower thresholds lose, because they also stop the search. The two uses should be separated. |
+| 2. Multi-hop questions sent to lookup | **Confirmed, smaller than it looks** | 47 of 126 (17 cases). Evidence in context: 64% on lookup against 91% on the graph route for `both` questions. But they are fully correct almost as often (43.9 against 48.1), and 5 of the 17 cases always pass. First fault in 3 cases. |
+| 3. Graph facts whose source line was not in the context | **Confirmed** | `find_entity` returns names and never code, by design: 87 of 87 calls (20% of all graph calls) gave no chunk. Of 1,399 functions and classes named in the graph results shown, 885 had no code in the context. In multi_hop-002 (run 1) the agent looked up `solve_dependencies` by its exact name and still did not get its code. |
+| 4. Functions passed as arguments | **Confirmed, wider** | An approximate count finds 61 such places in the library and 331 in the tests with no edge. It is the first fault of structural-015: `HTTPDigest` is passed to `pytest.param(...)`. The graph does hold that module's import, but no tool shows it. It also touches multi_hop-006. A second limit, not in the lead: a value handed on through an attribute (multi_hop-007) has no edge either. |
+| 5. Only one retry | **Confirmed, but the number is not the problem** | 237 runs used the retry, and 19 became sufficient. The rewrite step gets chunk ids and grades only. Simulated offline, looking up the names that the answer itself says are missing recovers **35 of the 94** lost pieces, with about 3 more chunks in 40% of the runs. Stage 8.8 measured a second blind rewrite at +1.5 points. |
+| 6. Cited lines misdescribed, partial lists called complete | **Confirmed, but not the largest pattern** | 6 of 22 and 3 of 22. The largest is a rule stated without its condition: 9 of 22 (next section). |
+| 7. A bare refusal for a misunderstood feature | **Confirmed, small** | 6 failing answers in 3 cases. Hedging about a missing feature is four times larger (25). |
+
+## What the leads missed
+1. **The self-check does nothing useful.** Every one of the 22 wrong claims that it checked scored 0.55 to 0.97, against a limit of 0.50; one sat in the "Not found" sentence, which is not checked. Only 1.5% of all sentences fail. A higher limit does not help: 0.75 finds about half of the wrong claims but sends 60 of 92 answers to a revision.
+2. **Its revision deletes true facts.** conv-026 lost ": ping", which is right (`fastapi/sse.py:236-237`) and was the point it then failed on. conv-103 (run 3) lost its correct conclusion that the client does not get the cookie.
+3. **Missing features are described as gaps in the context.** The model writes "the context does not show a `roles` argument" with the full signature in front of it. Passing and failing runs of the same case often differ only in this wording.
+4. **Follow-up rewriting loses the meaning.** conv-103 was passed on with "it" unresolved in two runs, and conv-102 lost the endpoint's part of the comparison in all three.
+5. **Longer answers are wrong more often.** Sonnet found a wrong claim in 7 of 68 answers with up to 9 sentences, and in 10 of 24 longer ones. Among multi-hop answers alone it is 4 of 17 against 7 of 16. About 9 of the 22 wrong claims are on details the question did not ask for.
+6. **The merge cuts code the question names.** `OAuth2PasswordBearer.__init__` and `get_dependant` were found and then cut.
+
+## Sonnet's 22 wrong claims
+For 20 of the 22, what disproves the claim was in the model's own context; the exceptions are structural-012 and structural-015. Better search alone will not halve this number.
+
+| Pattern | Claims | Where |
+|---|---|---|
+| A rule without its condition or exception | 9 | lookup-001, F04 (3), F06, F08, F11 (2), F19 |
+| The wrong function, branch or value | 6 | F11, F18, F20, conv-001, conv-103 (2) |
+| A total taken from a partial list | 3 | structural-006, structural-012, structural-015 |
+| Wrong order or precedence | 2 | explanation-011; multi_hop-014 (repeats the docs, which the code contradicts) |
+| "Yes" where the reference says "no" | 1 | conv-005 |
+| A remark about the context itself | 1 | structural-011 |
+
+First fault: routing for structural-012, the graph for structural-011 and structural-015, follow-up rewriting for conv-103, and writing for all the others.
+
+## Why 32 cases are unstable
+| Reason | Cases |
+|---|---|
+| **Much the same evidence, another text:** a point left out or a claim wrong in some runs | 11: lookup-001, explanation-003, explanation-011, multi_hop-015, F01, F12, F18, F19, F20, conv-026, conv-031 |
+| **Different evidence:** the retry's query or the graph planner's calls changed | 7: structural-006, multi_hop-002, multi_hop-005, F06, F14, conv-001, conv-023 |
+| **Hedged in one run, stated in another** | 6: lookup-026, lookup-030, explanation-029, explanation-030, conv-105, conv-108 |
+| **One chunk graded `relevant` or not:** a refusal in one run, an answer in another | 4: lookup-025, lookup-027, lookup-028, conv-020 |
+| **The judge:** nearly the same sentence, another verdict | 4: lookup-002, explanation-014, multi_hop-004, F02 |
+
+The first search is steady: 21 of the 32 had the same first chunks in all three runs. The variation comes from the model steps after it. The search queries differed in 28 of the 32, and the sufficiency score hardly moves (0.02 on average).
+
+## Proposed fixes
+Ordered by expected gain. Gains are estimates, not measurements, and they overlap. The agent today costs $5.06 per 1,000 questions; a `partial` answer takes 13.8 s and an `answered` one 8.3 s.
+
+| # | Fix | Expected gain | Risk | Effort | Cost and time per question |
+|---|---|---|---|---|---|
+| R1 | **Say "not found" only for a real gap.** The status still drives the search, but no longer forces the sentence. The model writes it only when the question asks for something that the context lacks | Unneeded "not found" from 58% to about 15–25%: **goal 3**. Also fewer wrong remarks about the context | A real gap goes unmentioned (63 of 192 `partial` answers have one). Counted in every comparison | medium | Slightly less |
+| R2 | **State a missing feature as a fact, with evidence.** The names in the question are searched for exactly in the whole index, and "no match" goes into the context. With that, or with the full definition shown, the answer says that it does not exist. Otherwise it keeps the hedge | +3 to +6 points (ceiling 8.2) | Denying a feature that exists, or a slip on **goal 1**. Tested on questions about real features too, and every answer is read | high | No model call; under 0.1 s |
+| R3 | **Writing rules against the six patterns:** answer only what was asked; give the condition the lines show; no total unless the list is known to be complete; code wins over docs | Wrong claims down by perhaps a third, and part of the 9.2 points | Shorter answers can lose points, so completeness is watched | medium | Slightly less |
+| R4 | **A self-check that works.** Haiku compares each sentence with the code and looks for a dropped condition, a wrong function or an unproved total. The revision must correct a sentence, not delete it. **First tried on the saved answers alone** | With R3, the way to **goal 2**. Not certain | More time; false alarms can harm right answers. Dropped if the saved answers show no clear gain | high | About +$0.0015 and +3 to 4 s |
+| R5 | **Look up what the answer says is missing.** Names in its gap statement are fetched by exact name from the graph, or by exact text, and the answer is written once more | +2 to +4 points (the names reach missing code in 15 failing answers) | More context; a second text can lose a point. After R1, the model has to return its gaps as a list | high | About +$0.0007 and +2 s on average, only where a gap is named |
+| R6 | **No bare refusal while there are chunks.** The model says what does not exist and what the real feature does. The fixed sentence stays for an empty search | +1 to +2 points (ceiling 2.0) | **Goal 1:** 18 of today's 24 refusals pass and must not get worse. After R2 | medium | About +$0.002 and +4 s on 8% of questions |
+| R7 | **Graph:** `find_entity` returns the code of an exact match; edges for functions and classes passed as arguments; callers also list the modules that import a name | +1 to +2 points (ceiling 2.6) | More neighbours to rank. The graph's version changes, so the live index must be rebuilt at deployment | high | About the same |
+| R8 | **Merge:** code of names in the question is not cut | +0.5 to +1.5 points (ceiling 1.6) | It takes places from other chunks | medium | None |
+| R9 | **Follow-up rewriting:** never pass on an unresolved "it" or a lost half of a comparison | +0.5 to +2 points (ceiling 2.0) | Only 2 cases, so easy to over-fit. Checked on the 33 dev dialogues | medium | None |
+
+**Not proposed**
+- **A lower sufficiency threshold, or a second blind retry:** Stage 8.8 measured both.
+- **A wider route to the graph:** using the router's own probabilities (at 0.25) would catch 26 of the 47 misrouted answers and send 24 of 168 lookup answers to the graph for nothing. R5 fetches much of the same code. Looked at again after R5.
+- **A deeper rerank or more chunks:** one case.
+- **Sonnet as the answer model:** about ten times the cost of an answer. It is the fallback if R3 and R4 do not reach goal 2, and the user's decision.
+
+**Can the goals be reached?**
+- **Goal 3** is likely with R1 alone.
+- **Goal 4** is close to the edge. With some overlap, the estimates lead to about 73 to 78, and 1.6 points are judge noise that no fix can reach.
+- **Goal 2** is the least certain. It depends on R3 and R4, and one Sonnet run measures it roughly (16.7 has an interval of 10 to 25).
+- **Goal 1** is at risk only from R2 and R6. One invented feature stops the fix.
+
+## Measuring each fix cheaply
+1. **Free first.** R4's judgments, R5's lookup, R7 and R8 can be tested on saved data: does the lost code arrive, and are the wrong sentences found?
+2. **Then a panel, not all 102.** Each fix gets the cases that fail for its cause, plus cases that always pass, to see harm. The fix is written on dev questions (31 single questions and 33 dialogues) and the panel only decides.
+3. **Always a control.** Cases picked because they failed look better when simply run again. So the unchanged agent runs on the same panel at the same time, and only the difference between the two counts.
+4. **Answer-only replays where possible.** For R1 and R3, `eval replay` writes new answers from the saved contexts: $0.0026 an answer instead of $0.005, with no noise from the search.
+5. **Haiku judges, Sonnet only for wrong claims.** $0.0011 and $0.018 an answer. Haiku finds too few wrong claims for R3 and R4.
+6. **Small differences are repeated.** For scale: over all 102 cases, a difference between two single runs has a standard error of 4.5 points.
+
+| Fix | Panel | Estimate |
+|---|---|---|
+| R1 | 40 cases, replay, control, Haiku | $0.30 |
+| R2 | 20 missing features and 10 real ones, live, control, twice, Haiku | $0.73 |
+| R3 | 40 cases, replay, control, Sonnet | $1.63 |
+| R4 | The 92 saved answers of run 1; only if that works, 25 cases with control, Sonnet | $0.14, then $1.02 |
+| R5 | 35 cases, live, control, Haiku | $0.43 |
+| R6 | 20 missing features, live, control, Haiku | $0.24 |
+| R7 | Free test, then the 33 multi-hop cases, live, control, Haiku | $0.40 |
+| R8 | Free test, then 10 cases, live, control, twice, Haiku | $0.24 |
+| R9 | 25 dialogues, live, control, Haiku | $0.31 |
+| Trying each fix on dev | | about $1.00 |
+| **Phase 2** | | **about $6.40** |
+| **Phase 3:** three uncached runs, Haiku on all three, Sonnet on one | | **about $3.90** |
+| **Total** | | **about $10.30** |
+
+Each run gets its own estimate and approval; approving this plan approves no spending. Phase 2 can stop early when the goals are met.
+
+**CI will be red on this branch** from the first change to the agent until Phase 3, because the gate asks for a judged run of the changed agent. That is how the gate is meant to work, and no limit is touched.
+
+## Errors seen in the evaluation (reported, left as they are)
+1. **Judge noise.** multi_hop-004: "Each resulting key and value is then written into the page's JavaScript as JSON" is `missing` in run 3; "Each entry is then written into the page's JavaScript as JSON" is `stated` in run 2. The same happens in explanation-014 (point 3), F02 (point 3) and lookup-002.
+2. **conv-005.** The reference says "No" and then describes the workaround that the answers give after "Yes, but only by overriding an attribute". The verdict rests on one word.
+3. **conv-106.** The essential point about sharing one limit is not something the question asks. All three answers give the right number, ten.
+4. **F06.** The question asks how FastAPI behaves; its three essential points are about internal functions.
+
+## Every case
+Runs: y fully correct, n incomplete, w wrong claim, ? unscored (Haiku). Evidence: the share of essential code in the context, per run.
+
+### Never passed (21)
+| Case | Runs | Evidence | First fault | What happened |
+|---|---|---|---|---|
+| structural-012 | wnw | 67/83/50 | Routing | Sent to lookup in all runs. `frontend` and `include_router` were missing, and the answer still gave a total |
+| F15 | nnn | 50/50/50 | Routing | Two helpers, one call away from code it had, were never fetched. The answer names both as missing |
+| multi_hop-006 | nnn | 33/33/67 | Search | The code that registers the handlers was found only in run 3, which still hedged |
+| multi_hop-010 | nnn | 33/33/33 | Search | The answer names the missing `fastapi_middleware_astack`; nothing searched for it |
+| multi_hop-013 | nwn | 67/67/67 | Search | The part of `get_request_handler` that makes the decision was never found |
+| F17 | nnn | 33/33/33 | Reranking | `solve_dependencies` was 16th before the rerank and not in its first 10 |
+| structural-015 | ww? | 75/75/75 | Graph | No edge for a class passed as an argument; then "three modules" |
+| multi_hop-007 | nnn | 50/75/50 | Graph | The provider is handed on through an attribute, which has no edge |
+| lookup-023 | nnn | - | Sufficiency check | Nothing graded relevant: a bare refusal that does not explain `add_task` |
+| conv-021 | nnn | - | Writing, hedged | "The context shows no caching parameter" |
+| conv-022 | nnn | - | Writing, hedged | `find_entity` said that `enable_jwt` was not found; the answer says "I can't say" |
+| lookup-024 | nnn | - | Writing, hedged | Explains the private constant, then does not conclude |
+| explanation-028 | nnn | - | Writing, hedged | "The context shows no per-message validation step" |
+| explanation-031 | nnn | - | Writing, hedged | Says that there is no `version` parameter, not that there is no versioning |
+| F04 | www | 100/100/100 | Writing | Side details stated without their conditions |
+| F08 | nwn | 100/100/100 | Writing | Does not start from `get_dependant` reading the signature |
+| F11 | nnw | 100/100/100 | Writing | Does not name `_solve_generator`; wrong claims on side details |
+| conv-005 | www | 100/100/100 | Writing | "Yes" to a question whose reference says "no"; run 1 also asked about `get_openapi` instead of FastAPI |
+| conv-106 | nnn | 100/100/100 | Writing | Right number; the point about sharing a limit is not given |
+| conv-102 | wnw | 100/100/100 | Follow-up rewriting | The endpoint's part of the comparison was lost |
+| conv-103 | wwn | 100/100/100 | Follow-up rewriting | "it" (the cookie) unresolved in runs 1 and 2; in run 3 the self-check removed the right conclusion |
+
+### Unstable (32)
+| Case | Runs | Evidence | First fault in the failing runs |
+|---|---|---|---|
+| lookup-001 | wyy | 100/100/100 | Writing: one example's `ctx` field stated for every error |
+| explanation-003 | ynn | 100/100/100 | Writing: "after the response" left out |
+| explanation-011 | wyy | 67/67/67 | Writing: precedence reversed |
+| multi_hop-015 | nyn | 75/75/100 | Writing: stops before the last step |
+| F01 | nyy | 75/75/75 | Writing: does not say that errors stop the endpoint; `ModelField.validate` cut at the merge in all runs |
+| F12 | yyn | 100/100/100 | Writing: the override's own dependencies hedged |
+| F18 | yny | 100/100/100 | Writing: streaming left out |
+| F19 | yyw | 20/40/20 | Writing: a condition dropped |
+| F20 | yyn | 100/100/100 | Writing: body and response fields left out |
+| conv-031 | nny | 100/100/100 | Writing: how the scheme is built left out |
+| lookup-025 | yny | - | Writing, hedged |
+| lookup-026 | ynn | - | Writing, hedged |
+| lookup-030 | yyn | - | Writing, hedged |
+| explanation-029 | yyn | - | Writing, hedged |
+| explanation-030 | yyn | - | Writing, hedged |
+| conv-020 | ynn | - | Writing, hedged; run 1 passed as a refusal |
+| conv-105 | yyn | 100/100/100 | Writing, hedged |
+| conv-108 | yyn | 100/100/100 | Writing, hedged |
+| lookup-027 | nyy | - | Sufficiency check: a bare refusal in run 1 |
+| lookup-028 | nny | - | Sufficiency check: a bare refusal in runs 1 and 2 |
+| F14 | nyn | 33/67/33 | Routing |
+| F06 | nny | 0/0/50 | Search: the helper was found only in run 3 |
+| multi_hop-002 | nyn | 33/100/33 | Graph in run 1 (a name without its code); routing in run 3 |
+| multi_hop-005 | yny | 100/50/75 | Graph: other tool calls in run 2 |
+| structural-006 | wyn | 100/100/75 | Merge in run 3 (`get_dependant` cut); a wrong total in run 1 |
+| conv-001 | nyn | 100/100/75 | Merge in run 3; a point left out in run 1 |
+| conv-023 | yny | 100/75/100 | Merge in run 2 |
+| conv-026 | nyy | 100/100/100 | Self-check: ": ping" removed by the revision |
+| lookup-002 | yyn | 100/100/100 | Judge noise |
+| explanation-014 | yyn | 50/50/50 | Judge noise |
+| multi_hop-004 | yyn | 100/100/100 | Judge noise |
+| F02 | nyn | 100/100/100 | Judge noise |
+
+## Sub-tasks
+| # | Sub-task | Details | Effort |
+|---|---|---|---|
+| RV.1 ✅ | Diagnosis | This file | high |
+| RV.2 | R1: "not found" only for a real gap | Waits for approval. A test that shows the problem, the smallest fix, before and after, every case that improved or got worse, then stop | medium |
+| RV.3 | R2: missing features stated with evidence | As above | high |
+| RV.4 | R3: writing rules | As above | medium |
+| RV.5 | R4: the self-check | Saved answers first; as above | high |
+| RV.6 | R5: look up named gaps | As above | high |
+| RV.7 | R6: no bare refusal while there are chunks | After RV.3; as above | medium |
+| RV.8 | R7: graph | As above | high |
+| RV.9 | R8: merge | As above | medium |
+| RV.10 | R9: follow-up rewriting | As above | medium |
+| RV.11 | Final check | Three uncached runs of release-v2, the comparison with the baseline, the docs, a pull request, then stop | medium |
+
+## Ledger
+| Spent | |
+|---|---|
+| Phase 1 | $0 |
