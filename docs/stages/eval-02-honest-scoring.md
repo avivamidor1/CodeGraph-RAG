@@ -1,6 +1,6 @@
 # Eval 2: scores that reflect what users get (plan)
 
-**Status:** Phase 1 approved by the user (2026-12-24). Phase 2 is done. Phase 3: Haiku and Sonnet are compared with the sheet (graded by Claude with code checks; human review pending); the choice of judge waits for the user. Branch `eval-02-honest-scoring`.
+**Status:** Phase 1 approved by the user (2026-12-24). Phase 2 is done. Phase 3: Haiku and Sonnet are compared with the sheet (graded by Claude with code checks; human review pending); the user chose Haiku for daily runs and Sonnet before a release, provisional until their 12 grades. Phase 4: the questions and gate limits are proposed and wait for the user's review. Branch `eval-02-honest-scoring`.
 
 ## Goal
 The release score should say how often an answer is right and complete, how often it says something wrong, and how often it claims not to have found something it had. An external review found no wrong reference answers; the problem is the scoring.
@@ -88,7 +88,7 @@ Two separate things, both by reading the code; the first was reproduced offline.
 | False premise | 50.0, 2 | 37.5, 2 | 0, 2 | 50.0, 2 |
 
 - **58 of 78 fully correct, against 61 in the free comparison.** Seven cases differ: explanation-014 and multi_hop-002 up; multi_hop-004, multi_hop-005, F08, F15 and F17 down.
-- **A known miss:** Haiku did not flag multi_hop-002's wrong claim, the one the external review named.
+- **Likely an undercount:** Haiku finds only some wrong claims (Phase 3: 2 of 5). It did not flag multi_hop-002's wrong claim, the one the external review named.
 - **Unneeded "not found" is mostly `not_asked`:** 49 of 67 items; 12 were in the context, 1 was already answered, 5 were needed.
 - **Two technical fixes, by the user's decision.** At first 12 replies were thrown away because a "not found" mark failed its check. Now the marks that passed are kept and only that part is unscored (11 cases), and a correct quote with a source note added is accepted (lookup-012). The table above was recalculated from the saved replies at no cost. F20's saved second reply was matched to its request by hand, since the accepted note changed that request's wording.
 - **judge-v2.1:** in the 11 other cases Haiku took the reference's code for the agent's context. The new prompt keeps the two apart; its rules for points, wrong claims and forbidden claims are word for word judge-v2's (a test checks this). Tried only on the 12 cases ($0.015): **0 of 12 fail**, all on the first try. Fully correct is the same in all 12, and 2 of 47 points are marked differently, one each way (multi_hop-013, F15). **The prompt is frozen.** The table is judge-v2's; the 12 new replies are not mixed into it.
@@ -115,16 +115,44 @@ Two separate things, both by reading the code; the first was reproduced offline.
 
 - **On points and fully correct they are close:** the gaps are one or two answers, too few to tell the models apart.
 - **On wrong claims Sonnet is better than the agreement figure says.** Its three extra claims outside the withheld 12 all hold when checked in the code: A03 (the scopes are `["items", "me"]`; the docs page the answer cites has them the other way round), A30 (the context does show other app-level decorators) and A40 (0.165.2 has a single `ModelField`, for Pydantic v2). All three are narrow. Haiku's one extra claim there is false: in A27 the answer is right, since malformed text sent as `text/plain` does give `model_attributes_type`. Haiku also missed A43's error, which Sonnet and the sheet have. No grade was changed after these checks.
-- **Recommendation, provisional until the user's 12:** Haiku for daily runs, Sonnet before a release. The two models' scores are never put in one series.
+- **A03, A30 and A40 are confirmed errors that the sheet missed** (the user, 2026-12-24). The agreement above is not recomputed with them: only the disputed claims were checked again, which favors whichever model flagged them.
+- **Haiku's wrong-claim rate is reported as a likely undercount** wherever it is given: it found 2 of the 5 answers with one.
+- **Decided, provisional until the user's 12:** Haiku for daily runs; Sonnet on one baseline run and before each release. Their scores stay in separate tables.
 
-**A reference error, found by the grader and corrected in v2:** lookup-013 said OAuth2PasswordRequestForm "does not enforce its value". Run at 0124309, `grant_type=foo` returns 422 there too; only a missing value is accepted. The reference and point 2 are corrected in `key-points-v2.yaml` (v1 is untouched), and A25's K2 is left out of the comparison. Still open: point 1 (the strict form's pattern) is true but no longer a difference between the two forms, and it is essential. The release answers were judged with the old reference; point 2 is supporting, so only lookup-013's completeness could change.
+**A reference error, found by the grader and corrected in v2:** lookup-013 said OAuth2PasswordRequestForm "does not enforce its value". Run at 0124309, `grant_type=foo` returns 422 there too; only a missing value is accepted. The reference and point 2 are corrected in `key-points-v2.yaml` (v1 is untouched), and A25's K2 is left out of the comparison. Point 1 (the strict form's pattern) became supporting: both forms have it, so it is not a difference between them. The release answers were judged with the old reference; both points are now supporting, so only lookup-013's completeness could change.
 
 ### Phase 4: questions and gate
-- **The 12 drafts:** run each against the code, map evidence to chunk ids, and put them in **dev**: they came from this system's own answers.
-- **More false premises:** about 14 new ones, so the release set has 20. With 6 cases, zero inventions still allows a true rate up to 39% (95% bound); with 20, up to 14%. Many should almost exist, such as a real parameter with an invented value.
-- **Dialogues:** about 10 with new target questions that no tuning has used.
-- **30 to 40 fresh held-out questions:** written by the user, someone else, or a session that sees only FastAPI at the pinned commit and the labeling guide. They are kept outside this repository; only the file's hash and size are committed. They are opened for a release, and a set that has been opened moves to test.
-- **Gate:** zero invented features (a count, not an average), minimums for fully correct and completeness, maximums for wrong claims and unnecessary "not found". The numbers are set after Phase 5's three runs, from the measured level and spread. Until then v1's gate stays.
+**Proposed (2026-12-24), waiting for the user's review.** The files are in `release/proposed-v2/`. No set and no command reads them. Every behaviour was run on 0.165.2, and all 35 items pass the dataset's own build checks (gold ids exist, every citation lies inside its gold). No answer of this system was looked at while writing the new ones.
+
+- **The 12 drafts (`drafts.yaml`):** all 12 behaviours hold, with sync and async dependencies where that matters. 11 go to **dev**, with evidence mapped to chunk ids. 1 is rejected.
+  - **new-011 is rejected:** it asks what explanation-015 asks, a v1 test question, so a dev copy would show it to tuning.
+  - **new-003 is corrected:** it cited a docs section as current advice, but the section describes 0.106.0, and the same page says 0.118.0 reverted it.
+  - **new-008 and new-009** have one essential point, like every other missing feature, and no citations, since the dataset gives an unanswerable question no gold.
+  - **new-009** holds for 0.165.2 only: the live 0.168.4 adds a `"lifespan"` scope.
+- **14 false premises (`false-premises.yaml`)**, so release-v2 has 20 with the 6 of today. 12 of them are close to something real, such as a real parameter with an invented value; 2 are wholly invented or belong to old versions.
+- **10 dialogues (`dialogues.yaml`)**, each on a new target question that no set has: 6 follow-ups (2 refer to the first of two turns), 2 topic switches, 2 standalone. `release.resolve` must then accept a target outside dev.
+- **30 to 40 held-out questions, not written here:** by the user, someone else, or a session that gets only FastAPI at the pinned commit and `evals/README.md`. They stay outside this repository; only the file's sha256 and size are committed. They are opened for a release, once, and an opened set moves to test. Suggested mix: 12 lookup or explanation, 14 multi-hop or structural, 8 missing features.
+
+**Gate limits, provisional.** The rule: the mean of the three baseline runs minus two standard deviations between runs (plus, for a maximum). Three runs measure that deviation poorly, so it is never taken as smaller than the estimate below. The numbers here come from the one run judged so far and will be replaced after the baseline.
+
+*The estimate:* 78 answers to the same questions from two saved runs, under judge-v1's labels, differ in 7 cases: 2.4 points for fully correct and 1.4 for completeness. The two runs differ slightly in one setting (Fix 1's strict bridges), so this is a little high if anything.
+
+| Number (Haiku as judge) | Measured | Provisional limit |
+|---|---|---|
+| **Invented features**, all missing-feature cases | 0 of 6 | **0 of 20, a count** |
+| **Fully correct**, all | 74.4 | at least 69 |
+| Fully correct, lookup | 92.9 | at least 85 |
+| Fully correct, multi-hop | 60.6 | at least 53 |
+| Fully correct, conversation | 73.3 | at least 62 |
+| **Completeness**, all | 80.2 | at least 77 |
+| **Wrong claims**, share of answers | 3.8 (likely an undercount) | at most 8 |
+| **Unneeded "not found"** | 55.2 (of 67) | at most 67 |
+| Cases the judge could not score | 0 | at most 1; none among missing features |
+
+- **Zero invented features** needs no margin: one case fails the gate, and is read by a person. With 20 cases, zero still allows a true rate up to 14% (95% bound), against 39% with 6.
+- **The wrong-claim limit** guards against getting worse, not a level to be content with: this judge finds only some of them. Sonnet gets limits of its own from the baseline run it judges.
+- **The "not found" limit is loose on purpose.** The agent's prompt demands that sentence whenever the context is judged incomplete, so it can only improve with a change to the agent.
+- **Kept from today's gate:** evidence in context and cited, citations, route, traces, pass-through, entities and cost. **Dropped:** judge-v1's correctness slices, the 0.52 false-premise limit among them.
 
 ### Phase 5: the new baseline
 Three runs of release-v2 with the answer and judge caches off, reporting the four numbers per category with intervals and the spread between runs. v1 and v2 scores are never shown as one series; the bridge is the same answers judged both ways.
@@ -169,8 +197,8 @@ Stop and ask before anything would pass it. Input tokens were counted on real re
 | E2.3 ✅ | key-points-v2 | Built: 31 edits to 26 questions, `must_not_claim` for the 5 questions about missing features, in `release/key-points-v2.yaml`. Reviewed, corrected and confirmed by the user (2026-12-24) | high |
 | E2.4 ✅ | judge-v2 and the four numbers | Prompts, scoring rules, quote checks, tests with the named examples | high |
 | E2.5 ✅ | Judge the saved answers with v1 and v2 | Paid, approved first; every changed case listed | medium |
-| E2.6 | Blind sheet | Graded by Claude with code checks; human review pending. Both models compared; the judge choice **waits for the user** and is provisional until their 12 | high |
-| E2.7 | Questions | The 12 drafts checked and mapped; new false premises and dialogues proposed; held-out procedure | high |
+| E2.6 | Blind sheet | Graded by Claude with code checks; human review pending. Both models compared; the judge choice is provisional until the user's 12 | high |
+| E2.7 | Questions | Proposed in `release/proposed-v2/`: 11 drafts for dev, 14 false premises, 10 dialogues, the held-out procedure. **Waits for the user's review** | high |
 | E2.8 | release-v2 and its gate | Frozen set, drift check, new bounds proposed from measured results | high |
 | E2.9 | Baseline | Three uncached runs, paid, approved first; docs updated | medium |
 

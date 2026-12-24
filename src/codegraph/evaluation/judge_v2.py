@@ -67,6 +67,11 @@ METRICS_V2 = ("fully_correct", "completeness", "wrong_claim", "unnecessary_not_f
 BATCH_DISCOUNT = 0.5
 CHARS_PER_TOKEN = 2.4  # counted on a sample of real requests (Haiku 5.5, Sonnet 5.6)
 EXPECTED_OUTPUT_TOKENS = 1500  # thinking included
+# What Phase 3 measured about a model, said beside its scores wherever they are printed.
+KNOWN_LIMITS = {
+    "claude-haiku-5-5": "the wrong-claim rate is likely an undercount: on the 48 graded answers "
+    "this judge found 2 of the 5 with a wrong claim",
+}
 
 # --- What the model returns -------------------------------------------------------------------
 
@@ -760,6 +765,8 @@ def format_summary(judgments: Mapping[str, Any]) -> str:
         f"wrong claims: {s['all'].get('wrong_claims')}; invented features: "
         f"{s['all'].get('invented')}; 'not found' items: {s['all'].get('not_found')}"
     )
+    if (limit := KNOWN_LIMITS.get(j["model"])) is not None:
+        lines.append(f"NOTE: {limit}")
     for row in judgments["cases"]:  # the words behind every missing feature, to read by eye
         if "marks" in row and row.get("absence_point") is not None:
             mark = row["marks"]["points"][row["absence_point"]]

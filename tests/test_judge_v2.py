@@ -558,6 +558,14 @@ def test_an_edit_must_name_the_v1_text() -> None:
         p2.PointEdit.model_validate({**edit, "role": "essential"})
 
 
+def test_haikus_wrong_claims_are_called_an_undercount() -> None:
+    path = ROOT / "release/results/judgments/release-v1-dstar-fix1.judge-v2.claude-haiku-5-5.json"
+    judgments = json.loads(path.read_text(encoding="utf-8"))
+    assert "likely an undercount" in j2.format_summary(judgments)
+    judgments["judge"]["model"] = "claude-sonnet-5-6"
+    assert "undercount" not in j2.format_summary(judgments)
+
+
 # --- the frozen prompt ------------------------------------------------------------------------
 
 

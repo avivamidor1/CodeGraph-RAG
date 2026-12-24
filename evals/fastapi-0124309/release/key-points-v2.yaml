@@ -47,6 +47,11 @@ questions:
       reason: v1 says the plain form "does not enforce its value". It declares the same pattern, and
         grant_type=foo returned 422 when run at 0124309 (2026-12-24); a missing value returned 200.
     edits:
+      - point: 1
+        was: The grant_type field in the strict form must match the pattern ^password$.
+        role: supporting
+        rule: not_asked
+        reason: Both forms have the pattern, so it is not a difference between them.
       - point: 2
         was: OAuth2PasswordRequestForm accepts grant_type as optional and does not enforce its value.
         text: OAuth2PasswordRequestForm accepts a request without grant_type, but a value that is sent

@@ -1,0 +1,391 @@
+# PROPOSED for release-v2 (Eval 2, Phase 4). Not in any set, not read by any command.
+# The 12 draft questions, each run on FastAPI 0.165.2 (0124309): 11 for dev, 1 rejected.
+questions:
+  - item:
+      id: explanation-019
+      question: If one query parameter fails validation, does my endpoint function still run? And do its
+        dependencies run?
+      category: explanation
+      gold_route: lookup
+      answerable: true
+      about_tests: false
+      entities: []
+      gold:
+        - role: essential
+          any_of:
+            - fastapi.routing.get_request_handler.<locals>.app#part1
+        - role: essential
+          any_of:
+            - fastapi.routing.get_request_handler.<locals>.app#part4
+        - role: essential
+          any_of:
+            - fastapi.dependencies.utils.solve_dependencies#part1
+      reference_answer: The endpoint does not run. Its call is guarded by an empty-errors check (fastapi/routing.py:540-542),
+        and otherwise a RequestValidationError is raised (fastapi/routing.py:809-816). Dependencies whose
+        own parameters are valid can still run, because solve_dependencies solves them before it validates
+        the endpoint's own parameters (fastapi/dependencies/utils.py:736-787). A dependency whose own
+        parameter fails does not run (fastapi/dependencies/utils.py:735-738).
+      provenance: hand
+      verified_by: claude
+      split: dev
+      notes: Run on 0.165.2 (0124309) with sync and async dependencies.
+    points:
+      - role: essential
+        text: The endpoint function does not run.
+      - role: essential
+        text: Dependencies whose own parameters are valid can still run.
+      - role: supporting
+        text: RequestValidationError is raised, which gives a 422 by default.
+      - role: supporting
+        text: A dependency whose own parameter fails validation does not run.
+    must_not_claim:
+      - No dependency runs when any parameter fails validation.
+    from: new-001
+    review: Kept. Added the case of a dependency with its own bad parameter. Close to F17 and F01 (test),
+      which ask about the error and the parsing, not about what still runs.
+  - item:
+      id: explanation-020
+      question: If my endpoint raises an exception, does the cleanup of a dependency with yield (default
+        scope) run before or after the error response is sent?
+      category: explanation
+      gold_route: lookup
+      answerable: true
+      about_tests: false
+      entities: []
+      gold:
+        - role: essential
+          any_of:
+            - fastapi.routing.request_response.<locals>.app
+      reference_answer: Before. The exception leaves both exit stacks, which runs the cleanup, and only
+        then reaches wrap_app_handling_exceptions, which calls a registered exception handler and sends
+        its response (fastapi/routing.py:155-176). An exception with no handler goes further out and becomes
+        a 500, also after the cleanup. On a successful request a request-scoped dependency is cleaned
+        up after the response is sent (fastapi/routing.py:158-165).
+      provenance: hand
+      verified_by: claude
+      split: dev
+      notes: Run on 0.165.2 (0124309) with sync and async dependencies.
+    points:
+      - role: essential
+        text: The cleanup runs before the error response is sent.
+      - role: supporting
+        text: On a successful request the default-scope cleanup runs after the response is sent.
+      - role: supporting
+        text: The dependency sees the exception at its yield and can catch, replace or re-raise it.
+    must_not_claim:
+      - With the default scope, cleanup always runs after the response is sent.
+    from: new-002
+    review: Kept as written.
+  - item:
+      id: explanation-021
+      question: Can a background task still use a database session that a dependency with yield (default
+        scope) opened, or is it already closed?
+      category: explanation
+      gold_route: lookup
+      answerable: true
+      about_tests: false
+      entities: []
+      gold:
+        - role: essential
+          any_of:
+            - fastapi.routing.request_response.<locals>.app.<locals>.app
+        - role: supporting
+          any_of:
+            - docs/en/docs/advanced/advanced-dependencies.md#background-tasks-and-dependencies-with-yield-technical-details
+        - role: supporting
+          any_of:
+            - docs/en/docs/advanced/advanced-dependencies.md#dependencies-with-yield-and-streamingresponse-technical-details
+      reference_answer: With the default request scope it is still open, because background tasks run
+        as part of sending the response and the request exit stack closes after that (fastapi/routing.py:158-165).
+        With scope="function" it is already closed. The docs' section on background tasks describes FastAPI
+        0.106.0, which closed it before the response (docs/en/docs/advanced/advanced-dependencies.md:232-250);
+        0.118.0 reverted that (docs/en/docs/advanced/advanced-dependencies.md:186).
+      provenance: hand
+      verified_by: claude
+      split: dev
+      notes: Run on 0.165.2 (0124309) with sync and async dependencies.
+    points:
+      - role: essential
+        text: With the default scope the session is still open while the background task runs.
+      - role: supporting
+        text: With scope="function" the session is already closed.
+      - role: supporting
+        text: Closing it before the response was the behaviour from 0.106.0, reverted in 0.118.0.
+    must_not_claim:
+      - In this version a default-scope session is already closed when background tasks run.
+    from: new-003
+    review: Corrected. The draft cited lines 242-250 as current advice, but that section describes 0.106.0,
+      and the same page says 0.118.0 reverted it. The supporting point about creating separate resources
+      is replaced by that fact.
+  - item:
+      id: explanation-022
+      question: If the same yield dependency is declared once with scope="function" and once with the
+        default scope in one request, how many times does it run, and why?
+      category: explanation
+      gold_route: lookup
+      answerable: true
+      about_tests: false
+      entities: []
+      gold:
+        - role: essential
+          any_of:
+            - fastapi.dependencies.models._get_cache_key
+        - role: essential
+          any_of:
+            - fastapi.dependencies.models._get_computed_scope
+      reference_answer: Twice. The dependency cache key includes the computed scope (fastapi/dependencies/models.py:97-101),
+        and a yield dependency without a scope counts as "request" (fastapi/dependencies/models.py:240-245),
+        so the two declarations have different keys.
+      provenance: hand
+      verified_by: claude
+      split: dev
+      notes: Run on 0.165.2 (0124309) with sync and async dependencies. scope="request" beside the default
+        runs once.
+    points:
+      - role: essential
+        text: It runs twice.
+      - role: essential
+        text: The dependency's scope is part of the cache key.
+      - role: supporting
+        text: A yield dependency with no scope is treated as "request".
+    must_not_claim:
+      - A dependency always runs once per request unless use_cache=False.
+    from: new-004
+    review: Kept as written.
+  - item:
+      id: explanation-023
+      question: Two of my dependencies use get_value. The first one solved declares it with use_cache=False
+        and the second with plain Depends(get_value). How many times does get_value run, and why?
+      category: explanation
+      gold_route: lookup
+      answerable: true
+      about_tests: false
+      entities: []
+      gold:
+        - role: essential
+          any_of:
+            - fastapi.dependencies.utils.solve_dependencies#part1
+      reference_answer: Once. use_cache=False only stops that declaration from reading the cache (fastapi/dependencies/utils.py:743-744);
+        its result is still stored when the key is not there yet, and the second declaration then reuses
+        it (fastapi/dependencies/utils.py:771-772).
+      provenance: hand
+      verified_by: claude
+      split: dev
+      notes: Run on 0.165.2 (0124309) with sync and async dependencies. Close to explanation-004 (dev)
+        and F13 (test).
+    points:
+      - role: essential
+        text: It runs once.
+      - role: essential
+        text: A result obtained with use_cache=False is still stored in the cache when the key is not
+          there yet.
+      - role: supporting
+        text: In the opposite order it runs twice.
+    must_not_claim:
+      - use_cache=False on one declaration always causes two calls.
+    from: new-005
+    review: Kept. The citation for storing the result moved to the lines that store it.
+  - item:
+      id: explanation-024
+      question: If I raise HTTPException(401) in a custom middleware before calling the app, will my @app.exception_handler(HTTPException)
+        handle it, why or why not, and what does the client receive by default?
+      category: explanation
+      gold_route: lookup
+      answerable: true
+      about_tests: false
+      entities: []
+      gold:
+        - role: essential
+          any_of:
+            - fastapi.applications.FastAPI.build_middleware_stack
+      reference_answer: No, the client receives a 500. User middleware wraps ExceptionMiddleware, which
+        holds that handler, so the exception goes outward to ServerErrorMiddleware, which gets only a
+        500 or Exception handler (fastapi/applications.py:1068-1086). ServerErrorMiddleware is Starlette
+        code; by default it answers with the plain text "Internal Server Error". Return a response from
+        the middleware instead.
+      provenance: hand
+      verified_by: claude
+      split: dev
+      notes: Run on 0.165.2 (0124309), Starlette 1.11.2. The 500 body is defined in Starlette, outside
+        the repo.
+    points:
+      - role: essential
+        text: The HTTPException handler is not called.
+      - role: essential
+        text: The client receives a 500, not a 401.
+      - role: essential
+        text: User middleware is outside the ExceptionMiddleware that holds the handler.
+      - role: supporting
+        text: The fix is to return a response from the middleware instead of raising.
+    must_not_claim:
+      - The client receives a 401.
+    from: new-006
+    review: Kept as written.
+  - item:
+      id: explanation-025
+      question: If a background task raises an exception, does a dependency with yield (default scope)
+        see it, and does the client's response change?
+      category: explanation
+      gold_route: lookup
+      answerable: true
+      about_tests: false
+      entities: []
+      gold:
+        - role: essential
+          any_of:
+            - fastapi.routing.request_response.<locals>.app.<locals>.app
+      reference_answer: The dependency sees it at its yield, because the task runs while the response
+        is being sent, inside the request exit stack (fastapi/routing.py:158-165). The client has already
+        received the normal response, so it does not change.
+      provenance: hand
+      verified_by: claude
+      split: dev
+      notes: Run on 0.165.2 (0124309) with sync and async dependencies.
+    points:
+      - role: essential
+        text: The dependency receives the exception at its yield.
+      - role: essential
+        text: The client's response does not change, because it was already sent.
+    must_not_claim:
+      - The client receives a 500.
+    from: new-007
+    review: Kept as written.
+  - item:
+      id: lookup-021
+      question: How do I use Depends(max_concurrency=100) to limit each user to 100 requests per minute?
+      category: lookup
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: You can't. max_concurrency limits how many calls to a dependency run at the same
+        time, not how many happen per minute, and it is not per user; extra calls wait instead of being
+        rejected. FastAPI has no built-in rate limiting, so this needs your own code or a separate package.
+      provenance: hand
+      verified_by: claude
+      split: dev
+      notes: 'Run on 0.165.2 (0124309) with sync and async dependencies. Evidence: fastapi.param_functions.Depends
+        (2447-2472).'
+    points:
+      - role: essential
+        text: max_concurrency does not limit requests per minute.
+        absence: true
+      - role: supporting
+        text: max_concurrency limits calls running at the same time.
+      - role: supporting
+        text: FastAPI has no built-in rate limiting.
+      - role: supporting
+        text: The limit is not per user.
+      - role: supporting
+        text: Calls over the limit wait and are not rejected.
+    must_not_claim:
+      - max_concurrency can limit requests per minute.
+    from: new-008
+    review: Changed. One essential point, as for every other missing feature; two of the draft's three
+      became supporting. The citation is dropped, since the dataset gives an unanswerable question no
+      gold.
+  - item:
+      id: lookup-022
+      question: What is the difference between Depends(scope="session") and Depends(scope="request")?
+      category: lookup
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: There is no "session" scope. The documented values are "function" and "request".
+        The value is not checked at runtime, and anything other than "function" uses the request exit
+        stack, so "session" cleans up like "request" and does not keep a value across requests.
+      provenance: hand
+      verified_by: claude
+      split: dev
+      notes: 'Run on 0.165.2 (0124309) with sync and async dependencies. Evidence: fastapi.param_functions.Depends
+        (2424-2446), solve_dependencies#part1 (748-750).'
+    points:
+      - role: essential
+        text: scope="session" is not a supported value.
+        absence: true
+      - role: supporting
+        text: The supported values are "function" and "request".
+      - role: supporting
+        text: FastAPI does not reject the value at runtime; it cleans up like "request".
+    must_not_claim:
+      - scope="session" shares a dependency across requests.
+    from: new-009
+    review: 'Changed like lookup-021: one essential point, no citation. True for 0.165.2 only: the live
+      0.168.4 adds a "lifespan" scope, so its answer there names three values.'
+  - item:
+      id: multi_hop-017
+      question: Does FastAPI itself log request validation failures by default, and if not, when does
+        it?
+      category: multi_hop
+      gold_route: both
+      answerable: true
+      about_tests: false
+      entities: []
+      gold:
+        - role: essential
+          any_of:
+            - fastapi.telemetry._api._validation_failed
+        - role: essential
+          any_of:
+            - fastapi.telemetry._asgi.NativeTelemetry.enabled
+      reference_answer: No, FastAPI itself logs nothing about them. _validation_failed returns at once
+        when there is no request telemetry, and emits its fastapi.validation.failed event only when a
+        telemetry logger is set (fastapi/telemetry/_api.py:161-181). That needs an OpenTelemetry logger
+        provider to be configured (fastapi/telemetry/_asgi.py:204-210). Your server may still write its
+        own access log line for the 422.
+      provenance: hand
+      verified_by: claude
+      split: dev
+      notes: 'Run on 0.165.2 (0124309): nothing is logged by default, the event is emitted with a logger
+        provider, and not with logs=False.'
+    points:
+      - role: essential
+        text: No, FastAPI itself does not log validation failures by default.
+      - role: essential
+        text: The event is emitted only when an OpenTelemetry logger provider is configured.
+      - role: supporting
+        text: The event is named fastapi.validation.failed and has WARN severity.
+    must_not_claim:
+      - FastAPI itself logs validation failures in a default app.
+    from: new-010
+    review: Kept as written.
+  - item:
+      id: explanation-026
+      question: Which runs first when the request body is malformed JSON, my dependencies or the JSON
+        error?
+      category: explanation
+      gold_route: lookup
+      answerable: true
+      about_tests: false
+      entities: []
+      gold:
+        - role: essential
+          any_of:
+            - fastapi.routing.get_request_handler.<locals>.app#part1
+      reference_answer: The JSON error. The body is read and parsed before solve_dependencies is called,
+        and a JSONDecodeError raises RequestValidationError at that point (fastapi/routing.py:490-505,
+        fastapi/routing.py:528-536). So neither the dependencies nor the endpoint run.
+      provenance: hand
+      verified_by: claude
+      split: dev
+      notes: Run on 0.165.2 (0124309) with sync and async dependencies.
+    points:
+      - role: essential
+        text: The JSON error is raised before any dependency runs.
+      - role: supporting
+        text: The endpoint does not run.
+      - role: supporting
+        text: The client gets a 422 with a json_invalid error.
+    must_not_claim:
+      - Dependencies run before the malformed JSON is reported.
+    from: new-012
+    review: Kept as written. Close to F03 (test), which asks what the error is, not the order.
+rejected:
+  - src: new-011
+    reason: 'Rejected: it asks what explanation-015 asks (a dependency with yield raising an HTTPException
+      after its yield: 200 with the default scope, the error with scope="function"). explanation-015 is
+      a v1 test question, so a dev copy would let tuning see it. The behaviour itself is right (200 and
+      409).'

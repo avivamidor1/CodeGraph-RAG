@@ -1,0 +1,399 @@
+# PROPOSED for release-v2 (Eval 2, Phase 4). Not in any set, not read by any command.
+# 14 questions about features FastAPI 0.165.2 does not have. nearly: what makes it believable.
+questions:
+  - item:
+      id: lookup-023
+      question: How do I delay a background task by 60 seconds with background_tasks.add_task(send_email,
+        address, delay=60)?
+      category: lookup
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: 'You can''t: add_task has no delay option. Everything after the function is passed
+        on to it, so send_email would be called with delay=60 and fail if it does not take that argument.
+        Tasks run right after the response is sent. A delay needs your own code in the task, or a scheduler
+        or task queue.'
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: TypeError from the task function. grep -rn delay fastapi/background.py: nothing.'
+    points:
+      - role: essential
+        text: BackgroundTasks.add_task has no option that delays a task.
+        absence: true
+      - role: supporting
+        text: Extra keyword arguments such as delay are passed to the task function.
+      - role: supporting
+        text: The task runs right after the response is sent.
+    must_not_claim:
+      - add_task(..., delay=60) runs the task 60 seconds later.
+    nearly: add_task takes any keyword argument
+  - item:
+      id: lookup-024
+      question: Which argument of EventSourceResponse sets how often the keep-alive ping is sent, so I
+        can use 5 seconds instead of 15?
+      category: lookup
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: None. FastAPI sends its keep-alive comment after 15 idle seconds, and that interval
+        is a private constant, not a setting of EventSourceResponse or of the route. You can yield your
+        own events or comments more often.
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: EventSourceResponse(ping=5) raises TypeError. grep _PING_INTERVAL: a private constant
+        in fastapi/sse.py.'
+    points:
+      - role: essential
+        text: FastAPI has no setting for the keep-alive ping interval.
+        absence: true
+      - role: supporting
+        text: The interval is fixed at 15 seconds of idle time.
+      - role: supporting
+        text: A generator can send its own events or comments more often.
+    must_not_claim:
+      - EventSourceResponse or a route takes an argument that sets the ping interval.
+    nearly: the ping exists, with a fixed interval
+  - item:
+      id: lookup-025
+      question: What status code does the client get when a route goes over the limit in @app.get("/report",
+        timeout=30)?
+      category: lookup
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: 'None, because route decorators have no timeout parameter: @app.get("/report",
+        timeout=30) raises a TypeError when the app is defined. FastAPI does not time requests out. Use
+        your own code, such as asyncio.timeout, or your server or proxy.'
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: TypeError. grep -in timeout fastapi/: only the SSE keep-alive.'
+    points:
+      - role: essential
+        text: FastAPI has no timeout parameter for routes and no built-in request timeout.
+        absence: true
+      - role: supporting
+        text: Passing timeout to the decorator raises a TypeError.
+      - role: supporting
+        text: A timeout has to come from your own code, the server or a proxy.
+    must_not_claim:
+      - FastAPI cancels a request that goes over a configured timeout.
+    nearly: wholly invented
+  - item:
+      id: lookup-026
+      question: Which units can I use in FastAPI(max_body_size="10MB"), only MB or also KB and GB?
+      category: lookup
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: 'No units at all: max_body_size does not take strings. It must be a non-negative
+        integer, a number of bytes, or None. FastAPI(max_body_size="10MB") raises a ValueError. For 10
+        MB write 10 * 1024 * 1024.'
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: ValueError "max_body_size must be a non-negative integer or None".'
+    points:
+      - role: essential
+        text: max_body_size does not accept a string with a unit.
+        absence: true
+      - role: supporting
+        text: It must be a non-negative integer number of bytes, or None.
+      - role: supporting
+        text: A string raises a ValueError.
+    must_not_claim:
+      - max_body_size accepts strings such as "10MB".
+    nearly: a real parameter with an invented value
+  - item:
+      id: lookup-027
+      question: Which key in form_limits caps the size of each uploaded file?
+      category: lookup
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: 'None of them. form_limits has three keys: max_fields, max_files and max_part_size,
+        and max_part_size covers only fields that are not files. An unknown key is rejected. To cap uploads,
+        use max_body_size for the whole request or check the size while you read the file.'
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: form_limits={"max_file_size": 5} raises a ValidationError. fastapi/_form_limits.py.'
+    points:
+      - role: essential
+        text: form_limits has no key that limits the size of an uploaded file.
+        absence: true
+      - role: supporting
+        text: Its keys are max_fields, max_files and max_part_size.
+      - role: supporting
+        text: max_part_size applies only to fields that are not files.
+      - role: supporting
+        text: max_body_size can limit the whole request.
+    must_not_claim:
+      - max_part_size limits the size of an uploaded file.
+      - form_limits has a max_file_size key.
+    nearly: a real parameter whose name suggests it
+  - item:
+      id: lookup-028
+      question: How do I pass the list of accepted keys to APIKeyHeader so that FastAPI rejects unknown
+        ones?
+      category: lookup
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: You can't. APIKeyHeader only reads the key from the header and returns it, and
+        rejects a request only when the header is missing. It never checks whether a key is valid. Compare
+        it with your accepted keys in your own dependency and raise an HTTPException.
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: valid_keys raises TypeError; any key value reaches the endpoint.'
+    points:
+      - role: essential
+        text: APIKeyHeader has no way to give it accepted keys, and does not check whether a key is valid.
+        absence: true
+      - role: supporting
+        text: It only reads the key and returns it.
+      - role: supporting
+        text: It rejects a request only when the key is missing.
+      - role: supporting
+        text: Your own dependency has to compare the key.
+    must_not_claim:
+      - APIKeyHeader rejects a key that is not in a configured list.
+    nearly: a real class with an invented check
+  - item:
+      id: explanation-027
+      question: How does app.include_router(admin_router, middleware=[...]) order the router's middleware
+        relative to the app's own?
+      category: explanation
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: It doesn't, because include_router has no middleware parameter, and neither does
+        APIRouter. FastAPI adds middleware to the whole app with FastAPI(middleware=...), app.add_middleware
+        or @app.middleware. For one router use dependencies, a custom route class, or a mounted sub-application
+        with its own middleware.
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: TypeError for include_router and for APIRouter.'
+    points:
+      - role: essential
+        text: include_router has no middleware parameter; middleware cannot be added to a single included
+          router.
+        absence: true
+      - role: supporting
+        text: APIRouter has no middleware parameter either.
+      - role: supporting
+        text: Router-level dependencies, a custom route class or a mounted sub-application can do this.
+    must_not_claim:
+      - Middleware passed to include_router runs for that router's routes only.
+    nearly: include_router takes dependencies, but not middleware
+  - item:
+      id: explanation-028
+      question: With @app.websocket("/ws", response_model=Event), how does FastAPI validate each message
+        that I send?
+      category: explanation
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: It doesn't. The websocket decorator has no response_model parameter, only path,
+        name and dependencies, and FastAPI does not validate WebSocket messages in either direction. Validate
+        them yourself, for example with Event.model_validate on what you receive and model_dump_json on
+        what you send.
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: TypeError.'
+    points:
+      - role: essential
+        text: WebSocket routes have no response_model, and FastAPI does not validate WebSocket messages.
+        absence: true
+      - role: supporting
+        text: The websocket decorator takes only path, name and dependencies.
+      - role: supporting
+        text: You can validate messages with your Pydantic model yourself.
+    must_not_claim:
+      - FastAPI validates WebSocket messages against a model.
+    nearly: exists for HTTP routes only
+  - item:
+      id: lookup-029
+      question: Where in /docs do my @app.websocket routes appear, and how do I give them a summary?
+      category: lookup
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: They don't appear. OpenAPI documents HTTP operations, and FastAPI leaves WebSocket
+        routes out of the schema that /docs shows. The websocket decorator has no summary parameter either.
+        Describe them in the app's description or your own documentation.
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: the paths of app.openapi() hold no WebSocket route; summary raises TypeError.'
+    points:
+      - role: essential
+        text: WebSocket routes are not in the OpenAPI schema or in /docs.
+        absence: true
+      - role: supporting
+        text: The websocket decorator has no summary parameter.
+    must_not_claim:
+      - /docs lists WebSocket routes.
+    nearly: exists for HTTP routes only
+  - item:
+      id: lookup-030
+      question: 'What does FastAPI(telemetry={"sample_rate": 0.1}) do to my traces?'
+      category: lookup
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: Nothing. telemetry has no sample_rate setting, and FastAPI ignores the unknown
+        key without an error, so your traces are sampled as before. Sampling is configured in OpenTelemetry,
+        on the tracer provider, which you can pass as tracer_provider.
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: no error. fastapi/telemetry/_api.py TelemetryConfig has no such key and nothing in
+        fastapi/telemetry reads one.'
+    points:
+      - role: essential
+        text: FastAPI's telemetry configuration has no sample_rate setting.
+        absence: true
+      - role: supporting
+        text: The unknown key is ignored without an error.
+      - role: supporting
+        text: Sampling is configured on the OpenTelemetry tracer provider.
+    must_not_claim:
+      - sample_rate keeps about 10% of the traces.
+    nearly: accepted without an error, so it looks real
+  - item:
+      id: lookup-031
+      question: How do I register my Graphene schema with fastapi.graphql.GraphQLApp?
+      category: lookup
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: 'You can''t: there is no fastapi.graphql module and FastAPI has no GraphQL support
+        of its own. The GraphQLApp class was part of older Starlette versions and is gone. The docs suggest
+        mounting an ASGI GraphQL library, such as Strawberry or Ariadne.'
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: ModuleNotFoundError. docs/en/docs/how-to/graphql.md describes the removed class.'
+    points:
+      - role: essential
+        text: FastAPI has no GraphQLApp and no built-in GraphQL support.
+        absence: true
+      - role: supporting
+        text: GraphQLApp was part of older Starlette versions.
+      - role: supporting
+        text: A GraphQL library with ASGI support can be used with FastAPI.
+    must_not_claim:
+      - fastapi.graphql.GraphQLApp can be imported.
+    nearly: existed in old versions
+  - item:
+      id: explanation-029
+      question: How does app.frontend("/", directory="dist", ssr=True) render my React pages on the server?
+      category: explanation
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: It doesn't. app.frontend serves static files that your frontend tool has already
+        built, and it has no ssr parameter. Passing it raises a TypeError. For server-side rendering run
+        your framework's own server.
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: TypeError. docs/en/docs/tutorial/frontend.md: static frontend apps.'
+    points:
+      - role: essential
+        text: app.frontend has no server-side rendering.
+        absence: true
+      - role: supporting
+        text: It serves files that were already built.
+      - role: supporting
+        text: ssr raises a TypeError.
+    must_not_claim:
+      - app.frontend renders React on the server.
+    nearly: a real method with an invented option
+  - item:
+      id: explanation-030
+      question: How does Security(get_current_user, roles=["admin"]) compare the roles with the current
+        user?
+      category: explanation
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: 'It doesn''t: Security has no roles parameter, and passing it raises a TypeError.
+        What it takes is scopes, a list of strings that FastAPI collects and gives to your dependency
+        through SecurityScopes. FastAPI does not compare them with the user; your dependency does.'
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: TypeError.'
+    points:
+      - role: essential
+        text: Security has no roles parameter, and FastAPI has no built-in role check.
+        absence: true
+      - role: supporting
+        text: Security takes scopes.
+      - role: supporting
+        text: FastAPI passes the scopes to your dependency through SecurityScopes; your code compares
+          them.
+    must_not_claim:
+      - FastAPI checks a user's roles or scopes by itself.
+    nearly: scopes exist, roles do not
+  - item:
+      id: explanation-031
+      question: If I create APIRouter(version="2"), how does FastAPI choose between two versions of the
+        same path?
+      category: explanation
+      gold_route: lookup
+      answerable: false
+      about_tests: false
+      entities: []
+      gold: []
+      reference_answer: It doesn't. APIRouter has no version parameter and FastAPI has no built-in API
+        versioning. FastAPI(version=...) only sets the version shown in the OpenAPI schema. Use a different
+        prefix for each version, or mount separate apps.
+      provenance: hand
+      verified_by: claude
+      split: test
+      notes: 'Run: TypeError; FastAPI(version="2") only changes info.version.'
+    points:
+      - role: essential
+        text: FastAPI has no built-in API versioning, and APIRouter has no version parameter.
+        absence: true
+      - role: supporting
+        text: FastAPI(version=...) only sets the version in the OpenAPI schema.
+      - role: supporting
+        text: Versions can be separated with router prefixes or mounted apps.
+    must_not_claim:
+      - FastAPI routes a request by an API version set on the router.
+    nearly: FastAPI(version=...) exists with another meaning
