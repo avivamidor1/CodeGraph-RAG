@@ -642,6 +642,55 @@ questions:
 - **The decision rule (the user's):** the new agent is good to merge if it invents nothing and has at most 3 fewer fully correct answers than the old one. Otherwise the branch stays parked. A question the judge cannot score is reported, not guessed.
 - The agent does not change afterwards because of the results. **These questions are now known to this session, so they cannot be held out for later tuning.**
 
+### Held-out results (2026-12-25, $0.40)
+One run each, uncached, at the same time; Haiku judged all 72 answers, none unscored. Totals only: the file, the answers and the marks are outside the repository.
+
+| 36 questions | Before R1 (`74f5921`) | Frozen (`58d3c6e`) | Difference [95%] |
+|---|---|---|---|
+| **Fully correct** | 29 (80.6%) | **34 (94.4%)** | +13.9 [2.8, 25.0] |
+| Incomplete | 6 (16.7%) | 2 (5.6%) | −11.1 [−22.2, −2.8] |
+| Wrong claim | 1 (2.8%) | 0 | −2.8 [−8.3, 0.0] |
+| Answer score (new metric) | 87.2 | 95.8 | +8.7 [2.8, 17.0] |
+| Unneeded "not found" | 16 (44.4%) | 9 (25.0%) | −19.4 [−36.1, −2.8] |
+| **Lookup only (10):** fully correct | 9 | 10 | |
+| Lookup: incomplete, wrong claim | 1, 0 | 0, 0 | |
+| Lookup: answer score | 95.0 | 100.0 | |
+| Lookup: unneeded "not found" | 3 | 0 | |
+
+**The rule is met: the new agent is good to merge.** It invented nothing (its six missing-feature answers were also read) and has five more fully correct answers, not fewer.
+
+**How far to trust it**
+- **"Not worse" is well supported; "14 points better" is not.** Five answers changed, all for the better (sign test, p = 0.06). Three of the five were close calls by the judge. Counted the other way, it is 32 against 30, and the rule still holds.
+- **The release test's fall on lookup questions did not show here,** but ten questions cannot rule it out.
+- **Zero wrong claims is likely too low:** Haiku misses many, and Sonnet did not judge these.
+- The questions are easier for both agents than the release test (81 and 94 against 65 and 66), so do not compare across the two sets.
+- **Missing features: more bare refusals,** four of six against three. They count as right, but help less.
+- **The references hold:** the behaviour behind 26 of the 36 was run on 0.165.2, and every one matched. No person has reviewed the file.
+
+## Leaving out the names file
+**Nothing breaks, and no fact about FastAPI's own names is lost.** What is lost concerns names from Starlette and Pydantic, checked on all 2,062 of their real public names:
+
+| | With the file | Without it | The live site today |
+|---|---|---|---|
+| The lookup denies a real name | 0 | 0 | no lookup |
+| The lookup says nothing about it | 5% | 55% | - |
+| If the question ends in a refusal, the refusal denies the real name | 6% | 56% | always |
+
+- **Invented names on the app object** (`@app.cron`, `app.enable_jwt`) are no longer ruled out: the answer says that the name "may come from" Starlette, "so this does not show that it does not exist". It invents nothing, but it is less clear.
+- **How often it matters:** the lookup differs on 3 of the 102 release questions and on none of the 36 held-out ones. So the measured results nearly describe an agent without the file, though not exactly.
+- **What is saved:** the bundle change, a new archive, a switch of the pin, and the nightly update's part in it. Steps 1 (bundle code) and 4 below fall away.
+
+## What the docs and the landing page still say about the old agent
+| Where | What |
+|---|---|
+| `README.md`, "Does it work?" | The table and its date; the range of the three runs; "needless not found". The comparison with one search was made on the Stage 8 agent: keep it, and say so. Cost and time were measured on the old agent |
+| `docs/results.md` | "In short", "The release test" and "Reproduce it"; the same note on "The agent against one search" and "Cost and time"; in "How far to trust this", the held-out set and one final run instead of three |
+| `docs/architecture.md`, "The agent" | `generate` now looks up the question's names in the code graph; `partial` no longer always says what is missing; `refused` is no longer one fixed sentence but one of four, by what the lookup knows |
+| `docs/project-walkthrough.html` | The same numbers, and the same meaning of `partial` and `refused` |
+| `docs/serving.md` | If the file is left out: one line saying so under "what is not production" |
+| **Landing page, recorded answers** (`src/codegraph/api/examples.json`) | Six answers of the old agent. **Three of the six cases are no longer fully correct** in the final run, so `serve examples` would refuse: three new ones must be chosen (59 cases are right by both judges) |
+| **Landing page, the sentence above them** (`ui/src/codegraph_ui/landing.py:97`) | "evaluation of 2026-12-24 ... asked 3 times, and on average 65% of the answers were". The date and share come from `examples.json`; with one run, "asked 1 times" needs new wording |
+
 ## The pull request and the deployment
 **Nothing below is done.** The live site keeps the old agent until the merge.
 
@@ -685,7 +734,7 @@ questions:
 | RV.11 ⏭ | R9: follow-up rewriting | Possible future work; not done on this branch (the user, 2026-12-25) | medium |
 | RV.12 ✅ | The answer score | A new metric from the saved marks; the formula is the user's, fixed before the experiment's results | medium |
 | RV.13 ✅ | Final check | $2.33; the gate passes. One uncached run of release-v2 on the frozen agent, both judges, cap $2.45; compared with the baseline | medium |
-| RV.14 | Held-out questions | Priced at $0.44, format above; waits for the user's file and approval | medium |
+| RV.14 ✅ | Held-out questions | $0.40; 34 of 36 fully correct against 29; the user's rule is met: good to merge | medium |
 | RV.15 | Pull request and deployment | Steps above; the bundle code is still to be written; nothing pushed before the user says so | medium |
 
 ## Ledger
@@ -703,4 +752,5 @@ questions:
 | R2: the corrected sentence, judged twice for two cases | $0.003 |
 | The answer-model experiment | $1.877 |
 | The final check | $2.328 |
-| **Total** | **$5.046** ($0.263 for R1, $0.577 for R2, $1.877 for the experiment, $2.328 for the final check; the last two count against the $5, which leaves $0.79) |
+| The held-out run | $0.404 |
+| **Total** | **$5.451** ($0.263 for R1, $0.577 for R2, $1.877 for the experiment, $2.328 for the final check, $0.404 for the held-out run; the last three count against the $5, which leaves $0.39) |
