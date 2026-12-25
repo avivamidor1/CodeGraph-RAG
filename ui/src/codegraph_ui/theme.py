@@ -297,6 +297,13 @@ a, .cg-link {{ color: var(--cg-accent) !important; }}
   text-wrap: balance;
 }}
 .cg-lead {{ color: var(--cg-muted); font-size: 1.05rem; line-height: 1.6; max-width: 38rem; }}
+.cg-number {{
+  font-size: 1.9rem;
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}}
 /* captions: Quasar's dark default is too faint on these cards */
 .cg-recorded .q-item__label--caption {{ color: var(--cg-muted); }}
 .cg-recorded + .cg-recorded {{ border-top: 1px solid var(--cg-border); }}

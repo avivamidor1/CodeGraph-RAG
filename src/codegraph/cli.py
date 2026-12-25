@@ -3168,9 +3168,12 @@ def _serve_openapi(args: argparse.Namespace) -> int:
 def _serve_examples(args: argparse.Namespace) -> int:
     from codegraph.api.examples import (
         EXAMPLES_PATH,
+        HEADLINE_JUDGMENTS,
+        HEADLINE_RUN,
         JUDGMENTS_PATHS,
         RUN_PATH,
         build_examples,
+        build_headline,
         render,
         served_from_bundle,
     )
@@ -3182,7 +3185,12 @@ def _serve_examples(args: argparse.Namespace) -> int:
     root = bundle_path(settings.bundle_dir, "fastapi", run["config"]["config"]["commit"])
     try:
         bundle = load_bundle(root)
-        examples = build_examples(run, judgments, bundle, served_from_bundle(bundle))
+        headline = build_headline(
+            json.loads(HEADLINE_RUN.read_text(encoding="utf-8")),
+            json.loads(HEADLINE_JUDGMENTS.read_text(encoding="utf-8")),
+            bundle.manifest.release or "",
+        )
+        examples = build_examples(run, judgments, bundle, served_from_bundle(bundle), headline)
     except (*_serve_errors(), ValueError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 1

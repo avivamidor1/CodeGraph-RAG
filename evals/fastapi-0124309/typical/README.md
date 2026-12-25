@@ -21,3 +21,17 @@ uv run python scripts/heldout.py run evals/fastapi-0124309/typical/typical-v1.ya
 uv run python scripts/heldout.py judge evals/fastapi-0124309/typical/typical-v1.yaml --tags live --model claude-sonnet-5-6 --cap 2.50
 uv run python scripts/heldout.py report evals/fastapi-0124309/typical/typical-v1.yaml --tags live --model claude-sonnet-5-6   # free
 ```
+
+## The result
+Run once on 25 December 2026, as planned; $1.38 ($0.41 for the agent, $0.97 for the judge). The first attempt to judge stopped before any request was sent, because the free token count went over its rate limit; the answers had been committed by then and did not change.
+
+| | All 90 | The 50 new | The 40 overlapping |
+|---|---|---|---|
+| Answer score | 91.7 | 91.0 | 92.5 |
+| No wrong claim found | 87 | 47 | 40 |
+| Fully correct | 82 | 45 | 37 |
+| Incomplete | 5 | 2 | 3 |
+| Unneeded "not found" | 14 | 8 | 6 |
+| Invented features | 0 of 12 | 0 of 6 | 0 of 6 |
+
+`results/live.json` holds the answers, `results/judgments.claude-sonnet-5-6.json` the marks. All of it explained: [docs/results.md](../../../docs/results.md#90-common-questions).

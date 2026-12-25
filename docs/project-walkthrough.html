@@ -211,7 +211,8 @@ button:disabled { opacity: .4; cursor: default; }
     <figure class="chart" id="c-dev" style="margin:0"></figure>
     <figure class="chart" id="c-test" style="margin:0"></figure>
   </div>
-  <p>The middle chart rests on only 20 questions and an older scoring, so read its direction and not its decimals. The right-hand chart is the one to quote: 102 questions, nothing cached, judged by Claude Haiku. It shows the agent before and after its last change. The stricter Claude Sonnet found 60.8% fully correct and a wrong claim in 11.8% of the new answers, not 5.0%. <strong>Only the drop in needless “not found” is a clear improvement.</strong> An earlier version of the agent was also compared with one plain search: on 50 held-back questions, scored the new way by Haiku, the agent got 75.5% fully correct and the search 63.3%: 12.2 points more (95% interval 2.0 to 22.4).</p>
+  <p><strong>The number to quote: 92 out of 100,</strong> with no wrong claim found in 97% of the answers and no invented feature in 12 questions about things FastAPI does not have. That is 90 common developer questions, answered by Claude Haiku 5.5 and judged by the stricter Claude Sonnet 5.6. The score is the share of the needed facts an answer states, halved if it has a wrong claim, and 0 if it invents a feature. 40 of the 90 overlap with older test sets, it is one run, and no person has reviewed the grades.</p>
+  <p>The charts show how the project got there. The middle one rests on only 20 questions and an older scoring, so read its direction and not its decimals. The right-hand one is a harder test of 102 questions, judged by Haiku, before and after the last change to the agent. <strong>Only the drop in needless “not found” is a clear improvement.</strong> On that test the agent scores lower than on common questions. All of it, with both judges: <a href="results.md">the results page</a>.</p>
   <p class="sources">Run files: <code>evals/fastapi-0124309/results/</code>. Tables and intervals: <a href="stages/stage-03-hybrid-retrieval.md">Stage 3</a> and <a href="stages/stage-08-full-evaluation.md">Stage 8</a>. D* costs and times are left out here because those runs were partly cached; see "Facts" in the <a href="stages/stage-13-documentation.md">Stage 13 file</a>.</p>
 </section>
 
@@ -379,7 +380,8 @@ button:disabled { opacity: .4; cursor: default; }
       <tr><th>The verified set</th><td class="num">20</td><td>Came from outside the project and is never edited or tuned on. The most independent check there is</td><td class="num">20</td></tr>
       <tr><th>Conversations</th><td class="num">33</td><td>Follow-up questions. Built on tuning questions, so they catch breakage but do not prove quality</td><td class="num">15</td></tr>
       <tr><th>New in the second release test</th><td class="num">24</td><td>14 questions about features FastAPI does not have, and 10 conversations on questions no other set uses</td><td class="num">24</td></tr>
-      <tr><th>Release test</th><td class="num">102</td><td>The mix of the above that the scores on this page come from</td><td class="num">102</td></tr>
+      <tr><th>Release test</th><td class="num">102</td><td>The harder test: a mix of the above. The automatic check uses it</td><td class="num">102</td></tr>
+      <tr><th>Common questions</th><td class="num">90</td><td>The headline. Questions that developers often ask, written by a Claude session that did not know this system. 40 overlap with the sets above</td><td class="num">0</td></tr>
       <tr><th>New questions, December 2026</th><td class="num">36</td><td>Used once, to compare the old and the new agent: 29 and 34 fully correct. Written by a Claude session that had seen earlier results, so a weak check</td><td class="num">0</td></tr>
     </tbody>
   </table></div>
@@ -390,7 +392,7 @@ button:disabled { opacity: .4; cursor: default; }
     <li><strong>Completeness.</strong> The share of all the listed facts that the answer states.</li>
     <li><strong>Wrong claims.</strong> Whether the answer says anything that the reference or the code proves wrong.</li>
     <li><strong>Unneeded "not found".</strong> Whether it says it could not find something that it had, or that nobody asked for.</li>
-    <li><strong>Answer score.</strong> The share of the needed facts that the answer states, halved if it makes a wrong claim, and 0 if it invents a feature. It was added at the end: a new way of measuring, not a better system. The final run scores 84 out of 100 by Haiku and 80 by Sonnet.</li>
+    <li><strong>Answer score.</strong> The share of the needed facts that the answer states, halved if it makes a wrong claim, and 0 if it invents a feature. It was added at the end: a new way of measuring, not a better system. This is the score in the headline.</li>
     <li><strong>An older score</strong> gave only the share of needed facts covered. It hid incomplete answers and wrong claims, so it was replaced in December 2026. Where this page still compares two systems by it, it says so and gives only the difference.</li>
   </ul>
   <h3>Can the judge be trusted?</h3>
@@ -733,7 +735,7 @@ const STAGES = [
   ["Last change", "25 Dec", "Fewer needless \"not found\"", "The agent says so plainly when something does not exist.", {
     Found: "Half of the failing answers went wrong in the writing, not in the search. One instruction caused most of the needless \"not found\" remarks.",
     Built: "That instruction is gone, and code now looks up the names in a question before the answer is written.",
-    Measured: "Needless \"not found\" fell from 57.9% to 23.8% of answers. Fully correct (66.3%) and wrong claims (5.0%) did not clearly change. By the stricter judge: 60.8% and 11.8%.",
+    Measured: "Needless \"not found\" fell from 57.9% to 23.8% of answers. Fully correct answers and wrong claims did not clearly change on the harder test. On 90 common questions the final agent scores 92 out of 100.",
     Missed: "75% fully correct, and half as many wrong claims. The work stopped here; the other ideas are kept as possible future work."}, "retrieval-v2"],
 ];
 $("#stagelist").innerHTML = STAGES.map(([n, when, name, gist, more, file]) => `<li><details${n === "11" ? ' class="skipped"' : ""}><summary><span class="when">${when}</span><span class="name">${/^\d/.test(n) ? "Stage " + n : n}: ${name}</span><span class="gist">${gist}</span></summary><div class="more"><dl>${Object.entries(more).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl><a href="stages/${file}.md">The stage file</a></div></details></li>`).join("");
@@ -766,7 +768,7 @@ function hover(host) {
 const BLUE = "var(--text-side)", ORANGE = "var(--graph-side)";
 bars($("#c-recall"), {title: "Finding the evidence", what: "Recall at 10, 48 test questions with an answer", series: [{n: "Recall at 10", c: BLUE}], rows: [["Words only", [44.6]], ["Meaning", [62.1]], ["Both", [60.9]], ["Reranked", [78.9]]]});
 bars($("#c-dev"), {title: "What each part added", what: "Points gained over search by meaning alone. 20 dev questions, Sonnet answering, older scoring", series: [{n: "Points gained", c: BLUE}], rows: [["+ words", [4.7]], ["+ reranker", [15.9]], ["The agent", [23.6]]]});
-bars($("#c-test"), {title: "The release test", what: "Percent of 102 answers, judged by Haiku. Before: average of three runs. After: one run", series: [{n: "Before the last change", c: BLUE}, {n: "After", c: ORANGE}], rows: [["Fully right", [65.2, 66.3]], ["Incomplete", [27.9, 28.7]], ["Wrong claim", [6.9, 5.0]], ["\"Not found\"", [57.9, 23.8]]]});
+bars($("#c-test"), {title: "The harder test", what: "Percent of 102 answers, judged by Haiku. Before: average of three runs. After: one run", series: [{n: "Before the last change", c: BLUE}, {n: "After", c: ORANGE}], rows: [["Fully right", [65.2, 66.3]], ["Incomplete", [27.9, 28.7]], ["Wrong claim", [6.9, 5.0]], ["\"Not found\"", [57.9, 23.8]]]});
 
 /* --- Chapter 3 ----------------------------------------------------------------------------- */
 (() => {

@@ -187,6 +187,16 @@ EXAMPLES = {
     "questions": 102,
     "runs": 1,
     "fully_correct": 0.663,
+    "headline": {
+        "questions": 90,
+        "answer_score": 91.7,
+        "no_wrong_claim": 0.967,
+        "missing_features": 12,
+        "invented": 0,
+        "answered_by": "Claude Haiku 5.5",
+        "judged_by": "Claude Sonnet 5.6",
+        "measured_on": "0.165.2",
+    },
     "examples": [
         example("structural-002", "Which classes build on HTTPBase?", "From the code graph"),
         example("lookup-001", "What happens when validation fails?", "A fact"),

@@ -29,6 +29,7 @@ from pathlib import Path
 from threading import Lock
 from typing import Any
 
+import anthropic
 import yaml
 
 from codegraph.config import get_settings
@@ -209,7 +210,12 @@ def judge(path: Path, tags: list[str], cap: float, model: str | None, dry_run: b
     def tokens(one: Any) -> int:
         request = marker.model.request(j2.JUDGE_V2_SYSTEM, one.render(), j2.JudgeV2Output)
         request.pop("max_tokens")
-        return marker.model.client.messages.count_tokens(**request).input_tokens
+        for _ in range(6):  # free, at most 100 a minute
+            try:
+                return marker.model.client.messages.count_tokens(**request).input_tokens
+            except anthropic.RateLimitError:
+                time.sleep(20)
+        raise SystemExit("the tokens could not be counted: nothing was judged")
 
     def worst(some: list[Any]) -> float:
         """No prompt cache, long replies, and one answer in twenty asked twice (3 of 93 were)."""

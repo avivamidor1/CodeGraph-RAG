@@ -171,7 +171,7 @@ The same is at `/admin` in the UI, for the signed-in admin.
 
 **The UI's side:** sign-in needs `UI_STORAGE_SECRET`, which signs the cookie that names a visitor's storage; their session is kept there, on the UI's disk (`NICEGUI_STORAGE_PATH`), never in the browser. Behind a proxy with HTTPS, set `UI_SECURE_COOKIE=on` and `UI_CLIENT_IP_HEADER` to the header the proxy writes the visitor's address in. Leave that empty with no proxy: a visitor could write the header themself.
 
-**Selected examples:** visitors who have not signed in see six unedited answers of the final release run, labelled as selected. They are in `src/codegraph/api/examples.json`, written by `uv run codegraph serve examples` (free) from the run named in `codegraph.api.examples`. After a new release run, point `RUN_PATH` at it and run the command again; a test fails while the two differ.
+**Selected examples:** visitors who have not signed in see the headline and six unedited answers of the final release run, labelled as chosen from the best. The headline is worked out from the saved run of 90 common questions (`HEADLINE_RUN`). Its link goes to `UI_RESULTS_URL`: while the repository is private a visitor gets a 404 there, so set it empty on the `ui` service to hide the link. They are in `src/codegraph/api/examples.json`, written by `uv run codegraph serve examples` (free) from the run named in `codegraph.api.examples`. After a new release run, point `RUN_PATH` at it and run the command again; a test fails while the two differ.
 
 At most `APP_MAX_USERS` users have a place, the admin not counted. The command needs the store to exist already: start the API once first.
 

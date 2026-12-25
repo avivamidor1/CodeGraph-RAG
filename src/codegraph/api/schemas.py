@@ -244,6 +244,24 @@ class Example(BaseModel):
     sources: list[SourceSlice] = Field(description="The cited lines, one per citation, in order.")
 
 
+class Headline(BaseModel):
+    """What the project says about its own answers: one run of 90 common developer questions."""
+
+    model_config = _OUT
+
+    questions: int
+    answer_score: float = Field(
+        description="0 to 100, the average over the questions: the share of the needed facts an "
+        "answer states, halved if it has a wrong claim, 0 if it invents a feature."
+    )
+    no_wrong_claim: float = Field(description="Share of answers with no wrong claim found, 0 to 1.")
+    missing_features: int = Field(description="Questions about a feature that does not exist.")
+    invented: int = Field(description="Answers to those that treat the feature as real.")
+    answered_by: str
+    judged_by: str
+    measured_on: str = Field(description="The FastAPI release.")
+
+
 class Examples(BaseModel):
     model_config = _OUT
 
@@ -253,6 +271,7 @@ class Examples(BaseModel):
     fully_correct: float = Field(
         description="The share of answers judged fully correct, 0 to 1: the average of the runs."
     )
+    headline: Headline
     examples: list[Example]
 
 

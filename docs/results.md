@@ -7,11 +7,41 @@ Every number here comes from a run file committed in [evals/](../evals/) or from
 **How to read them.** Scores are percentages, and brackets hold a 95% interval. **The scoring changed in December 2026** ([Eval 2](stages/eval-02-honest-scoring.md)). The release test below uses the new one. Older experiments used the share of needed facts an answer covers, which hid incomplete answers and wrong claims. For those, this page gives only differences between two systems, marked "older scoring". The two scorings are not comparable.
 
 ## In short
-- **On the 102 cases of the release test: an average answer score of 84 out of 100, no wrong claim found in 95% of the answers, and no invented feature** in the 20 questions about things FastAPI does not have. That is by Claude Haiku 5.5. **The stricter Claude Sonnet 5.6 gave the same answers 80 out of 100, and found no wrong claim in 88%.**
-- **Fully correct: 66.3% by Haiku, 60.8% by Sonnet.** The goal was 75%, and it was missed.
-- **The last change to the agent clearly improved one thing:** unneeded "not found" remarks fell from 57.9% of answers to 23.8%. Halving the wrong claims was also a goal, and it was missed too. [What was changed, and why it stopped there](#the-last-change-to-the-agent).
+- **The headline, on 90 common developer questions: an average answer score of 92 out of 100, no wrong claim found in 97% of the answers, and no invented feature** in the 12 questions about things FastAPI does not have. Claude Haiku 5.5 answered, and Claude Sonnet 5.6 judged. [The run in full](#90-common-questions).
+- **On the 50 of them that no older test set of the project overlaps:** 91 out of 100.
+- **A harder test of 102 cases scores lower:** 80 out of 100 by Sonnet and 84 by Haiku, with no wrong claim found in 88% and 95%. [The harder test](#the-harder-test-102-cases).
+- **Two goals on the harder test were missed:** 75% fully correct (it is 60.8% by Sonnet, 66.3% by Haiku), and half as many wrong claims.
+- **No person has reviewed the grades,** and each of these numbers comes from one run.
 - **An earlier version of the agent beat one search** with the same answer model on 50 held-out questions: 75.5% fully correct against 63.3, +12.2 [+2.0, +22.4].
 - **A question costs about half a cent.** A typical one took 8.8 seconds, measured on an earlier version with nothing cached ([Cost and time](#cost-and-time)).
+
+## 90 common questions
+One run on 25 December 2026 of the final agent, exactly as it runs on the live site, on FastAPI 0.165.2, with nothing cached. **The plan was committed before the run, with the promise to publish whatever came out.** Haiku 5.5 answered and Sonnet 5.6 judged, by the rules explained [below](#the-harder-test-102-cases).
+
+| | All 90 | The 50 new questions |
+|---|---|---|
+| **Answer score** (out of 100) | **91.7** [86, 97] | **91.0** [82, 98] |
+| **No wrong claim found** | **96.7%** (87) | 94.0% (47) |
+| **Fully correct** | 91.1% (82) [84, 97] | 90.0% (45) [80, 98] |
+| **Incomplete** | 5.6% (5) | 4.0% (2) |
+| **Has a wrong claim** | 3.3% (3) [0, 8] | 6.0% (3) [0, 14] |
+| **Unneeded "not found"** | 15.6% (14) [9, 23] | 16.0% (8) [6, 26] |
+| **Invented features** | 0 of 12 | 0 of 6 |
+
+| By category | Questions | Answer score | No wrong claim found | Fully correct | Incomplete | Unneeded "not found" |
+|---|---|---|---|---|---|---|
+| Lookup | 34 | 97.1 | 34 | 33 | 1 | 3 |
+| Multi-hop | 22 | 95.5 | 22 | 21 | 1 | 8 |
+| Conversation | 22 | 93.2 | 20 | 20 | 0 | 1 |
+| Missing features | 12 | 66.7 | 11 | 8 | 3 | 2 |
+
+- **The questions:** 34 single facts, 22 that need several pieces, 22 follow-ups and 12 about features that do not exist. A Claude session that did not know this system wrote them, and a second one checked them, mostly by running code. **40 of the 90 overlap with the project's older test and development sets, so this is not an unseen set.**
+- **Missing features are the weak spot.** It invented none, but four of the 12 answers did not say clearly that the thing does not exist. Two of those four trace back to the live site not having [the names of Starlette and Pydantic](#the-last-change-to-the-agent): one of them wrongly suggested that a method comes from Starlette.
+- **Sonnet misses some wrong claims too:** in a graded sample it found 3 of 5 such answers. So 97% is what the judge found, and not the share of answers that are right.
+- **The reference answers behind the 8 answers that were not fully correct** were checked again on FastAPI 0.165.2, and all of them hold.
+- **Cost:** $1.38, of which $0.41 for the 90 answers.
+
+The questions, the plan, every answer and every mark: [evals/fastapi-0124309/typical](../evals/fastapi-0124309/typical/README.md).
 
 ## The questions
 
@@ -21,20 +51,22 @@ Every number here comes from a run file committed in [evals/](../evals/) or from
 | v1 test | 50 | Claude | Held out from tuning, used to compare final versions |
 | Verified set | 20 | Outside the project | Held out, never edited |
 | Conversations | 33 dialogues | Claude, reviewed by the project's owner | Follow-ups, built on dev questions |
-| **Release test, v2** | **102 cases** | 43 v1 test, 20 verified, 25 dialogues, 14 questions about missing features | What the scores above are measured on |
+| **Common questions** | **90** | A Claude session that did not know this system. 40 overlap with the sets above | The headline. Asked once |
+| **Release test, v2** | **102 cases** | 43 v1 test, 20 verified, 25 dialogues, 14 questions about missing features | The harder test, and the one CI checks |
 | New questions, December 2026 | 36 | A Claude session that had seen earlier results | One comparison of the old and the new agent. Kept outside this repository |
 
 Each question names the code that proves its answer, and has a list of facts a right answer must contain. A judge model marks each fact as stated, missing or contradicted. **Evidence** is the share of the needed code the agent found, checked by ordinary code. The [guide](../evals/README.md) has the details.
 
-**The release test is hard on purpose.** 82 of its 102 cases have an answer, and for 40 of those the needed evidence lies in two or more files. 77 of the 102 need at least two separate facts, and 45 need three or more. 20 ask about a feature that does not exist. 15 are follow-ups that make no sense alone.
+**The 102-case release test is hard on purpose.** 82 of its 102 cases have an answer, and for 40 of those the needed evidence lies in two or more files. 77 of the 102 need at least two separate facts, and 45 need three or more. 20 ask about a feature that does not exist. 15 are follow-ups that make no sense alone.
 
-## The release test
+## The harder test: 102 cases
 **After** is one run of the final agent on 25 December 2026. **Before** is the agent of 24 December: three runs for Haiku, and the first of them for Sonnet. Nothing was cached, and the judge's rules are `judge-v2.1` throughout.
 
+The words mean the same in every test on this page:
 - **Answer score:** the share of the essential facts stated, halved if the answer has a wrong claim, and 0 if it invents a feature. **A new metric,** added in the last stage. It is not an improvement of the system.
 - **Fully correct:** every essential fact is stated and nothing in the answer is wrong.
 - **Incomplete:** nothing is wrong, but an essential fact is missing. These two and the next add up to 100.
-- **Has a wrong claim:** at least one claim that the reference or the code proves wrong. **Haiku misses many:** in a graded sample it found 2 of 5 such answers.
+- **Has a wrong claim:** at least one claim that the reference or the code proves wrong. **Both judges miss some:** in a graded sample Haiku found 2 of 5 such answers, and Sonnet 3.
 - **Unneeded "not found":** the answer says something was not found although it states it, had it in front of it, or was not asked for it.
 - **Completeness:** the share of all listed facts stated, supporting ones included.
 
@@ -90,7 +122,7 @@ December 2026, the project's last stage. The [full record](stages/retrieval-v2.m
 
 **Why we stopped.** The new agent was not worse anywhere we could show, and clearly better in one way. The other planned fixes (R3 to R9) would each have needed their own paid test, with gains too small to measure reliably on 102 questions. They are listed as possible future work.
 
-**One thing the live site does not have.** The lookup can also use a file with the names that Starlette and Pydantic define. The final test used it, and the live site does not. There, an invented method on the app is no longer ruled out: the answer says that it "may come from" Starlette. Nothing about FastAPI's own names changes. The lookup's result differs for 3 of the 102 questions and for none of the 36.
+**One thing the live site does not have.** The lookup can also use a file with the names that Starlette and Pydantic define. The final test used it, and the live site does not. There, an invented method on the app is no longer ruled out: the answer says that it "may come from" Starlette. Nothing about FastAPI's own names changes. The lookup's result differs for 3 of the 102 questions, for none of the 36, and for 4 of the 90 common ones. **It cost two answers there:** two missing features that the file would have ruled out were not.
 
 **Chunking, embeddings, search and the code graph did not change.** Neither did choosing a search, grading what it finds, or follow-up questions. The live index needs no rebuild. The lookup only reads the code graph.
 
@@ -238,7 +270,8 @@ Every update equalled the rebuild exactly. Details: [Stage 9](stages/stage-09-in
 - **Claude did much of the other checking.** It labeled the graph sample, and Claude models write and judge the answers. In the release test one model, Haiku 5.5, does both; Sonnet 5.6 judged the same answers as a check. The checks from outside are the verified set, the comparison with FastAPI running, and the owner's own grading.
 - **The judge** was compared with 48 answers **graded by Claude with code checks; human review pending**. Haiku agreed on 93.6% of fully-correct verdicts and Sonnet on 91.5%, but Haiku found only 2 of the 5 answers with a wrong claim, and Sonnet 3. The choice of judge is provisional until the owner has graded 12 of them blind.
 - **One codebase.** A test on a second repository was planned and skipped, so nothing shows that these scores carry over.
-- **The final agent was tested in one run.** One run can be 5 points off on fully correct answers, and more in a single category.
+- **Every test of the final agent is one run.** One run can be 5 points off on fully correct answers, and more in a single category.
+- **The 90 common questions are not unseen:** 40 overlap with older sets. The other 50 score about the same (91.0 against 91.7).
 - **The 36 new questions are a weak check:** few, one run, judged by Haiku only, and written by a Claude session that had seen earlier results.
 - **The final run could look names up in Starlette and Pydantic, and the live site cannot** ([what that changes](#the-last-change-to-the-agent)).
 - **The new questions are not blind.** Claude wrote them after seeing where this system fails, though without looking at its answers to them.
@@ -246,10 +279,11 @@ Every update equalled the rebuild exactly. Details: [Stage 9](stages/stage-09-in
 
 ## Reproduce it
 ```bash
-uv run codegraph eval gate                          # check the committed release run (free)
+uv run codegraph eval gate                          # check the committed run of the harder test (free)
 uv run codegraph eval retrieval-table --split test  # the search table, from its run files (free)
 uv run python scripts/estimate_uncached.py          # what cached runs would cost uncached (free)
-uv run codegraph eval release-baseline release-v2-final --name release-v2-final   # the final run, by Haiku (free)
+uv run python scripts/heldout.py report evals/fastapi-0124309/typical/typical-v1.yaml --tags live --model claude-sonnet-5-6   # the headline (free)
+uv run codegraph eval release-baseline release-v2-final --name release-v2-final   # the harder test, by Haiku (free)
 uv run codegraph eval release-compare --before release-v2-baseline-1 release-v2-baseline-2 release-v2-baseline-3 --after release-v2-final   # before and after (free)
 uv run codegraph eval release --set v2 --no-cache --dry-run             # price a new run
 ```

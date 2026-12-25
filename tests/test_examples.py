@@ -7,8 +7,11 @@ import pytest
 from codegraph.api.examples import (
     CHOSEN,
     EXAMPLES_PATH,
+    HEADLINE_JUDGMENTS,
+    HEADLINE_RUN,
     JUDGMENTS_PATHS,
     RUN_PATH,
+    build_headline,
     load_examples,
     render,
 )
@@ -50,6 +53,21 @@ def test_the_examples_are_the_runs_answers_unchanged() -> None:
         assert [c.text for c in answer.citations] == [
             c["text"] for c in record["answer"]["citations"]
         ]
+
+
+def test_the_headline_is_the_saved_run_of_common_questions() -> None:
+    run = json.loads(HEADLINE_RUN.read_text(encoding="utf-8"))
+    judgments = json.loads(HEADLINE_JUDGMENTS.read_text(encoding="utf-8"))
+    headline = load_examples().headline
+    assert headline == build_headline(run, judgments, "0.165.2")
+    assert (headline.questions, headline.answer_score, headline.no_wrong_claim) == (90, 91.7, 0.967)
+    assert (headline.missing_features, headline.invented) == (12, 0)
+    assert (headline.answered_by, headline.judged_by) == ("Claude Haiku 5.5", "Claude Sonnet 5.6")
+    assert run["names_file"] is False and run["cache"] is False  # as the live site runs
+    with pytest.raises(ValueError, match="another question file"):
+        build_headline(run, {**judgments, "file_sha256": "x"}, "0.165.2")
+    with pytest.raises(ValueError, match="not judged whole"):
+        build_headline(run, {**judgments, "rows": judgments["rows"][1:]}, "0.165.2")
 
 
 def test_each_citation_has_its_lines_and_nothing_private_is_left() -> None:

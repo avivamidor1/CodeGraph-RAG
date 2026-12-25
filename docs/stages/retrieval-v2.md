@@ -667,6 +667,15 @@ One run each, uncached, at the same time; Haiku judged all 72 answers, none unsc
 - **Missing features: more bare refusals,** four of six against three. They count as right, but help less.
 - **The references hold:** the behaviour behind 26 of the 36 was run on 0.165.2, and every one matched. No person has reviewed the file.
 
+## The headline run: 90 common questions (2026-12-25, $1.38)
+The user's file `typical-v1`, now in [evals/fastapi-0124309/typical](../../evals/fastapi-0124309/typical/README.md) with the plan, which was committed before the first paid call. The frozen agent, **without the names file, as on the live site**; every cache off; one run; Sonnet 5.6 as the only judge.
+
+**Answer score 91.7 of 100; no wrong claim found in 87 of 90 answers; no invented feature in 12.** Fully correct 82, incomplete 5, unneeded "not found" 14. The 50 questions that overlap with no older set: 91.0, no wrong claim found in 47. All tables: [results](../results.md#90-common-questions).
+
+**The names file would probably have helped in two of the 12 missing-feature answers.** Without it, one refusal says that `exception_handler` "appears to come from" Starlette's router, which is false, and one answer cannot rule out `UploadFile.save()`. With the file the lookup finds both absent. The user's decision to skip it stands; this is what it costs.
+
+**The references behind the 8 answers that were not fully correct were run on 0.165.2, and all hold.**
+
 ## Leaving out the names file
 **Nothing breaks, and no fact about FastAPI's own names is lost.** What is lost concerns names from Starlette and Pydantic, checked on all 2,062 of their real public names:
 
@@ -690,7 +699,7 @@ The names file is left out, so the merge is the whole deployment: no new archive
 **Check the live site**
 1. Railway → `codegraph-demo`: the new deployments of `api` and `ui` are **Active**.
 2. `https://codegraph.autofiy.app/status` says `"state":"ready"` and names the release served before.
-3. The landing page, in a private window, says "Selected examples" and "66% were"; one opens, and so does one of its citations.
+3. The landing page, in a private window, shows "92 / 100", "97%" and "0", and under "Selected examples" the words "chosen from the best answers, not typical ones". One example opens, and so does one of its citations. While the repository is private, "Full results" leads visitors to a 404: make the repository public, or set `UI_RESULTS_URL` empty on Railway's `ui`.
 4. Signed in, two questions (about one cent). "What does `APIRouter(version="2")` do?" must say that there is no such parameter. "Which functions call `solve_dependencies`?" gives a cited list.
 5. The next morning, the nightly update is green in GitHub's Actions.
 
@@ -716,6 +725,7 @@ The names file is left out, so the merge is the whole deployment: no new archive
 | RV.12 ✅ | The answer score | A new metric from the saved marks; the formula is the user's, fixed before the experiment's results | medium |
 | RV.13 ✅ | Final check | $2.33; the gate passes. One uncached run of release-v2 on the frozen agent, both judges, cap $2.45; compared with the baseline | medium |
 | RV.14 ✅ | Held-out questions | $0.40; 34 of 36 fully correct against 29; the user's rule is met: good to merge | medium |
+| RV.16 ✅ | The headline run | 90 common questions, $1.38 of a separate $2.50 cap; the one number on the README and the landing page | medium |
 | RV.15 ✅ | Docs, landing page and pull request | All describe the final agent; the names file is skipped; the user merges | medium |
 
 ## Ledger
@@ -734,4 +744,5 @@ The names file is left out, so the merge is the whole deployment: no new archive
 | The answer-model experiment | $1.877 |
 | The final check | $2.328 |
 | The held-out run | $0.404 |
-| **Total** | **$5.451** ($0.263 for R1, $0.577 for R2, $1.877 for the experiment, $2.328 for the final check, $0.404 for the held-out run; the last three count against the $5, which leaves $0.39) |
+| The headline run, on its own cap of $2.50 | $1.380 |
+| **Total** | **$6.831** ($0.263 for R1, $0.577 for R2, $1.877 for the experiment, $2.328 for the final check, $0.404 for the held-out run; those three count against the $5; $1.380 for the headline run has its own cap) |
