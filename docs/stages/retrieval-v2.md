@@ -1,6 +1,6 @@
 # retrieval-v2: more complete answers, fewer wrong claims
 
-**Status:** Phase 1 (diagnosis) done, 2026-12-24. The plan is approved in this order: **R1, R2, R3, R5, then stop and re-estimate** before R4 and R6 to R9. Each fix and its paid run is approved on its own. R1 is done and kept. **R2 is measured and not accepted yet** (2026-12-25): its wrong refusal sentence is corrected and judged again, and its new wrong claims are traced ("R2: the new wrong claims"). A small change is proposed and waits for the user.
+**Status: closed (the user, 2026-12-25).** R1 and R2 are kept and the agent is frozen at `58d3c6e`. The gate passes on the final run, and the held-out check meets the user's rule. Halving the wrong claims and 75% fully correct were not achieved. R3 to R9 and the names file are possible future work. **A short version for new readers:** [the last change to the agent](../results.md#the-last-change-to-the-agent). The rest of this file is the record as it was written, step by step.
 
 ## Goals, in the user's order
 | # | Goal | Baseline (release-v2, 102 cases) |
@@ -531,9 +531,9 @@ Files: `evals/fastapi-0124309/retrieval-v2/model-experiment/` (answers, judgment
 - **Settings:** the defaults; Haiku 5.5 answers; answer prompt v6.
 - **The names file** it reads, `data/graph/fastapi-0124309.dependencies.json` (built, not in git): SHA-256 `d43e8d447d802d5cb5bf486995b9027ddccb0b249dc7dc2f8fce4d63ed653853`.
 
-**Possible future work, not done here: R3 to R9** (see "Proposed fixes"), and what R1 left open: its remaining unneeded remarks and the "partial" badge.
+**Possible future work, not done here:** R3 to R9 (see "Proposed fixes"); what R1 left open, its remaining unneeded remarks and the "partial" badge; and **the names file on the live site** (the user, 2026-12-25: skipped). It needs code in `codegraph.serving.bundle` to build, list and check it, and the nightly update to carry it.
 
-**Halving the wrong claims (goal 2) was not achieved,** unless the final check below shows otherwise. On the experiment's hard panel, R2 left them level: 9 of 60 answers before and after.
+**Halving the wrong claims (goal 2) was not achieved,** and the final check below did not change that. On the experiment's hard panel, R2 left them level: 9 of 60 answers before and after.
 
 ## The answer score (a new metric, 2026-12-25)
 **The formula is the user's, fixed before the experiment's results:** the essential points an answer states, out of all of them; halved if it has at least one wrong claim; 0 if it invents a feature; averaged over all cases. Supporting points and citations do not count. **It is a new way of measuring, not an improvement of the system,** and "fully correct" stays as it was. The reports always show both, with the split.
@@ -680,42 +680,23 @@ One run each, uncached, at the same time; Haiku judged all 72 answers, none unsc
 - **How often it matters:** the lookup differs on 3 of the 102 release questions and on none of the 36 held-out ones. So the measured results nearly describe an agent without the file, though not exactly.
 - **What is saved:** the bundle change, a new archive, a switch of the pin, and the nightly update's part in it. Steps 1 (bundle code) and 4 below fall away.
 
-## What the docs and the landing page still say about the old agent
-| Where | What |
-|---|---|
-| `README.md`, "Does it work?" | The table and its date; the range of the three runs; "needless not found". The comparison with one search was made on the Stage 8 agent: keep it, and say so. Cost and time were measured on the old agent |
-| `docs/results.md` | "In short", "The release test" and "Reproduce it"; the same note on "The agent against one search" and "Cost and time"; in "How far to trust this", the held-out set and one final run instead of three |
-| `docs/architecture.md`, "The agent" | `generate` now looks up the question's names in the code graph; `partial` no longer always says what is missing; `refused` is no longer one fixed sentence but one of four, by what the lookup knows |
-| `docs/project-walkthrough.html` | The same numbers, and the same meaning of `partial` and `refused` |
-| `docs/serving.md` | If the file is left out: one line saying so under "what is not production" |
-| **Landing page, recorded answers** (`src/codegraph/api/examples.json`) | Six answers of the old agent. **Three of the six cases are no longer fully correct** in the final run, so `serve examples` would refuse: three new ones must be chosen (59 cases are right by both judges) |
-| **Landing page, the sentence above them** (`ui/src/codegraph_ui/landing.py:97`) | "evaluation of 2026-12-24 ... asked 3 times, and on average 65% of the answers were". The date and share come from `examples.json`; with one run, "asked 1 times" needs new wording |
-
 ## The pull request and the deployment
-**Nothing below is done.** The live site keeps the old agent until the merge.
+The names file is left out, so the merge is the whole deployment: no new archive, no changed variable, no index rebuild, no database migration. The docs and the landing page describe the final agent; the page's six examples are unedited answers of `release-v2-final`.
 
-**1. Still to prepare (free, needs approval)**
-- **Bundle code: no bundle can hold the names file today, and the nightly update would drop it.** `write_bundle` has to build it from the served release's own `uv.lock`, write it as `dependencies.json` and list it with its SHA-256 in the manifest; `load_bundle` checks it; a small command adds it to an archive that exists. A bundle without it still loads. This touches `codegraph.serving` only, not the agent.
-- **Public docs:** README, `docs/results.md`, `docs/architecture.md` and the walkthrough still give the old agent's numbers.
-- **The landing page's six recorded answers** and its 65.2% are the old agent's: `codegraph serve examples` can write them from the final run (free).
+**Merge**
+1. The user reviews the pull request. Every check must be green: `api` does not wait for CI. Not around 05:07 Israel time, when the nightly update runs.
+2. **Merge pull request** on GitHub. Railway then deploys `api`, `ui` and `db-backup` from `main`. The API is away for a moment, and everyone is signed out.
 
-**2. The pull request**
-1. `git push -u origin retrieval-v2`
-2. `gh pr create --base main --head retrieval-v2`
-3. Wait until every check is green, then the user reviews and merges. `api` does not wait for CI, so never merge on red, and not around 05:07 Israel time (the nightly update).
+**Check the live site**
+1. Railway → `codegraph-demo`: the new deployments of `api` and `ui` are **Active**.
+2. `https://codegraph.autofiy.app/status` says `"state":"ready"` and names the release served before.
+3. The landing page, in a private window, says "Selected examples" and "66% were"; one opens, and so does one of its citations.
+4. Signed in, two questions (about one cent). "Does `FastAPI(workers=4)` start four processes?" must not treat `workers` as real. "Which functions call `solve_dependencies`?" gives a cited list.
+5. The next morning, the nightly update is green in GitHub's Actions.
 
-**3. The merge deploys** `api`, `ui` and `db-backup`. The API is down for a moment and everyone is signed out. The new agent then runs on the present bundle: names in FastAPI are looked up, and Starlette's and Pydantic's stay "may come from".
-
-**4. The names file, only after step 3 is live** (the code now live refuses a manifest with a new field)
-1. `gh release download index-fastapi-0.168.4 --dir WORK` (or the newer release, if the nightly update has moved on), and check its SHA-256 against Railway's `SERVE_BUNDLE_SHA256`.
-2. Unpack it, add the names with the command from step 1, and pack it: `uv run codegraph serve pack WORK/fastapi-2d6a884 --out codegraph-index-fastapi-0.168.4.tar.gz`. It prints the new SHA-256. **The file must keep this name:** the nightly update reads the release from it.
-3. `gh release create index-fastapi-0.168.4-names codegraph-index-fastapi-0.168.4.tar.gz`
-4. The address: `https://api.github.com/repos/avivamidor1/CodeGraph-RAG/releases/assets/ID`, with the ID from `gh api repos/avivamidor1/CodeGraph-RAG/releases/tags/index-fastapi-0.168.4-names --jq '.assets[0].id'`.
-5. Railway → `codegraph-demo` → `api` → **Variables**: write down the two old values, set `SERVE_BUNDLE_URL` and `SERVE_BUNDLE_SHA256`, **Deploy**. The index is the same, so Qdrant is not restored.
-
-**5. Check:** the site's `/status` says ready and 0.168.4; "What does `WebSocket.iter_json` do?" is answered as Starlette's; "How do I schedule a job with `@app.cron`?" is refused; the next nightly run is green.
-
-**6. Going back:** first put the two old values back and deploy, then redeploy the previous `api` and `ui` deployments in Railway. In the other order the old code refuses the new archive.
+**Roll back**
+1. Railway → `api` → **Deployments** → the last one before the merge → **Rollback**. The same for `ui`. The index and the database need nothing.
+2. Then **Revert** on the merged pull request, and merge that one too: otherwise the next push to `main` deploys the new agent again.
 
 ## Sub-tasks
 | # | Sub-task | Details | Effort |
@@ -735,7 +716,7 @@ One run each, uncached, at the same time; Haiku judged all 72 answers, none unsc
 | RV.12 ✅ | The answer score | A new metric from the saved marks; the formula is the user's, fixed before the experiment's results | medium |
 | RV.13 ✅ | Final check | $2.33; the gate passes. One uncached run of release-v2 on the frozen agent, both judges, cap $2.45; compared with the baseline | medium |
 | RV.14 ✅ | Held-out questions | $0.40; 34 of 36 fully correct against 29; the user's rule is met: good to merge | medium |
-| RV.15 | Pull request and deployment | Steps above; the bundle code is still to be written; nothing pushed before the user says so | medium |
+| RV.15 ✅ | Docs, landing page and pull request | All describe the final agent; the names file is skipped; the user merges | medium |
 
 ## Ledger
 | Spent | |

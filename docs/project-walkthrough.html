@@ -211,7 +211,7 @@ button:disabled { opacity: .4; cursor: default; }
     <figure class="chart" id="c-dev" style="margin:0"></figure>
     <figure class="chart" id="c-test" style="margin:0"></figure>
   </div>
-  <p>The middle chart rests on only 20 questions and an older scoring, so read its direction and not its decimals. The right-hand chart is the one to quote: 102 questions, three runs, nothing cached, judged by Claude Haiku. The stricter Claude Sonnet, on the first run, found 59.8% fully correct and a wrong claim in 16.7% of the answers, not 6.9%. On 50 held-back questions, scored the new way by Haiku, the agent got 75.5% fully correct and one plain search 63.3%: 12.2 points more (95% interval 2.0 to 22.4). It also added a needless “not found” to 46.9% of its answers, against 14.3%.</p>
+  <p>The middle chart rests on only 20 questions and an older scoring, so read its direction and not its decimals. The right-hand chart is the one to quote: 102 questions, nothing cached, judged by Claude Haiku. It shows the agent before and after its last change. The stricter Claude Sonnet found 60.8% fully correct and a wrong claim in 11.8% of the new answers, not 5.0%. <strong>Only the drop in needless “not found” is a clear improvement.</strong> An earlier version of the agent was also compared with one plain search: on 50 held-back questions, scored the new way by Haiku, the agent got 75.5% fully correct and the search 63.3%: 12.2 points more (95% interval 2.0 to 22.4).</p>
   <p class="sources">Run files: <code>evals/fastapi-0124309/results/</code>. Tables and intervals: <a href="stages/stage-03-hybrid-retrieval.md">Stage 3</a> and <a href="stages/stage-08-full-evaluation.md">Stage 8</a>. D* costs and times are left out here because those runs were partly cached; see "Facts" in the <a href="stages/stage-13-documentation.md">Stage 13 file</a>.</p>
 </section>
 
@@ -298,11 +298,11 @@ button:disabled { opacity: .4; cursor: default; }
 
 <section id="question" data-title="One question, start to end">
   <h2>One question, start to end</h2>
-  <p>This is a real question from the release evaluation, with what the agent really did at each step. It was chosen because it passes through every part of the agent: both searches, a second try, a rejected draft and a correction. Most questions take a shorter path.</p>
+  <p>This is a real question from the release evaluation, with what the agent really did at each step. An earlier version answered it, from before the last change; the steps are the same today. It was chosen because it passes through every part of the agent: both searches, a second try, a rejected draft and a correction. Most questions take a shorter path.</p>
   <div class="figure" id="fig-q"><div class="path" role="group" aria-label="Steps of the run"></div><div class="stepbody" aria-live="polite"></div><div class="stepnav"><button type="button" data-go="-1">Previous</button><button type="button" data-go="1">Next</button></div></div>
   <h3>What this run teaches</h3>
   <ul>
-    <li><strong>The judge gave it full marks, and the agent still doubted itself.</strong> The answer covers all three facts the question needs. The agent labeled it <code>partial</code> because the grader's confidence was 0.89 and the bar is 0.90. That caution is common: in the three baseline runs of the release test, 194 of 306 answers are labeled partial. 55% of those are fully correct, against 84% of the ones labeled <code>answered</code>, so the label means something, but more than half of the partial answers needed no such warning.</li>
+    <li><strong>The judge gave it full marks, and the agent still doubted itself.</strong> The answer covers all three facts the question needs. The agent labeled it <code>partial</code> because the grader's confidence was 0.89 and the bar is 0.90. That caution is common: in the final run of the release test, 62 of 102 answers are labeled partial. 34 of the 61 that could be scored are fully correct, against 27 of the 31 labeled <code>answered</code>, so the label means something, but more than half of the partial answers needed no such warning.</li>
     <li><strong>Here, the second round did not help.</strong> All three needed pieces were in hand after the first. The second round brought in new code, and the limit of 20 pushed out part 1 of <code>solve_dependencies</code>. That part holds the recursive call at line 723, which is exactly what the final answer says it could not find. Over all the tuning questions one retry is still worth having: without it, correctness fell by 11 points.</li>
     <li><strong>The correction fixed a file name, not a fact.</strong> The first draft was right, but cited <code>utils.py</code> instead of the full path. Of the 15 answers revised in that run, 3 were sent back for this alone. Here that cost four seconds and more than a quarter of the question's price, so accepting a short name when only one file fits would be a cheap improvement.</li>
     <li><strong>The pinned piece made no difference.</strong> This is the only question in the run where the code graph rescued a cut chunk. The grader then called that chunk only partly useful, and both pieces it connected irrelevant.</li>
@@ -324,6 +324,7 @@ button:disabled { opacity: .4; cursor: default; }
       <tr><th>Which graph lookups to make</th><td>Claude Haiku</td><td>Runs them itself, skips repeats, and returns bad arguments to be corrected</td></tr>
       <tr><th>What each piece of code is worth, and whether it is enough</th><td>Jev</td><td>Drops the irrelevant pieces, then compares the confidence with 0.90</td></tr>
       <tr><th>A better search</th><td>Claude Haiku</td><td>Runs it and adds the results to what was already found</td></tr>
+      <tr><th>Whether a name in the question exists</th><td>Code, from the code graph</td><td>Tells the answer model what does not exist, so that it can say so plainly</td></tr>
       <tr><th>The answer</th><td>Claude Haiku</td><td>Checks that each citation points at lines the model was really shown</td></tr>
       <tr><th>Whether each sentence is supported</th><td>Jev</td><td>Sends the answer back once if any sentence, or any citation, fails</td></tr>
     </tbody>
@@ -344,8 +345,8 @@ button:disabled { opacity: .4; cursor: default; }
   <h3>The three kinds of answer</h3>
   <ul>
     <li><strong>answered</strong>: the grader was confident enough that the code found covers the question.</li>
-    <li><strong>partial</strong>: it was not, but something relevant was found. The answer says what it could not find.</li>
-    <li><strong>refused</strong>: nothing relevant was found. The reply is one fixed sentence, written without a model, so there is nothing to make up.</li>
+    <li><strong>partial</strong>: it was not, but something relevant was found. The answer says what it could not find only when a part of the question is still open. Until December 2026 it always had to, and more than half of all answers carried a needless “not found”.</li>
+    <li><strong>refused</strong>: nothing relevant was found. The reply is fixed text, written without a model, so there is nothing to make up. When the question names something that may belong to another library, the text says so instead of denying it.</li>
   </ul>
   <h3>When something breaks</h3>
   <p>The rule is to carry on more cautiously where that is safe, to record it, and to stop where it is not.</p>
@@ -379,6 +380,7 @@ button:disabled { opacity: .4; cursor: default; }
       <tr><th>Conversations</th><td class="num">33</td><td>Follow-up questions. Built on tuning questions, so they catch breakage but do not prove quality</td><td class="num">15</td></tr>
       <tr><th>New in the second release test</th><td class="num">24</td><td>14 questions about features FastAPI does not have, and 10 conversations on questions no other set uses</td><td class="num">24</td></tr>
       <tr><th>Release test</th><td class="num">102</td><td>The mix of the above that the scores on this page come from</td><td class="num">102</td></tr>
+      <tr><th>New questions, December 2026</th><td class="num">36</td><td>Used once, to compare the old and the new agent: 29 and 34 fully correct. Written by a Claude session that had seen earlier results, so a weak check</td><td class="num">0</td></tr>
     </tbody>
   </table></div>
   <h3>What is scored</h3>
@@ -388,6 +390,7 @@ button:disabled { opacity: .4; cursor: default; }
     <li><strong>Completeness.</strong> The share of all the listed facts that the answer states.</li>
     <li><strong>Wrong claims.</strong> Whether the answer says anything that the reference or the code proves wrong.</li>
     <li><strong>Unneeded "not found".</strong> Whether it says it could not find something that it had, or that nobody asked for.</li>
+    <li><strong>Answer score.</strong> The share of the needed facts that the answer states, halved if it makes a wrong claim, and 0 if it invents a feature. It was added at the end: a new way of measuring, not a better system. The final run scores 84 out of 100 by Haiku and 80 by Sonnet.</li>
     <li><strong>An older score</strong> gave only the share of needed facts covered. It hid incomplete answers and wrong claims, so it was replaced in December 2026. Where this page still compares two systems by it, it says so and gives only the difference.</li>
   </ul>
   <h3>Can the judge be trusted?</h3>
@@ -406,13 +409,13 @@ button:disabled { opacity: .4; cursor: default; }
     </tbody>
   </table></div>
   <h3>The gate</h3>
-  <p>CI cannot run the agent: that needs keys and costs money. So the result of a run is saved in the repository, and CI asks two questions about it. <strong>Is it a run of this code?</strong> The saved run records its prompts, settings, models and dataset, and any difference fails the build. <strong>Is it good enough?</strong> Every ability has its own minimum, set at the measured level minus the usual wobble between runs. In practice, a change to the agent cannot be merged until a new run has passed. The minimums come from the three baseline runs of the second release test. One rule needs no margin: no invented feature, in any answer.</p>
+  <p>CI cannot run the agent: that needs keys and costs money. So the result of a run is saved in the repository, and CI asks two questions about it. <strong>Is it a run of this code?</strong> The saved run records its prompts, settings, models and dataset, and any difference fails the build. <strong>Is it good enough?</strong> Every ability has its own minimum, set at the measured level minus the usual wobble between runs. In practice, a change to the agent cannot be merged until a new run has passed. The minimums come from the three earlier runs of the second release test, and did not move when the agent changed. One rule needs no margin: no invented feature, in any answer.</p>
   <p><strong>The gate catches only large drops.</strong> A real loss of 10 points still passes about half the time, because one run can be that far off by chance. To judge a change, compare the same cases before and after it.</p>
   <div class="gate"><figure class="chart" id="c-gate"></figure></div>
   <h3>What these numbers cannot tell you</h3>
   <ul>
     <li><strong>Whether it works on other code.</strong> Everything is measured on FastAPI. The test on a second library was skipped.</li>
-    <li><strong>Small differences.</strong> Three runs of the same agent gave 60.4%, 65.7% and 69.6% fully correct answers. One run can be five points off the average, so a change of a few points means nothing.</li>
+    <li><strong>Small differences.</strong> Three runs of the same earlier agent gave 60.4%, 65.7% and 69.6% fully correct answers. One run can be five points off the average, so a change of a few points means nothing. The final agent has one run.</li>
     <li><strong>How it behaves under load,</strong> or whether the API gives the same scores as the agent alone. Those runs were put off.</li>
   </ul>
   <p class="sources">The guide to the questions: <a href="../evals/README.md"><code>evals/README.md</code></a>. The minimums: <a href="../evals/fastapi-0124309/gate.yaml"><code>gate.yaml</code></a>. How the release test was put together: <a href="stages/eval-01-release-dataset.md">Eval 1</a>.</p>
@@ -596,7 +599,7 @@ const chapterLink = c => c && document.getElementById(c) ? ` <a href="#${c}">Rea
 /* --- Chapter 1 ----------------------------------------------------------------------------- */
 const PARTS = {
   source: {t: "FastAPI's source", c: "", at: [20, 88, 150, 66], s: {all: ["library, tests, docs"], local: ["pinned to 0.165.2"], prod: ["newest release"]}, ch: "ingestion",
-    d: "The code the questions are about. The evaluation is pinned to release 0.165.2 so that scores stay comparable. The live site follows FastAPI's new releases and served 0.168.4 on 24 December 2026.", code: "codegraph.ingestion.repo"},
+    d: "The code the questions are about. The evaluation is pinned to release 0.165.2 so that scores stay comparable. The live site follows FastAPI's new releases and served 0.168.4 on 25 December 2026.", code: "codegraph.ingestion.repo"},
   chunker: {t: "Chunker", c: "text", at: [222, 48, 158, 64], s: {all: ["cuts code into units"]}, ch: "ingestion",
     d: "Cuts every file into pieces that mean something on their own: one function, one method, one class outline, one documentation section. Each keeps its exact file and lines, which is what makes precise citations possible.", code: "codegraph.ingestion"},
   builder: {t: "Graph builder", c: "graph", at: [222, 134, 158, 64], s: {all: ["finds what calls what"]}, ch: "ingestion",
@@ -725,8 +728,13 @@ const STAGES = [
     Built: "Four numbers in place of one average, a judge that must quote its evidence, and a second release test of 102 cases with 20 questions about features that do not exist.",
     Found: "The live site named the wrong FastAPI version when it refused a question. It was fixed and checked on the live site the same day.",
     Measured: "Three runs: 60.4% to 69.6% fully correct, no invented feature, and an unneeded \"not found\" in more than half of the answers."}, "eval-02-honest-scoring"],
-  ["13", "Now", "Documentation", "The README for others, and this page for you.", {
+  ["13", "24 Dec", "Documentation", "The README for others, and this page for you.", {
     Found: "While checking the facts for this page: the costs and times reported for D* came from runs that reused stored results, so they looked better than they were. They have been corrected."}, "stage-13-documentation"],
+  ["Last change", "25 Dec", "Fewer needless \"not found\"", "The agent says so plainly when something does not exist.", {
+    Found: "Half of the failing answers went wrong in the writing, not in the search. One instruction caused most of the needless \"not found\" remarks.",
+    Built: "That instruction is gone, and code now looks up the names in a question before the answer is written.",
+    Measured: "Needless \"not found\" fell from 57.9% to 23.8% of answers. Fully correct (66.3%) and wrong claims (5.0%) did not clearly change. By the stricter judge: 60.8% and 11.8%.",
+    Missed: "75% fully correct, and half as many wrong claims. The work stopped here; the other ideas are kept as possible future work."}, "retrieval-v2"],
 ];
 $("#stagelist").innerHTML = STAGES.map(([n, when, name, gist, more, file]) => `<li><details${n === "11" ? ' class="skipped"' : ""}><summary><span class="when">${when}</span><span class="name">${/^\d/.test(n) ? "Stage " + n : n}: ${name}</span><span class="gist">${gist}</span></summary><div class="more"><dl>${Object.entries(more).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl><a href="stages/${file}.md">The stage file</a></div></details></li>`).join("");
 
@@ -758,7 +766,7 @@ function hover(host) {
 const BLUE = "var(--text-side)", ORANGE = "var(--graph-side)";
 bars($("#c-recall"), {title: "Finding the evidence", what: "Recall at 10, 48 test questions with an answer", series: [{n: "Recall at 10", c: BLUE}], rows: [["Words only", [44.6]], ["Meaning", [62.1]], ["Both", [60.9]], ["Reranked", [78.9]]]});
 bars($("#c-dev"), {title: "What each part added", what: "Points gained over search by meaning alone. 20 dev questions, Sonnet answering, older scoring", series: [{n: "Points gained", c: BLUE}], rows: [["+ words", [4.7]], ["+ reranker", [15.9]], ["The agent", [23.6]]]});
-bars($("#c-test"), {title: "The release test", what: "Percent of answers, average of three runs, 102 cases. Complete: share of facts stated", series: [{n: "Average", c: ORANGE}], rows: [["Fully right", [65.2]], ["Complete", [72.4]], ["Wrong claim", [6.9]], ["\"Not found\"", [57.9]]]});
+bars($("#c-test"), {title: "The release test", what: "Percent of 102 answers, judged by Haiku. Before: average of three runs. After: one run", series: [{n: "Before the last change", c: BLUE}, {n: "After", c: ORANGE}], rows: [["Fully right", [65.2, 66.3]], ["Incomplete", [27.9, 28.7]], ["Wrong claim", [6.9, 5.0]], ["\"Not found\"", [57.9, 23.8]]]});
 
 /* --- Chapter 3 ----------------------------------------------------------------------------- */
 (() => {
@@ -970,14 +978,14 @@ CALLS     OAuth2AuthorizationCodeBearer.__call__       line 644</pre><p>Its own 
     onPick: id => { below.innerHTML = `<h4>${N[id][0]}</h4><p>${N[id][7]}</p>`; }});
   below.innerHTML = "<h4>From a question to a pass or a fail</h4><p>Select a step to see what it does.</p>";
 
-  const G = [["Fully correct, all cases", 65.2, 55], ["Fully correct, lookup", 83.3, 71], ["Fully correct, multi-hop", 56.1, 42], ["Fully correct, conversation", 62.7, 50], ["Fully correct, missing features", 51.7, 35], ["Completeness", 72.4, 68],
-    ["Evidence found", 85.3, 82], ["Evidence found, multi-hop", 81.4, 76], ["Evidence found, verified set", 77.3, 73], ["Evidence cited", 82.3, 77], ["Citations into the library", 71.5, 68], ["Answers passing their own check", 99.3, 97], ["Right route", 82.9, 80], ["Questions passed on unchanged", 86.7, 75], ["Names kept in follow-ups", 80.0, 66]];
+  const G = [["Fully correct, all cases", 66.3, 55], ["Fully correct, lookup", 71.4, 71], ["Fully correct, multi-hop", 59.4, 42], ["Fully correct, conversation", 68.0, 50], ["Fully correct, missing features", 70.0, 35], ["Completeness", 72.4, 68],
+    ["Evidence found", 85.6, 82], ["Evidence found, multi-hop", 82.4, 76], ["Evidence found, verified set", 79.3, 73], ["Evidence cited", 83.8, 77], ["Citations into the library", 71.1, 68], ["Answers passing their own check", 98.9, 97], ["Right route", 83.7, 80], ["Questions passed on unchanged", 100.0, 75], ["Names kept in follow-ups", 73.3, 66]];
   const L = 214, W = 720, R = 52, H = 30, top = 8, x = v => L + (W - L - R) * (v - 30) / 70, bottom = top + G.length * H;
-  let g = `<svg viewBox="0 0 ${W} ${bottom + 24}" role="img" aria-label="The baseline against its minimums">`;
+  let g = `<svg viewBox="0 0 ${W} ${bottom + 24}" role="img" aria-label="The final run against its minimums">`;
   for (const v of [40, 60, 80, 100]) g += `<line x1="${x(v)}" x2="${x(v)}" y1="${top}" y2="${bottom}"/><text class="t" x="${x(v)}" y="${bottom + 17}" text-anchor="middle">${v}</text>`;
   G.forEach(([n, v, m], i) => { const y = top + i * H + H / 2; g += `<text x="${L - 14}" y="${y + 4.5}" text-anchor="end">${n}</text><line x1="${x(m)}" x2="${x(v)}" y1="${y}" y2="${y}" style="stroke:var(--text-side);stroke-width:2"/><line x1="${x(m)}" x2="${x(m)}" y1="${y - 8}" y2="${y + 8}" style="stroke:var(--muted);stroke-width:2.5"/><circle cx="${x(v)}" cy="${y}" r="5.5" style="fill:var(--text-side);stroke:var(--panel);stroke-width:2"/><text class="v" x="${x(v) + 11}" y="${y + 4.5}">${v.toFixed(1)}</text><rect class="hit" x="0" y="${y - H / 2}" width="${W}" height="${H}" data-tip="${n}: ${v.toFixed(1)}, minimum ${m}"/>`; });
   const host = $("#c-gate");
-  host.innerHTML = `<h4>The baseline against its minimums</h4><p class="what">Percent, average of three runs. The scale starts at 30. Two numbers have a maximum instead: wrong claims 6.9 (at most 11), unneeded "not found" 57.9 (at most 65).</p><div class="legend"><span class="key" style="--c:var(--text-side)"><i style="border-radius:50%"></i>Measured</span><span class="key" style="--c:var(--muted)"><i style="width:.2rem"></i>Minimum</span></div>${g}</svg><details><summary>Show as a table</summary><table><thead><tr><th></th><th class="num">Measured</th><th class="num">Minimum</th></tr></thead><tbody>${G.map(([n, v, m]) => `<tr><th>${n}</th><td class="num">${v.toFixed(1)}</td><td class="num">${m}</td></tr>`).join("")}</tbody></table></details>`;
+  host.innerHTML = `<h4>The final run against its minimums</h4><p class="what">Percent, one run, judged by Haiku. The scale starts at 30. Lookup passes by a single question. Two numbers have a maximum instead: wrong claims 5.0 (at most 11), unneeded "not found" 23.8 (at most 65).</p><div class="legend"><span class="key" style="--c:var(--text-side)"><i style="border-radius:50%"></i>Measured</span><span class="key" style="--c:var(--muted)"><i style="width:.2rem"></i>Minimum</span></div>${g}</svg><details><summary>Show as a table</summary><table><thead><tr><th></th><th class="num">Measured</th><th class="num">Minimum</th></tr></thead><tbody>${G.map(([n, v, m]) => `<tr><th>${n}</th><td class="num">${v.toFixed(1)}</td><td class="num">${m}</td></tr>`).join("")}</tbody></table></details>`;
   hover(host);
 })();
 
