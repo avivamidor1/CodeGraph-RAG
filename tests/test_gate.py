@@ -155,7 +155,10 @@ def test_the_committed_gate_passes_on_the_committed_runs(settings: Settings) -> 
         results = check_gate(
             gate, load_runs(DATASET, gate), expected_for_gate(settings, DATASET, gate)
         )
-        assert all(r.passed for r in results), format_gate(results, gate)
+        failures = [f for r in results for f in r.failures]
+        if file == V1_GATE:  # retired by release-v2: its limits hold, its run is of an older agent
+            failures = [f for f in failures if not f.startswith("config.")]
+        assert not failures, format_gate(results, gate)
 
 
 def test_a_gated_run_is_checked_against_its_own_dataset(settings: Settings) -> None:

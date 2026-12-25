@@ -556,6 +556,112 @@ Files: `evals/fastapi-0124309/retrieval-v2/model-experiment/` (answers, judgment
 - **The goals:** no invented feature; wrong claims at most 8% by Sonnet; unneeded "not found" at most 25%; at least 75% fully correct.
 - The gate then checks this run, limits unchanged. If it fails: stop and report, no tuning.
 
+### Results (2026-12-25)
+`release-v2-final`: 102 cases, every cache off, no errors, every trace whole. **$2.33:** the agent $0.610, Haiku's judge $0.092, Sonnet's $1.625.
+
+| 102 cases | Fully correct | Incomplete | Wrong claim | Answer score (new metric) | Unneeded "not found" |
+|---|---|---|---|---|---|
+| **Haiku:** baseline, average of three | 65.2 | 27.9 | 6.9 | 79.7 | 57.9 |
+| **Haiku:** final (structural-012 unscored) | 66.3 | 28.7 | 5.0 | 83.7 | 23.8 |
+| **Sonnet:** baseline, run 1 | 59.8 | 23.5 | 16.7 | 76.9 | 60.8 |
+| **Sonnet:** final | 60.8 | 27.5 | 11.8 | 79.8 | 26.5 |
+
+Paired differences on the cases both have, with 95% intervals:
+
+| | Haiku | Sonnet |
+|---|---|---|
+| Fully correct | +0.7 [−7.7, 9.0] | +1.0 [−9.8, 10.8] |
+| Wrong claims | −1.7 [−7.0, 3.7] | −4.9 [−12.7, 2.9] |
+| Answer score | +3.3 [−1.4, 8.3] | +2.9 [−3.6, 9.3] |
+| Unneeded "not found" | **−34.0 [−43.8, −24.2]** | **−34.3 [−44.1, −24.5]** |
+
+**Only the fall in unneeded "not found" is clear.** Everything else is within the noise of one run.
+
+| Goal | Result |
+|---|---|
+| 1. No invented feature | **Met:** 0, by both judges |
+| 2. Wrong claims halved, at most 8% by Sonnet | **Not achieved:** 16.7 to 11.8, and that fall is not clear |
+| 3. Unneeded "not found" at most 25% | **Met by Haiku** (23.8), just missed by Sonnet (26.5) |
+| 4. At least 75% fully correct | **Not achieved:** 66.3 by Haiku, 60.8 by Sonnet |
+
+**The gate passes** on this run with every limit unchanged. **Lookup questions pass by one case:** 71.4 fully correct against a limit of 71, below all three baseline runs (78.6 to 89.3); Sonnet sees the same, 78.6 to 64.3. Neither fall is clear, but both judges point the same way. Three of these answers are newly wrong, by both judges and by the code: lookup-013, explanation-005 and F13. The agent had all the evidence in all three, and none used the name lookup. So the slip is in the writing; whether R1 or R2 caused it cannot be told from one run.
+
+**Every case that got worse:** 27, of them 21 by Haiku, 18 by Sonnet, 12 by both. (31 and 21 got better.)
+
+| | By both | By Haiku only | By Sonnet only |
+|---|---|---|---|
+| Lookup | lookup-013, explanation-003, explanation-005, F12, F13 | F05, F06 | lookup-012, F03 |
+| Multi-hop | multi_hop-005, multi_hop-012, multi_hop-015, F14 | structural-004, structural-007, multi_hop-007 | F07, F15 |
+| False premise | explanation-029 | lookup-027 | explanation-031 |
+| Conversation | conv-020, conv-023 | conv-001, conv-031, conv-103 | conv-005 |
+
+- **Seven were fully correct in all three baseline runs by Haiku** and are not now: lookup-013, explanation-005, F05, F13, multi_hop-012, structural-004, structural-007. The others Haiku lists already changed between baseline runs, or never passed.
+- explanation-029 and lookup-027 got the fixed refusal instead of an answer (R6's subject).
+
+**Tests:** three were changed, no limit was. One asked release-v1's retired gate to match today's agent, and two had baseline run 1's details written into them.
+
+## The held-out questions: price and format
+**Price: $0.44** for 36 single questions, once on each agent, Haiku judging: 72 answers at $0.00505 (measured, uncached) and 72 marks at $0.00099. A question with earlier turns costs about $0.009 instead of $0.005; if all had them, $0.73. Proposed cap: $0.75. Of the $5, $0.79 is left.
+- **The two agents:** before R1, `main` at `74f5921`, which is also what runs live; and the frozen `58d3c6e`. Both on FastAPI 0.165.2, uncached, in the same hour.
+- **What it can show:** on 36 questions a difference in fully correct needs to be about 17 points to be clear.
+- **Kept apart:** the file stays outside the repository. Answers and marks are written beside it; the repository gets only totals. The questions do go to Anthropic, Voyage and Jev, and to the local Langfuse.
+
+One YAML file:
+
+```yaml
+questions:
+  - id: ho-01                     # any unique id
+    question: "..."
+    answerable: true
+    category: lookup              # lookup, multi_hop, false_premise or conversation
+    reference: "..."              # the checked right answer, for 0.165.2
+    points:                       # one fact each; at least one essential
+      - {role: essential, text: "..."}
+      - {role: supporting, text: "..."}
+    must_not_claim: []            # optional here: false claims to look for
+    evidence:                     # lines at commit 0124309 that prove the answer
+      - fastapi/routing.py:529-536
+  - id: ho-02                     # a feature that does not exist
+    question: "..."
+    answerable: false
+    category: false_premise
+    reference: "It does not exist. ..."
+    points:
+      - {role: essential, absence: true, text: "FastAPI has no ..."}   # exactly one absence point
+    must_not_claim: ["..."]       # required: the claim that would treat it as real
+    evidence: []
+  - id: ho-03                     # a follow-up
+    history: ["the earlier questions, in order"]
+    question: "And what about ...?"
+    # the rest as above
+```
+
+## The pull request and the deployment
+**Nothing below is done.** The live site keeps the old agent until the merge.
+
+**1. Still to prepare (free, needs approval)**
+- **Bundle code: no bundle can hold the names file today, and the nightly update would drop it.** `write_bundle` has to build it from the served release's own `uv.lock`, write it as `dependencies.json` and list it with its SHA-256 in the manifest; `load_bundle` checks it; a small command adds it to an archive that exists. A bundle without it still loads. This touches `codegraph.serving` only, not the agent.
+- **Public docs:** README, `docs/results.md`, `docs/architecture.md` and the walkthrough still give the old agent's numbers.
+- **The landing page's six recorded answers** and its 65.2% are the old agent's: `codegraph serve examples` can write them from the final run (free).
+
+**2. The pull request**
+1. `git push -u origin retrieval-v2`
+2. `gh pr create --base main --head retrieval-v2`
+3. Wait until every check is green, then the user reviews and merges. `api` does not wait for CI, so never merge on red, and not around 05:07 Israel time (the nightly update).
+
+**3. The merge deploys** `api`, `ui` and `db-backup`. The API is down for a moment and everyone is signed out. The new agent then runs on the present bundle: names in FastAPI are looked up, and Starlette's and Pydantic's stay "may come from".
+
+**4. The names file, only after step 3 is live** (the code now live refuses a manifest with a new field)
+1. `gh release download index-fastapi-0.168.4 --dir WORK` (or the newer release, if the nightly update has moved on), and check its SHA-256 against Railway's `SERVE_BUNDLE_SHA256`.
+2. Unpack it, add the names with the command from step 1, and pack it: `uv run codegraph serve pack WORK/fastapi-2d6a884 --out codegraph-index-fastapi-0.168.4.tar.gz`. It prints the new SHA-256. **The file must keep this name:** the nightly update reads the release from it.
+3. `gh release create index-fastapi-0.168.4-names codegraph-index-fastapi-0.168.4.tar.gz`
+4. The address: `https://api.github.com/repos/avivamidor1/CodeGraph-RAG/releases/assets/ID`, with the ID from `gh api repos/avivamidor1/CodeGraph-RAG/releases/tags/index-fastapi-0.168.4-names --jq '.assets[0].id'`.
+5. Railway → `codegraph-demo` → `api` → **Variables**: write down the two old values, set `SERVE_BUNDLE_URL` and `SERVE_BUNDLE_SHA256`, **Deploy**. The index is the same, so Qdrant is not restored.
+
+**5. Check:** the site's `/status` says ready and 0.168.4; "What does `WebSocket.iter_json` do?" is answered as Starlette's; "How do I schedule a job with `@app.cron`?" is refused; the next nightly run is green.
+
+**6. Going back:** first put the two old values back and deploy, then redeploy the previous `api` and `ui` deployments in Railway. In the other order the old code refuses the new archive.
+
 ## Sub-tasks
 | # | Sub-task | Details | Effort |
 |---|---|---|---|
@@ -572,9 +678,9 @@ Files: `evals/fastapi-0124309/retrieval-v2/model-experiment/` (answers, judgment
 | RV.10 ⏭ | R8: merge | Possible future work; not done on this branch (the user, 2026-12-25) | medium |
 | RV.11 ⏭ | R9: follow-up rewriting | Possible future work; not done on this branch (the user, 2026-12-25) | medium |
 | RV.12 ✅ | The answer score | A new metric from the saved marks; the formula is the user's, fixed before the experiment's results | medium |
-| RV.13 | Final check | One uncached run of release-v2 on the frozen agent, both judges, cap $2.45; compared with the baseline | medium |
-| RV.14 | Held-out questions | The user's own 36, outside the repo; priced and their format described, run only after the final check | medium |
-| RV.15 | Pull request and deployment | Steps written; nothing pushed before the user says so | medium |
+| RV.13 ✅ | Final check | $2.33; the gate passes. One uncached run of release-v2 on the frozen agent, both judges, cap $2.45; compared with the baseline | medium |
+| RV.14 | Held-out questions | Priced at $0.44, format above; waits for the user's file and approval | medium |
+| RV.15 | Pull request and deployment | Steps above; the bundle code is still to be written; nothing pushed before the user says so | medium |
 
 ## Ledger
 | Spent | |
@@ -590,4 +696,5 @@ Files: `evals/fastapi-0124309/retrieval-v2/model-experiment/` (answers, judgment
 | R2: Haiku judges all of it | $0.098 |
 | R2: the corrected sentence, judged twice for two cases | $0.003 |
 | The answer-model experiment | $1.877 |
-| **Total** | **$2.718** ($0.263 for R1, $0.577 for R2, $1.877 for the experiment, the only part inside the $5) |
+| The final check | $2.328 |
+| **Total** | **$5.046** ($0.263 for R1, $0.577 for R2, $1.877 for the experiment, $2.328 for the final check; the last two count against the $5, which leaves $0.79) |

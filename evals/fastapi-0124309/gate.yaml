@@ -16,12 +16,12 @@
 # features needs no margin and is fixed. release-v1's gate is in gate-v1.yaml.
 format: 1
 runs:
-  - name: release-v2-baseline-1
+  - name: release-v2-final
     kind: release
     dataset: release-v2
     split: release
     judge: claude-haiku-5-5     # its wrong-claim rate is likely an undercount
-    why: D* with Fix 1 on release-v2 (102 cases), every cache off
+    why: the agent with R1 and R2 (retrieval-v2) on release-v2 (102 cases), every cache off
     thresholds:
       invented: {max: 0}                    # over the 20 missing-feature cases; fixed
       unscored: {max: 1}                    # cases the judge could not score
