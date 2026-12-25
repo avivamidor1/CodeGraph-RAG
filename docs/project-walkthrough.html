@@ -205,7 +205,7 @@ button:disabled { opacity: .4; cursor: default; }
   <p>The evaluation dataset came second, before any search existed, so every later stage could be measured against the same questions. Open a stage for what it added, what it measured, and what was tried and dropped.</p>
   <ol class="stages" id="stagelist"></ol>
   <h3>How the scores moved</h3>
-  <p>Three measurements, each with its own questions. They cannot be put on one chart: they use different questions, different answer models and different measures.</p>
+  <p>One headline, and three charts of how the project got there. Each uses its own questions. They cannot be put on one chart: they use different questions, different answer models and different measures.</p>
   <div class="charts">
     <figure class="chart" id="c-recall" style="margin:0"></figure>
     <figure class="chart" id="c-dev" style="margin:0"></figure>
@@ -213,7 +213,7 @@ button:disabled { opacity: .4; cursor: default; }
   </div>
   <p><strong>The number to quote: 92 out of 100,</strong> with no wrong claim found in 97% of the answers and no invented feature in 12 questions about things FastAPI does not have. That is 90 common developer questions, answered by Claude Haiku 5.5 and judged by the stricter Claude Sonnet 5.6. The score is the share of the needed facts an answer states, halved if it has a wrong claim, and 0 if it invents a feature. 40 of the 90 overlap with older test sets, it is one run, and no person has reviewed the grades.</p>
   <p>The charts show how the project got there. The middle one rests on only 20 questions and an older scoring, so read its direction and not its decimals. The right-hand one is a harder test of 102 questions, judged by Haiku, before and after the last change to the agent. <strong>Only the drop in needless “not found” is a clear improvement.</strong> On that test the agent scores lower than on common questions. All of it, with both judges: <a href="results.md">the results page</a>.</p>
-  <p class="sources">Run files: <code>evals/fastapi-0124309/results/</code>. Tables and intervals: <a href="stages/stage-03-hybrid-retrieval.md">Stage 3</a> and <a href="stages/stage-08-full-evaluation.md">Stage 8</a>. D* costs and times are left out here because those runs were partly cached; see "Facts" in the <a href="stages/stage-13-documentation.md">Stage 13 file</a>.</p>
+  <p class="sources">Run files, in <code>evals/fastapi-0124309/</code>: <code>typical/results/</code> for the headline, <code>release/results/</code> for the harder test, and <code>results/</code> for the older ones. Tables and intervals: <a href="stages/stage-03-hybrid-retrieval.md">Stage 3</a> and <a href="stages/stage-08-full-evaluation.md">Stage 8</a>. D* costs and times are left out here because those runs were partly cached; see "Facts" in the <a href="stages/stage-13-documentation.md">Stage 13 file</a>.</p>
 </section>
 
 <section id="graphs" data-title="Two different graphs">
@@ -240,11 +240,12 @@ button:disabled { opacity: .4; cursor: default; }
     </tbody>
   </table></div>
   <h3>Where they meet</h3>
-  <p>Three of the agent's eight steps read the code graph:</p>
+  <p>Four of the agent's eight steps read the code graph:</p>
   <ul>
     <li><strong>route</strong> takes the code names out of the question and finds each one's node, without searching. "Security" becomes <code>fastapi.param_functions.Security</code>.</li>
     <li><strong>graph_search</strong> is the main one. Claude Haiku picks from seven tools such as <code>get_callers</code> and <code>get_path</code>, and the project's own code walks the code graph to answer them.</li>
-    <li><strong>merge</strong> can keep a piece of code that would have been cut, if the code graph shows it links two important pieces. This is a safety net: in the last release evaluation it acted once in 152 merges.</li>
+    <li><strong>merge</strong> can keep a piece of code that would have been cut, if the code graph shows it links two important pieces. This is a safety net: in the release evaluation of 21 December, on an earlier version, it acted once in 152 merges.</li>
+    <li><strong>generate</strong> looks up every code name in the question before the answer is written, so that the answer can say plainly that something does not exist. No AI model is involved.</li>
   </ul>
   <p>The corner drawn above is what <code>get_callers("get_authorization_scheme_param")</code> walks: six methods call that function, each at a known line. Text search has no direct way to know that list is complete.</p>
   <h3>How sure the code graph is</h3>
@@ -299,12 +300,12 @@ button:disabled { opacity: .4; cursor: default; }
 
 <section id="question" data-title="One question, start to end">
   <h2>One question, start to end</h2>
-  <p>This is a real question from the release evaluation, with what the agent really did at each step. An earlier version answered it, from before the last change; the steps are the same today. It was chosen because it passes through every part of the agent: both searches, a second try, a rejected draft and a correction. Most questions take a shorter path.</p>
+  <p>This is a real question from the release evaluation, with what the agent really did at each step. <strong>An earlier version answered it,</strong> on 21 December, before the last change. The eight steps are the same today, with two differences in the writing: the names in the question are now looked up first, and a partial answer no longer has to say what it did not find. It was chosen because it passes through every part of the agent: both searches, a second try, a rejected draft and a correction. Most questions take a shorter path.</p>
   <div class="figure" id="fig-q"><div class="path" role="group" aria-label="Steps of the run"></div><div class="stepbody" aria-live="polite"></div><div class="stepnav"><button type="button" data-go="-1">Previous</button><button type="button" data-go="1">Next</button></div></div>
   <h3>What this run teaches</h3>
   <ul>
-    <li><strong>The judge gave it full marks, and the agent still doubted itself.</strong> The answer covers all three facts the question needs. The agent labeled it <code>partial</code> because the grader's confidence was 0.89 and the bar is 0.90. That caution is common: in the final run of the release test, 62 of 102 answers are labeled partial. 34 of the 61 that could be scored are fully correct, against 27 of the 31 labeled <code>answered</code>, so the label means something, but more than half of the partial answers needed no such warning.</li>
-    <li><strong>Here, the second round did not help.</strong> All three needed pieces were in hand after the first. The second round brought in new code, and the limit of 20 pushed out part 1 of <code>solve_dependencies</code>. That part holds the recursive call at line 723, which is exactly what the final answer says it could not find. Over all the tuning questions one retry is still worth having: without it, correctness fell by 11 points.</li>
+    <li><strong>The judge of that time gave it full marks (older scoring), and the agent still doubted itself.</strong> The answer covers all three facts the question needs. The agent labeled it <code>partial</code> because the grader's confidence was 0.89 and the bar is 0.90. That caution is common: in the final agent's run of the harder test, 62 of 102 answers are labeled partial. 34 of the 61 that could be scored are fully correct, against 27 of the 31 labeled <code>answered</code>, so the label means something, but more than half of the partial answers needed no such warning.</li>
+    <li><strong>Here, the second round did not help.</strong> All three needed pieces were in hand after the first. The second round brought in new code, and the limit of 20 pushed out part 1 of <code>solve_dependencies</code>. That part holds the recursive call at line 723, which is exactly what the final answer says it could not find. Over all the tuning questions one retry is still worth having: without it, answers covered 11 points fewer of the needed facts (older scoring).</li>
     <li><strong>The correction fixed a file name, not a fact.</strong> The first draft was right, but cited <code>utils.py</code> instead of the full path. Of the 15 answers revised in that run, 3 were sent back for this alone. Here that cost four seconds and more than a quarter of the question's price, so accepting a short name when only one file fits would be a cheap improvement.</li>
     <li><strong>The pinned piece made no difference.</strong> This is the only question in the run where the code graph rescued a cut chunk. The grader then called that chunk only partly useful, and both pieces it connected irrelevant.</li>
   </ul>
@@ -325,7 +326,7 @@ button:disabled { opacity: .4; cursor: default; }
       <tr><th>Which graph lookups to make</th><td>Claude Haiku</td><td>Runs them itself, skips repeats, and returns bad arguments to be corrected</td></tr>
       <tr><th>What each piece of code is worth, and whether it is enough</th><td>Jev</td><td>Drops the irrelevant pieces, then compares the confidence with 0.90</td></tr>
       <tr><th>A better search</th><td>Claude Haiku</td><td>Runs it and adds the results to what was already found</td></tr>
-      <tr><th>Whether a name in the question exists</th><td>Code, from the code graph</td><td>Tells the answer model what does not exist, so that it can say so plainly</td></tr>
+      <tr><th>Whether a name in the question exists</th><td>Code, from the code graph</td><td>Tells the answer model what does not exist, so that it can say so plainly. For Starlette and Pydantic it could use a file of their names, which the live site does not have</td></tr>
       <tr><th>The answer</th><td>Claude Haiku</td><td>Checks that each citation points at lines the model was really shown</td></tr>
       <tr><th>Whether each sentence is supported</th><td>Jev</td><td>Sends the answer back once if any sentence, or any citation, fails</td></tr>
     </tbody>
@@ -334,9 +335,9 @@ button:disabled { opacity: .4; cursor: default; }
   <div class="tablewrap"><table>
     <thead><tr><th>Limit</th><th>Value</th><th>Why this value</th></tr></thead>
     <tbody>
-      <tr><th>Extra search rounds</th><td>1</td><td>None lost 11 points. Two scored no better than one and took 2.5 seconds longer</td></tr>
+      <tr><th>Extra search rounds</th><td>1</td><td>None lost 11 points (older scoring). Two scored no better than one and took 2.5 seconds longer</td></tr>
       <tr><th>Confidence needed to stop searching</th><td>0.90</td><td>Lower bars stopped too early. When Haiku decides in Jev's place it is 0.80, since the two models are confident in different ways</td></tr>
-      <tr><th>Results from a text search</th><td>10</td><td>The best 10 of 50 reranked. Reranking only 25 lost 10 points</td></tr>
+      <tr><th>Results from a text search</th><td>10</td><td>The best 10 of 50 reranked. Reranking only 25 lost 10 points (older scoring)</td></tr>
       <tr><th>Pieces kept after a merge</th><td>20</td><td>What fits in one grading request</td></tr>
       <tr><th>Graph lookups in a round</th><td>4</td><td>Planned in at most two goes, so the second can use what the first found</td></tr>
       <tr><th>Corrections</th><td>1</td><td>After that the answer is returned and marked if a sentence is still unsupported</td></tr>
@@ -411,13 +412,14 @@ button:disabled { opacity: .4; cursor: default; }
     </tbody>
   </table></div>
   <h3>The gate</h3>
-  <p>CI cannot run the agent: that needs keys and costs money. So the result of a run is saved in the repository, and CI asks two questions about it. <strong>Is it a run of this code?</strong> The saved run records its prompts, settings, models and dataset, and any difference fails the build. <strong>Is it good enough?</strong> Every ability has its own minimum, set at the measured level minus the usual wobble between runs. In practice, a change to the agent cannot be merged until a new run has passed. The minimums come from the three earlier runs of the second release test, and did not move when the agent changed. One rule needs no margin: no invented feature, in any answer.</p>
+  <p>CI cannot run the agent: that needs keys and costs money. So the result of a run is saved in the repository, and CI asks two questions about it. <strong>Is it a run of this code?</strong> The saved run records its prompts, settings, models and dataset, and any difference fails the build. <strong>Is it good enough?</strong> Every ability has its own minimum, set at the measured level minus the usual wobble between runs. In practice, a change to the agent cannot be merged until a new run has passed. The run it checks is the one of the 102-case release test, not the headline. The minimums come from the three earlier runs of the second release test, and did not move when the agent changed. One rule needs no margin: no invented feature, in any answer.</p>
   <p><strong>The gate catches only large drops.</strong> A real loss of 10 points still passes about half the time, because one run can be that far off by chance. To judge a change, compare the same cases before and after it.</p>
   <div class="gate"><figure class="chart" id="c-gate"></figure></div>
   <h3>What these numbers cannot tell you</h3>
   <ul>
     <li><strong>Whether it works on other code.</strong> Everything is measured on FastAPI. The test on a second library was skipped.</li>
-    <li><strong>Small differences.</strong> Three runs of the same earlier agent gave 60.4%, 65.7% and 69.6% fully correct answers. One run can be five points off the average, so a change of a few points means nothing. The final agent has one run.</li>
+    <li><strong>The live site exactly.</strong> Every score is for FastAPI 0.165.2, and the site served 0.168.4 on 25 December 2026. The harder test also had the file of Starlette and Pydantic names, which the live site does not have. The 90 common questions were run without it, as the site runs.</li>
+    <li><strong>Small differences.</strong> Three runs of the same earlier agent gave 60.4%, 65.7% and 69.6% fully correct answers. One run can be five points off the average, so a change of a few points means nothing. The final agent was run once on each set of questions.</li>
     <li><strong>How it behaves under load,</strong> or whether the API gives the same scores as the agent alone. Those runs were put off.</li>
   </ul>
   <p class="sources">The guide to the questions: <a href="../evals/README.md"><code>evals/README.md</code></a>. The minimums: <a href="../evals/fastapi-0124309/gate.yaml"><code>gate.yaml</code></a>. How the release test was put together: <a href="stages/eval-01-release-dataset.md">Eval 1</a>.</p>
@@ -634,7 +636,7 @@ const PARTS = {
     d: "Sends sign-in links to people and notices to the admin. During development, emails are written to the log instead.", code: "codegraph.api.mail"},
   traces: {t: "Langfuse", c: "", at: [534, 548, 148, 64], s: {all: ["a record of each run"], local: ["your own, port 3000"], prod: ["Langfuse Cloud"]}, ch: "measure",
     d: "Records every step of every question: what was decided, which code was found, what it cost. The evaluation writes to your own Langfuse and the live site to Langfuse Cloud, so the two never mix.", code: "codegraph.tracing"},
-  evals: {t: "Evaluation and gate", c: "", at: [756, 548, 176, 64], s: {all: ["102 cases, and a gate"]}, ch: "measure", only: "local",
+  evals: {t: "Evaluation and gate", c: "", at: [756, 548, 176, 64], s: {all: ["tests, and a gate"]}, ch: "measure", only: "local",
     d: "Runs the agent on questions with known answers and scores it. The result is committed, and CI refuses a change to the agent until a new passing result is committed with it.", code: "codegraph.evaluation"},
 };
 (() => {
@@ -712,11 +714,11 @@ const STAGES = [
     Dropped: "Taking line numbers out of chunk headers, which would make updates cheaper still but did not help search. Updating the graph in pieces: a full rebuild takes about 3 seconds and cannot drift."}, "stage-09-incremental-indexing"],
   ["10", "20 Dec", "API and UI", "A service with keys, limits and streaming, and a separate UI.", {
     Built: "The FastAPI service, the NiceGUI interface, follow-up questions, Docker images, metrics and a runbook.",
-    Measured: "Follow-up questions covered 6.3 points fewer facts than the same question asked on its own. The target was 5, so it is recorded as missed.",
+    Measured: "Follow-up questions covered 6.3 points fewer facts than the same question asked on its own (older scoring). The target was 5, so it is recorded as missed.",
     Skipped: "The load test, the live-update test and the failure drills on the real stack (10.13), to save time and money. Unit tests are all that covers them."}, "stage-10-serving-ui"],
   ["Fix 1", "21 Dec", "Evidence lost at the merge", "The graph found the right code, and the merge threw it away.", {
     Built: "The merge now orders new code by relevance instead of the order it was found, and can keep a piece that links two important ones. A second dataset of 20 questions, written outside the project, checks the result.",
-    Measured: "On the test questions, the overall score did not change. For multi-hop questions, 13.9 points more of the needed evidence reached the agent.",
+    Measured: "On the test questions, the overall score did not change (older scoring). For multi-hop questions, 13.9 points more of the needed evidence reached the agent.",
     Decided: "The linking rule was tightened after it was seen keeping code that did not matter."}, "fix-01-graph-merge"],
   ["Eval 1", "21 Dec", "One release test", "One run, one pass or fail.", {
     Built: "One evaluation in place of three, with a minimum score for each ability, so a good average cannot hide a weak spot.",
@@ -726,15 +728,16 @@ const STAGES = [
   ["12", "22 Dec", "The public site", "Live at codegraph.autofiy.app, for up to 10 approved people.", {
     Built: "Access requests, admin approval, sign-in by emailed link, a $0.30 budget for each person, and hosting on Railway with a nightly database backup. The agent did not change.",
     Then: "On 23 December the nightly update was added, and it moved the site to FastAPI 0.168.4. The first two tries failed; both causes were fixed the same day."}, "stage-12-public-demo"],
-  ["Eval 2", "24 Dec", "Honest scores", "65.2% of answers are fully correct, or 59.8% by a stricter judge.", {
+  ["Eval 2", "24 Dec", "Honest scores", "The earlier agent, on the harder test: 65.2% fully correct, or 59.8% by a stricter judge.", {
     Built: "Four numbers in place of one average, a judge that must quote its evidence, and a second release test of 102 cases with 20 questions about features that do not exist.",
     Found: "The live site named the wrong FastAPI version when it refused a question. It was fixed and checked on the live site the same day.",
-    Measured: "Three runs: 60.4% to 69.6% fully correct, no invented feature, and an unneeded \"not found\" in more than half of the answers."}, "eval-02-honest-scoring"],
+    Measured: "Three runs of the agent of that day: 60.4% to 69.6% fully correct, no invented feature, and an unneeded \"not found\" in more than half of the answers."}, "eval-02-honest-scoring"],
   ["13", "24 Dec", "Documentation", "The README for others, and this page for you.", {
     Found: "While checking the facts for this page: the costs and times reported for D* came from runs that reused stored results, so they looked better than they were. They have been corrected."}, "stage-13-documentation"],
   ["Last change", "25 Dec", "Fewer needless \"not found\"", "The agent says so plainly when something does not exist.", {
     Found: "Half of the failing answers went wrong in the writing, not in the search. One instruction caused most of the needless \"not found\" remarks.",
     Built: "That instruction is gone, and code now looks up the names in a question before the answer is written.",
+    Skipped: "Giving the live site a file with the names of Starlette and Pydantic. Without it, the agent can say only that such a name may come from there.",
     Measured: "Needless \"not found\" fell from 57.9% to 23.8% of answers. Fully correct answers and wrong claims did not clearly change on the harder test. On 90 common questions the final agent scores 92 out of 100.",
     Missed: "75% fully correct, and half as many wrong claims. The work stopped here; the other ideas are kept as possible future work."}, "retrieval-v2"],
 ];
@@ -798,7 +801,7 @@ bars($("#c-test"), {title: "The harder test", what: "Percent of 102 answers, jud
     {a: "mod", b: "fn", from: "b90", to: "t103", l: "contains", at: [418, 76], anchor: "end"},
     ...callers.map(([, line], i) => ({a: "c" + i, b: "fn", from: "r", to: "t-17", via: [[306, 108 + i * 64]], c: "graph", l: `line ${line}`, at: [326, 104 + i * 64], anchor: "start"})),
   ]});
-  const button = $("#meet"), meets = ["route", "graph_search", "merge"];
+  const button = $("#meet"), meets = ["route", "graph_search", "merge", "generate"];
   button.addEventListener("click", () => {
     const on = button.getAttribute("aria-pressed") !== "true"; button.setAttribute("aria-pressed", on);
     $$(".n", lang).forEach(n => { const hit = meets.includes(n.dataset.id); n.classList.toggle("graph", on && hit); n.classList.toggle("off", on && !hit); });
@@ -899,11 +902,11 @@ CALLS     OAuth2AuthorizationCodeBearer.__call__       line 644</pre><p>Its own 
     ["Search the text again", v => `<p>The new search uses the code's own words, so it brings <code>get_dependant</code> into the text results for the first time.</p>${rankTable(v)}`],
     ["Ask the code graph again", v => `<p>Three more lookups, starting from the suggested function.</p>${callTable(v)}<p>Together they return ${v.found.length} different pieces, more than can be kept.</p>`],
     ["Merge again", (v, i) => `<p>Now ${v.kept.length + v.cut.length} pieces compete for 20 places. Those already graded relevant come first, then this round's new ones by relevance, then the partly useful ones from before.</p>${key}${pool(v.kept, i, id => v.bridges.some(b => b.chunk_id === id) ? "pinned" : "")}<p>One piece is <strong>pinned</strong>. ${name(v.bridges[0].node)} was about to be cut, but the code graph shows that ${name(v.bridges[0].from)} calls it and it calls ${name(v.bridges[0].to)}, so it links two pieces that were kept.</p><p>${v.cut.length} are cut. One of them will be missed:</p>${pool(v.cut, i, id => id.endsWith("solve_dependencies#part1") ? "missed later" : "", () => true)}`],
-    ["Is it enough now?", (v, i) => `<p>The chance is <strong>${v.p}</strong> again. The one retry is used up, so the agent goes on to answer. Because the bar was not reached, the answer will be labeled <code>partial</code> and must say what it could not find.</p>${key}${grades(v, i)}`],
+    ["Is it enough now?", (v, i) => `<p>The chance is <strong>${v.p}</strong> again. The one retry is used up, so the agent goes on to answer. Because the bar was not reached, the answer will be labeled <code>partial</code>. In this earlier version it then also had to say what it could not find; today it does so only for a real gap.</p>${key}${grades(v, i)}`],
     ["Write the answer", (v, i) => `<p>Claude Haiku gets the 14 remaining pieces with their line numbers, about ${v.tokens.toLocaleString("en")} tokens, and must cite the lines behind every claim. The first draft:</p><p class="answer">${cites(V[i + 1].answer)}</p>`],
     ["Check it", v => `<p>Two checks. Jev judges each sentence against the code, and all ${v.sentences.length} pass: the least certain has a probability of ${Math.min(...v.sentences.map(x => x[1]))}, and the bar is 0.50.</p><p>Then ordinary code checks the citations, and <strong>all ${v.outside.length} fail</strong>. The draft says <code>utils.py:323</code>, and FastAPI has several files called <code>utils.py</code>. A citation that does not name one exact place cannot be verified, so the draft goes back with the list of problems.</p>`],
-    ["Correct it", (v, i) => `<p>The same facts, now with full paths. The last sentence is there because the answer is partial: it admits what was not seen. That is the piece cut in the second merge.</p><p class="answer">${cites(V[i + 1].answer)}</p>`],
-    ["Check it again", v => `<p>Every sentence passes and every citation points at lines the model was shown. The answer is returned. A second failure would not have caused a third draft: the answer would have been returned and marked.</p><p>Later, the judge compared it with the three facts a right answer must contain and found all three.</p>`],
+    ["Correct it", (v, i) => `<p>The same facts, now with full paths. The last sentence is there because, in this earlier version, every partial answer had to admit what was not seen. That is the piece cut in the second merge.</p><p class="answer">${cites(V[i + 1].answer)}</p>`],
+    ["Check it again", v => `<p>Every sentence passes and every citation points at lines the model was shown. The answer is returned. A second failure would not have caused a third draft: the answer would have been returned and marked.</p><p>Later, the judge of that time compared it with the three facts a right answer must contain and found all three.</p>`],
   ];
   const fig = $("#fig-q"), body = $(".stepbody", fig), row = $(".path", fig); let at = 0;
   const groups = [["First round", 0, 5], ["Second round", 5, 10], ["The answer", 10, 14]];
@@ -941,10 +944,10 @@ CALLS     OAuth2AuthorizationCodeBearer.__call__       line 644</pre><p>Its own 
     {a: "write", b: "refused", from: "t", to: "l", via: [[838, 60]]}, {a: "check", b: "done", from: "r", to: "l"},
   ]});
   const S = [
-    ["Enough at once", "route>text text>merge merge>grade grade>write write>check check>done", "The simplest path: one text search, a confident grade, an answer that passes its check. In the release run, 18 of 78 questions needed no second round. They end as <strong>answered</strong>."],
-    ["One more try", "route>text route>graph text>merge graph>merge merge>grade grade>rewrite rewrite>text rewrite>graph grade>write write>check check>done", "The usual path: 60 of 78 questions. After the second round the agent answers whatever the grade says. If the bar is reached the answer is <strong>answered</strong>, if not it is <strong>partial</strong>. The dashed line is used only when the rewrite names a place in the code to start from."],
-    ["Nothing relevant", "route>text text>merge merge>grade grade>rewrite rewrite>text grade>write write>refused", "If no piece is graded relevant after the second round, no model is asked to write anything. The reply is a fixed sentence saying that FastAPI does not appear to provide this. It happened 3 times in the release run."],
-    ["A claim does not hold", "route>text text>merge merge>grade grade>write write>check check>write check>done", "An unsupported sentence, or a citation the model was not shown, sends the draft back with the exact problems listed. The second version is checked too, and then returned whatever the result, marked if it still fails. About one answer in six was revised."],
+    ["Enough at once", "route>text text>merge merge>grade grade>write write>check check>done", "The simplest path: one text search, a confident grade, an answer that passes its check. Of the 90 common questions, 38 needed no second round. On the harder test it was 22 of 102. All of them ended as <strong>answered</strong>."],
+    ["One more try", "route>text route>graph text>merge graph>merge merge>grade grade>rewrite rewrite>text rewrite>graph grade>write write>check check>done", "The usual path: 52 of the 90 common questions, and 80 of 102 on the harder test. After the second round the agent answers whatever the grade says. If the bar is reached the answer is <strong>answered</strong>, if not it is <strong>partial</strong>. The dashed line is used only when the rewrite names a place in the code to start from."],
+    ["Nothing relevant", "route>text text>merge merge>grade grade>rewrite rewrite>text grade>write write>refused", "If no piece is graded relevant after the second round, no model is asked to write anything. The reply is fixed text saying that FastAPI does not appear to provide this. If the question names something that may come from another library, the text says that instead. It happened for 8 of the 90 common questions and 9 of 102 on the harder test."],
+    ["A claim does not hold", "route>text text>merge merge>grade grade>write write>check check>write check>done", "An unsupported sentence, or a citation the model was not shown, sends the draft back with the exact problems listed. The second version is checked too, and then returned whatever the result, marked if it still fails. About one answer in ten was revised: 9 of the 90 common questions, 8 of 102 on the harder test."],
     ["Jev is down", "route>text route>graph text>merge graph>merge merge>grade grade>rewrite rewrite>text grade>write write>check check>done", "The path does not change. Each decision Jev cannot make goes to Claude Haiku, with its own bar of 0.80 for \"enough\". Expect two to four seconds more for each decision."],
     ["Both deciders are down", "route>text route>graph text>merge graph>merge merge>grade grade>write write>check check>done", "With no route, both searches run. With no grade, the answer uses everything found and is marked <strong>partial</strong>. With no final check, it is returned as unchecked. This covers a failure of the decisions alone: if Claude cannot be reached at all, no answer can be written and the run ends with an error."],
   ];
@@ -965,11 +968,11 @@ CALLS     OAuth2AuthorizationCodeBearer.__call__       line 644</pre><p>Its own 
 (() => {
   const fig = $("#fig-measure"), below = $(".below", fig);
   const N = {
-    set: ["Questions", ["102, with known answers"], "", 10, 60, 154, 60, "Frozen files with a checksum. If a question or its evidence changes, the release test refuses to run until a new version is made, so scores from different days stay comparable."],
-    agent: ["The agent", ["the same code as live"], "", 214, 60, 158, 60, "Each question goes through the same function the live site calls. The reference answers and evidence are never passed to it; only the scoring code reads them."],
+    set: ["Questions", ["with known answers"], "", 10, 60, 154, 60, "Frozen files with a checksum. If a question or its evidence changes, the release test refuses to run until a new version is made, so scores from different days stay comparable. The harder test has 102 questions, the headline 90."],
+    agent: ["The agent", ["the same code as live"], "", 214, 60, 158, 60, "Each question goes through the same function the live site calls. One difference on the harder test: it had a file of Starlette and Pydantic names that the live site does not have. The reference answers and evidence are never passed to it; only the scoring code reads them."],
     trace: ["Trace check", ["every step recorded?"], "", 424, 10, 172, 50, "Every run is read back from Langfuse and compared with what the agent says it did. A missing step, cost or decision fails the run, so the records can be relied on when something goes wrong."],
     code: ["Evidence check", ["found and cited?"], "", 424, 76, 172, 50, "Compares the code the agent found and cited with the code the question lists as proof. Plain comparison, no model."],
-    judge: ["The judge", ["complete? wrong?"], "model", 424, 142, 172, 50, "Claude Haiku marks each listed fact as stated, missing or contradicted, and looks for wrong claims and unneeded \"not found\" statements. Every mark needs a quote that code can find. It scores a saved answer, so judging again never runs the agent again."],
+    judge: ["The judge", ["complete? wrong?"], "model", 424, 142, 172, 50, "Claude Haiku (Claude Sonnet for the headline) marks each listed fact as stated, missing or contradicted, and looks for wrong claims and unneeded \"not found\" statements. Every mark needs a quote that code can find. It scores a saved answer, so judging again never runs the agent again."],
     file: ["Saved run", ["in the repository"], "", 648, 60, 150, 60, "One JSON file with every answer, step, cost and score, plus the prompts and settings that produced them. The numbers in the documentation come from these files."],
     gate: ["The gate", ["17 limits, in CI"], "", 852, 60, 160, 60, "Runs on every pull request in a few seconds, with no keys and no cost, because it only reads files. It passes when the saved run matches the code and every limit holds. It catches only large drops."],
   };
@@ -1119,6 +1122,7 @@ CALLS     OAuth2AuthorizationCodeBearer.__call__       line 644</pre><p>Its own 
     ["Search steps and the merge", "agent/retrieve.py", "test_agent_retrieve, test_agent_merge", "fix-01-graph-merge", "", "pin bridge planner pool"],
     ["Grading and the retry", "agent/loop.py", "test_agent_loop", "stage-08-full-evaluation", "", "sufficient threshold rewrite"],
     ["Writing the answer", "agent/answer.py", "test_agent_answer", "stage-08-full-evaluation", "", "generate status partial refused"],
+    ["Whether a name exists", "graph/names.py", "test_names, test_dependencies", "retrieval-v2", "", "lookup missing feature starlette pydantic"],
     ["Checking citations", "agent/citations.py", "test_agent_answer", "stage-07-langgraph-agent", "", "lines path outside context"],
     ["The final check", "agent/grounding.py", "test_agent_grounding", "stage-07-langgraph-agent", "", "grounded sentences revise"],
     ["Every prompt the agent uses", "agent/prompts.py", "test_agent_answer", "stage-07-langgraph-agent", "", "system prompt version"],
@@ -1145,7 +1149,7 @@ CALLS     OAuth2AuthorizationCodeBearer.__call__       line 644</pre><p>Its own 
     ["All settings", "config/settings.py", "test_settings", "stage-00-foundations", "", "environment env defaults models"],
   ];
   const file = m => m.startsWith("/") ? [".." + m, m.slice(1)] : ["../src/codegraph/" + m, m];
-  const stage = f => { const [k, n] = f.split("-"); return k === "stage" ? "Stage " + +n : (k === "fix" ? "Fix " : "Eval ") + +n; };
+  const stage = f => { if (f === "retrieval-v2") return "Last change"; const [k, n] = f.split("-"); return k === "stage" ? "Stage " + +n : (k === "fix" ? "Fix " : "Eval ") + +n; };
   $("#rows").innerHTML = R.map(([what, m, tests, st, cmd, words]) => { const [href, shown] = file(m); return `<tr data-words="${esc((what + " " + m + " " + words + " " + cmd).toLowerCase())}"><th>${esc(what)}</th><td><a href="${href}"><code>${esc(shown)}</code></a></td><td>${tests.split(", ").filter(Boolean).map(t => `<code>${esc(t)}</code>`).join("<br>")}</td><td><a href="stages/${st}.md">${stage(st)}</a></td><td>${cmd ? `<code>${esc(cmd)}</code>` : ""}</td></tr>`; }).join("");
   const box = $("#find"), rows = $$("#rows tr");
   const filter = () => { const q = box.value.trim().toLowerCase().split(/\s+/).filter(Boolean); let n = 0; rows.forEach(t => { const hit = q.every(w => t.dataset.words.includes(w)); t.hidden = !hit; n += hit; }); $("#found").textContent = n ? `${n} of ${rows.length} places` : "Nothing matches. Try a shorter or simpler word."; };

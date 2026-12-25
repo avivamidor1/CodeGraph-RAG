@@ -21,7 +21,7 @@ flowchart LR
 ```
 
 ## Two graphs
-**The LangGraph graph** is the agent's workflow: its nodes are steps. **The code graph** is a map of FastAPI: its nodes are modules, classes and functions, its edges imports, calls and inheritance. They meet in three of the agent's steps: `route` looks up names in the code graph, `graph_search` queries it, and `merge` uses it to keep code that links two important pieces.
+**The LangGraph graph** is the agent's workflow: its nodes are steps. **The code graph** is a map of FastAPI: its nodes are modules, classes and functions, its edges imports, calls and inheritance. They meet in four of the agent's steps: `route` looks up names in the code graph, `graph_search` queries it, `merge` uses it to keep code that links two important pieces, and `generate` checks in it whether the names in the question exist.
 
 ## Chunks
 `codegraph.ingestion` cuts the library, its tests, the docs' example apps and the English docs with tree-sitter.
@@ -103,7 +103,7 @@ flowchart LR
 
 **Status.** `answered` means the bar was reached. `partial` means it was not, but something relevant was found. The answer says what is missing only when a part of the question is still unanswered. `refused` is fixed text, written without a model. Which text depends on the name lookup: a name that may belong to another library is not denied.
 
-**The name lookup** (`codegraph.graph.names`) reads the parameters, keys, attributes, decorators and modules that a question names. It says that one does not exist only when it can see the whole definition. A name that Starlette or Pydantic may define is reported as one that may come from there. `codegraph graph dependencies` can build a file with those libraries' names, which settles it. The evaluation uses that file. The live site does not have it ([what that changes](results.md#the-last-change-to-the-agent)).
+**The name lookup** (`codegraph.graph.names`) reads the parameters, keys, attributes, decorators and modules that a question names. It says that one does not exist only when it can see the whole definition. A name that Starlette or Pydantic may define is reported as one that may come from there. `codegraph graph dependencies` can build a file with those libraries' names, which settles it. The 102-case release test ran with that file. The live site does not have it, and the 90 common questions of the headline were run without it ([what that changes](results.md#the-last-change-to-the-agent)).
 
 **Failures.** When both decision models fail, a missing route runs both searches, a missing grade leads to a `partial` answer from everything found, and a missing check returns the answer marked as unchecked. If the search database, Voyage or the answer model fails, the run ends with an error.
 

@@ -2,7 +2,7 @@
 
 Every number here comes from a run file committed in [evals/](../evals/) or from the stage file named with it. All are for FastAPI 0.165.2 (commit `0124309`).
 
-**The live site answers from a newer version.** It follows FastAPI's releases and served 0.168.4 (commit `2d6a884`) on 25 December 2026. No score here was measured on that version. For 15 of the 78 release cases, code or docs that prove the answer have changed since 0.165.2 (`codegraph eval release-drift`), and nobody has checked whether their reference answers still hold there.
+**The live site answers from a newer version.** It follows FastAPI's releases and served 0.168.4 (commit `2d6a884`) on 25 December 2026. No score here was measured on that version. For 15 of the 78 cases of the first release test, code or docs that prove the answer have changed since 0.165.2 (`codegraph eval release-drift`), and nobody has checked whether their reference answers still hold there.
 
 **How to read them.** Scores are percentages, and brackets hold a 95% interval. **The scoring changed in December 2026** ([Eval 2](stages/eval-02-honest-scoring.md)). The release test below uses the new one. Older experiments used the share of needed facts an answer covers, which hid incomplete answers and wrong claims. For those, this page gives only differences between two systems, marked "older scoring". The two scorings are not comparable.
 
@@ -122,7 +122,7 @@ December 2026, the project's last stage. The [full record](stages/retrieval-v2.m
 
 **Why we stopped.** The new agent was not worse anywhere we could show, and clearly better in one way. The other planned fixes (R3 to R9) would each have needed their own paid test, with gains too small to measure reliably on 102 questions. They are listed as possible future work.
 
-**One thing the live site does not have.** The lookup can also use a file with the names that Starlette and Pydantic define. The final test used it, and the live site does not. There, an invented method on the app is no longer ruled out: the answer says that it "may come from" Starlette. Nothing about FastAPI's own names changes. The lookup's result differs for 3 of the 102 questions, for none of the 36, and for 4 of the 90 common ones. **It cost two answers there:** two missing features that the file would have ruled out were not.
+**One thing the live site does not have.** The lookup can also use a file with the names that Starlette and Pydantic define. The 102-case test used it. The live site does not have it, and the 90 common questions were run without it. Without the file, an invented method on the app is no longer ruled out: the answer says that it "may come from" Starlette. Nothing about FastAPI's own names changes. The lookup's result differs for 3 of the 102 questions, for none of the 36, and for 4 of the 90 common ones. **It cost two answers there:** two missing features that the file would have ruled out were not.
 
 **Chunking, embeddings, search and the code graph did not change.** Neither did choosing a search, grading what it finds, or follow-up questions. The live index needs no rebuild. The lookup only reads the code graph.
 
@@ -214,7 +214,7 @@ Test split, each model alone:
 Close on quality, so the faster and cheaper one goes first. Details: [Stage 6](stages/stage-06-decision-layer.md).
 
 ## Cost and time
-The 50 test questions, one at a time, Haiku answering. **Measured before the last change.** The final run cost the same: $5.05 per 1,000 single questions. Its times are not comparable, because it ran four questions at once.
+The 50 test questions, one at a time, Haiku answering. **Measured before the last change.** The final agent's run of the 102-case test cost the same: $5.05 per 1,000 single questions. Its times are not comparable, because it ran four questions at once.
 
 | | $ per 1,000 questions | Median | 95th percentile |
 |---|---|---|---|
@@ -265,16 +265,16 @@ Four FastAPI releases, each compared with a full rebuild, with nothing cached:
 Every update equalled the rebuild exactly. Details: [Stage 9](stages/stage-09-incremental-indexing.md).
 
 ## How far to trust this
-- **No person reviewed the 70 v1 questions' reference answers or key facts.** Claude wrote and checked them. An outside review in December 2026 checked the release set's answers and found none wrong.
+- **No person reviewed the 70 v1 questions' reference answers or key facts.** Claude wrote and checked them; the owner reviewed the changes made to the key facts in December. An outside review in December 2026 checked the release set's answers and found none wrong.
 - **No person has reviewed the grades yet.**
-- **Claude did much of the other checking.** It labeled the graph sample, and Claude models write and judge the answers. In the release test one model, Haiku 5.5, does both; Sonnet 5.6 judged the same answers as a check. The checks from outside are the verified set, the comparison with FastAPI running, and the owner's own grading.
+- **Claude did much of the other checking.** It labeled the graph sample, and Claude models write and judge the answers. In the release test one model, Haiku 5.5, does both; Sonnet 5.6 judged the same answers as a check. The checks from outside are the verified set, the comparison with FastAPI running, and the owner's blind grades of 24 answers, which checked the earlier judge.
 - **The judge** was compared with 48 answers **graded by Claude with code checks; human review pending**. Haiku agreed on 93.6% of fully-correct verdicts and Sonnet on 91.5%, but Haiku found only 2 of the 5 answers with a wrong claim, and Sonnet 3. The choice of judge is provisional until the owner has graded 12 of them blind.
 - **One codebase.** A test on a second repository was planned and skipped, so nothing shows that these scores carry over.
 - **Every test of the final agent is one run.** One run can be 5 points off on fully correct answers, and more in a single category.
 - **The 90 common questions are not unseen:** 40 overlap with older sets. The other 50 score about the same (91.0 against 91.7).
 - **The 36 new questions are a weak check:** few, one run, judged by Haiku only, and written by a Claude session that had seen earlier results.
-- **The final run could look names up in Starlette and Pydantic, and the live site cannot** ([what that changes](#the-last-change-to-the-agent)).
-- **The new questions are not blind.** Claude wrote them after seeing where this system fails, though without looking at its answers to them.
+- **The 102-case run could look names up in Starlette and Pydantic, and the live site cannot.** The 90 common questions were run as the live site runs ([what that changes](#the-last-change-to-the-agent)).
+- **The 24 questions added for the 102-case test are not blind.** Claude wrote them after seeing where this system fails, though without looking at its answers to them.
 - **Not measured:** the agent through the API, and the service under load.
 
 ## Reproduce it
