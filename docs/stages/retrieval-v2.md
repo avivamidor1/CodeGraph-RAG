@@ -636,6 +636,12 @@ questions:
     # the rest as above
 ```
 
+### Fixed before the run (2026-12-25)
+- **The file:** `heldout-v1`, 36 questions (10 lookup, 12 multi-hop, 8 conversation, 6 missing features), SHA-256 `ebd91de8674a9f5b20a9bf1c1a6541d303f8765ec7b53ee8eb199c81f9e0f069`. It loads as it is; every evidence line exists at `0124309`. Its header says that its author, a Claude session, had seen this system's results, and that no person reviewed the answers.
+- **The run:** `scripts/heldout.py`, once on each agent at the same time, every cache off, Haiku's judge-v2.1 for both, hard cap $0.75. A follow-up is played turn by turn; the judge sees its earlier questions.
+- **The decision rule (the user's):** the new agent is good to merge if it invents nothing and has at most 3 fewer fully correct answers than the old one. Otherwise the branch stays parked. A question the judge cannot score is reported, not guessed.
+- The agent does not change afterwards because of the results. **These questions are now known to this session, so they cannot be held out for later tuning.**
+
 ## The pull request and the deployment
 **Nothing below is done.** The live site keeps the old agent until the merge.
 
