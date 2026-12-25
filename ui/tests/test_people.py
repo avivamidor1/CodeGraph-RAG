@@ -48,12 +48,15 @@ async def test_a_visitor_sees_the_landing_page_and_asks_for_access(user: User, f
 async def test_a_visitor_reads_a_recorded_answer(user: User, fake_api) -> None:
     await user.open("/")
     await user.should_see("Which classes build on HTTPBase?", retries=50)
-    await user.should_see("on average 65% of the answers were.")
+    await user.should_see("Selected examples")
+    await user.should_see("the project's evaluation of December 2026, on")
+    await user.should_see("Of the answers to all 102 test questions, 66% were.")
     await user.should_not_see("citations checked")  # built only when opened
     with user:
         first = next(iter(ElementFilter(kind=ui.expansion)))
     first.open()
     await user.should_see("citations checked", retries=50)
+    await user.should_see("selected example")
     await user.should_not_see("Was this useful?")
     await user.should_not_see(kind=ui.tab, content="Trace")
     user.find(kind=ui.chip, content="fastapi/routing.py:540-541").click()
@@ -72,7 +75,7 @@ async def test_the_landing_page_does_without_the_examples(user: User, fake_api) 
     fake_api.refuse["/v1/examples"] = problem("internal", 500)
     await user.open("/")
     await user.should_see("Request access", retries=50)
-    await user.should_not_see("Recorded answers")
+    await user.should_not_see("Selected examples")
 
 
 async def test_refusals_on_the_landing_page_are_plain(user: User, fake_api) -> None:

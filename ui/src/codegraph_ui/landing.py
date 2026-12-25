@@ -7,6 +7,8 @@ a link that is refused must not lead on into someone else's session. The token
 leaves the address bar at once, and the page loads nothing from another site.
 """
 
+from datetime import datetime
+
 from nicegui import app, ui
 
 from codegraph_ui.answer import SourcePanel, render_body, render_verdict
@@ -91,13 +93,14 @@ async def build_landing(
 
 def _examples(recorded: Examples, panel: SourcePanel) -> None:
     index = recorded.examples[0].answer.index
+    month = f"{datetime.fromisoformat(recorded.recorded_at):%B %Y}"
     with ui.column().classes("w-full gap-3"):
-        ui.label("Recorded answers").classes("text-lg font-semibold")
+        ui.label("Selected examples").classes("text-lg font-semibold")
         ui.label(
-            f"Real answers from the project's evaluation of {recorded.recorded_at[:10]}, "
-            f"on {index.repo} {index.release or ''} at {index.commit[:7]}. These were judged "
-            f"fully correct. All {recorded.questions} questions were asked {recorded.runs} times, "
-            f"and on average {recorded.fully_correct:.0%} of the answers were."
+            f"Unedited answers from the project's evaluation of {month}, "
+            f"on {index.repo} {index.release or ''} at {index.commit[:7]}, selected among those "
+            f"judged fully correct. Of the answers to all {recorded.questions} test questions, "
+            f"{recorded.fully_correct:.0%} were."
         ).classes("cg-muted text-sm")
         with ui.card().classes("cg-card w-full p-2 gap-0"):
             for example in recorded.examples:
@@ -125,7 +128,7 @@ def _example(example: Example, panel: SourcePanel) -> None:
         with box:
             with ui.row().classes("items-center gap-2"):
                 render_verdict(example.answer)
-                ui.label("recorded").classes("cg-muted text-xs")
+                ui.label("selected example").classes("cg-muted text-xs")
             render_body(example.answer, open_source)
 
     with (

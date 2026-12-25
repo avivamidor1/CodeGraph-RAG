@@ -183,10 +183,10 @@ SOURCE = {
 
 
 EXAMPLES = {
-    "recorded_at": "2026-12-24T19:15:00+00:00",
+    "recorded_at": "2026-12-25T00:00:00+00:00",
     "questions": 102,
-    "runs": 3,
-    "fully_correct": 0.652,
+    "runs": 1,
+    "fully_correct": 0.663,
     "examples": [
         example("structural-002", "Which classes build on HTTPBase?", "From the code graph"),
         example("lookup-001", "What happens when validation fails?", "A fact"),

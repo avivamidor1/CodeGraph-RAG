@@ -171,7 +171,7 @@ The same is at `/admin` in the UI, for the signed-in admin.
 
 **The UI's side:** sign-in needs `UI_STORAGE_SECRET`, which signs the cookie that names a visitor's storage; their session is kept there, on the UI's disk (`NICEGUI_STORAGE_PATH`), never in the browser. Behind a proxy with HTTPS, set `UI_SECURE_COOKIE=on` and `UI_CLIENT_IP_HEADER` to the header the proxy writes the visitor's address in. Leave that empty with no proxy: a visitor could write the header themself.
 
-**Recorded answers:** visitors who have not signed in see six answers of the release evaluation. They are in `src/codegraph/api/examples.json`, written by `uv run codegraph serve examples` (free) from the run named in `codegraph.api.examples`. After a new release run, point `RUN_PATH` at it and run the command again; a test fails while the two differ.
+**Selected examples:** visitors who have not signed in see six unedited answers of the final release run, labelled as selected. They are in `src/codegraph/api/examples.json`, written by `uv run codegraph serve examples` (free) from the run named in `codegraph.api.examples`. After a new release run, point `RUN_PATH` at it and run the command again; a test fails while the two differ.
 
 At most `APP_MAX_USERS` users have a place, the admin not counted. The command needs the store to exist already: start the API once first.
 
@@ -347,4 +347,5 @@ This is about the Compose stack on one machine; the public demo above has TLS, s
 - **No scheduled index updates** for this stack: updating the served release is the manual three-command flow above. The public demo has the nightly update.
 - **Not exercised end to end** (10.13, deferred): a judged run through the API, a live update while serving, a load test, and failure drills against the containers. These are covered by unit tests only.
 - **Metrics are not scraped and nothing alerts.**
+- **No names file, here or on the public demo.** The agent looks up the code names of a question in FastAPI's code graph. For names of Starlette and Pydantic it could also read a file built by `codegraph graph dependencies`, but a serving bundle cannot carry it. Without it, the answer says that such a name "may come from" those libraries ([what that changes](results.md#the-last-change-to-the-agent)).
 - **Backups.** The served index can be rebuilt from a bundle, but this stack's `app.sqlite` (today's spend, conversations) is not backed up. The public demo's Postgres is, nightly (`deploy/backup.sh`).

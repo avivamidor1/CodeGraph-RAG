@@ -22,12 +22,23 @@ def test_the_examples_are_the_runs_answers_unchanged() -> None:
     run = json.loads(RUN_PATH.read_text(encoding="utf-8"))
     cases = {q["case"]: q for q in run["questions"]}
     judgments = json.loads(JUDGMENTS_PATHS[0].read_text(encoding="utf-8"))
-    verdicts = {row["case"]: row["metrics"]["fully_correct"] for row in judgments["cases"]}
+    verdicts = {
+        row["case"]: row["metrics"]["fully_correct"]
+        for row in judgments["cases"]
+        if "metrics" in row
+    }
     examples = load_examples()
     assert [e.case for e in examples.examples] == list(CHOSEN)
     assert examples.recorded_at == run["created_at"]
     assert examples.questions == run["summary"]["cases"] == 102
-    assert (examples.runs, examples.fully_correct) == (3, 0.652)  # not the first run's 0.657
+    assert (examples.runs, examples.fully_correct) == (1, 0.663)
+    second = JUDGMENTS_PATHS[0].with_name(
+        JUDGMENTS_PATHS[0].name.replace("claude-haiku-5-5", "claude-sonnet-5-6")
+    )
+    stricter = {
+        row["case"]: row["metrics"]["fully_correct"]
+        for row in json.loads(second.read_text(encoding="utf-8"))["cases"]
+    }
     for example in examples.examples:
         record, answer = cases[example.case], example.answer
         assert (answer.question, answer.answer, answer.status) == (
@@ -35,7 +46,7 @@ def test_the_examples_are_the_runs_answers_unchanged() -> None:
             record["answer"]["answer"],
             record["answer"]["status"],
         )
-        assert verdicts[example.case] == 1.0
+        assert verdicts[example.case] == stricter[example.case] == 1.0
         assert [c.text for c in answer.citations] == [
             c["text"] for c in record["answer"]["citations"]
         ]

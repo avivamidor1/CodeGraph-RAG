@@ -1,7 +1,7 @@
 """Recorded answers for visitors who have not signed in (12.8, D14).
 
 ``examples.json``, next to this file so it is in the image, holds a few answers of a judged
-release run (Eval 2's first baseline run), converted exactly as the API converts a live answer,
+release run (retrieval-v2's final run), converted exactly as the API converts a live answer,
 with the cited lines embedded: showing them needs no index, no session and no money. It is
 written by ``codegraph serve examples`` from the committed run, its judgments and the serving
 bundle, never by hand; a unit test compares it with the run.
@@ -23,24 +23,22 @@ from codegraph.serving.bundle import Bundle
 
 EXAMPLES_PATH = Path(__file__).with_name("examples.json")
 RESULTS = Path("evals/fastapi-0124309/release/results")
-RUN_PATH = RESULTS / "release-v2-baseline-1.json"
-# The baseline's three runs, as Haiku 5.5 judged them; the answers shown are the first run's.
-JUDGMENTS_PATHS = tuple(
-    RESULTS / f"judgments/release-v2-baseline-{n}.judge-v2.1.claude-haiku-5-5.json"
-    for n in (1, 2, 3)
-)
+RUN_PATH = RESULTS / "release-v2-final.json"
+# As Haiku 5.5 judged it: one file for each run that the share of fully correct answers covers.
+JUDGMENTS_PATHS = (RESULTS / "judgments/release-v2-final.judge-v2.1.claude-haiku-5-5.json",)
 CONTEXT_LINES = 3
 
-# The run's case and what it shows. Chosen for variety among the cases that both judges of that
-# run (Haiku 5.5 and Sonnet 5.6) found fully correct; the average share over the three runs goes
-# with them, so they are not taken for the norm.
+# The run's case and what it shows. Selected for variety among the cases that both judges of that
+# run (Haiku 5.5 and Sonnet 5.6) found fully correct, and that read the same without the names file
+# (retrieval-v2), which the live site does not have. The page says that they are selected, and what
+# share of all answers was fully correct, so they are not taken for the norm.
 CHOSEN = {
     "lookup-015": "A surprise explained, and where it comes from",
-    "explanation-005": "Why, not only what",
+    "explanation-010": "Why something does not work, and the fix",
     "structural-002": "Who builds on what, from the code graph",
-    "multi_hop-012": "A path across files, and what it could not find",
-    "F13": "How a mechanism works, end to end",
-    "explanation-018": "A feature that does not exist",
+    "multi_hop-004": "A setting followed across files",
+    "F02": "A rule, its default and its exception",
+    "lookup-028": "A feature that does not exist, and what to do instead",
 }
 
 
