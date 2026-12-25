@@ -212,7 +212,7 @@ def judge(path: Path, tags: list[str], cap: float, model: str | None, dry_run: b
         return marker.model.client.messages.count_tokens(**request).input_tokens
 
     def worst(some: list[Any]) -> float:
-        """No input from the prompt cache, long replies, and one answer in twenty asked twice (3 of 93 were)."""
+        """No prompt cache, long replies, and one answer in twenty asked twice (3 of 93 were)."""
         out = len(some) * OUTPUT_TOKENS + 2 * OUTPUT_SD * len(some) ** 0.5
         once = sum(sizes[id(g)] for g in some) * per_mtok["input"] + out * per_mtok["output"]
         return 1.05 * once
