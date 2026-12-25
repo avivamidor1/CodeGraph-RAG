@@ -5,6 +5,9 @@ import asyncio
 from nicegui import ui
 from nicegui.testing import User
 
+from codegraph_ui import page
+from codegraph_ui.api import Api
+from codegraph_ui.models import Condensed, Progress
 from tests.fakes import TRACE
 
 
@@ -53,11 +56,65 @@ async def test_the_status_address_says_what_is_served(user: User, fake_api) -> N
     assert (await user.http_client.get("/status")).json()["state"] == "unavailable"
 
 
-async def test_a_question_streams_steps_then_the_answer(user: User, fake_api) -> None:
+def done(node: str, **summary) -> Progress:
+    return Progress(node=node, summary=summary)
+
+
+def test_the_line_names_what_the_agent_does_next() -> None:
+    twice = [  # a second search and a corrected answer
+        (done("route", route="both"), page.SEARCHING),
+        (done("graph_search", tool_calls=[{"tool": "get_callers"}]), None),
+        (done("hybrid_search", query="x"), None),
+        (done("merge"), page.REVIEWING),
+        (done("grade_context", p_sufficient=0.4, next="rewrite_query"), page.SEARCHING_MORE),
+        (done("rewrite_query", query="x", stopped=False), None),
+        (done("merge"), page.REVIEWING),
+        (done("grade_context", p_sufficient=0.4, next="generate"), page.WRITING),
+        (done("generate"), page.CHECKING),
+        (done("grounding_check", revise=True), page.WRITING),
+        (done("generate"), page.CHECKING),
+        (done("grounding_check", revise=False), None),
+    ]
+    assert [page.working_on(event) for event, _ in twice] == [line for _, line in twice]
+    assert page.working_on(done("rewrite_query", stopped=True)) == page.WRITING
+    assert page.working_on(done("a_new_step", anything=1)) is None
+
+
+async def test_one_plain_line_shows_the_work_and_no_details(
+    user: User, fake_api, monkeypatch
+) -> None:
+    go = asyncio.Queue()
+
+    async def turn(self, conversation, question, *, standalone=False):
+        while (item := await go.get()) is not None:
+            yield item
+
+    monkeypatch.setattr(Api, "turn", turn)
+    await open_page(user)
+    user.find(ui.input).type("Who calls it?").trigger("keydown.enter")
+    await user.should_see(page.READING, retries=50)
+    go.put_nowait(Condensed(interpreted_as="Who calls get_dependant?", standalone=False))
+    go.put_nowait(done("route", route="structural"))
+    await user.should_see(page.SEARCHING, retries=50)
+    await user.should_see("Answering: Who calls get_dependant?")
+    await user.should_not_see(page.READING)  # one line, not a list
+    go.put_nowait(done("graph_search", tool_calls=[{"tool": "get_callers"}]))
+    go.put_nowait(done("merge"))
+    go.put_nowait(done("grade_context", p_sufficient=0.89, next="rewrite_query"))
+    await user.should_see(page.SEARCHING_MORE, retries=50)
+    go.put_nowait(done("rewrite_query", query="the new search"))
+    go.put_nowait(done("generate"))
+    await user.should_see(page.CHECKING, retries=50)
+    for detail in ("structural", "get_callers", "0.89", "the new search"):
+        await user.should_not_see(detail)
+    go.put_nowait(None)
+
+
+async def test_a_question_streams_the_answer_and_the_line_goes(user: User, fake_api) -> None:
     await open_page(user)
     await ask(user, "Who calls get_dependant?")
-    await user.should_see("Choosing a route: structural")
-    await user.should_see("Querying the code graph: get_callers")
+    for line in (page.READING, page.SEARCHING, page.CHECKING):
+        await user.should_not_see(line)
     await user.should_see("answered")
     await user.should_see("citations checked")
     await user.should_see("fastapi/routing.py:540-541")

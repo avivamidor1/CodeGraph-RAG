@@ -99,7 +99,6 @@ body, .q-page, .q-layout {{
 .cg-muted {{ color: var(--cg-muted) !important; }}
 .cg-mono, .cg-mono * {{ font-family: var(--cg-mono) !important; letter-spacing: 0; }}
 .cg-step {{ color: var(--cg-muted); font-size: 0.85rem; }}
-.cg-step-done::before {{ content: "✓ "; color: var(--cg-ok); font-weight: 600; }}
 .cg-rewrite {{ color: var(--cg-text); font-style: italic; opacity: 0.9; }}
 .cg-error {{ color: var(--cg-bad) !important; }}
 

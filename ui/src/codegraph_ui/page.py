@@ -1,8 +1,8 @@
 """The chat page (Stage 10.9), for a signed-in person when the API asks for one (12.7).
 
 One browser tab is one conversation (``app.storage.tab``); its first question creates it on
-the API. Each turn streams: the question the agent answers (``condensed``), a step list as
-the agent's nodes finish (``progress``), then the answer with its status, grounding verdict,
+the API. Each turn streams: the question the agent answers (``condensed``), one line that says
+what the agent is doing (from ``progress``), then the answer with its status, grounding verdict,
 citation chips, the code graph it used, its route and its trace link. Citations and graph
 nodes open the source panel on the right, read from ``/v1/source`` at the served commit.
 """
@@ -27,30 +27,33 @@ EXAMPLES = [
     "Which functions call get_dependant?",
     "What happens when a request fails validation?",
 ]
-STEPS = {
-    "route": "Choosing a route",
-    "hybrid_search": "Searching the code",
-    "graph_search": "Querying the code graph",
-    "merge": "Merging what was found",
-    "grade_context": "Grading the context",
-    "rewrite_query": "Rewriting the search",
-    "generate": "Writing the answer",
-    "grounding_check": "Checking the citations",
-}
+READING = "Reading your question…"
+SEARCHING = "Searching the code…"
+REVIEWING = "Reviewing what was found…"
+SEARCHING_MORE = "Searching a bit more…"
+WRITING = "Writing the answer…"
+CHECKING = "Checking the answer…"
 
 
-def step_text(event: Progress) -> str:
-    s, label = event.summary, STEPS.get(event.node, event.node)
-    if event.node == "route" and s.get("route"):
-        return f"{label}: {s['route']}"
-    if event.node == "graph_search" and s.get("tool_calls"):
-        return f"{label}: " + ", ".join(c["tool"] for c in s["tool_calls"])
-    if event.node == "grade_context" and s.get("p_sufficient") is not None:
-        verdict = "enough" if s.get("sufficient") else "not enough"
-        return f"{label}: {verdict} ({s['p_sufficient']:.2f})"
-    if event.node == "rewrite_query" and s.get("query"):
-        return f"{label}: {s['query']}"
-    return label
+def working_on(done: Progress) -> str | None:
+    """What the agent does now that ``done`` has finished, in plain words; None: no change.
+
+    An event arrives when a step ends, so the line names the step that follows it. Routes, tools,
+    scores and search texts stay out of it: the traces have them."""
+    s = done.summary
+    if done.node == "route":
+        return SEARCHING
+    if done.node == "merge":
+        return REVIEWING
+    if done.node == "grade_context":
+        return SEARCHING_MORE if s.get("next") == "rewrite_query" else WRITING
+    if done.node == "rewrite_query" and s.get("stopped"):
+        return WRITING
+    if done.node == "generate":
+        return CHECKING
+    if done.node == "grounding_check" and s.get("revise"):
+        return WRITING
+    return None
 
 
 def scroll_to_end() -> None:
@@ -163,24 +166,25 @@ class ChatPage:
             card = ui.card().classes("cg-card w-full")
         scroll_to_end()
         with card:
-            steps = ui.column().classes("gap-0")
-            with steps:
-                spinner = ui.spinner(size="sm")
+            waiting = ui.column().classes("gap-1")  # gone once there is an answer or an error
+            with waiting:
+                rewritten = ui.label("").classes("cg-rewrite text-sm")
+                rewritten.set_visibility(False)
+                with ui.row().classes("items-center gap-2"):
+                    ui.spinner(size="sm")
+                    line = ui.label(READING).classes("cg-step").props("role=status")
         try:
             for attempt in range(2):
                 try:
                     conversation = await self.conversation_id(fresh=attempt > 0)
                     async for item in self.api.turn(conversation, question, standalone=standalone):
                         if isinstance(item, Condensed) and not item.standalone:
-                            with steps:
-                                ui.label(f"Answering: {item.interpreted_as}").classes(
-                                    "cg-rewrite text-sm"
-                                )
+                            rewritten.set_text(f"Answering: {item.interpreted_as}")
+                            rewritten.set_visibility(True)
                         elif isinstance(item, Progress):
-                            with steps:
-                                ui.label(step_text(item)).classes("cg-step cg-step-done")
+                            line.set_text(working_on(item) or line.text)
                         elif isinstance(item, Answer):
-                            spinner.delete()
+                            waiting.delete()
                             self.render_answer(card, question, item)
                             scroll_to_end()
                     break
@@ -189,7 +193,7 @@ class ChatPage:
                         continue
                     raise
         except ApiError as err:
-            spinner.delete()
+            waiting.delete()
             with card:
                 ui.label(problem_text(err.problem)).classes("cg-error")
                 if err.problem.kind == "conversation-full":
@@ -198,7 +202,7 @@ class ChatPage:
                     drop_session()
                     ui.button("Sign in", on_click=lambda: ui.navigate.to("/")).props("flat")
         except Exception:
-            spinner.delete()
+            waiting.delete()
             with card:
                 ui.label(UNREACHABLE).classes("cg-error")
         finally:
