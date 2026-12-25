@@ -18,7 +18,13 @@ from codegraph.agent.answer import (
     render_context,
 )
 from codegraph.agent.citations import check_citations, parse_citations
-from codegraph.agent.models import AgentOptions, GradeRecord, ToolCallRecord
+from codegraph.agent.models import (
+    AgentAnswer,
+    AgentOptions,
+    GradeRecord,
+    GroundingRecord,
+    ToolCallRecord,
+)
 from codegraph.agent.node import NodeCall
 from codegraph.agent.state import PoolUpdate, initial_state, merge_pool
 from codegraph.agent.usage import NodeUsage
@@ -258,6 +264,87 @@ def test_partial_answer_says_what_is_missing() -> None:
     )
 
 
+# --- R1 (retrieval-v2): "not found" only for a real gap, and the gaps as a hidden list ---------
+
+PARTIAL = {"h": "relevant", "x": "partial"}
+SAID = "It sends 422 (fastapi/exception_handlers.py:20-26)."
+LISTED = (
+    '<gaps>[{"missing": "the body of `helper`", "names": ["helper"], "asked": false}, '
+    '{"missing": "who registers it", "names": ["app.setup"], "asked": true}]</gaps>'
+)
+
+
+def test_a_partial_context_does_not_force_the_not_found_sentence() -> None:
+    """169 of the baseline's 176 unneeded remarks came from a task that always asked for it."""
+    model = ScriptedModel(SAID)
+    make_generate(model, LINES, commit=COMMIT)(answer_state(PARTIAL, False), node_call())
+    task = model.seen[0][1].content.split("# Task\n")[1]
+    assert "Only if a part of the question is still unanswered" in task
+    assert "Then end with one sentence" not in task
+
+
+def test_the_gap_list_is_recorded_and_never_shown() -> None:
+    outcome = make_generate(ScriptedModel(f"{SAID}\n\n{LISTED}"), LINES, commit=COMMIT)(
+        answer_state(PARTIAL, False), node_call()
+    )
+    (draft,) = outcome.update["drafts"]
+    assert draft.text == SAID
+    assert [(g.missing, g.names, g.asked) for g in draft.gaps] == [
+        ("the body of `helper`", ("helper",), False),
+        ("who registers it", ("app.setup",), True),
+    ]
+    assert outcome.decision["gaps"] == [g.model_dump(mode="json") for g in draft.gaps]
+
+
+@pytest.mark.parametrize(
+    ("block", "expected"),
+    [
+        ("<gaps>[]</gaps>", ()),
+        ("", None),  # no list given
+        ("<gaps>[{not json</gaps>", None),
+        ('<gaps>[{"missing": "cut off', None),
+        ('<gaps>{"missing": "not a list"}</gaps>', None),
+        ('<gaps>[{"names": ["no text"]}, {"missing": "kept"}]</gaps>', ("kept",)),
+    ],
+)
+def test_an_unreadable_gap_list_is_dropped_and_still_never_shown(block, expected) -> None:
+    outcome = make_generate(ScriptedModel(f"{SAID}\n{block}"), LINES, commit=COMMIT)(
+        answer_state(PARTIAL, False), node_call()
+    )
+    (draft,) = outcome.update["drafts"]
+    assert draft.text == SAID
+    assert (None if draft.gaps is None else tuple(g.missing for g in draft.gaps)) == expected
+
+
+def test_a_reply_with_only_a_gap_list_is_no_answer() -> None:
+    with pytest.raises(AnswerError, match="no text"):
+        make_generate(ScriptedModel(LISTED), LINES, commit=COMMIT)(
+            answer_state(PARTIAL, False), node_call()
+        )
+
+
+@pytest.mark.parametrize(("again", "kept"), [("", 2), ("<gaps>[]</gaps>", 0)])
+def test_a_revision_keeps_the_first_gap_list_unless_it_gives_its_own(again: str, kept: int) -> None:
+    state = answer_state(PARTIAL, False)
+    first = make_generate(ScriptedModel(SAID + LISTED), LINES, commit=COMMIT)(state, node_call())
+    state["drafts"] = first.update["drafts"]
+    state["groundings"] = [
+        GroundingRecord(
+            result=None, threshold=0.5, grounded=False, unsupported=(SAID,), revise=True
+        )
+    ]
+    model = ScriptedModel(f"It sends 422 (fastapi/exception_handlers.py:21).{again}")
+    (draft,) = make_generate(model, LINES, commit=COMMIT)(state, node_call()).update["drafts"]
+    assert draft.revision and len(draft.gaps) == kept
+    assert "<gaps>" not in draft.text and "<gaps>" not in model.seen[0][2].content
+
+
+def test_the_api_answer_has_no_gap_list() -> None:
+    from codegraph.api.schemas import Answer
+
+    assert "gaps" not in Answer.model_fields and "gaps" in AgentAnswer.model_fields
+
+
 def test_refusal_needs_no_model_call() -> None:
     model = ScriptedModel("unused")
     outcome = make_generate(model, LINES, commit=COMMIT)(
@@ -353,3 +440,131 @@ def test_generate_trims_long_test_chunks_and_outlines_when_configured() -> None:
     assert len(cut) < len(full)
     assert outcome.update["drafts"][0].chunk_ids == ("h", "x")  # the same chunks, trimmed
     assert "line_windows" not in state["pool"]["h"].metadata  # the pool itself is unchanged
+
+
+# --- R2 (retrieval-v2): the question's names, looked up ----------------------------------------
+
+
+class Names:
+    """Findings as (name, verdict, text[, dependency[, mention[, defined_by]]])."""
+
+    def __init__(self, *found: tuple[str | None, ...]) -> None:
+        self.found = []
+        for f in found:
+            name, verdict, text, dependency, mention, defined_by = (*f, *[None] * 3)[:6]
+            self.found.append(
+                SimpleNamespace(
+                    name=name,
+                    role="parameter",
+                    verdict=verdict,
+                    text=text,
+                    dependency=dependency,
+                    mention=mention,
+                    defined_by=defined_by,
+                )
+            )
+
+    def check(self, question: str) -> list[Any]:
+        return self.found
+
+
+def test_names_that_were_not_found_reach_the_model_and_the_record() -> None:
+    names = Names(("ttl", "absent", "`ttl` is not a parameter of `get`."), ("path", "found", ""))
+    model = ScriptedModel(SAID)
+    outcome = make_generate(model, LINES, commit=COMMIT, names=names)(
+        answer_state({"h": "relevant"}, True), node_call()
+    )
+    system, human = model.seen[0]
+    lookup = human.content.split("# Name lookup\n")[1]
+    assert "- `ttl` is not a parameter of `get`." in lookup and "`path`" not in lookup
+    assert lookup.index("ttl") < lookup.index("# Task")
+    assert "never say that it does not exist" in system.content
+    (draft,) = outcome.update["drafts"]
+    assert draft.lookup == ("`ttl` is not a parameter of `get`.",)
+    assert outcome.decision["lookup"] == [
+        {"name": "ttl", "role": "parameter", "verdict": "absent"},
+        {"name": "path", "role": "parameter", "verdict": "found"},
+    ]
+
+
+def test_what_the_real_thing_does_is_asked_for_in_one_sentence() -> None:
+    """Left open, it invited side details, and one was wrong (conv-020, 2026-12-25)."""
+    model = ScriptedModel(SAID)
+    make_generate(model, LINES, commit=COMMIT)(answer_state({"h": "relevant"}, True), node_call())
+    assert "then, in one sentence, what the real thing does instead" in model.seen[0][0].content
+
+
+def test_a_question_whose_names_all_exist_gets_no_lookup_block() -> None:
+    model = ScriptedModel(SAID)
+    make_generate(model, LINES, commit=COMMIT, names=Names(("path", "found", "")))(
+        answer_state({"h": "relevant"}, True), node_call()
+    )
+    assert "Name lookup" not in model.seen[0][1].content
+
+
+def test_a_refusal_does_not_deny_what_a_dependency_may_define() -> None:
+    """websocket.send_denial_response is real (Starlette's) and got "FastAPI does not appear to
+    provide this" (2026-12-25)."""
+    state = answer_state({"h": "partial"}, False)
+    names = Names(("send_x", "outside", "`send_x` ...", "outside.sockets.Socket"))
+    outcome = make_generate(ScriptedModel("unused"), LINES, commit=COMMIT, names=names)(
+        state, node_call()
+    )
+    (draft,) = outcome.update["drafts"]
+    assert draft.status == "refused" and outcome.decision["model_call"] is False
+    assert "does not appear to provide" not in draft.text
+    assert "itself (at commit 0124309) does not define `send_x`" in draft.text
+    assert "may come from `outside.sockets.Socket`" in draft.text
+    # an absent name, or none at all, keeps the plain refusal
+    for other in (Names(("ttl", "absent", "...")), Names(), None):
+        plain = make_generate(ScriptedModel("unused"), LINES, commit=COMMIT, names=other)(
+            state, node_call()
+        )
+        assert "does not appear to provide this" in plain.update["drafts"][0].text
+
+
+def test_a_refusal_says_only_what_the_lookup_knows_about_a_name_the_docs_mention() -> None:
+    """iter_json is in FastAPI's docs, so "its own documentation holds nothing" was false; and
+    nobody looked inside Starlette, so "is defined by" would be a guess (2026-12-25)."""
+    where = "documentation (docs/ws.md:43)"
+    names = Names(
+        ("iter_x", "found", "", "outside.sockets.Socket", where),
+        ("ttl_x", "outside", "...", "outside.sockets.Socket"),
+    )
+    outcome = make_generate(ScriptedModel("unused"), LINES, commit=COMMIT, names=names)(
+        answer_state({"h": "partial"}, False), node_call()
+    )
+    mentioned, _, other = outcome.update["drafts"][0].text.partition("\n\n")
+    assert "documentation (docs/ws.md:43) names `iter_x`" in mentioned
+    assert "`iter_x` appears to come from `outside.sockets.Socket`" in mentioned
+    for guess in ("does not define", "is defined by", "hold nothing", "does not exist"):
+        assert guess not in mentioned
+    assert "does not define `ttl_x`" in other and "iter_x" not in other
+
+
+def test_a_refusal_confirms_what_the_dependencys_own_names_confirm() -> None:
+    where = "outside.sockets.Socket"
+    names = Names(
+        ("Socket", "found", "", where, None, "Outside 2.1.0"),
+        ("iter_x", "found", "", where, "documentation (docs/ws.md:43)", "Outside 2.1.0"),
+        ("ttl", "absent", "`ttl` is not a parameter of it."),
+    )
+    outcome = make_generate(ScriptedModel("unused"), LINES, commit=COMMIT, names=names)(
+        answer_state({"h": "partial"}, False), node_call()
+    )
+    text = outcome.update["drafts"][0].text
+    assert "`Socket` and `iter_x` are defined by Outside 2.1.0" in text
+    assert text.endswith("`ttl` is not a parameter of it.")
+    for wrong in ("appears", "may come", "does not appear to provide"):
+        assert wrong not in text
+
+
+def test_a_name_that_a_dependency_defines_is_told_to_the_model() -> None:
+    fact = "`iter_x` exists: `outside.Socket` (Outside 2.1.0) defines it."
+    model = ScriptedModel(SAID)
+    names = Names(("iter_x", "found", fact, "outside.Socket", None, "Outside 2.1.0"))
+    make_generate(model, LINES, commit=COMMIT, names=names)(
+        answer_state({"h": "relevant"}, True), node_call()
+    )
+    assert f"- {fact}" in model.seen[0][1].content
+    assert "it exists: say so" in model.seen[0][0].content

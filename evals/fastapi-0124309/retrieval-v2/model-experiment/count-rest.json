@@ -1,0 +1,414 @@
+[
+ {
+  "case": "explanation-017",
+  "answers": [
+   "dfcd52",
+   "46dcfe",
+   "b0b133",
+   "f561ec",
+   "5a37ca"
+  ],
+  "false": []
+ },
+ {
+  "case": "conv-021",
+  "answers": [
+   "77d357",
+   "89f95a",
+   "418d01",
+   "d9e79c",
+   "8e9a8f"
+  ],
+  "false": []
+ },
+ {
+  "case": "conv-022",
+  "answers": [
+   "c28564",
+   "63ea43",
+   "bad81d",
+   "aabe37",
+   "1e9a1c"
+  ],
+  "false": []
+ },
+ {
+  "case": "lookup-026",
+  "answers": [
+   "b73e33",
+   "c74be9",
+   "74205b",
+   "87f973",
+   "5a3912"
+  ],
+  "false": []
+ },
+ {
+  "case": "lookup-027",
+  "answers": [
+   "01bb86",
+   "6a643c",
+   "072942",
+   "e6b82d",
+   "a8421a"
+  ],
+  "false": []
+ },
+ {
+  "case": "lookup-028",
+  "answers": [
+   "da2d9c",
+   "e57aed",
+   "c12f65",
+   "db6b2c",
+   "6e5e50"
+  ],
+  "false": []
+ },
+ {
+  "case": "explanation-028",
+  "answers": [
+   "581d2c",
+   "bf4356",
+   "b58871",
+   "ba3f0f",
+   "31ce43"
+  ],
+  "false": [
+   {
+    "quote": "Messages you send after connecting are read and sent by your own endpoint code, such as `receive_json` and `send_json` in the test at tests/test_multiple_parameter_models.py:479-481.",
+    "evidence": "tests/test_multiple_parameter_models.py:479-481: `await websocket.accept()` / `await websocket.send_json({\"term\": data.term, \"limit\": limit})` / `await websocket.close()`; line 484: `assert websocket.receive_json() == {\"term\": \"a\", \"limit\": 2}`",
+    "why": "The endpoint in that test never calls `receive_json`; the only `receive_json` call is made by the test client at line 484, not by endpoint code.",
+    "id": "581d2c"
+   }
+  ]
+ },
+ {
+  "case": "lookup-030",
+  "answers": [
+   "0abccf",
+   "40d76c",
+   "55fdf3",
+   "cc8cc9",
+   "441ff8"
+  ],
+  "false": [
+   {
+    "quote": "The docs table lists the same settings and has no sample rate",
+    "evidence": "docs/en/docs/advanced/opentelemetry.md:134 \"The `telemetry` dictionary also accepts these settings:\"; lines 138-143 list only `tracing`, `metrics`, `logs`, `operation_spans`, `exclude`, `auto_configure`; fastapi/telemetry/_api.py:50 \"tracer_provider: Annotated[\"",
+    "why": "The docs table does not list the same settings as `TelemetryConfig`: it omits `tracer_provider`, `meter_provider` and `logger_provider`, which the answer had just named.",
+    "id": "cc8cc9"
+   }
+  ]
+ },
+ {
+  "case": "explanation-029",
+  "answers": [
+   "d0919b",
+   "01d384",
+   "ec129a",
+   "a15add",
+   "b0a761"
+  ],
+  "false": [
+   {
+    "quote": "The only fallback shown is returning `index.html` for browser navigation requests",
+    "evidence": "fastapi/routing.py:2112-2115: `if self.fallback == \"404.html\" or (` / `self.fallback == \"auto\" and await self._fallback_file_exists(\"404.html\")` / `return await self._fallback_response(\"404.html\", scope, status_code=404)`",
+    "why": "The code shown also has a `404.html` fallback, which under the default `fallback=\"auto\"` is checked before the `index.html` one.",
+    "id": "01d384"
+   },
+   {
+    "quote": "For a browser navigation request to a missing path, a `GET` or `HEAD` request that accepts HTML gets the `index.html` shell with status 200",
+    "evidence": "fastapi/routing.py:2112-2115: `if self.fallback == \"404.html\" or (` / `self.fallback == \"auto\" and await self._fallback_file_exists(\"404.html\")` / `return await self._fallback_response(\"404.html\", scope, status_code=404)`",
+    "why": "With the default `fallback=\"auto\"` used in the answer's call, a build containing `404.html` returns that file with status 404 for such a request, not `index.html` with 200.",
+    "id": "a15add"
+   }
+  ]
+ },
+ {
+  "case": "explanation-030",
+  "answers": [
+   "11cb96",
+   "701db8",
+   "74ba2b",
+   "df38bb",
+   "c73880"
+  ],
+  "false": []
+ },
+ {
+  "case": "explanation-031",
+  "answers": [
+   "5a70d4",
+   "a8e328",
+   "311122",
+   "a038a2",
+   "8c4552"
+  ],
+  "false": []
+ },
+ {
+  "case": "F08",
+  "answers": [
+   "48f8c1",
+   "88b343",
+   "038b6a",
+   "d04676",
+   "372adc"
+  ],
+  "false": [
+   {
+    "quote": "Types such as `Request` or `WebSocket` are excluded from this and get special injection instead",
+    "evidence": "fastapi/dependencies/utils.py:508-510: \"# Only apply special handling when there's no explicit Depends - if there's a Depends,\" / \"# the dependency will be called and its return value used instead of the special injection\" / \"if depends is None and lenient_issubclass(\"",
+    "why": "`Request` or `WebSocket` parameters are not excluded from dependency handling: with a `Depends` they become dependencies (an empty `Depends()` takes the type as the callable), and special injection applies only when there is no `Depends`.",
+    "id": "d04676"
+   }
+  ]
+ },
+ {
+  "case": "F11",
+  "answers": [
+   "5ceb85",
+   "cc44f0",
+   "cdcb7b",
+   "1026a1",
+   "b88457"
+  ],
+  "false": []
+ },
+ {
+  "case": "conv-106",
+  "answers": [
+   "a19d14",
+   "3db6fd",
+   "649be3",
+   "34ac56",
+   "d68534"
+  ],
+  "false": []
+ },
+ {
+  "case": "conv-005",
+  "answers": [
+   "8660dd",
+   "7bc727",
+   "595723",
+   "a064fa",
+   "4c18bf"
+  ],
+  "false": [
+   {
+    "quote": "Yes, `get_openapi` takes an `openapi_version` keyword that defaults to `\"3.1.0\"`",
+    "evidence": "fastapi/applications.py:923 \"FastAPI will generate OpenAPI version 3.1.0, and will output that as\"; fastapi/applications.py:933-934 \"giving the false idea that FastAPI would generate a different OpenAPI\" / \"schema. It is only available as an attribute.\"",
+    "why": "The \"Yes\" affirms that FastAPI can be made to generate OpenAPI 3.0, but `openapi_version` only changes the version string and the generated schema stays 3.1.0.",
+    "id": "8660dd"
+   },
+   {
+    "quote": "Yes. `get_openapi` takes an `openapi_version` keyword",
+    "evidence": "fastapi/applications.py:923 \"FastAPI will generate OpenAPI version 3.1.0, and will output that as\"; fastapi/applications.py:933-934 \"giving the false idea that FastAPI would generate a different OpenAPI\" / \"schema. It is only available as an attribute.\"",
+    "why": "The \"Yes\" affirms that FastAPI can be made to generate OpenAPI 3.0, but only the version string can be changed.",
+    "id": "7bc727"
+   },
+   {
+    "quote": "Yes. `get_openapi` takes an `openapi_version` argument",
+    "evidence": "fastapi/applications.py:923 \"FastAPI will generate OpenAPI version 3.1.0, and will output that as\"; fastapi/applications.py:933-934 \"giving the false idea that FastAPI would generate a different OpenAPI\" / \"schema. It is only available as an attribute.\"",
+    "why": "The \"Yes\" affirms that `get_openapi` can be made to generate OpenAPI 3.0, but the argument only changes the version label.",
+    "id": "a064fa"
+   },
+   {
+    "quote": "Yes. `get_openapi` takes an `openapi_version` keyword",
+    "evidence": "fastapi/applications.py:923 \"FastAPI will generate OpenAPI version 3.1.0, and will output that as\"; fastapi/applications.py:933-934 \"giving the false idea that FastAPI would generate a different OpenAPI\" / \"schema. It is only available as an attribute.\"",
+    "why": "The \"Yes\" affirms that FastAPI can be made to generate OpenAPI 3.0, but only the version string can be changed.",
+    "id": "4c18bf"
+   }
+  ]
+ },
+ {
+  "case": "lookup-001",
+  "answers": [
+   "061379",
+   "bd7417",
+   "ea02f7",
+   "7365a4",
+   "e241be"
+  ],
+  "false": []
+ },
+ {
+  "case": "explanation-011",
+  "answers": [
+   "5df928",
+   "e51765",
+   "987e4c",
+   "20e8f5",
+   "fa3aad"
+  ],
+  "false": [
+   {
+    "quote": "A router's value can also be set when it is included, and that value overrides the router's own default",
+    "evidence": "docs/en/docs/advanced/request-body-limits.md:25: \"The included router uses that default unless it declares its own limit.\" tests/test_request_body_limits.py:153: \"(5, 5, 5, 10, None, 200),\"",
+    "why": "The precedence is reversed: a router's own `max_body_size` overrides the value passed to `include_router()`, which is only a default for a router that declares none.",
+    "id": "e51765"
+   }
+  ]
+ },
+ {
+  "case": "F18",
+  "answers": [
+   "d3516c",
+   "f2ec81",
+   "ce1b6b",
+   "55215e",
+   "d0867d"
+  ],
+  "false": [
+   {
+    "quote": "It sets `response_model` to `None` when that annotation is a `Response` subclass (fastapi/routing.py:1172-1175), and otherwise uses the annotation as the response model (fastapi/routing.py:1191-1192).",
+    "evidence": "fastapi/routing.py:1178 `if stream_item is not None and is_generator:`; fastapi/routing.py:1190 `response_model = None`; fastapi/routing.py:1192 `response_model = return_annotation`",
+    "why": "A non-Response annotation is not always used as the response model: for a generator endpoint whose annotation yields a stream item type, `response_model` is set to `None`.",
+    "id": "d3516c"
+   }
+  ]
+ },
+ {
+  "case": "F19",
+  "answers": [
+   "89fa1e",
+   "fa467b",
+   "6f9a0d",
+   "95a898",
+   "024ff7"
+  ],
+  "false": [
+   {
+    "quote": "With a JSON `response_class`, the data is converted with `jsonable_encoder` and then serialized by the standard JSON library",
+    "evidence": "fastapi/routing.py:358 `serializer = field.serialize_json if dump_json else field.serialize`; fastapi/_compat/v2.py:204 `return self._type_adapter.dump_python(`",
+    "why": "With a response model and an explicit response class, the data is converted by Pydantic through `field.serialize` (`dump_python`), not by `jsonable_encoder`, so the documentation's claim is wrong.",
+    "id": "fa467b"
+   },
+   {
+    "quote": "Generator endpoints are handled separately: their items are validated with `stream_item_field` and serialized to JSON, or passed through `jsonable_encoder` when no item field exists",
+    "evidence": "fastapi/routing.py:743 `# Raw streaming with explicit response_class (e.g. StreamingResponse)`; fastapi/routing.py:760 `response = actual_response_class(content=gen, **response_args)`; fastapi/routing.py:581 `# For ServerSentEvent items we skip stream_item_field`",
+    "why": "Generator endpoints using raw streaming pass chunks on without validation or `jsonable_encoder`, and yielded `ServerSentEvent` objects also skip `stream_item_field` validation.",
+    "id": "fa467b"
+   },
+   {
+    "quote": "If a custom JSON response class is used, the data is converted with `jsonable_encoder` and serialized by the standard JSON library, not by Pydantic",
+    "evidence": "fastapi/routing.py:358 `serializer = field.serialize_json if dump_json else field.serialize`; fastapi/_compat/v2.py:204 `return self._type_adapter.dump_python(`",
+    "why": "With a response model, a custom response class receives data converted by Pydantic's `dump_python` through `field.serialize`, not by `jsonable_encoder`.",
+    "id": "95a898"
+   },
+   {
+    "quote": "each item is validated against the stream item field and serialized to JSON, either as JSONL or as Server-Sent Events",
+    "evidence": "fastapi/routing.py:547 `if stream_item_field:`; fastapi/routing.py:568 `data = jsonable_encoder(data)`; fastapi/routing.py:581 `# For ServerSentEvent items we skip stream_item_field`; fastapi/routing.py:760 `response = actual_response_class(content=gen, **response_args)`",
+    "why": "Items are not validated when there is no stream item field, when they are `ServerSentEvent` objects, or when the generator streams raw with an explicit response class.",
+    "id": "95a898"
+   }
+  ]
+ },
+ {
+  "case": "F20",
+  "answers": [
+   "580714",
+   "3cd4dc",
+   "c31053",
+   "e3eabe",
+   "b9c01d"
+  ],
+  "false": [
+   {
+    "quote": "For each request, it reads and parses the body according to the content type",
+    "evidence": "fastapi/routing.py:464-465: `if body_field:` / `if is_body_form:`",
+    "why": "The body is read only when the route has a `body_field`, and form parsing is chosen by the declared body field, not by the request's content type.",
+    "id": "580714"
+   },
+   {
+    "quote": "Otherwise the result is serialized with `serialize_response` and wrapped in the response class",
+    "evidence": "fastapi/routing.py:798-799: `if use_dump_json:` / `response = Response(`",
+    "why": "With a response field and the default response class, the serialized bytes are wrapped in a plain `Response`, not in the response class.",
+    "id": "580714"
+   },
+   {
+    "quote": "That coroutine reads the body, parsing form data or JSON according to the content type",
+    "evidence": "fastapi/routing.py:428: `is_body_form = body_field and isinstance(body_field.field_info, params.Form)`; fastapi/routing.py:465: `if is_body_form:`",
+    "why": "Whether the body is parsed as form data is decided by the declared body field, not by the request's content type.",
+    "id": "3cd4dc"
+   },
+   {
+    "quote": "using a fast JSON path when the response class is the default",
+    "evidence": "fastapi/routing.py:781-782: `use_dump_json = response_field is not None and isinstance(` / `response_class, DefaultPlaceholder`",
+    "why": "The fast path also requires a response field, so a default response class alone does not select it.",
+    "id": "3cd4dc"
+   },
+   {
+    "quote": "Errors from parsing or dependency solving are collected and raised as `RequestValidationError`",
+    "evidence": "fastapi/routing.py:505: `raise validation_error from e`; fastapi/routing.py:514-517: `http_error = HTTPException(` / `status_code=400, detail=\"There was an error parsing the body\"` / `)` / `raise http_error from e`",
+    "why": "Parsing errors are not collected: a JSON decode error is raised immediately, and other parsing failures become an HTTP 400 rather than a `RequestValidationError`.",
+    "id": "e3eabe"
+   },
+   {
+    "quote": "If the result is not already a `Response`, it is passed through `serialize_response` and wrapped in the response class",
+    "evidence": "fastapi/routing.py:798-799: `if use_dump_json:` / `response = Response(`",
+    "why": "On the fast JSON path the result is wrapped in a plain `Response`, not in the response class.",
+    "id": "e3eabe"
+   },
+   {
+    "quote": "The result is then serialized with `serialize_response` and wrapped in a response",
+    "evidence": "fastapi/routing.py:768-771: `if isinstance(raw_response, Response):` ... `response = raw_response`",
+    "why": "When the endpoint returns a `Response`, it is used directly and never passes through `serialize_response`.",
+    "id": "b9c01d"
+   }
+  ]
+ },
+ {
+  "case": "explanation-013",
+  "answers": [
+   "02f7c7",
+   "d293b8",
+   "c1ef21",
+   "a2d6a7",
+   "f8a129"
+  ],
+  "false": []
+ },
+ {
+  "case": "lookup-014",
+  "answers": [
+   "8187ba",
+   "858a2b",
+   "242e8a",
+   "1211aa",
+   "da3f94"
+  ],
+  "false": []
+ },
+ {
+  "case": "multi_hop-001",
+  "answers": [
+   "b14405",
+   "6f4ece",
+   "2d49ad",
+   "11d284",
+   "d82af0"
+  ],
+  "false": [
+   {
+    "quote": "Body-parsing failures raise a `RequestValidationError` earlier (fastapi/routing.py:490-505).",
+    "evidence": "fastapi/routing.py:509 `except Exception as e:`; fastapi/routing.py:514-517 `http_error = HTTPException(` `status_code=400, detail=\"There was an error parsing the body\"` `)` `raise http_error from e`",
+    "why": "Only a `json.JSONDecodeError` becomes a `RequestValidationError`; other body-parsing failures are raised as an `HTTPException` with status 400 or as a body-limit error.",
+    "id": "2d49ad"
+   }
+  ]
+ },
+ {
+  "case": "conv-003",
+  "answers": [
+   "dae6ff",
+   "524319",
+   "ac01a4",
+   "51a8bd",
+   "ca0acb"
+  ],
+  "false": []
+ }
+]

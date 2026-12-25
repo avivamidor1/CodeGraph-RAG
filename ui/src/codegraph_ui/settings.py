@@ -17,6 +17,8 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+RESULTS_URL = "https://github.com/avivamidor1/CodeGraph-RAG/blob/main/docs/results.md"
+
 
 def _secret(name: str) -> str:
     """The environment variable, else the file ``SECRETS_DIR/<name in lower case>``."""
@@ -41,6 +43,7 @@ class UiSettings:
     title: str
     client_ip_header: str = ""
     secure_cookie: bool = False
+    results_url: str = RESULTS_URL  # the landing page's link to all results; empty: no link
 
     @classmethod
     def from_env(cls) -> "UiSettings":
@@ -53,4 +56,5 @@ class UiSettings:
             title=os.environ.get("UI_TITLE", "CodeGraph RAG"),
             client_ip_header=os.environ.get("UI_CLIENT_IP_HEADER", ""),
             secure_cookie=os.environ.get("UI_SECURE_COOKIE", "off").lower() == "on",
+            results_url=os.environ.get("UI_RESULTS_URL", RESULTS_URL),
         )

@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 
+from codegraph.agent.prompts import AGENT_PROMPT_VERSION
 from codegraph.config.settings import Settings
 from codegraph.evaluation.gate import (
     Expected,
@@ -102,7 +103,8 @@ def test_a_changed_agent_fails_until_a_fresh_run(settings: Settings) -> None:
     run["config"]["settings"]["writer_rewrite_effort"] = "medium"
     del run["config"]["config"]["planner_cache"]
     failures = check_run(run, GATED, expected_for(settings)).failures
-    assert "config.agent_prompt_version: 'v1' in the run, 'v2' in the code" in failures
+    now = f"config.agent_prompt_version: 'v1' in the run, {AGENT_PROMPT_VERSION!r} in the code"
+    assert now in failures
     assert any("writer_rewrite_effort" in f for f in failures)
     assert any("planner_cache: not in the run" in f for f in failures)
 
@@ -153,7 +155,10 @@ def test_the_committed_gate_passes_on_the_committed_runs(settings: Settings) -> 
         results = check_gate(
             gate, load_runs(DATASET, gate), expected_for_gate(settings, DATASET, gate)
         )
-        assert all(r.passed for r in results), format_gate(results, gate)
+        failures = [f for r in results for f in r.failures]
+        if file == V1_GATE:  # retired by release-v2: its limits hold, its run is of an older agent
+            failures = [f for f in failures if not f.startswith("config.")]
+        assert not failures, format_gate(results, gate)
 
 
 def test_a_gated_run_is_checked_against_its_own_dataset(settings: Settings) -> None:

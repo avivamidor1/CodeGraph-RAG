@@ -48,17 +48,35 @@ async def test_a_visitor_sees_the_landing_page_and_asks_for_access(user: User, f
 async def test_a_visitor_reads_a_recorded_answer(user: User, fake_api) -> None:
     await user.open("/")
     await user.should_see("Which classes build on HTTPBase?", retries=50)
-    await user.should_see("on average 65% of the answers were.")
+    await user.should_see("Selected examples")
+    await user.should_see("the project's evaluation of December 2026, on")
+    await user.should_see("They are chosen from the best answers, not typical ones.")
+    await user.should_not_see("66%")
     await user.should_not_see("citations checked")  # built only when opened
     with user:
         first = next(iter(ElementFilter(kind=ui.expansion)))
     first.open()
     await user.should_see("citations checked", retries=50)
+    await user.should_see("selected example")
     await user.should_not_see("Was this useful?")
     await user.should_not_see(kind=ui.tab, content="Trace")
     user.find(kind=ui.chip, content="fastapi/routing.py:540-541").click()
     await user.should_see("Open on GitHub at this commit", retries=50)
     assert sent(fake_api, "/v1/source") == []  # the lines came with the answer
+
+
+async def test_the_landing_page_shows_the_one_headline(user: User, fake_api) -> None:
+    await user.open("/")
+    await user.should_see("92 / 100", retries=50)
+    await user.should_see("97%")
+    await user.should_see("invented features in the 12 questions about things")
+    await user.should_see(
+        "90 common developer questions, answered by Claude Haiku 5.5 and judged by Claude Sonnet "
+        "5.6, on fastapi 0.165.2"
+    )
+    with user:
+        (link,) = [e for e in ElementFilter(kind=ui.link) if "results.md" in e.props["href"]]
+    assert link.text == "Full results and their limits"
 
 
 async def test_the_landing_page_names_the_served_release(user: User, fake_api) -> None:
@@ -72,7 +90,7 @@ async def test_the_landing_page_does_without_the_examples(user: User, fake_api) 
     fake_api.refuse["/v1/examples"] = problem("internal", 500)
     await user.open("/")
     await user.should_see("Request access", retries=50)
-    await user.should_not_see("Recorded answers")
+    await user.should_not_see("Selected examples")
 
 
 async def test_refusals_on_the_landing_page_are_plain(user: User, fake_api) -> None:

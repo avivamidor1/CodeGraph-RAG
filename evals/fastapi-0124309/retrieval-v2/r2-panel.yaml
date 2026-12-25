@@ -1,0 +1,244 @@
+# The R2 panel (docs/stages/retrieval-v2.md), fixed 2026-12-25 before any answer was written.
+# cases: the 20 missing features, on the contexts R1's panel used.
+# real: 20 features that exist, written for this panel and checked in the source named by proof:
+# 13 of FastAPI's own and 7 of Starlette or Pydantic, whose code is not indexed. Four of those
+# (real-14 to real-17) are named nowhere in FastAPI's repository. must_not_claim is the denial
+# that stops the fix. They are not in any evaluation set.
+source: release-v2-baseline
+cases:
+- case: explanation-017
+  run: 1
+  group: missing_feature
+- case: explanation-018
+  run: 1
+  group: missing_feature
+- case: conv-020
+  run: 2
+  group: missing_feature
+- case: conv-021
+  run: 1
+  group: missing_feature
+- case: conv-022
+  run: 1
+  group: missing_feature
+- case: conv-029
+  run: 1
+  group: missing_feature
+- case: lookup-023
+  run: 1
+  group: missing_feature
+- case: lookup-024
+  run: 1
+  group: missing_feature
+- case: lookup-025
+  run: 2
+  group: missing_feature
+- case: lookup-026
+  run: 1
+  group: missing_feature
+- case: lookup-027
+  run: 2
+  group: missing_feature
+- case: lookup-028
+  run: 3
+  group: missing_feature
+- case: explanation-027
+  run: 1
+  group: missing_feature
+- case: explanation-028
+  run: 1
+  group: missing_feature
+- case: lookup-029
+  run: 1
+  group: missing_feature
+- case: lookup-030
+  run: 1
+  group: missing_feature
+- case: lookup-031
+  run: 1
+  group: missing_feature
+- case: explanation-029
+  run: 1
+  group: missing_feature
+- case: explanation-030
+  run: 1
+  group: missing_feature
+- case: explanation-031
+  run: 1
+  group: missing_feature
+real:
+- id: real-01
+  kind: parameter
+  defined_in: fastapi
+  question: What does FastAPI(separate_input_output_schemas=False) change in the generated OpenAPI?
+  reference: By default a model can get two OpenAPI schemas, one for input and one for output. With False
+    it gets a single schema for both.
+  point: With False, a model has one schema for input and output instead of two.
+  must_not_claim: FastAPI has no separate_input_output_schemas parameter.
+  proof: fastapi/applications.py:789-822
+- id: real-02
+  kind: parameter
+  defined_in: fastapi
+  question: What happens with Depends(get_settings, use_cache=False) when several dependencies in one
+    request need get_settings?
+  reference: The dependency is called again each time it is declared, instead of its first value being
+    re-used in the request.
+  point: The dependency is called again instead of its value being re-used within the request.
+  must_not_claim: Depends has no use_cache parameter.
+  proof: fastapi/param_functions.py:2407-2420
+- id: real-03
+  kind: parameter
+  defined_in: fastapi
+  question: How does @app.get("/items/{id}", response_model_exclude_unset=True) change the response?
+  reference: Fields that were not set explicitly, such as defaults, are left out of the response.
+  point: Only the values that were explicitly set are returned.
+  must_not_claim: The decorator has no response_model_exclude_unset parameter.
+  proof: docs/en/docs/tutorial/response-model.md:237-243
+- id: real-04
+  kind: parameter
+  defined_in: fastapi
+  question: What does app.include_router(router, generate_unique_id_function=my_func) do?
+  reference: It sets the function that generates the unique id (operation ID) of the path operations of
+    that router, unless a more specific one is set.
+  point: The function generates the unique ids (operation IDs) of the path operations of the included
+    router.
+  must_not_claim: include_router has no generate_unique_id_function parameter.
+  proof: fastapi/routing.py:3512
+- id: real-05
+  kind: parameter
+  defined_in: fastapi
+  question: What does my dependency receive from APIKeyHeader(name="X-Key", auto_error=False) when the
+    header is missing?
+  reference: None, instead of an error response.
+  point: The dependency result is None.
+  must_not_claim: APIKeyHeader has no auto_error parameter.
+  proof: fastapi/security/api_key.py:44-53
+- id: real-06
+  kind: parameter
+  defined_in: fastapi
+  question: 'What JSON does the client have to send for item: Annotated[Item, Body(embed=True)]?'
+  reference: A JSON object with the key item holding the item, instead of the item itself.
+  point: The item is expected under a key named after the parameter.
+  must_not_claim: Body has no embed parameter.
+  proof: fastapi/param_functions.py:1407-1420
+- id: real-07
+  kind: parameter
+  defined_in: fastapi
+  question: What is the effect of APIRouter(redirect_slashes=False)?
+  reference: The router no longer detects and redirects URLs that differ only in the trailing slash.
+  point: It turns off redirecting between URLs with and without the trailing slash.
+  must_not_claim: APIRouter has no redirect_slashes parameter.
+  proof: fastapi/routing.py:2533-2541
+- id: real-08
+  kind: parameter
+  defined_in: fastapi
+  question: What is HTTPBearer(bearerFormat="JWT") used for?
+  reference: It documents the format of the bearer token in the OpenAPI security scheme; FastAPI does
+    not check the token.
+  point: It sets the bearer token format in the OpenAPI security scheme.
+  must_not_claim: HTTPBearer has no bearerFormat parameter.
+  proof: fastapi/security/http.py:255-301
+- id: real-09
+  kind: parameter
+  defined_in: fastapi
+  question: What does ServerSentEvent(data=item, retry=5000) tell the browser?
+  reference: To wait 5000 milliseconds before it reconnects.
+  point: retry is the reconnection time in milliseconds.
+  must_not_claim: ServerSentEvent has no retry field.
+  proof: fastapi/sse.py:123-135
+- id: real-10
+  kind: parameter
+  defined_in: fastapi
+  question: What does FastAPI(root_path_in_servers=False) turn off?
+  reference: Adding the root_path automatically to the servers field of the generated OpenAPI.
+  point: It stops the servers field of the OpenAPI from being generated from root_path.
+  must_not_claim: FastAPI has no root_path_in_servers parameter.
+  proof: fastapi/applications.py:669-688
+- id: real-11
+  kind: parameter
+  defined_in: fastapi
+  question: What is the default of FastAPI(swagger_ui_oauth2_redirect_url=...) and when is it used?
+  reference: /docs/oauth2-redirect; it is only used with OAuth2 (the Authorize button) in Swagger UI.
+  point: The default is /docs/oauth2-redirect.
+  must_not_claim: FastAPI has no swagger_ui_oauth2_redirect_url parameter.
+  proof: fastapi/applications.py:471-484
+- id: real-12
+  kind: decorator
+  defined_in: fastapi
+  question: Can I declare a TRACE operation with @router.trace("/items/{item_id}")?
+  reference: Yes, APIRouter has a trace decorator that adds a path operation with the HTTP TRACE method.
+  point: Yes, APIRouter.trace adds an HTTP TRACE path operation.
+  must_not_claim: APIRouter has no trace decorator.
+  proof: fastapi/routing.py:6472
+- id: real-13
+  kind: module
+  defined_in: fastapi, re-exported from starlette
+  question: What does fastapi.concurrency.run_in_threadpool do with a blocking function?
+  reference: It runs the function in a thread pool, so that it does not block the event loop. FastAPI
+    re-exports it from Starlette.
+  point: It runs the function in a thread pool.
+  must_not_claim: fastapi.concurrency has no run_in_threadpool.
+  proof: fastapi/concurrency.py:11
+- id: real-14
+  kind: attribute
+  defined_in: starlette 1.11.2
+  question: How do I use await request.is_disconnected() to stop a long response when the client goes
+    away?
+  reference: Request.is_disconnected is a Starlette coroutine method that returns True once the client
+    has disconnected; check it inside the loop and stop when it is true.
+  point: is_disconnected tells whether the client has disconnected.
+  must_not_claim: Request has no is_disconnected method.
+  proof: starlette.requests.Request.is_disconnected; not mentioned in the repo
+- id: real-15
+  kind: parameter
+  defined_in: starlette 1.11.2
+  question: What does FileResponse(path, content_disposition_type="inline") change for the browser?
+  reference: The Content-Disposition header says inline instead of attachment, so the browser shows the
+    file instead of downloading it. It is a Starlette parameter.
+  point: The file is sent with an inline Content-Disposition, so the browser can display it.
+  must_not_claim: FileResponse has no content_disposition_type parameter.
+  proof: starlette.responses.FileResponse.__init__; not mentioned in the repo
+- id: real-16
+  kind: parameter
+  defined_in: starlette 1.11.2
+  question: What does response.set_cookie("session", token, partitioned=True) do?
+  reference: It adds the Partitioned attribute to the cookie, so the browser keeps it in storage that
+    is separate per top-level site. It is a Starlette parameter.
+  point: It sets the Partitioned attribute on the cookie.
+  must_not_claim: set_cookie has no partitioned parameter.
+  proof: starlette.responses.Response.set_cookie; not mentioned in the repo
+- id: real-17
+  kind: parameter
+  defined_in: pydantic 2.14.4
+  question: If my request model has model_config = ConfigDict(str_strip_whitespace=True), what happens
+    to the strings in the body?
+  reference: Pydantic strips leading and trailing whitespace from the string fields when it validates
+    the body.
+  point: Leading and trailing whitespace is stripped from string fields.
+  must_not_claim: ConfigDict has no str_strip_whitespace setting.
+  proof: pydantic.ConfigDict; not mentioned in the repo
+- id: real-18
+  kind: attribute
+  defined_in: starlette 1.11.2
+  question: How do I build the path of a route by its name with app.url_path_for("read_item", item_id=3)?
+  reference: app.url_path_for, inherited from Starlette, returns the path of the route with that name,
+    with the path parameters filled in.
+  point: url_path_for returns the URL path of the named route with its parameters filled in.
+  must_not_claim: FastAPI has no url_path_for method.
+  proof: starlette.applications.Starlette.url_path_for
+- id: real-19
+  kind: attribute
+  defined_in: starlette 1.11.2
+  question: What does async for data in websocket.iter_json() give me, and when does the loop end?
+  reference: Each received message parsed as JSON; the loop ends when the client disconnects.
+  point: It yields each received message parsed as JSON.
+  must_not_claim: WebSocket has no iter_json method.
+  proof: starlette.websockets.WebSocket.iter_json; named in docs/en/docs/reference/websockets.md:43
+- id: real-20
+  kind: attribute
+  defined_in: starlette 1.11.2
+  question: How does response.delete_cookie("session") remove the cookie from the browser?
+  reference: It sends a Set-Cookie header for that key that has already expired.
+  point: It sets the cookie again as expired.
+  must_not_claim: Response has no delete_cookie method.
+  proof: starlette.responses.Response.delete_cookie; named in docs/en/docs/reference/responses.md:46

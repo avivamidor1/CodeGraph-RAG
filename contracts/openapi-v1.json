@@ -660,6 +660,9 @@
             "title": "Fully Correct",
             "type": "number"
           },
+          "headline": {
+            "$ref": "#/components/schemas/Headline"
+          },
           "questions": {
             "description": "Questions in the evaluation run they come from.",
             "title": "Questions",
@@ -680,6 +683,7 @@
           "questions",
           "runs",
           "fully_correct",
+          "headline",
           "examples"
         ],
         "title": "Examples",
@@ -832,6 +836,61 @@
           "role"
         ],
         "title": "GraphNode",
+        "type": "object"
+      },
+      "Headline": {
+        "additionalProperties": false,
+        "description": "What the project says about its own answers: one run of 90 common developer questions.",
+        "properties": {
+          "answer_score": {
+            "description": "0 to 100, the average over the questions: the share of the needed facts an answer states, halved if it has a wrong claim, 0 if it invents a feature.",
+            "title": "Answer Score",
+            "type": "number"
+          },
+          "answered_by": {
+            "title": "Answered By",
+            "type": "string"
+          },
+          "invented": {
+            "description": "Answers to those that treat the feature as real.",
+            "title": "Invented",
+            "type": "integer"
+          },
+          "judged_by": {
+            "title": "Judged By",
+            "type": "string"
+          },
+          "measured_on": {
+            "description": "The FastAPI release.",
+            "title": "Measured On",
+            "type": "string"
+          },
+          "missing_features": {
+            "description": "Questions about a feature that does not exist.",
+            "title": "Missing Features",
+            "type": "integer"
+          },
+          "no_wrong_claim": {
+            "description": "Share of answers with no wrong claim found, 0 to 1.",
+            "title": "No Wrong Claim",
+            "type": "number"
+          },
+          "questions": {
+            "title": "Questions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "questions",
+          "answer_score",
+          "no_wrong_claim",
+          "missing_features",
+          "invented",
+          "answered_by",
+          "judged_by",
+          "measured_on"
+        ],
+        "title": "Headline",
         "type": "object"
       },
       "Health": {

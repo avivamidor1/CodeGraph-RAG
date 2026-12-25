@@ -35,7 +35,7 @@ from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, ConfigDict, Field
 
 from codegraph.agent.answer import SourceLines, make_generate, render_context
-from codegraph.agent.context import line_windows, question_terms, trim_outline
+from codegraph.agent.context import ContextTrim, line_windows, question_terms, trim_outline
 from codegraph.agent.graph import Agent, AgentComponents, AgentConfig
 from codegraph.agent.grounding import after_generate, after_grounding, make_grounding_check
 from codegraph.agent.models import AgentOptions, Status, ToolCallRecord
@@ -345,8 +345,12 @@ def compile_answer_step(
     prices: Prices,
     langfuse: Any = None,
     callbacks: list[Any] | None = None,
+    trim: ContextTrim | None = None,
+    names: Any = None,
 ) -> Any:
-    """``START -> generate -> grounding_check -> generate (one revision) | END``."""
+    """``START -> generate -> grounding_check -> generate (one revision) | END``. ``trim``: the
+    context trim, for a recorded context that no policy has trimmed yet. ``names``: the agent's
+    name lookup (R2)."""
     c = components
     nodes = {
         "generate": make_generate(
@@ -355,6 +359,8 @@ def compile_answer_step(
             commit=config.commit,
             callbacks=callbacks,
             configured_model=config.answer_model,
+            trim=trim,
+            names=names,
         ),
         "grounding_check": make_grounding_check(c.decider, config.supported_threshold),
     }
@@ -389,6 +395,8 @@ class Replay(Agent):
         prices: Prices,
         langfuse: Any = None,
         callbacks: list[Any] | None = None,
+        trim: ContextTrim | None = None,
+        names: Any = None,
     ) -> None:
         self.contexts = dict(contexts)  # by question text
         self.variant = variant
@@ -396,7 +404,13 @@ class Replay(Agent):
         self.round = round_
         self.system = f"replay {variant.name}"
         workflow = compile_answer_step(
-            components, config, prices=prices, langfuse=langfuse, callbacks=callbacks
+            components,
+            config,
+            prices=prices,
+            langfuse=langfuse,
+            callbacks=callbacks,
+            trim=trim,
+            names=names,
         )
         super().__init__(
             components,

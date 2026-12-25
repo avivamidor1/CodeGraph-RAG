@@ -7,11 +7,13 @@ a link that is refused must not lead on into someone else's session. The token
 leaves the address bar at once, and the page loads nothing from another site.
 """
 
+from datetime import datetime
+
 from nicegui import app, ui
 
 from codegraph_ui.answer import SourcePanel, render_body, render_verdict
 from codegraph_ui.api import Api, ApiError
-from codegraph_ui.models import Example, Examples, IndexInfo
+from codegraph_ui.models import Example, Examples, Headline, IndexInfo
 from codegraph_ui.people import (
     SESSION,
     UNREACHABLE,
@@ -70,6 +72,8 @@ async def build_landing(
                 ui.label(
                     f"It answers from {index.served()}." + (f" Its {note}." if note else "")
                 ).classes("cg-muted text-sm")
+        if recorded and recorded.headline:
+            _headline(recorded.headline, settings.results_url)
         if notice:
             ui.label(notice).classes("cg-error")
         with ui.card().classes("cg-card w-full p-6 gap-4"):
@@ -89,15 +93,41 @@ async def build_landing(
                     ui.label(text).classes("cg-muted text-sm")
 
 
+def _headline(h: Headline, results_url: str) -> None:
+    """The project's one headline: a run of common developer questions, and how it was scored."""
+    facts = (
+        (f"{h.answer_score:.0f} / 100", "average answer score"),
+        (f"{h.no_wrong_claim:.0%}", "of the answers had no wrong claim found"),
+        (
+            f"{h.invented}",
+            f"invented features in the {h.missing_features} questions about things "
+            "FastAPI does not have",
+        ),
+    )
+    with ui.column().classes("w-full gap-3"):
+        with ui.row().classes("w-full gap-x-8 gap-y-5"):
+            for number, meaning in facts:
+                with ui.column().classes("gap-1 flex-1 min-w-[12rem]"):
+                    ui.label(number).classes("cg-number")
+                    ui.label(meaning).classes("text-sm")
+        ui.label(
+            f"{h.questions} common developer questions, answered by {h.answered_by} and judged by "
+            f"{h.judged_by}, on fastapi {h.measured_on}; the score is the share of the needed "
+            "facts an answer states, halved if it has a wrong claim, and 0 if it invents a feature."
+        ).classes("cg-muted text-sm")
+        if results_url:
+            ui.link("Full results and their limits", results_url, new_tab=True).classes("text-sm")
+
+
 def _examples(recorded: Examples, panel: SourcePanel) -> None:
     index = recorded.examples[0].answer.index
+    month = f"{datetime.fromisoformat(recorded.recorded_at):%B %Y}"
     with ui.column().classes("w-full gap-3"):
-        ui.label("Recorded answers").classes("text-lg font-semibold")
+        ui.label("Selected examples").classes("text-lg font-semibold")
         ui.label(
-            f"Real answers from the project's evaluation of {recorded.recorded_at[:10]}, "
-            f"on {index.repo} {index.release or ''} at {index.commit[:7]}. These were judged "
-            f"fully correct. All {recorded.questions} questions were asked {recorded.runs} times, "
-            f"and on average {recorded.fully_correct:.0%} of the answers were."
+            f"Unedited answers from the project's evaluation of {month}, "
+            f"on {index.repo} {index.release or ''} at {index.commit[:7]}. They are chosen from "
+            "the best answers, not typical ones."
         ).classes("cg-muted text-sm")
         with ui.card().classes("cg-card w-full p-2 gap-0"):
             for example in recorded.examples:
@@ -125,7 +155,7 @@ def _example(example: Example, panel: SourcePanel) -> None:
         with box:
             with ui.row().classes("items-center gap-2"):
                 render_verdict(example.answer)
-                ui.label("recorded").classes("cg-muted text-xs")
+                ui.label("selected example").classes("cg-muted text-xs")
             render_body(example.answer, open_source)
 
     with (

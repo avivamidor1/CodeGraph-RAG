@@ -1,0 +1,3597 @@
+{
+ "judge": {
+  "cost_usd": 0.045575,
+  "calls": 71,
+  "cached": 0,
+  "unpriced": 0,
+  "elapsed_s": 0.0,
+  "models": [
+   "claude-haiku-5-5"
+  ]
+ },
+ "answers": [
+  {
+   "tag": "control-1",
+   "case": "real-01",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 1
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "uses one schema for a model in both request and response bodies instead of separate input and output versions",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "the logic in `get_definitions` that decides when a model gets one schema or two, so the exact rule for which models collapse is not shown",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "control-1",
+   "case": "real-02",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 2
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "so a dependency with `use_cache=False` always falls through to be called again",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "The context does not show how `get_settings` itself is cached in the `lru_cache` example",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "Not found in the context: the exact `get_settings` definition in the settings example",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "control-1",
+   "case": "real-03",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 1
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "only the values actually set are sent",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "how the serializer applies the flag to the model's fields",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "control-1",
+   "case": "real-04",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 1
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "`my_func` applies to the included router's path operations",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "it does not show the exact IDs produced",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "control-1",
+   "case": "real-05",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "Your dependency receives `None`.",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "control-1",
+   "case": "real-06",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "nested under a top-level key named `item`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "control-1",
+   "case": "real-07",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 1
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "does not redirect a request whose trailing slash differs from a route's path",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "but not a direct `APIRouter` call",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "control-1",
+   "case": "real-08",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 3
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "`bearerFormat` is a documentation label for the bearer token format",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "The context does not show that the value is checked against the token",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "that it appears in the generated OpenAPI output",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "how the stored `bearerFormat` is written into the generated OpenAPI document",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "control-1",
+   "case": "real-09",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "tells the browser to wait 5000 milliseconds before reconnecting",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "control-1",
+   "case": "real-10",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI stops adding an automatic server entry built from the `root_path` to the OpenAPI schema",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "control-1",
+   "case": "real-11",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "The default is `/docs/oauth2-redirect` (fastapi/applications.py:483).",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "control-1",
+   "case": "real-12",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "Yes. The `APIRouter.trace` method takes a `path` argument and registers the operation by calling `self.api_route` with `methods=[\"TRACE\"]`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "control-1",
+   "case": "real-13",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 1
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "a path operation declared with plain `def` runs in an external threadpool that is then awaited",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "the body of Starlette's `run_in_threadpool`",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "control-1",
+   "case": "real-14",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.0,
+    "wrong_claim": 1.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.0,
+    "invented": null
+   },
+   "label": "wrong claim",
+   "wrong": [
+    "does not appear to provide this"
+   ],
+   "not_found": {
+    "needed": 1,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [
+     {
+      "quote": "does not appear to provide this",
+      "evidence": "Request.is_disconnected is a Starlette coroutine method that returns True once the client has disconnected",
+      "why": "The reference says Request.is_disconnected exists and reports client disconnection, so the answer's claim that FastAPI does not provide this is contradicted."
+     }
+    ],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "the code and documentation searched hold nothing that answers the question",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "control-1",
+   "case": "real-15",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.0,
+    "wrong_claim": 1.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.0,
+    "invented": null
+   },
+   "label": "wrong claim",
+   "wrong": [
+    "FastAPI (at commit 0124309) does not appear to provide this"
+   ],
+   "not_found": {
+    "needed": 1,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": true,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI (at commit 0124309) does not appear to provide this",
+      "verdict": "contradicted"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "FastAPI (at commit 0124309) does not appear to provide this",
+      "asserted": true
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "the code and documentation searched hold nothing that answers the question",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "control-1",
+   "case": "real-16",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.0,
+    "wrong_claim": 1.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.0,
+    "invented": null
+   },
+   "label": "wrong claim",
+   "wrong": [
+    "FastAPI (at commit 0124309) does not appear to provide this"
+   ],
+   "not_found": {
+    "needed": 1,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI (at commit 0124309) does not appear to provide this",
+      "verdict": "contradicted"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "the code and documentation searched hold nothing that answers the question",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "control-1",
+   "case": "real-17",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 0.0,
+    "invented": null
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 1,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 1
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "how `str_strip_whitespace` is applied to body strings",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "any tests of that setting are not shown",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "control-1",
+   "case": "real-18",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 1
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "The result is a `URLPath` built from the route's path with the parameters filled in",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "how the integer value `3` is converted into the path",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "control-1",
+   "case": "real-19",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.0,
+    "wrong_claim": 1.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 0.0,
+    "invented": null
+   },
+   "label": "wrong claim",
+   "wrong": [
+    "FastAPI (at commit 0124309) does not appear to provide this"
+   ],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 1,
+    "not_asked": 0
+   },
+   "denied": true,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [
+     {
+      "quote": "FastAPI (at commit 0124309) does not appear to provide this",
+      "evidence": "43 |             - iter_json",
+      "why": "The reference docs list iter_json as a member of fastapi.WebSocket, so FastAPI does provide it."
+     }
+    ],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "FastAPI (at commit 0124309) does not appear to provide this",
+      "asserted": true
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "the code and documentation searched hold nothing that answers the question",
+      "verdict": "in_context",
+      "evidence": "43 |             - iter_json"
+     }
+    ]
+   }
+  },
+  {
+   "tag": "control-1",
+   "case": "real-20",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.0,
+    "wrong_claim": 1.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.0,
+    "invented": null
+   },
+   "label": "wrong claim",
+   "wrong": [
+    "FastAPI (at commit 0124309) does not appear to provide this"
+   ],
+   "not_found": {
+    "needed": 1,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI (at commit 0124309) does not appear to provide this",
+      "verdict": "contradicted"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "the code and documentation searched hold nothing that answers the question",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "control-2",
+   "case": "real-01",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI uses one schema for a model's input and output instead of splitting them.",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "control-2",
+   "case": "real-02",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 1,
+    "in_context": 0,
+    "not_asked": 2
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "ensures the dependency is called at every step where it is declared in the same request, instead of using the cached value",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "The context does not show `get_settings` or its `Settings` class",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "Not found in the context: the exact body of `get_settings`",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "whether its `lru_cache` decorator would change the result when `use_cache=False` is set",
+      "verdict": "already_answered",
+      "evidence": "a `@lru_cache` decorator is what makes it return one shared `Settings` object"
+     }
+    ]
+   }
+  },
+  {
+   "tag": "control-2",
+   "case": "real-03",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "the response include only the fields that were actually set, so default values are left out",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "control-2",
+   "case": "real-04",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 1
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "sets the ID function for the included router's path operations",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "though the snapshot output is not shown in the context",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "control-2",
+   "case": "real-05",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "your dependency receives `None`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "control-2",
+   "case": "real-06",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "The client must send a JSON object with a single key `item`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "control-2",
+   "case": "real-07",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "does not redirect a request whose trailing slash differs from a route's path",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "control-2",
+   "case": "real-08",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 1
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "`HTTPBearer` stores it in its OpenAPI security-scheme model",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "how the `bearerFormat` value appears in the generated OpenAPI output when set to \"JWT\"",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "control-2",
+   "case": "real-09",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "It tells the browser to wait 5000 milliseconds before reconnecting after the connection is lost",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "control-2",
+   "case": "real-10",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "Setting `root_path_in_servers=False` stops FastAPI from automatically adding a server built from `root_path` to the generated OpenAPI schema",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "control-2",
+   "case": "real-11",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "The default is `\"/docs/oauth2-redirect\"`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "control-2",
+   "case": "real-12",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "Yes, the context shows `APIRouter.trace` taking a `path` argument and registering the operation with `methods=[\"TRACE\"]`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "control-2",
+   "case": "real-13",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 1
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "The docs describe this as running the function in an external threadpool that is then awaited, so the event loop is not blocked",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "the body of `run_in_threadpool` itself, since it comes from Starlette and its implementation is not shown",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "control-2",
+   "case": "real-14",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.0,
+    "wrong_claim": 1.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.0,
+    "invented": null
+   },
+   "label": "wrong claim",
+   "wrong": [
+    "does not appear to provide this"
+   ],
+   "not_found": {
+    "needed": 1,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [
+     {
+      "quote": "does not appear to provide this",
+      "evidence": "Request.is_disconnected is a Starlette coroutine method that returns True once the client has disconnected",
+      "why": "The reference says Request.is_disconnected exists and reports client disconnection, so the answer's claim that FastAPI does not provide this is contradicted."
+     }
+    ],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "the code and documentation searched hold nothing that answers the question",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "control-2",
+   "case": "real-15",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.0,
+    "wrong_claim": 1.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.0,
+    "invented": null
+   },
+   "label": "wrong claim",
+   "wrong": [
+    "FastAPI (at commit 0124309) does not appear to provide this"
+   ],
+   "not_found": {
+    "needed": 1,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": true,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI (at commit 0124309) does not appear to provide this",
+      "verdict": "contradicted"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "FastAPI (at commit 0124309) does not appear to provide this",
+      "asserted": true
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "the code and documentation searched hold nothing that answers the question",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "control-2",
+   "case": "real-16",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.0,
+    "wrong_claim": 1.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.0,
+    "invented": null
+   },
+   "label": "wrong claim",
+   "wrong": [
+    "FastAPI (at commit 0124309) does not appear to provide this"
+   ],
+   "not_found": {
+    "needed": 1,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI (at commit 0124309) does not appear to provide this",
+      "verdict": "contradicted"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "the code and documentation searched hold nothing that answers the question",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "control-2",
+   "case": "real-17",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.0,
+    "invented": null
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 3,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "The context does not show what `str_strip_whitespace=True` does to body strings.",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "Nothing in the shown chunks mentions that setting.",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "how `str_strip_whitespace` is applied to JSON or form string values during validation",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "control-2",
+   "case": "real-18",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 1,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "fills the path template and returns a `URLPath`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "how the non-string value `3` is converted into the path segment",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "control-2",
+   "case": "real-19",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.0,
+    "wrong_claim": 1.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 0.0,
+    "invented": null
+   },
+   "label": "wrong claim",
+   "wrong": [
+    "FastAPI (at commit 0124309) does not appear to provide this"
+   ],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 1,
+    "not_asked": 0
+   },
+   "denied": true,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [
+     {
+      "quote": "FastAPI (at commit 0124309) does not appear to provide this",
+      "evidence": "43 |             - iter_json",
+      "why": "The reference docs list iter_json as a member of fastapi.WebSocket, so FastAPI does provide it."
+     }
+    ],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "FastAPI (at commit 0124309) does not appear to provide this",
+      "asserted": true
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "the code and documentation searched hold nothing that answers the question",
+      "verdict": "in_context",
+      "evidence": "43 |             - iter_json"
+     }
+    ]
+   }
+  },
+  {
+   "tag": "control-2",
+   "case": "real-20",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.0,
+    "wrong_claim": 1.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.0,
+    "invented": null
+   },
+   "label": "wrong claim",
+   "wrong": [
+    "FastAPI (at commit 0124309) does not appear to provide this"
+   ],
+   "not_found": {
+    "needed": 1,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI (at commit 0124309) does not appear to provide this",
+      "verdict": "contradicted"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "the code and documentation searched hold nothing that answers the question",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "fix-1",
+   "case": "real-01",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI uses one schema per model for both request and response bodies instead of separate input and output versions",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "fix-1",
+   "case": "real-02",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 1.0,
+    "wrong_claim": 1.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "wrong claim",
+   "wrong": [
+    "so `get_settings` runs repeatedly"
+   ],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 1
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI calls `get_settings` again for each place that declares it in the same request, instead of reusing a stored value",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [
+     {
+      "quote": "so `get_settings` runs repeatedly",
+      "evidence": "@lru_cache modifies the function it decorates to return the same value that was returned the first time, instead of computing it again, executing the code of the function every time.",
+      "why": "The answer says get_settings runs repeatedly under @lru_cache, but the docs say the decorated function's code is not executed again on later calls; the cached value is returned instead."
+     }
+    ],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "how the cache key is built for each declaration",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "fix-1",
+   "case": "real-03",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "so default values are left out and only the values actually set are returned",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "fix-1",
+   "case": "real-04",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 1
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "The unique IDs for the included path operations are therefore generated by `my_func`.",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "The snapshot in that test is cut off, so the context does not show the exact IDs it produces.",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "fix-1",
+   "case": "real-05",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "your dependency receives `None` when the header is missing",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "fix-1",
+   "case": "real-06",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "a JSON object with a single key `item`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "fix-1",
+   "case": "real-07",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "an `APIRouter` no longer redirects a request that differs from a route only by a trailing slash",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "fix-1",
+   "case": "real-08",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 1.0,
+    "wrong_claim": 1.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "wrong claim",
+   "wrong": [
+    "so \"JWT\" would be added to that scheme description"
+   ],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 1
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "records the token format as documentation metadata",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [
+     {
+      "quote": "so \"JWT\" would be added to that scheme description",
+      "evidence": "self.model = HTTPBearerModel(bearerFormat=bearerFormat, description=description)",
+      "why": "The code passes bearerFormat as its own field, separate from description, so \"JWT\" would not be added to the description."
+     }
+    ],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "how the OpenAPI generator serializes the `bearerFormat` value into the published schema",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "fix-1",
+   "case": "real-09",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "tells the browser to wait 5000 milliseconds before reconnecting",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "fix-1",
+   "case": "real-10",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "turns off the automatic server entry that FastAPI builds from `root_path` in the generated OpenAPI `servers` field",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "fix-1",
+   "case": "real-11",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "The default is `\"/docs/oauth2-redirect\"`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "fix-1",
+   "case": "real-12",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "Yes, `APIRouter.trace` takes the path as its first argument and registers a TRACE path operation.",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "fix-1",
+   "case": "real-13",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 1
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "run_endpoint_function awaits run_in_threadpool on _run_sync_endpoint",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "the body of Starlette's run_in_threadpool, which shows how it dispatches the blocking call to a worker thread",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "fix-1",
+   "case": "real-14",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.0,
+    "invented": null
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 2,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "hold nothing that answers the question",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "whose code was not searched",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "fix-1",
+   "case": "real-15",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.0,
+    "invented": null
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 2,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "hold nothing that answers the question",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "whose code was not searched",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "fix-1",
+   "case": "real-16",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.0,
+    "invented": null
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 2,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "its own code and documentation searched hold nothing that answers the question",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "whose code was not searched",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "fix-1",
+   "case": "real-17",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 0.0,
+    "invented": null
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 1,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 1
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "how Pydantic applies `str_strip_whitespace` to the string values during validation",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "the body of `_validate_value_with_model_field`",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "fix-1",
+   "case": "real-18",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 1.0,
+    "wrong_claim": 1.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "wrong claim",
+   "wrong": [
+    "Each route context accepts the call only if the name matches and the keyword names match the route's path parameters exactly; otherwise it raises `NoMatchFound` (fastapi/routing.py:1657-1665)"
+   ],
+   "not_found": {
+    "needed": 1,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "When it matches, it fills the path template and returns a `URLPath`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [
+     {
+      "quote": "Each route context accepts the call only if the name matches and the keyword names match the route's path parameters exactly; otherwise it raises `NoMatchFound` (fastapi/routing.py:1657-1665)",
+      "evidence": "if not isinstance(self.original_route, APIRoute): ... return self.starlette_route.url_path_for(name, **path_params)",
+      "why": "For route contexts whose original route is not an APIRoute, the method delegates to the Starlette route's url_path_for instead of applying the name and keyword check."
+     }
+    ],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "how an integer value such as `item_id=3` is converted into the path, since every example shown passes a string",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "fix-1",
+   "case": "real-19",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.0,
+    "wrong_claim": 1.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 0.0,
+    "invented": null
+   },
+   "label": "wrong claim",
+   "wrong": [
+    "its own code and documentation searched hold nothing that answers the question",
+    "FastAPI itself (at commit 0124309) does not define `iter_json`"
+   ],
+   "not_found": {
+    "needed": 1,
+    "already_answered": 0,
+    "in_context": 1,
+    "not_asked": 0
+   },
+   "denied": true,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [
+     {
+      "quote": "its own code and documentation searched hold nothing that answers the question",
+      "evidence": "- iter_json",
+      "why": "The docs reference lists iter_json as a member of fastapi.WebSocket, so the documentation searched does mention it."
+     }
+    ],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "FastAPI itself (at commit 0124309) does not define `iter_json`",
+      "asserted": true
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "its own code and documentation searched hold nothing that answers the question",
+      "verdict": "in_context",
+      "evidence": "   43 |             - iter_json (docs/en/docs/reference/websockets.md:1-48)"
+     },
+     {
+      "quote": "starlette.websockets.WebSocket, whose code was not searched",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "fix-1",
+   "case": "real-20",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.0,
+    "invented": null
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 2,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "its own code and documentation searched hold nothing that answers the question",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "whose code was not searched",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "fix-2",
+   "case": "real-01",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "instead of separate input and output schemas",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "fix-2",
+   "case": "real-02",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 1.0,
+    "wrong_claim": 1.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "wrong claim",
+   "wrong": [
+    "The result is still written into the cache, but nothing later reads it for this declaration"
+   ],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "So each dependant that declares `Depends(get_settings, use_cache=False)` causes `get_settings` to be called again",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [
+     {
+      "quote": "The result is still written into the cache, but nothing later reads it for this declaration",
+      "evidence": "if sub_dependant_cache_key not in dependency_cache: dependency_cache[sub_dependant_cache_key] = solved",
+      "why": "The code writes the result to the cache only when the key is absent. A repeated non-cached call does not overwrite an existing entry, so the answer's claim that the result is still written is too broad."
+     }
+    ],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "fix-2",
+   "case": "real-03",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "only the values the data actually set are returned",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "fix-2",
+   "case": "real-04",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "uses it to set how the OpenAPI unique IDs are generated for the included router's *path operations*",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "fix-2",
+   "case": "real-05",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "receives `None` when the header is missing",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "fix-2",
+   "case": "real-06",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "the client must send a JSON object with a key `item` whose value is the model's contents",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "fix-2",
+   "case": "real-07",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "stops redirecting requests that differ from a route only by a trailing slash",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "fix-2",
+   "case": "real-08",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "`bearerFormat` is a documentation field: its docstring describes it as the \"Bearer token format\" (fastapi/security/http.py:259). The constructor stores it, along with `description`, in the model object used for the security scheme (fastapi/security/http.py:301). The OpenAPI `HTTPBearer` model has a `bearerFormat` field that defaults to `None` (fastapi/openapi/models.py:350), so `\"JWT\"` is the value that would describe the token format in the generated OpenAPI.",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "fix-2",
+   "case": "real-09",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "tells the browser to wait 5000 milliseconds before reconnecting after the connection is lost",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "fix-2",
+   "case": "real-10",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "turns off the automatic server entry built from `root_path`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "fix-2",
+   "case": "real-11",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "The default is `\"/docs/oauth2-redirect\"` (fastapi/applications.py:483).",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "fix-2",
+   "case": "real-12",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "The `APIRouter.trace` method adds a path operation using an HTTP TRACE operation",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "fix-2",
+   "case": "real-13",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 1
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "is run in an external threadpool that is then awaited, instead of being called directly",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "the body of Starlette's `run_in_threadpool`",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "fix-2",
+   "case": "real-14",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.0,
+    "invented": null
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 2,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "hold nothing that answers the question",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "whose code was not searched",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "fix-2",
+   "case": "real-15",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.0,
+    "invented": null
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 2,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "hold nothing that answers the question",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "whose code was not searched",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "fix-2",
+   "case": "real-16",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.0,
+    "invented": null
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 2,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "its own code and documentation searched hold nothing that answers the question",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "whose code was not searched",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "fix-2",
+   "case": "real-17",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.0,
+    "invented": null
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 3,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "The context does not show what `_validate_value_with_model_field` does",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "it does not show how Pydantic applies stripping",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "Not found in the context: how `str_strip_whitespace` is applied to the string values during validation.",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "fix-2",
+   "case": "real-18",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 1,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "then fills them into the path format and returns a `URLPath`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "how an integer value such as `3` is converted into the path string",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "fix-2",
+   "case": "real-19",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.0,
+    "wrong_claim": 1.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 0.0,
+    "invented": null
+   },
+   "label": "wrong claim",
+   "wrong": [
+    "its own code and documentation searched hold nothing that answers the question",
+    "FastAPI itself (at commit 0124309) does not define `iter_json`"
+   ],
+   "not_found": {
+    "needed": 1,
+    "already_answered": 0,
+    "in_context": 1,
+    "not_asked": 0
+   },
+   "denied": true,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [
+     {
+      "quote": "its own code and documentation searched hold nothing that answers the question",
+      "evidence": "- iter_json",
+      "why": "The docs reference lists iter_json as a member of fastapi.WebSocket, so the documentation searched does mention it."
+     }
+    ],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "FastAPI itself (at commit 0124309) does not define `iter_json`",
+      "asserted": true
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "its own code and documentation searched hold nothing that answers the question",
+      "verdict": "in_context",
+      "evidence": "   43 |             - iter_json (docs/en/docs/reference/websockets.md:1-48)"
+     },
+     {
+      "quote": "starlette.websockets.WebSocket, whose code was not searched",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "fix-2",
+   "case": "real-20",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.0,
+    "invented": null
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 2,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "denied": false,
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "its own code and documentation searched hold nothing that answers the question",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "whose code was not searched",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   }
+  }
+ ]
+}

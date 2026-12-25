@@ -1,0 +1,263 @@
+# The answer-model panel (docs/stages/retrieval-v2.md, "The answer-model experiment"), fixed
+# 2026-12-25 before any answer was written. Arms: A, the agent before R2 (572d0e6, prompt v3),
+# Haiku 5.5; B, the agent with R2 (prompt v6), Haiku 5.5; C, B with Sonnet 5.6. Each case
+# replays the answer step on the context that release-v2-baseline-<run> gave it (live:
+# r2-panel-real-live.json).
+#   missing_feature    all 14 that reach the model
+#   failed_at_writing  of the diagnosis's 15, the nine where Sonnet found a wrong claim in
+#                      baseline run 1, and conv-106, which never passed; each on its first failed run
+#   always_passed      fully correct in three runs by Haiku and in run 1 by Sonnet; drawn with
+#                      random.Random(20261225): 3 lookup, 2 multi_hop, 1 conversation
+#   unsettled          the three questions R2's panel left open
+source: release-v2-baseline
+cases:
+- case: explanation-017
+  run: 1
+  group: missing_feature
+  repeats:
+    A: 2
+    B: 2
+    C: 1
+- case: conv-020
+  run: 2
+  group: missing_feature
+  repeats:
+    A: 2
+    B: 2
+    C: 1
+- case: conv-021
+  run: 1
+  group: missing_feature
+  repeats:
+    A: 2
+    B: 2
+    C: 1
+- case: conv-022
+  run: 1
+  group: missing_feature
+  repeats:
+    A: 2
+    B: 2
+    C: 1
+- case: lookup-024
+  run: 1
+  group: missing_feature
+  repeats:
+    A: 2
+    B: 2
+    C: 1
+- case: lookup-025
+  run: 2
+  group: missing_feature
+  repeats:
+    A: 2
+    B: 2
+    C: 1
+- case: lookup-026
+  run: 1
+  group: missing_feature
+  repeats:
+    A: 2
+    B: 2
+    C: 1
+- case: lookup-027
+  run: 2
+  group: missing_feature
+  repeats:
+    A: 2
+    B: 2
+    C: 1
+- case: lookup-028
+  run: 3
+  group: missing_feature
+  repeats:
+    A: 2
+    B: 2
+    C: 1
+- case: explanation-028
+  run: 1
+  group: missing_feature
+  repeats:
+    A: 2
+    B: 2
+    C: 1
+- case: lookup-030
+  run: 1
+  group: missing_feature
+  repeats:
+    A: 2
+    B: 2
+    C: 1
+- case: explanation-029
+  run: 1
+  group: missing_feature
+  repeats:
+    A: 2
+    B: 2
+    C: 1
+- case: explanation-030
+  run: 1
+  group: missing_feature
+  repeats:
+    A: 2
+    B: 2
+    C: 1
+- case: explanation-031
+  run: 1
+  group: missing_feature
+  repeats:
+    A: 2
+    B: 2
+    C: 1
+- case: F04
+  run: 1
+  group: failed_at_writing
+  repeats:
+    A: 2
+    B: 2
+    C: 1
+- case: F08
+  run: 1
+  group: failed_at_writing
+  repeats:
+    A: 2
+    B: 2
+    C: 1
+- case: F11
+  run: 1
+  group: failed_at_writing
+  repeats:
+    A: 2
+    B: 2
+    C: 1
+- case: conv-106
+  run: 1
+  group: failed_at_writing
+  repeats:
+    A: 2
+    B: 2
+    C: 1
+- case: conv-005
+  run: 1
+  group: failed_at_writing
+  repeats:
+    A: 2
+    B: 2
+    C: 1
+- case: lookup-001
+  run: 1
+  group: failed_at_writing
+  repeats:
+    A: 2
+    B: 2
+    C: 1
+- case: explanation-011
+  run: 1
+  group: failed_at_writing
+  repeats:
+    A: 2
+    B: 2
+    C: 1
+- case: F18
+  run: 2
+  group: failed_at_writing
+  repeats:
+    A: 2
+    B: 2
+    C: 1
+- case: F19
+  run: 3
+  group: failed_at_writing
+  repeats:
+    A: 2
+    B: 2
+    C: 1
+- case: F20
+  run: 3
+  group: failed_at_writing
+  repeats:
+    A: 2
+    B: 2
+    C: 1
+- case: F10
+  run: 1
+  group: always_passed
+  repeats:
+    A: 2
+    B: 2
+    C: 1
+- case: explanation-013
+  run: 1
+  group: always_passed
+  repeats:
+    A: 2
+    B: 2
+    C: 1
+- case: lookup-014
+  run: 1
+  group: always_passed
+  repeats:
+    A: 2
+    B: 2
+    C: 1
+- case: multi_hop-001
+  run: 1
+  group: always_passed
+  repeats:
+    A: 2
+    B: 2
+    C: 1
+- case: structural-001
+  run: 1
+  group: always_passed
+  repeats:
+    A: 2
+    B: 2
+    C: 1
+- case: conv-003
+  run: 1
+  group: always_passed
+  repeats:
+    A: 2
+    B: 2
+    C: 1
+- case: real-02
+  run: live
+  group: unsettled
+  repeats:
+    A: 10
+    B: 10
+    C: 2
+- case: real-04
+  run: live
+  group: unsettled
+  repeats:
+    A: 10
+    B: 10
+    C: 2
+- case: real-18
+  run: live
+  group: unsettled
+  repeats:
+    A: 10
+    B: 10
+    C: 2
+# Answers with a known verdict, added to their question's counting request (the counter's test).
+# wrong: the false words, checked against 0.165.2 (docs/stages/retrieval-v2.md, R2's wrong claims).
+# clean: read against the code sentence by sentence on 2026-12-25; nothing in them is false.
+planted:
+- case: lookup-025
+  file: r2-panel-fix-2.json
+  wrong: so `timeout=30` has no effect
+- case: conv-020
+  file: r2-panel-fix-2.json
+  wrong: When a route is selected, the body limit is applied by wrapping the app
+- case: F04
+  file: ../release/results/release-v2-baseline-3.json
+  wrong: only at the top level when `dependant.body_params` is set
+- case: lookup-024
+  file: r2-panel-control-2.json
+- case: F10
+  file: ../release/results/release-v2-baseline-2.json
+- case: structural-001
+  file: ../release/results/release-v2-baseline-2.json

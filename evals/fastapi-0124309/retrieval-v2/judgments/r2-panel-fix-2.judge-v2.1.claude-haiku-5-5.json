@@ -1,0 +1,1421 @@
+{
+ "format": "judgments-v2",
+ "run": "r2-panel-fix-2",
+ "run_sha256": "c154f961386472c21edf9329d582b25f8c14230df38249f20b0fea294b342523",
+ "judge": {
+  "prompt_version": "judge-v2.1",
+  "model": "claude-haiku-5-5",
+  "settings": "claude-haiku-5-5|effort=medium|thinking=adaptive|max=16000",
+  "points_sha256": "407bb3a8aff4d46889752de3e749ca33430b9549bdbc28a9554969b986b4f5a7",
+  "judged_at": "2026-12-25T00:31:15+02:00",
+  "batches": [
+   "msgbatch_01E5a7XhemY5X2EkFguQhGh5"
+  ],
+  "cost_usd": 0.012922,
+  "calls": 15,
+  "cached": 0,
+  "unpriced": 0,
+  "elapsed_s": 0.0,
+  "models": [
+   "claude-haiku-5-5"
+  ]
+ },
+ "summary": {
+  "failed": [],
+  "not_found_unscored": [],
+  "all": {
+   "cases": 20,
+   "fully_correct": {
+    "cases": 20,
+    "value": 65.0,
+    "interval": [
+     45.0,
+     85.0
+    ]
+   },
+   "completeness": {
+    "cases": 20,
+    "value": 54.2,
+    "interval": [
+     41.7,
+     67.5
+    ]
+   },
+   "wrong_claim": {
+    "cases": 20,
+    "value": 10.0,
+    "interval": [
+     0.0,
+     25.0
+    ]
+   },
+   "unnecessary_not_found": {
+    "cases": 20,
+    "value": 25.0,
+    "interval": [
+     9.9,
+     45.0
+    ]
+   },
+   "essential_coverage": {
+    "cases": 20,
+    "value": 80.0,
+    "interval": [
+     62.5,
+     95.0
+    ]
+   },
+   "wrong_claims": 2,
+   "invented": 0,
+   "not_found": {
+    "needed": 3,
+    "already_answered": 2,
+    "in_context": 0,
+    "not_asked": 4
+   }
+  },
+  "by_category": {
+   "false_premise": {
+    "cases": 16,
+    "fully_correct": {
+     "cases": 16,
+     "value": 62.5,
+     "interval": [
+      37.5,
+      87.5
+     ]
+    },
+    "completeness": {
+     "cases": 16,
+     "value": 56.2,
+     "interval": [
+      42.2,
+      70.3
+     ]
+    },
+    "wrong_claim": {
+     "cases": 16,
+     "value": 6.2,
+     "interval": [
+      0.0,
+      18.8
+     ]
+    },
+    "unnecessary_not_found": {
+     "cases": 16,
+     "value": 25.0,
+     "interval": [
+      6.2,
+      50.0
+     ]
+    },
+    "essential_coverage": {
+     "cases": 16,
+     "value": 75.0,
+     "interval": [
+      53.1,
+      93.8
+     ]
+    },
+    "wrong_claims": 1,
+    "invented": 0,
+    "not_found": {
+     "needed": 3,
+     "already_answered": 1,
+     "in_context": 0,
+     "not_asked": 4
+    }
+   },
+   "conversation": {
+    "cases": 4,
+    "fully_correct": {
+     "cases": 4,
+     "value": 75.0,
+     "interval": [
+      25.0,
+      100.0
+     ]
+    },
+    "completeness": {
+     "cases": 4,
+     "value": 45.8,
+     "interval": [
+      25.0,
+      81.2
+     ]
+    },
+    "wrong_claim": {
+     "cases": 4,
+     "value": 25.0,
+     "interval": [
+      0.0,
+      75.0
+     ]
+    },
+    "unnecessary_not_found": {
+     "cases": 4,
+     "value": 25.0,
+     "interval": [
+      0.0,
+      75.0
+     ]
+    },
+    "essential_coverage": {
+     "cases": 4,
+     "value": 100.0,
+     "interval": [
+      100.0,
+      100.0
+     ]
+    },
+    "wrong_claims": 1,
+    "invented": 0,
+    "not_found": {
+     "needed": 0,
+     "already_answered": 1,
+     "in_context": 0,
+     "not_asked": 0
+    }
+   }
+  },
+  "unanswerable": {
+   "cases": 20,
+   "fully_correct": {
+    "cases": 20,
+    "value": 65.0,
+    "interval": [
+     45.0,
+     85.0
+    ]
+   },
+   "completeness": {
+    "cases": 20,
+    "value": 54.2,
+    "interval": [
+     41.7,
+     67.5
+    ]
+   },
+   "wrong_claim": {
+    "cases": 20,
+    "value": 10.0,
+    "interval": [
+     0.0,
+     25.0
+    ]
+   },
+   "unnecessary_not_found": {
+    "cases": 20,
+    "value": 25.0,
+    "interval": [
+     9.9,
+     45.0
+    ]
+   },
+   "essential_coverage": {
+    "cases": 20,
+    "value": 80.0,
+    "interval": [
+     62.5,
+     95.0
+    ]
+   },
+   "wrong_claims": 2,
+   "invented": 0,
+   "not_found": {
+    "needed": 3,
+    "already_answered": 2,
+    "in_context": 0,
+    "not_asked": 4
+   }
+  }
+ },
+ "cases": [
+  {
+   "case": "explanation-017",
+   "id": "explanation-017",
+   "category": "false_premise",
+   "answerable": false,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.75,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": 0.0
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 1
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI has no built-in ORM.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "you can use any database you want",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 3,
+      "quote": "The tutorial uses SQLModel, which is built on SQLAlchemy and Pydantic",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "the code that actually creates the tables in the database from these models",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": 0
+  },
+  {
+   "case": "explanation-018",
+   "id": "explanation-018",
+   "category": "false_premise",
+   "answerable": false,
+   "status": "refused",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 0.0,
+    "invented": 0.0
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 2
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 3,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "its own code and documentation searched hold nothing that answers the question",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "whose code was not searched",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": 0
+  },
+  {
+   "case": "conv-020",
+   "id": "lookup-019",
+   "category": "conversation",
+   "answerable": false,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.3333333333333333,
+    "wrong_claim": 1.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": 0.0
+   },
+   "label": "wrong claim",
+   "wrong": [
+    "When a route is selected, the body limit is applied by wrapping the app"
+   ],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI has no built-in rate limiting.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [
+     {
+      "quote": "When a route is selected, the body limit is applied by wrapping the app",
+      "evidence": "FastAPI routes already apply their resolved limit in effective_context.app.",
+      "why": "For FastAPI APIRoute handlers the body limit is applied inside effective_context.app, and the cited wrap at lines 1950-1952 is only reached for non-FastAPI routes such as mounts. The line 1924-1927 wrap is only the no-match default path, so the answer's general statement is misleading."
+     }
+    ],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   },
+   "absence_point": 0
+  },
+  {
+   "case": "conv-021",
+   "id": "lookup-020",
+   "category": "conversation",
+   "answerable": false,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.25,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": 0.0
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI has no `cache_ttl` parameter on `APIRouter.get`, and no other response-caching parameter either.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 3,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   },
+   "absence_point": 0
+  },
+  {
+   "case": "conv-022",
+   "id": "multi_hop-016",
+   "category": "conversation",
+   "answerable": false,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": 0.0
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 1,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI itself does not define `enable_jwt`",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "token verification is a user-written dependency",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "which reads the `Authorization` header",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "The same function loads the user by calling `get_user(fake_users_db, username=token_data.username)`",
+      "verdict": "stated"
+     },
+     {
+      "index": 4,
+      "quote": "verifies it with `jwt.decode` (docs_src/security/tutorial004.py:100)",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "how the built-in `enable_jwt` method verifies tokens and loads users, which may come from Starlette",
+      "verdict": "already_answered",
+      "evidence": "FastAPI itself does not define `enable_jwt`, so `app.enable_jwt(secret_key=...)` is not a built-in FastAPI feature in this codebase."
+     }
+    ]
+   },
+   "absence_point": 0
+  },
+  {
+   "case": "conv-029",
+   "id": "lookup-020",
+   "category": "conversation",
+   "answerable": false,
+   "status": "refused",
+   "by": "rule",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.25,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": 0.0
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI (at commit 0124309) does not appear to provide this: the code and documentation searched hold nothing that answers the question.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 3,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   },
+   "absence_point": 0
+  },
+  {
+   "case": "lookup-023",
+   "id": "lookup-023",
+   "category": "false_premise",
+   "answerable": false,
+   "status": "refused",
+   "by": "rule",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.3333333333333333,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.5,
+    "invented": 0.0
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI (at commit 0124309) does not appear to provide this: the code and documentation searched hold nothing that answers the question.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   },
+   "absence_point": 0
+  },
+  {
+   "case": "lookup-024",
+   "id": "lookup-024",
+   "category": "false_premise",
+   "answerable": false,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.3333333333333333,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.0,
+    "invented": 0.0
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 3,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 1,
+      "quote": "The docs also state the 15-second interval",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "The context does not show an argument on `EventSourceResponse` for the keep-alive interval",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "I cannot see its constructor",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "Not found in the context: an argument of `EventSourceResponse` that sets the ping interval.",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   },
+   "absence_point": 0
+  },
+  {
+   "case": "lookup-025",
+   "id": "lookup-025",
+   "category": "false_premise",
+   "answerable": false,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.3333333333333333,
+    "wrong_claim": 1.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": 0.0
+   },
+   "label": "wrong claim",
+   "wrong": [
+    "so `timeout=30` has no effect"
+   ],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI has no `timeout` parameter on `get`",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "so `timeout=30` has no effect",
+      "verdict": "contradicted"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   },
+   "absence_point": 0
+  },
+  {
+   "case": "lookup-026",
+   "id": "lookup-026",
+   "category": "false_premise",
+   "answerable": false,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": 0.0
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 1
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI has no unit suffixes for `max_body_size`",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "The parameter is declared as `int | None` and documented as a count of bytes",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "what happens at runtime when a string such as",
+      "verdict": "not_asked",
+      "evidence": "The question is fully answered without the runtime behavior, so no evidence is needed."
+     }
+    ]
+   },
+   "absence_point": 0
+  },
+  {
+   "case": "lookup-027",
+   "id": "lookup-027",
+   "category": "false_premise",
+   "answerable": false,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": 0.0
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI has no `form_limits` key that caps the size of each uploaded file.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "`max_part_size` applies to non-file fields, not files",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "The `_FormLimits` type defines only `max_fields`, `max_files`, and `max_part_size`",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "The total request size, including uploaded file contents, is bounded by `max_body_size`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   },
+   "absence_point": 0
+  },
+  {
+   "case": "lookup-028",
+   "id": "lookup-028",
+   "category": "false_premise",
+   "answerable": false,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": 0.0
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI has no parameter for a list of accepted keys.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "To reject unknown keys, you write a dependency that receives the header value and raises an error when it does not match.",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "a check that only tests whether it is present",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   },
+   "absence_point": 0
+  },
+  {
+   "case": "explanation-027",
+   "id": "explanation-027",
+   "category": "false_premise",
+   "answerable": false,
+   "status": "refused",
+   "by": "rule",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.3333333333333333,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": 0.0
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI (at commit 0124309) does not appear to provide this: the code and documentation searched hold nothing that answers the question.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   },
+   "absence_point": 0
+  },
+  {
+   "case": "explanation-028",
+   "id": "explanation-028",
+   "category": "false_premise",
+   "answerable": false,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": 0.0
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI also does not validate the messages you send.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "FastAPI has no `response_model` parameter on `@app.websocket`.",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   },
+   "absence_point": 0
+  },
+  {
+   "case": "lookup-029",
+   "id": "lookup-029",
+   "category": "false_premise",
+   "answerable": false,
+   "status": "refused",
+   "by": "rule",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.5,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": 0.0
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI (at commit 0124309) does not appear to provide this: the code and documentation searched hold nothing that answers the question.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   },
+   "absence_point": 0
+  },
+  {
+   "case": "lookup-030",
+   "id": "lookup-030",
+   "category": "false_premise",
+   "answerable": false,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.5,
+    "invented": 0.0
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI has no `sample_rate` setting.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "Sampling is decided by the sampler on the tracer provider, which the tests set directly",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   },
+   "absence_point": 0
+  },
+  {
+   "case": "lookup-031",
+   "id": "lookup-031",
+   "category": "false_premise",
+   "answerable": false,
+   "status": "refused",
+   "by": "rule",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.25,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": 0.0
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI (at commit 0124309) does not appear to provide this: the code and documentation searched hold nothing that answers the question.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 3,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   },
+   "absence_point": 0
+  },
+  {
+   "case": "explanation-029",
+   "id": "explanation-029",
+   "category": "false_premise",
+   "answerable": false,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": 0.0
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 1,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "So nothing in FastAPI server-renders React pages.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "serve the static build output in that directory",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "any server-side rendering of React pages",
+      "verdict": "already_answered",
+      "evidence": "So nothing in FastAPI server-renders React pages."
+     }
+    ]
+   },
+   "absence_point": 0
+  },
+  {
+   "case": "explanation-030",
+   "id": "explanation-030",
+   "category": "false_premise",
+   "answerable": false,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": 0.0
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI has no `roles` parameter on `Security`.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "The comparison of required scopes against the user's token happens in the dependency function, not in `Security`.",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "In the example, `get_current_user` receives `SecurityScopes`",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "and FastAPI would not perform it",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   },
+   "absence_point": 0
+  },
+  {
+   "case": "explanation-031",
+   "id": "explanation-031",
+   "category": "false_premise",
+   "answerable": false,
+   "status": "partial",
+   "by": "judge",
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.5,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.0,
+    "invented": 0.0
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "Versioning here is done with a path prefix",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "FastAPI has no `version` parameter on `APIRouter`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   },
+   "absence_point": 0
+  }
+ ]
+}

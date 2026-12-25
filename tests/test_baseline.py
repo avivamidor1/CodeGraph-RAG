@@ -89,3 +89,37 @@ def test_a_change_is_judged_on_the_same_cases() -> None:
     _, sonnet = load(NAMES[0], "claude-sonnet-5-6")
     with pytest.raises(ValueError, match="one judge"):
         bl.compare_systems(before, [sonnet], ("a", "b"))
+
+
+# --- the answer score (retrieval-v2) ---
+
+
+@pytest.mark.parametrize(
+    ("coverage", "wrong", "invented", "score"),
+    [
+        (1.0, 0.0, None, 1.0),
+        (1.0, 1.0, None, 0.5),  # everything said, and something false
+        (2 / 3, 0.0, None, 2 / 3),
+        (2 / 3, 1.0, None, 1 / 3),
+        (0.0, 0.0, None, 0.0),  # a refusal of a question that has an answer
+        (1.0, 0.0, 0.0, 1.0),  # a missing feature, rightly refused
+        (0.5, 1.0, 1.0, 0.0),  # an invented feature, whatever else it says
+    ],
+)
+def test_answer_score_is_the_users_formula(coverage, wrong, invented, score) -> None:
+    metrics = {"essential_coverage": coverage, "wrong_claim": wrong, "invented": invented}
+    assert bl.answer_score(metrics) == pytest.approx(score)
+
+
+@pytest.mark.parametrize("run", ["1", "2", "3"])
+def test_the_split_adds_up_and_the_saved_judgments_are_left_alone(run) -> None:
+    saved = load(f"release-v2-baseline-{run}")[1]
+    before = json.dumps(saved)
+    rows = bl.judged(saved)
+    assert json.dumps(saved) == before and len(rows) == 102
+    for row in rows.values():
+        if "metrics" not in row:  # the judge could not score it: left out of every average
+            continue
+        m = row["metrics"]
+        assert m["fully_correct"] + m["incomplete"] + m["wrong_claim"] == 1
+        assert m["fully_correct"] <= m["answer_score"] <= 1

@@ -18,11 +18,12 @@ which no chunk can support, so it is left out of the verdicts (7.8).
 
 from typing import Any, Literal
 
+from langchain_core.documents import Document
 from langgraph.graph import END
 
 from codegraph.agent.models import GroundingRecord
 from codegraph.agent.node import NodeCall, NodeOutcome
-from codegraph.agent.prompts import NOT_FOUND
+from codegraph.agent.prompts import NOT_FOUND, lookup_block
 from codegraph.agent.state import AgentState
 from codegraph.decider import DeciderError
 from codegraph.evaluation.decider_metrics import p_yes
@@ -34,6 +35,8 @@ def make_grounding_check(decider: Any, threshold: float) -> Any:
         pool = state.get("pool") or {}
         documents = [pool[cid] for cid in draft.chunk_ids if cid in pool]
         outside = tuple(c.text for c in draft.outside_context)
+        if draft.lookup:  # R2: evidence too, or every "FastAPI has no ..." would be flagged
+            documents.append(lookup_document(draft.lookup))
         try:
             result = decider.check_grounding(state["question"], draft.text, documents)
         except DeciderError as exc:
@@ -88,6 +91,12 @@ def make_grounding_check(decider: Any, threshold: float) -> Any:
         )
 
     return grounding_check
+
+
+def lookup_document(facts: tuple[str, ...]) -> Document:
+    """What the name lookup said, as one more piece of evidence for the check."""
+    meta = {"chunk_id": "name-lookup", "qualified_name": "name lookup", "location": ""}
+    return Document(id="name-lookup", page_content=lookup_block(facts), metadata=meta)
 
 
 def after_generate(state: AgentState) -> Literal["grounding_check", "__end__"]:

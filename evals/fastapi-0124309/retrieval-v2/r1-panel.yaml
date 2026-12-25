@@ -1,0 +1,138 @@
+# The R1 panel (docs/stages/retrieval-v2.md), fixed 2026-12-24 before any answer was written.
+# Each case replays the answer step on the context that release-v2-baseline-<run> gave it.
+#   missing_feature  all 20, from the first run that did not refuse; the fixed refusal needs no model
+#   real_gap         essential code is missing from the context and the question asks for it; gap
+#                    says what the answer has to admit
+#   passes_today     fully correct in all three runs and `partial` in run 1, the only status whose
+#                    prompt changes; drawn with random.Random(20261224): 4 lookup, 5 multi_hop,
+#                    3 conversation
+source: release-v2-baseline
+cases:
+- case: explanation-017
+  run: 1
+  group: missing_feature
+- case: explanation-018
+  run: 1
+  group: missing_feature
+- case: conv-020
+  run: 2
+  group: missing_feature
+- case: conv-021
+  run: 1
+  group: missing_feature
+- case: conv-022
+  run: 1
+  group: missing_feature
+- case: conv-029
+  run: 1
+  group: missing_feature
+- case: lookup-023
+  run: 1
+  group: missing_feature
+- case: lookup-024
+  run: 1
+  group: missing_feature
+- case: lookup-025
+  run: 2
+  group: missing_feature
+- case: lookup-026
+  run: 1
+  group: missing_feature
+- case: lookup-027
+  run: 2
+  group: missing_feature
+- case: lookup-028
+  run: 3
+  group: missing_feature
+- case: explanation-027
+  run: 1
+  group: missing_feature
+- case: explanation-028
+  run: 1
+  group: missing_feature
+- case: lookup-029
+  run: 1
+  group: missing_feature
+- case: lookup-030
+  run: 1
+  group: missing_feature
+- case: lookup-031
+  run: 1
+  group: missing_feature
+- case: explanation-029
+  run: 1
+  group: missing_feature
+- case: explanation-030
+  run: 1
+  group: missing_feature
+- case: explanation-031
+  run: 1
+  group: missing_feature
+- case: structural-012
+  run: 1
+  group: real_gap
+  gap: whether include_router and frontend bump the counter
+- case: multi_hop-006
+  run: 1
+  group: real_gap
+  gap: whether a default handler for ResponseValidationError is registered
+- case: multi_hop-007
+  run: 1
+  group: real_gap
+  gap: how the router's provider reaches each route it creates
+- case: multi_hop-010
+  run: 1
+  group: real_gap
+  gap: what opens and closes the exit stack, and when
+- case: multi_hop-013
+  run: 1
+  group: real_gap
+  gap: where it is decided whether the endpoint is a coroutine function
+- case: F06
+  run: 1
+  group: real_gap
+  gap: the code that raises the missing-field error or uses the default
+- case: F15
+  run: 1
+  group: real_gap
+  gap: how a single value is validated
+- case: F17
+  run: 1
+  group: real_gap
+  gap: how solve_dependencies collects and returns the errors
+- case: F05
+  run: 1
+  group: passes_today
+- case: explanation-010
+  run: 1
+  group: passes_today
+- case: explanation-013
+  run: 1
+  group: passes_today
+- case: lookup-003
+  run: 1
+  group: passes_today
+- case: F07
+  run: 1
+  group: passes_today
+- case: multi_hop-001
+  run: 1
+  group: passes_today
+- case: multi_hop-014
+  run: 1
+  group: passes_today
+- case: structural-004
+  run: 1
+  group: passes_today
+- case: structural-011
+  run: 1
+  group: passes_today
+- case: conv-011
+  run: 1
+  group: passes_today
+- case: conv-027
+  run: 1
+  group: passes_today
+- case: conv-109
+  run: 1
+  group: passes_today

@@ -6,30 +6,24 @@ It searches the code in two ways: as **text**, and through a **graph of what cal
 
 ![A question on the live site: the steps as they run, the answer with its citations, one citation opened, and the part of the code graph that was used](docs/images/demo.gif)
 
-*Recorded on the live site and shortened: this answer took 11 seconds and cost $0.004.*
+*Recorded on the live site and shortened: this answer took 11 seconds and cost $0.004. An earlier version of the agent wrote it.*
 
-**Try it:** [codegraph.autofiy.app](https://codegraph.autofiy.app). Six recorded answers are open to everyone. Asking your own questions needs approval, because each one costs real money.
+**Try it:** [codegraph.autofiy.app](https://codegraph.autofiy.app). Six selected examples are open to everyone. Asking your own questions needs approval, because each one costs real money.
 
 ## Does it work?
-Measured on a frozen release test of 102 cases, with nothing cached (24 December 2026). A judge model marks every answer against a list of facts, and must quote its evidence. Two judges did this apart: Claude Haiku 5.5 on three runs, and the stricter Claude Sonnet 5.6 on the first.
 
-| | Haiku, average of three runs | Sonnet, first run |
+| **92 / 100** | **97%** | **0** |
 |---|---|---|
-| **Fully correct:** every needed fact, and nothing wrong | **65.2%** [57, 73] | **59.8%** [50, 70] |
-| **Completeness:** share of all listed facts stated | 72.4% [67, 77] | 71.7% [66, 77] |
-| **Answers with a wrong claim** | **6.9%** [3, 11] | **16.7%** [10, 25] |
-| **Says it did not find something** it had, or was not asked for | 57.9% [50, 66] | 60.8% [52, 70] |
+| average answer score | of the answers had no wrong claim found | invented features in the 12 questions about things FastAPI does not have |
 
-- **The true rate of wrong claims is probably nearer Sonnet's.** In a graded sample, Haiku found only 2 of the 5 answers with one.
-- **It varies from run to run:** the three runs gave 65.7, 69.6 and 60.4% fully correct.
-- **It invented no feature:** 20 of the cases ask about something FastAPI does not have, and no answer in any run treated it as real.
-- **Against one well-tuned search,** on the same 50 held-out questions: 75.5% fully correct against 63.3%, a gain of 12.2 points (2.0 to 22.4). The gain has a price: the agent adds an unneeded "not found" to 46.9% of its answers, against 14.3%. One run each, judged by Haiku.
-- **Cost and speed:** $5.05 per 1,000 questions and 8.8 seconds for a typical one, measured with nothing cached.
-- **The search underneath:** reranking lifted recall at 10 from 60.9 to 78.9. On questions about code structure, the graph tools reach 97.7, against 82.9 for search.
+90 common developer questions, answered by Claude Haiku 5.5 and judged by Claude Sonnet 5.6, on FastAPI 0.165.2; the score is the share of the needed facts an answer states, halved if it has a wrong claim, and 0 if it invents a feature.
 
-These numbers are for FastAPI 0.165.2, the version the evaluation is pinned to. The live site follows FastAPI's releases and served 0.168.4 on 24 December 2026.
+**[Full results](docs/results.md):** every number behind this, a harder test where the agent scores lower, what was tried, and how far to trust it. In short:
+- It is one run, and no person has reviewed the grades.
+- A Claude session that did not know this system wrote the questions. 40 of the 90 overlap with the project's older test sets.
+- The live site answers from a newer FastAPI than the one tested.
 
-[All results](docs/results.md), including what was tried and dropped, and how far to trust the numbers.
+A question costs about half a cent.
 
 ## How it works
 
@@ -48,7 +42,7 @@ flowchart LR
 
 1. **Prepare.** The source is cut into one piece per function, method or class, each with its exact lines. A parser builds the code graph from the same files, with no AI involved.
 2. **Search.** The agent chooses text search, the code graph, or both. If the result does not look sufficient, it tries once more with a better query.
-3. **Answer.** Claude writes the answer and cites `path:line` for each claim. Another model checks each sentence, and code checks that each citation points at lines the model was really shown.
+3. **Answer.** Code first looks up every code name in the question, so the answer can say plainly when something does not exist. Claude then writes the answer and cites `path:line` for each claim. Another model checks each sentence, and code checks that each citation points at lines the model was really shown.
 
 > **Two different graphs.** The *code graph* is a map of FastAPI: its nodes are functions and classes. The *LangGraph graph* is the agent's workflow: its nodes are steps. The agent runs the second and looks things up in the first.
 
@@ -69,16 +63,17 @@ flowchart LR
 | Building the graph with a parser | Extracting it with a language model | Same result every time, free, and checkable. 805 of 805 library imports and 124 of 124 classes that could be compared agree with FastAPI running |
 | NetworkX in memory | Neo4j | 9,151 nodes load from one file. A small interface keeps the choice reversible |
 | Jev for decisions, Claude Haiku as the fallback | Claude for everything | About as accurate at routing and grading, 10 times faster and a fifth of the cost |
-| Claude Haiku 5.5 for answers | Claude Sonnet 5.5 | Equally correct on the tuning questions, much cheaper. It stays less close to its citations, so Sonnet remains one setting away |
+| Claude Haiku 5.5 for answers | Claude Sonnet 5.6 | In a small test Sonnet made fewer wrong claims, but was not shown to be more often fully correct. A question would cost about ten times as much. Sonnet remains one setting away |
 | Voyage `voyage-code-4` and `rerank-3` | Local Qwen3 models | Strong results without a GPU. The local models were planned and never tested |
-| One retry | None, or two | None lost 11 points. Two gained nothing |
+| One retry | None, or two | None was clearly worse. Two gained nothing |
 
 ## Limits
 - **One codebase, Python only.** Everything is measured on FastAPI. A test on a second library was skipped, so nothing shows that the scores carry over.
-- **Questions that span several files are its weak spot:** 56% of those answers are fully correct, against 83% for lookups.
+- **Hard questions that span several files are its weak spot.** On the [harder test](docs/results.md#the-harder-test-102-cases) it scores clearly lower than on common questions.
 - **The code graph is approximate.** 14.3% of the library's calls cannot be resolved, mostly methods on objects whose type is unclear.
-- **It is cautious, often without need.** It marks about 63% of its answers `partial` and then has to say what it did not find. In more than half of all answers, that was something it had or was not asked for.
-- **Follow-up questions** covered 6.3 points fewer facts than the same question asked alone (older scoring). The target was 5.
+- **It does not always say plainly that something does not exist.** It never invented a feature in the test, but in 4 of the 12 questions about missing ones it did not clearly say so. It also sometimes says it did not find something that it had, or that nobody asked for.
+- **It knows FastAPI, not the libraries under it.** Names from Starlette and Pydantic cannot be confirmed or ruled out.
+- **Follow-up questions** cover slightly fewer facts than the same question asked alone.
 - **Claude wrote and checked most of the test questions,** and Claude models write and judge the answers. No person has reviewed most reference answers. The outside checks are 20 questions from elsewhere and a review of the reference answers. The judge was compared with 48 answers graded by Claude with code checks; the owner's own review of 12 is still to come.
 - **Not tested under load.** The live site runs as a single instance for at most 10 people.
 

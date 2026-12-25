@@ -3,11 +3,15 @@
 (7.5). ``AGENT_PROMPT_VERSION`` goes into every trace and run file, so a result can be traced
 to the text that produced it. Change the version whenever any text here changes."""
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
+from typing import Any
 
 from codegraph.decider.models import ResolvedEntity
 
-AGENT_PROMPT_VERSION = "v2"  # v1: 7.3 and 7.5; v2: the answer rules changed in 7.8 (dev)
+# v1: 7.3 and 7.5; v2: the answer rules changed in 7.8 (dev); v3 (R1, retrieval-v2): "not found"
+# only for a real gap, and the gaps as a hidden list; v4 (R2): what does not exist is said as a
+# fact; v5: and what the real thing does, in one sentence; v6: names that a dependency defines
+AGENT_PROMPT_VERSION = "v6"
 
 PLANNER_SYSTEM = """\
 You collect code from FastAPI's code graph so that another model can answer a question about \
@@ -95,7 +99,16 @@ alone, and do not mention them in the answer: state what the code shows, cited t
 headings, no bullet or numbered lists, no code blocks. When you name several things, give each \
 its own sentence or a short group of a few, not one long list. Put code names in backticks.
 - Answer the question that was asked, directly, in as few sentences as it needs.
-- If the context shows that FastAPI does not do what the question assumes, say so plainly."""
+- If FastAPI does not have what the question assumes, say so first, as a fact about FastAPI \
+("FastAPI has no ...", "`f` takes no `x`"), then, in one sentence, what the real thing does \
+instead. Do not say that the context does not show it. You can tell that it does not exist when \
+the context holds the whole definition without it (every parameter, every key, or a fixed \
+constant where a setting would be), or when the name lookup says that it is not there.
+- You cannot tell when only part of a definition is shown, or when the name lookup says that the \
+name may come from a dependency. Then never say that it does not exist. Say that FastAPI itself \
+does not define it, and name the dependency that may. When the lookup says that a dependency \
+defines the name, it exists: say so.
+- What the name lookup says needs no citation. Do not mention the lookup itself."""
 
 # A partial answer's closing sentence about what is missing. It states an absence, which no
 # chunk can support, so the grounding check leaves it out (7.8).
@@ -104,10 +117,19 @@ NOT_FOUND = "Not found in the context:"
 ANSWER_TASKS = {
     "answered": "Answer the question from the context.",
     "partial": (
-        "The context was judged not to hold everything the question needs. Answer what the "
-        "context supports. Then end with one sentence that begins exactly "
-        f"'{NOT_FOUND}' and says what you could not find in it. Do not fill the gap from "
-        "memory."
+        "The search may have missed part of what the question needs. Answer the question as "
+        "fully as the context allows, and do not fill a gap from memory.\n"
+        "Then compare your answer with the question. Only if a part of the question is still "
+        "unanswered because the context does not hold it, end with one sentence that begins "
+        f"exactly '{NOT_FOUND}' and names that part. Otherwise leave the sentence out. Nowhere in "
+        "the answer mention code, tests or details that you could not see when the question does "
+        "not ask about them.\n"
+        "Last, on its own line after the answer, write <gaps>[...]</gaps>: a JSON list for the "
+        "search, which the reader does not see. Give one object for each piece of code or "
+        "documentation, at most 5, that the context refers to but does not show and that would "
+        'make the answer more complete or more certain: {"missing": what it is, "names": [the '
+        'code names to look for, as written], "asked": true if the question asks for it, else '
+        "false}. Write <gaps>[]</gaps> when there is none."
     ),
 }
 
@@ -117,8 +139,80 @@ REFUSAL = (
 )
 
 
-def answer_message(question: str, context: str, status: str) -> str:
-    return f"{context}\n\n# Question\n{question}\n\n# Task\n{ANSWER_TASKS[status]}"
+LOOKUP_HEAD = (
+    "Every code name in the question was looked up exactly, in the repository's source and among "
+    "the names its locked dependencies define. What that shows:"
+)
+
+
+def lookup_block(facts: Sequence[str]) -> str:
+    return "\n".join([LOOKUP_HEAD, *(f"- {fact}" for fact in facts)])
+
+
+# R2: what the plain refusal must not deny, because a dependency may define it.
+REFUSAL_OUTSIDE = (
+    "FastAPI itself (at commit {commit}) does not define {names}: its own code and documentation "
+    "searched hold nothing that answers the question. {names} may come from {dependencies}, whose "
+    "code was not searched, so this does not show that it does not exist."
+)
+
+
+# A name that the repository writes but takes from a dependency. Nobody looked inside the
+# dependency, so where the name comes from is said as it appears, and nothing about what it does.
+REFUSAL_MENTIONED = (
+    "The search found nothing that answers the question. FastAPI's {mention} names {name} (at "
+    "commit {commit}). {name} appears to come from {dependency}, whose code was not searched, so I "
+    "cannot say what it does."
+)
+
+
+# A name that a locked dependency's own names confirm (``codegraph.graph.dependencies``).
+REFUSAL_DEFINED = (
+    "The search found nothing that answers the question. {names} {verb} defined by {package}, "
+    "which FastAPI uses, not by FastAPI itself (at commit {commit}). Only the names in {package} "
+    "were looked up, not its code, so I cannot say more."
+)
+
+
+def refusal(commit: str, findings: Sequence[Any] = ()) -> str:
+    """The fixed refusal. ``findings``: the name lookup's (``NameFinding``). A name that a
+    dependency defines or may define is not denied; what each sentence says is what is known."""
+    elsewhere = [f for f in findings if f.dependency]
+    if not elsewhere:
+        return REFUSAL.format(commit=commit)
+
+    def listed(names: Iterable[str]) -> str:
+        return " and ".join(f"`{n}`" for n in dict.fromkeys(names))
+
+    parts = []
+    for package in dict.fromkeys(f.defined_by for f in elsewhere if f.defined_by):
+        names = list(dict.fromkeys(f.name for f in elsewhere if f.defined_by == package))
+        verb = "is" if len(names) == 1 else "are"
+        parts.append(
+            REFUSAL_DEFINED.format(names=listed(names), verb=verb, package=package, commit=commit)
+        )
+    parts += [
+        REFUSAL_MENTIONED.format(
+            commit=commit, mention=f.mention, name=f"`{f.name}`", dependency=f"`{f.dependency}`"
+        )
+        for f in elsewhere
+        if f.mention and not f.defined_by
+    ]
+    unknown = [f for f in elsewhere if not f.mention and not f.defined_by]
+    if unknown:
+        text = REFUSAL_OUTSIDE.format(
+            commit=commit,
+            names=listed(f.name for f in unknown),
+            dependencies=listed(f.dependency for f in unknown),
+        )
+        parts.append(text)
+    parts += [f.text for f in findings if f.verdict == "absent"]
+    return "\n\n".join(parts)
+
+
+def answer_message(question: str, context: str, status: str, facts: Sequence[str] = ()) -> str:
+    lookup = f"\n\n# Name lookup\n{lookup_block(facts)}" if facts else ""
+    return f"{context}\n\n# Question\n{question}{lookup}\n\n# Task\n{ANSWER_TASKS[status]}"
 
 
 REVISION_TASK = (

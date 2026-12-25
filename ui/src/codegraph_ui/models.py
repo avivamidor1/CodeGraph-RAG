@@ -158,6 +158,19 @@ class Example(BaseModel):
     sources: list[SourceSlice] = []
 
 
+class Headline(BaseModel):
+    model_config = _IN
+
+    questions: int
+    answer_score: float  # 0 to 100
+    no_wrong_claim: float  # 0 to 1
+    missing_features: int
+    invented: int
+    answered_by: str
+    judged_by: str
+    measured_on: str
+
+
 class Examples(BaseModel):
     model_config = _IN
 
@@ -165,6 +178,7 @@ class Examples(BaseModel):
     questions: int
     runs: int
     fully_correct: float
+    headline: Headline | None = None  # an API from before the headline has none
     examples: list[Example] = []
 
 

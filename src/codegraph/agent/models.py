@@ -63,6 +63,16 @@ class Citation(BaseModel):
     chunk_id: str | None = None  # the context chunk it falls inside; None when outside all
 
 
+class Gap(BaseModel):
+    """Something the answer model says its context lacks (R1): not shown to the user."""
+
+    model_config = ConfigDict(frozen=True, extra="ignore")  # a model writes these
+
+    missing: str
+    names: tuple[str, ...] = ()  # code names to look for, as the context or question writes them
+    asked: bool = False  # the question asks for it, so the answer says it was not found
+
+
 class Draft(BaseModel):
     """One answer written by ``generate``: the first, or the revision."""
 
@@ -75,6 +85,8 @@ class Draft(BaseModel):
     stop_reason: str | None = None
     chunk_ids: tuple[str, ...] = ()  # the chunks it was given
     context_tokens: int | None = None  # the rendered context, estimated (characters / 4)
+    gaps: tuple[Gap, ...] | None = None  # what the context lacks; None: not asked or unreadable
+    lookup: tuple[str, ...] = ()  # what the name lookup did not find (R2), as the model saw it
 
     @property
     def outside_context(self) -> tuple[Citation, ...]:
@@ -205,6 +217,8 @@ class AgentAnswer(BaseModel):
     tool_calls: tuple[ToolCallRecord, ...] = ()
     chunk_ids: tuple[str, ...] = ()  # the chunks the final answer was given
     context_tokens: int | None = None  # the final answer's rendered context (characters / 4)
+    gaps: tuple[Gap, ...] | None = None  # the answer model's own list (R1); the API leaves it out
+    lookup: tuple[str, ...] = ()  # the question's names that were not found (R2); not in the API
     usage: dict[str, int] = Field(default_factory=dict)
     cost_usd: float | None = None
     elapsed_ms: float = 0.0
@@ -258,6 +272,8 @@ class AgentAnswer(BaseModel):
             tool_calls=tuple(state.get("tool_calls") or ()),
             chunk_ids=draft.chunk_ids,
             context_tokens=draft.context_tokens,
+            gaps=draft.gaps,
+            lookup=draft.lookup,
             usage=usage,
             cost_usd=sum_costs(step.cost_usd for step in steps),
             elapsed_ms=elapsed_ms,

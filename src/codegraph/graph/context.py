@@ -76,6 +76,9 @@ class ChunkStore:
     def get(self, chunk_id: str) -> Chunk | None:
         return self._chunks.get(chunk_id)
 
+    def all(self) -> Iterable[Chunk]:
+        return self._chunks.values()
+
     def chunks_of(self, node: Node) -> list[Chunk]:
         """The node's chunks, in part order."""
         found = [c for c in (self.get(i) for i in node.chunk_ids) if c is not None]

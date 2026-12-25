@@ -1,0 +1,161 @@
+[
+ {
+  "case": "conv-020",
+  "answers": [
+   "970e71",
+   "d5cd9b",
+   "e11ea7",
+   "c9f3e1",
+   "888177",
+   "c807e2"
+  ],
+  "false": []
+ },
+ {
+  "case": "lookup-024",
+  "answers": [
+   "6164f2",
+   "2572bc",
+   "5ba611",
+   "74d128",
+   "cd553b",
+   "b58b45"
+  ],
+  "false": []
+ },
+ {
+  "case": "lookup-025",
+  "answers": [
+   "ec2460",
+   "5e3569",
+   "38ac80",
+   "cef7ba",
+   "f945ce",
+   "c8a0eb"
+  ],
+  "false": [
+   {
+    "quote": "so `timeout=30` has no effect",
+    "evidence": "Reference answer: \"route decorators have no timeout parameter: @app.get(\"/report\", timeout=30) raises a TypeError when the app is defined.\"",
+    "why": "Passing `timeout=30` is not silently ignored: it raises a TypeError when the app is defined.",
+    "id": "cef7ba"
+   }
+  ]
+ },
+ {
+  "case": "F04",
+  "answers": [
+   "a99f55",
+   "823bc2",
+   "80766d",
+   "472cec",
+   "148edf",
+   "d04b48"
+  ],
+  "false": [
+   {
+    "quote": "The result is the parsed JSON value if one was produced, and the raw bytes otherwise",
+    "evidence": "fastapi/routing.py:463 `body: Any = Undefined`; fastapi/routing.py:473 `if body_bytes:`",
+    "why": "When the request body is empty, `body` is neither parsed JSON nor the raw bytes but stays `Undefined`.",
+    "id": "a99f55"
+   },
+   {
+    "quote": "It parses them with `request.json()` only when the content type is JSON",
+    "evidence": "fastapi/routing.py:476-478 `if not content_type_value:` / `if not actual_strict_content_type:` / `json_body = await request.json()`",
+    "why": "JSON is also parsed when there is no content type and strict content-type checking is off.",
+    "id": "823bc2"
+   },
+   {
+    "quote": "Any other non-bytes value is treated as a mapping and looked up by alias",
+    "evidence": "fastapi/dependencies/utils.py:1234-1242 `if single_not_embedded_field:` ... `value=body_to_process,` ... `return {first_field.name: v_}, errors_`",
+    "why": "A single non-embedded body field receives the whole value directly, with no alias lookup.",
+    "id": "823bc2"
+   },
+   {
+    "quote": "In the WebSocket-style path `_FrontendRouteGroup._solve_dependencies`",
+    "evidence": "fastapi/routing.py:2384 `request = Request(scope, receive, send)`",
+    "why": "This method builds an HTTP `Request` for frontend routes and is not a WebSocket path.",
+    "id": "823bc2"
+   },
+   {
+    "quote": "JSON is parsed only when the content type is JSON",
+    "evidence": "fastapi/routing.py:476-478 `if not content_type_value:` / `if not actual_strict_content_type:` / `json_body = await request.json()`",
+    "why": "JSON is also parsed when there is no content type and strict content-type checking is off.",
+    "id": "80766d"
+   },
+   {
+    "quote": "The result is stored as either the parsed JSON value or the raw bytes",
+    "evidence": "fastapi/routing.py:463 `body: Any = Undefined`; fastapi/routing.py:473 `if body_bytes:`",
+    "why": "When the request body is empty, `body` stays `Undefined`.",
+    "id": "80766d"
+   },
+   {
+    "quote": "For a non-form, non-bytes body, each field is looked up by its alias with `.get`",
+    "evidence": "fastapi/dependencies/utils.py:1234-1242 `if single_not_embedded_field:` ... `value=body_to_process,` ... `return {first_field.name: v_}, errors_`",
+    "why": "A single non-embedded field is validated against the whole body and never looked up with `.get`.",
+    "id": "80766d"
+   },
+   {
+    "quote": "The websocket-style `_solve_dependencies` path in `_FrontendRouteGroup`",
+    "evidence": "fastapi/routing.py:2384 `request = Request(scope, receive, send)`",
+    "why": "This method handles HTTP frontend routes with a `Request`, not WebSockets.",
+    "id": "80766d"
+   },
+   {
+    "quote": "the body is handed to `request_body_to_args` only at the top level when `dependant.body_params` is set",
+    "evidence": "fastapi/dependencies/utils.py:723-726 `solved_result = await solve_dependencies(` ... `dependant=use_sub_dependant,` / `body=body,`; fastapi/dependencies/utils.py:793 `if dependant.body_params:`",
+    "why": "Every recursive level whose dependant has body parameters also calls `request_body_to_args`, not only the top level.",
+    "id": "472cec"
+   },
+   {
+    "quote": "they are parsed as JSON only when the content type is JSON",
+    "evidence": "fastapi/routing.py:476-478 `if not content_type_value:` / `if not actual_strict_content_type:` / `json_body = await request.json()`",
+    "why": "JSON is also parsed when there is no content type and strict content-type checking is off.",
+    "id": "d04b48"
+   },
+   {
+    "quote": "a non-bytes value is looked up by alias",
+    "evidence": "fastapi/dependencies/utils.py:1234-1242 `if single_not_embedded_field:` ... `value=body_to_process,` ... `return {first_field.name: v_}, errors_`",
+    "why": "A single non-embedded field receives the whole value without any alias lookup.",
+    "id": "d04b48"
+   },
+   {
+    "quote": "The websocket-style `_solve_dependencies` path",
+    "evidence": "fastapi/routing.py:2384 `request = Request(scope, receive, send)`",
+    "why": "The method is an HTTP frontend-route path using `Request`, not a WebSocket path.",
+    "id": "d04b48"
+   }
+  ]
+ },
+ {
+  "case": "F10",
+  "answers": [
+   "f51b18",
+   "ebf06a",
+   "8b62d8",
+   "331fdf",
+   "69b41e",
+   "11d011"
+  ],
+  "false": []
+ },
+ {
+  "case": "structural-001",
+  "answers": [
+   "f30a0e",
+   "74e99c",
+   "fe989a",
+   "6cb04c",
+   "ba644a",
+   "74d7fc"
+  ],
+  "false": [
+   {
+    "quote": "Three functions call `solve_dependencies` directly",
+    "evidence": "fastapi/dependencies/utils.py:723: solved_result = await solve_dependencies(",
+    "why": "solve_dependencies also calls itself directly, so four functions call it directly, not three, as the reference states.",
+    "id": "74d7fc"
+   }
+  ]
+ }
+]

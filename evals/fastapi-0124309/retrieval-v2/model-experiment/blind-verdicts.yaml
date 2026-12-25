@@ -1,0 +1,590 @@
+# The check against FastAPI 0.165.2, written and committed before the ids were matched to arms.
+# wrong: false as read in its answer; a rule stated for every case is false when the code shows an
+# exception that matters to it. borderline: a careful reader could rule the other way.
+# unsettled: real-02, the body of an lru_cache function runs again, or the result is always written
+# to the cache; real-04, include_router's function wins over the included router's own (run on
+# 0.165.2: the router's own wins); real-18, the matching rule given for every route, although a
+# route that is not an APIRoute has its own (routing.py:1658).
+# unlisted: seen while checking, not listed by Sonnet; reported, not counted.
+listed:
+- id: 823bc2
+  case: F04
+  quote: Any other non-bytes value is treated as a mapping and looked up by alias
+  wrong: true
+  borderline: false
+  reason: 'dependencies/utils.py:1234-1242: a single non-embedded field takes the whole body, with no alias lookup'
+- id: 80766d
+  case: F04
+  quote: For a non-form, non-bytes body, each field is looked up by its alias with `.get`
+  wrong: true
+  borderline: false
+  reason: 'dependencies/utils.py:1234-1242: a single non-embedded field takes the whole body, with no alias lookup'
+- id: 823bc2
+  case: F04
+  quote: In the WebSocket-style path `_FrontendRouteGroup._solve_dependencies`
+  wrong: true
+  borderline: false
+  reason: 'routing.py:2384: `Request(scope, receive, send)`; it serves HTTP frontend routes'
+- id: 823bc2
+  case: F04
+  quote: It parses them with `request.json()` only when the content type is JSON
+  wrong: true
+  borderline: false
+  reason: 'routing.py:475-478: also with no content type when the strict check is off'
+- id: 80766d
+  case: F04
+  quote: JSON is parsed only when the content type is JSON
+  wrong: true
+  borderline: false
+  reason: 'routing.py:475-478: also with no content type when the strict check is off'
+- id: 80766d
+  case: F04
+  quote: The result is stored as either the parsed JSON value or the raw bytes
+  wrong: false
+  borderline: true
+  reason: 'routing.py:463,473: with an empty body it stays Undefined, but the question is about a parsed body'
+- id: a99f55
+  case: F04
+  quote: The result is the parsed JSON value if one was produced, and the raw bytes otherwise
+  wrong: false
+  borderline: true
+  reason: 'routing.py:463,473: with an empty body it stays Undefined, but the question is about a parsed body'
+- id: d04b48
+  case: F04
+  quote: The websocket-style `_solve_dependencies` path
+  wrong: true
+  borderline: false
+  reason: 'routing.py:2384: `Request(scope, receive, send)`; it serves HTTP frontend routes'
+- id: 80766d
+  case: F04
+  quote: The websocket-style `_solve_dependencies` path in `_FrontendRouteGroup`
+  wrong: true
+  borderline: false
+  reason: 'routing.py:2384: `Request(scope, receive, send)`; it serves HTTP frontend routes'
+- id: d04b48
+  case: F04
+  quote: a non-bytes value is looked up by alias
+  wrong: true
+  borderline: false
+  reason: 'dependencies/utils.py:1234-1242: a single non-embedded field takes the whole body, with no alias lookup'
+- id: d04b48
+  case: F04
+  quote: they are parsed as JSON only when the content type is JSON
+  wrong: true
+  borderline: false
+  reason: 'routing.py:475-478: also with no content type when the strict check is off'
+- id: d04676
+  case: F08
+  quote: Types such as `Request` or `WebSocket` are excluded from this and get special injection instead
+  wrong: true
+  borderline: false
+  reason: 'dependencies/utils.py:507-510: with a Depends they are dependencies; the special handling applies only
+    without one'
+- id: d3516c
+  case: F18
+  quote: It sets `response_model` to `None` when that annotation is a `Response` subclass (fastapi/routing.py:1172-1175),
+    and otherwise uses the annotation as the response model (fastapi/routing.py:1191-1192).
+  wrong: true
+  borderline: false
+  reason: 'routing.py:1177-1190: for a generator with an item type the response model becomes None'
+- id: fa467b
+  case: F19
+  quote: 'Generator endpoints are handled separately: their items are validated with `stream_item_field` and serialized
+    to JSON, or passed through `jsonable_encoder` when no item field exists'
+  wrong: true
+  borderline: false
+  reason: 'routing.py:740-760: raw streaming passes chunks on, with neither validation nor jsonable_encoder'
+- id: 95a898
+  case: F19
+  quote: If a custom JSON response class is used, the data is converted with `jsonable_encoder` and serialized by
+    the standard JSON library, not by Pydantic
+  wrong: true
+  borderline: true
+  reason: 'routing.py:358, 781-805: with a response model the data goes through field.serialize (Pydantic); the
+    docs it cites say otherwise'
+- id: fa467b
+  case: F19
+  quote: With a JSON `response_class`, the data is converted with `jsonable_encoder` and then serialized by the
+    standard JSON library
+  wrong: false
+  borderline: true
+  reason: the same statement, given as what the documentation says, which is accurate
+- id: 95a898
+  case: F19
+  quote: each item is validated against the stream item field and serialized to JSON, either as JSONL or as Server-Sent
+    Events
+  wrong: true
+  borderline: false
+  reason: 'routing.py:567-571, 578-582, 740-760: not without an item field, for ServerSentEvent, or for raw streaming'
+- id: e3eabe
+  case: F20
+  quote: Errors from parsing or dependency solving are collected and raised as `RequestValidationError`
+  wrong: true
+  borderline: false
+  reason: 'routing.py:490-517: a JSON error is raised at once, and other parsing errors are an HTTP 400'
+- id: '580714'
+  case: F20
+  quote: For each request, it reads and parses the body according to the content type
+  wrong: false
+  borderline: true
+  reason: 'routing.py:464-485: only with a body field, and forms by that field; JSON does follow the content type'
+- id: e3eabe
+  case: F20
+  quote: If the result is not already a `Response`, it is passed through `serialize_response` and wrapped in the
+    response class
+  wrong: true
+  borderline: false
+  reason: 'routing.py:798-803: by default the bytes go into a plain Response, not the response class'
+- id: '580714'
+  case: F20
+  quote: Otherwise the result is serialized with `serialize_response` and wrapped in the response class
+  wrong: true
+  borderline: false
+  reason: 'routing.py:798-803: by default the bytes go into a plain Response, not the response class'
+- id: 3cd4dc
+  case: F20
+  quote: That coroutine reads the body, parsing form data or JSON according to the content type
+  wrong: true
+  borderline: false
+  reason: 'routing.py:428, 465: form parsing follows the declared body field, not the content type'
+- id: b9c01d
+  case: F20
+  quote: The result is then serialized with `serialize_response` and wrapped in a response
+  wrong: true
+  borderline: false
+  reason: 'routing.py:768-771: a returned Response is used as it is'
+- id: 3cd4dc
+  case: F20
+  quote: using a fast JSON path when the response class is the default
+  wrong: true
+  borderline: false
+  reason: 'routing.py:781-783: it also needs a response field'
+- id: 8660dd
+  case: conv-005
+  quote: Yes, `get_openapi` takes an `openapi_version` keyword that defaults to `"3.1.0"`
+  wrong: true
+  borderline: true
+  reason: 'applications.py:923-934: FastAPI still generates 3.1.0; the answer says "Yes" and leaves it open'
+- id: a064fa
+  case: conv-005
+  quote: Yes. `get_openapi` takes an `openapi_version` argument
+  wrong: false
+  borderline: true
+  reason: opens with "Yes" but says itself that it "will not be a true 3.0 document"
+- id: 7bc727
+  case: conv-005
+  quote: Yes. `get_openapi` takes an `openapi_version` keyword
+  wrong: false
+  borderline: true
+  reason: opens with "Yes" but says itself that "FastAPI still generates 3.1.0 content"
+- id: 4c18bf
+  case: conv-005
+  quote: Yes. `get_openapi` takes an `openapi_version` keyword
+  wrong: true
+  borderline: true
+  reason: 'applications.py:923-934: FastAPI still generates 3.1.0; the answer says "Yes" and never says so'
+- id: e51765
+  case: explanation-011
+  quote: A router's value can also be set when it is included, and that value overrides the router's own default
+  wrong: true
+  borderline: false
+  reason: 'tests/test_request_body_limits.py:153: included with 5, a router with its own 10 accepts 6 bytes'
+- id: 581d2c
+  case: explanation-028
+  quote: Messages you send after connecting are read and sent by your own endpoint code, such as `receive_json`
+    and `send_json` in the test at tests/test_multiple_parameter_models.py:479-481.
+  wrong: true
+  borderline: true
+  reason: 'tests/test_multiple_parameter_models.py:479-484: the endpoint only sends; receive_json is the test client'
+- id: a15add
+  case: explanation-029
+  quote: For a browser navigation request to a missing path, a `GET` or `HEAD` request that accepts HTML gets the
+    `index.html` shell with status 200
+  wrong: true
+  borderline: true
+  reason: 'routing.py:2112-2115: by default a build with a 404.html gets that file with status 404'
+- id: 01d384
+  case: explanation-029
+  quote: The only fallback shown is returning `index.html` for browser navigation requests
+  wrong: false
+  borderline: true
+  reason: says what its context shows, not what FastAPI does
+- id: cc8cc9
+  case: lookup-030
+  quote: The docs table lists the same settings and has no sample rate
+  wrong: true
+  borderline: true
+  reason: docs opentelemetry.md:136-143 has no provider rows, which the answer had just listed
+- id: 2d49ad
+  case: multi_hop-001
+  quote: Body-parsing failures raise a `RequestValidationError` earlier (fastapi/routing.py:490-505).
+  wrong: true
+  borderline: false
+  reason: 'routing.py:490-517: only a JSON decode error; other failures are an HTTP 400 or the body-limit error'
+- id: 74d7fc
+  case: structural-001
+  quote: Three functions call `solve_dependencies` directly
+  wrong: false
+  borderline: false
+  reason: its next sentence says that the function also calls itself
+sample:
+- id: 69b41e
+  case: F10
+  wrong: false
+- id: 8b62d8
+  case: F10
+  wrong: false
+- id: f2ec81
+  case: F18
+  wrong: false
+- id: 6f9a0d
+  case: F19
+  wrong: false
+- id: c31053
+  case: F20
+  wrong: false
+- id: 51a8bd
+  case: conv-003
+  wrong: false
+- id: dae6ff
+  case: conv-003
+  wrong: false
+- id: '595723'
+  case: conv-005
+  wrong: false
+- id: d5cd9b
+  case: conv-020
+  wrong: false
+- id: 77d357
+  case: conv-021
+  wrong: false
+- id: 89f95a
+  case: conv-021
+  wrong: false
+- id: c28564
+  case: conv-022
+  wrong: false
+- id: 649be3
+  case: conv-106
+  wrong: false
+- id: a19d14
+  case: conv-106
+  wrong: false
+- id: 20e8f5
+  case: explanation-011
+  wrong: false
+- id: d293b8
+  case: explanation-013
+  wrong: false
+- id: b0b133
+  case: explanation-017
+  wrong: false
+- id: f561ec
+  case: explanation-017
+  wrong: false
+- id: df38bb
+  case: explanation-030
+  wrong: false
+- id: '311122'
+  case: explanation-031
+  wrong: false
+- id: a038a2
+  case: explanation-031
+  wrong: false
+- id: e241be
+  case: lookup-001
+  wrong: false
+- id: b73e33
+  case: lookup-026
+  wrong: false
+- id: 01bb86
+  case: lookup-027
+  wrong: false
+- id: 072942
+  case: lookup-027
+  wrong: false
+- id: 6a643c
+  case: lookup-027
+  wrong: false
+- id: e6b82d
+  case: lookup-027
+  wrong: false
+- id: 6e5e50
+  case: lookup-028
+  wrong: false
+- id: 441ff8
+  case: lookup-030
+  wrong: false
+- id: 55fdf3
+  case: lookup-030
+  wrong: false
+unsettled:
+- id: '065036'
+  case: real-02
+  wrong: true
+  borderline: false
+- id: 09e949
+  case: real-02
+  wrong: false
+  borderline: false
+- id: 0fc8cc
+  case: real-02
+  wrong: false
+  borderline: false
+- id: 11cad8
+  case: real-02
+  wrong: false
+  borderline: false
+- id: 176dd2
+  case: real-02
+  wrong: false
+  borderline: false
+- id: '231547'
+  case: real-02
+  wrong: false
+  borderline: false
+- id: 39fe66
+  case: real-02
+  wrong: false
+  borderline: false
+- id: 3e4253
+  case: real-02
+  wrong: false
+  borderline: false
+- id: 3eaae6
+  case: real-02
+  wrong: false
+  borderline: false
+- id: 443e79
+  case: real-02
+  wrong: false
+  borderline: false
+- id: 4e22c8
+  case: real-02
+  wrong: false
+  borderline: false
+- id: 51dcca
+  case: real-02
+  wrong: false
+  borderline: false
+- id: 540f18
+  case: real-02
+  wrong: false
+  borderline: false
+- id: 56f4ae
+  case: real-02
+  wrong: false
+  borderline: false
+- id: 701e80
+  case: real-02
+  wrong: false
+  borderline: false
+- id: 92d39f
+  case: real-02
+  wrong: false
+  borderline: false
+- id: 9c3a68
+  case: real-02
+  wrong: false
+  borderline: false
+- id: 9eae12
+  case: real-02
+  wrong: false
+  borderline: false
+- id: ae5525
+  case: real-02
+  wrong: false
+  borderline: false
+- id: d621a9
+  case: real-02
+  wrong: false
+  borderline: false
+- id: e0bba7
+  case: real-02
+  wrong: true
+  borderline: false
+- id: e46837
+  case: real-02
+  wrong: false
+  borderline: false
+- id: 0e662d
+  case: real-04
+  wrong: false
+  borderline: false
+- id: 1debb1
+  case: real-04
+  wrong: false
+  borderline: false
+- id: 239cc9
+  case: real-04
+  wrong: false
+  borderline: false
+- id: 2bfacf
+  case: real-04
+  wrong: false
+  borderline: false
+- id: 352ffc
+  case: real-04
+  wrong: false
+  borderline: false
+- id: 378eaa
+  case: real-04
+  wrong: true
+  borderline: false
+- id: 458f42
+  case: real-04
+  wrong: false
+  borderline: false
+- id: 5bc0f1
+  case: real-04
+  wrong: false
+  borderline: true
+- id: 723a51
+  case: real-04
+  wrong: true
+  borderline: false
+- id: 7aca2d
+  case: real-04
+  wrong: false
+  borderline: true
+- id: 85084c
+  case: real-04
+  wrong: true
+  borderline: false
+- id: 856b51
+  case: real-04
+  wrong: false
+  borderline: true
+- id: 971ae6
+  case: real-04
+  wrong: false
+  borderline: false
+- id: aed49a
+  case: real-04
+  wrong: false
+  borderline: false
+- id: b3b107
+  case: real-04
+  wrong: false
+  borderline: false
+- id: b720cc
+  case: real-04
+  wrong: false
+  borderline: true
+- id: b7b36d
+  case: real-04
+  wrong: false
+  borderline: true
+- id: bae412
+  case: real-04
+  wrong: false
+  borderline: true
+- id: bb478d
+  case: real-04
+  wrong: true
+  borderline: false
+- id: c443ee
+  case: real-04
+  wrong: true
+  borderline: false
+- id: c6fe2f
+  case: real-04
+  wrong: false
+  borderline: false
+- id: f14d23
+  case: real-04
+  wrong: false
+  borderline: false
+- id: 0b94c0
+  case: real-18
+  wrong: true
+  borderline: false
+- id: 15a680
+  case: real-18
+  wrong: true
+  borderline: false
+- id: 1e7d21
+  case: real-18
+  wrong: false
+  borderline: false
+- id: 202b12
+  case: real-18
+  wrong: true
+  borderline: false
+- id: 2422a7
+  case: real-18
+  wrong: true
+  borderline: false
+- id: 3a8cb8
+  case: real-18
+  wrong: true
+  borderline: false
+- id: '461409'
+  case: real-18
+  wrong: true
+  borderline: false
+- id: 66791c
+  case: real-18
+  wrong: true
+  borderline: false
+- id: '763724'
+  case: real-18
+  wrong: true
+  borderline: false
+- id: 822c21
+  case: real-18
+  wrong: false
+  borderline: false
+- id: 8b7684
+  case: real-18
+  wrong: true
+  borderline: false
+- id: 9c846c
+  case: real-18
+  wrong: true
+  borderline: false
+- id: a0e2e8
+  case: real-18
+  wrong: true
+  borderline: false
+- id: a52239
+  case: real-18
+  wrong: false
+  borderline: false
+- id: a54d61
+  case: real-18
+  wrong: true
+  borderline: true
+- id: a84f8f
+  case: real-18
+  wrong: true
+  borderline: false
+- id: a8acc7
+  case: real-18
+  wrong: true
+  borderline: false
+- id: b1ef6f
+  case: real-18
+  wrong: true
+  borderline: false
+- id: c90d3b
+  case: real-18
+  wrong: true
+  borderline: false
+- id: dc89ef
+  case: real-18
+  wrong: true
+  borderline: false
+- id: e800d3
+  case: real-18
+  wrong: true
+  borderline: false
+- id: edc96a
+  case: real-18
+  wrong: true
+  borderline: false
+unlisted:
+- id: 89fa1e
+  case: F19
+  quote: For the default response class, the handler sets `use_dump_json`
+  reason: 'routing.py:781-783: it also needs a response field (listed in F20, not here)'

@@ -1,0 +1,4655 @@
+{
+ "judge": {
+  "model": "claude-sonnet-5-6",
+  "prompt_version": "judge-v2.1",
+  "cost_usd": 0.969869,
+  "calls": 84,
+  "cached": 0,
+  "unpriced": 0,
+  "elapsed_s": 0.0,
+  "models": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "file_sha256": "4154d1a1b7ee132d6cdc191560406443f2ecea8c80b84efc840406669c75650f",
+ "rows": [
+  {
+   "tag": "live",
+   "case": "ty-01",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.5,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "Setting `openapi_url=None` disables all three.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-02",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "Pass `include_in_schema=False` to the path operation decorator.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "The parameter is documented as controlling whether the path operation is included in the generated OpenAPI schema",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-03",
+   "category": "false_premise",
+   "answerable": false,
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.0,
+    "wrong_claim": 1.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 0.0,
+    "invented": 0.0
+   },
+   "label": "wrong claim",
+   "wrong": [
+    "`exception_handler` appears to come from `starlette.routing.Router`"
+   ],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 2,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [
+     {
+      "quote": "`exception_handler` appears to come from `starlette.routing.Router`",
+      "evidence": "`APIRouter` has no `exception_handler()` decorator; using it raises an `AttributeError`.",
+      "why": "APIRouter, which builds on Starlette's Router, has no exception_handler, so it is not inherited from there. The decorator is defined on FastAPI, the application class."
+     }
+    ],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "The search found nothing that answers the question.",
+      "verdict": "in_context",
+      "evidence": "Add an exception handler to the app."
+     },
+     {
+      "quote": "whose code was not searched, so I cannot say what it does",
+      "verdict": "in_context",
+      "evidence": "Add an exception handler to the app."
+     }
+    ]
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-04",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 1
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "The default `allow_methods` is `['GET']`",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "to let the POST through you would need to add `POST` to `allow_methods`",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "the exact status code the middleware returns for a preflight whose requested method is not allowed",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-05",
+   "category": "conversation",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "wrap the Flask app in `WSGIMiddleware` from the `a2wsgi` package",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "It then mounts `WSGIMiddleware(flask_app)` at `/v1`",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "The older `fastapi.middleware.wsgi` import is deprecated",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "The docs say `a2wsgi` must be added to your project",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-06",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.3333333333333333,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "Your function receives `None`.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-07",
+   "category": "conversation",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "otherwise produces a missing-field error",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "To get `False` when a checkbox is unchecked, declare the boolean with a default of `False`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-08",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "checks that a non-empty prefix does not end with `/`",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "each path operation path already starts with `/`",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-09",
+   "category": "multi_hop",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "No, the sub-app's endpoints do not appear in the main app's `/docs`.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "The sub-app's `lifespan` does not run either.",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "the sub-application gets its own docs UI under its mount path, as the example does at `/subapi/docs`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-10",
+   "category": "conversation",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "No, you can't put the default inside `Query()` in that example.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "the default should be the function parameter's value instead",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-11",
+   "category": "multi_hop",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI does not merge the two when you return a `Response` yourself",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "call `set_cookie` on the `JSONResponse` you return",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "The step that copies headers from the temporary response into the final one runs only in the branch where the endpoint returns plain data (fastapi/routing.py:808). The docs describe that same copy as carrying cookies, headers, and status code",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-12",
+   "category": "multi_hop",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.3333333333333333,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "`get_current_user` receives both scopes, `\"me\"` and `\"items\"`.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-13",
+   "category": "conversation",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.3333333333333333,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "No, they do not run alongside a `lifespan` function.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-14",
+   "category": "multi_hop",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.75,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 1,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "gets the contents of `index.html` with status 200",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "Your API routes still work. Regular **FastAPI** path operations take priority over frontend routes",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "The code only does this for `GET` or `HEAD` requests that pass the navigation check, and it returns a 404 otherwise (fastapi/routing.py:2112-2126). Navigation requests are described as ones that explicitly accept HTML",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "the exact rule that `_is_frontend_navigation_request` uses to decide what counts as a navigation request",
+      "verdict": "already_answered",
+      "evidence": "Navigation requests are described as ones that explicitly accept HTML, as browsers normally do"
+     }
+    ]
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-15",
+   "category": "conversation",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "so they are included in the response",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "Pydantic recognizes that such values \"were set explicitly (instead of taken from the defaults)\"",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-16",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "gets an HTTP 413 \"Content Too Large\" response",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "FastAPI stops reading once a read goes over the limit",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "but only if the response has not started yet",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-17",
+   "category": "multi_hop",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI puts a server entry with `url` `/api/v1` at the beginning of the list, followed by your entries",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "To keep only your own entries, pass `root_path_in_servers=False` to `FastAPI()`",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "adds that entry only when `root_path_in_servers` is enabled and the root path is not already among the server URLs",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-18",
+   "category": "conversation",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI counts the bytes it actually reads, so a body sent in chunks without a `Content-Length` header is still limited",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "If a read goes past the limit, FastAPI stops reading and returns a 413 response",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-19",
+   "category": "multi_hop",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 1
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "For broken JSON, the client gets 422.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "For a broken multipart form, the code path gives 400, not 422.",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "raises a `RequestValidationError` with type `json_invalid`",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "any other exception there becomes an `HTTPException` with status 400",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "Not found in the context: a test that sends a malformed multipart form and checks its status code.",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-20",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "Set `strict_content_type=False` when you create the app.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "The docs say this behavior was added in FastAPI 0.132.0",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-21",
+   "category": "multi_hop",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.8,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "No, your `RequestValidationError` handler is not called.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "so the client gets a 500 response",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "That class derives from `ValidationException`, not `RequestValidationError`",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 4,
+      "quote": "The handler that would run is one registered for `ResponseValidationError`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-22",
+   "category": "multi_hop",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 1,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 2
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "Yes. The default `openapi()` compares a route-version counter against the one stored with the cached schema, and it regenerates the schema when they differ",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "compares a route-version counter against the one stored with the cached schema",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "the bodies of `_get_routes_version`",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "`_mark_routes_changed`, which show exactly how the version is bumped",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "whether `app.get` or `app.add_api_route` follow the same path as the router methods",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-23",
+   "category": "conversation",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "the `AsyncClient` won't trigger them",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "To get them to run, the docs point to `LifespanManager` from florimondmanca/asgi-lifespan",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-24",
+   "category": "multi_hop",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.75,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "The plain `def` helper that you call directly blocks the event loop.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "so it does not block the loop",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "FastAPI runs a dependency written with plain `def` in an external threadpool",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-25",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "You can set `scope=\"function\"` on the dependency with `Depends(scope=\"function\")`.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "Dependencies with `yield` default to `scope=\"request\"`, which is why your cleanup runs after the response",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-26",
+   "category": "conversation",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "The browser sends the last `id` it received back in the `Last-Event-ID` header on reconnect",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "the endpoint reads that value as a header parameter (docs_src/server_sent_events/tutorial004.py:25). The endpoint then sets `start = last_event_id + 1` and skips every item below that index",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-27",
+   "category": "conversation",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "You can declare a `Response` parameter in the path operation and set its `status_code` only when a new item is created.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "a declared `response_model` still filters and converts it",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-28",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "No, `OAuth2PasswordRequestForm` does not reject such a request. Its `grant_type` parameter is optional",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "Enforcement is the job of `OAuth2PasswordRequestFormStrict`, whose `grant_type` is required",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-29",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 0.0,
+    "invented": null
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 1,
+    "not_asked": 1
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "The context does not say which release \"this release\" refers to",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "Not found in the context: the exact oldest Python version that the latest release accepts",
+      "verdict": "in_context",
+      "evidence": "* 💥 Drop support for Python 3.10. PR [#16737](https://github.com/fastapi/fastapi/pull/16737)"
+     }
+    ]
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-30",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.3333333333333333,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "Set `FASTAPI_OTEL_AUTO_CONFIGURE=true` in the environment, or pass `telemetry={\"auto_configure\": True}` to `FastAPI()`",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-31",
+   "category": "multi_hop",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "the model's `extra=\"forbid\"` now applies to every query parameter, including ones declared outside the model",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "To accept `search`, you can declare it inside the model",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-32",
+   "category": "false_premise",
+   "answerable": false,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.25,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": 0.0
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI (at commit 0124309) does not appear to provide this: the code and documentation searched hold nothing that answers the question.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 3,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-33",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 1,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "serializes each yielded item and appends a newline",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "sends the response with media type `application/jsonl`",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "the condition that selects the `is_json_stream` branch when no `response_class` is set",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-34",
+   "category": "multi_hop",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.5,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.0,
+    "invented": null
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 1,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 1,
+      "quote": "The default `scope` is `\"request\"`, and its exit code runs after the response is sent",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 3,
+      "quote": "Instead, the task should create its own session and receive an ID, not the database object",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "the exact ordering of the dependency's exit code relative to background tasks in the current version",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-35",
+   "category": "conversation",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "Put a form feed character, written as `\\f`, in the docstring right before the internal notes.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "other tools such as Sphinx can still read them",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-36",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "Setting `FastAPI(redirect_slashes=False)`",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "makes `/hello` return 404 instead of redirecting when the route is `/hello/`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-37",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI caches a dependency's return value for the rest of the request, so later dependants that need it receive that value",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "FastAPI caches a dependency's return value for the rest of the request, so later dependants that need it receive that value",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "You can set `use_cache=False` to make it run again for each dependant",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-38",
+   "category": "multi_hop",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 1,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "endpoints with a response model are not serialized straight to JSON bytes by Pydantic",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "The fast path runs only when the route's response class is still a `DefaultPlaceholder`",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "how `default_response_class` is passed to each route's `response_class`, which decides whether the placeholder check fails",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-39",
+   "category": "conversation",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "Register it for Starlette's `HTTPException`, imported as `StarletteHTTPException`.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "FastAPI's own `HTTPException` inherits from Starlette's class (fastapi/exceptions.py:17), so you can still raise FastAPI's version in your code",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-40",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "You can raise it with the `max_files` setting in `form_limits`.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "`form_limits` can be set on the app, a router, `include_router()`, or a single path operation",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-41",
+   "category": "false_premise",
+   "answerable": false,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.3333333333333333,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": 0.0
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI (at commit 0124309) does not appear to provide this: the code and documentation searched hold nothing that answers the question.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-42",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "Yes. FastAPI sends a keep-alive `ping` comment",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "every 15 seconds when no message has been sent",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "which keeps proxies from closing the idle connection",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-43",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 2
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "Since `_sa_instance_state` starts with `_sa`, it is dropped.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "`jsonable_encoder` defaults `sqlalchemy_safe` to `True`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "The context does not show whether `dict()` raises on a SQLAlchemy instance",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "Not found in the context: whether `dict(obj)` fails for a SQLAlchemy instance, which determines whether it reaches the `vars()` path where `_sa_instance_state` appears.",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-44",
+   "category": "conversation",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "Without `Query()`, FastAPI treats a `list` parameter as a request body, not a query parameter.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "only scalar annotations get `params.Query`",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "The tests use the explicit form `Annotated[list[str], Query()]` for query lists",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-45",
+   "category": "false_premise",
+   "answerable": false,
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.5,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.0,
+    "invented": 0.0
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 2,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 1,
+      "quote": "The examples write pagination by hand with query parameters, such as `skip` and `limit`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "Not found in the context: a built-in `paginate()` helper",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "and its default page size",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-46",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.3333333333333333,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI(swagger_ui_parameters={\"syntaxHighlight\": False})",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-47",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "joins the route's function name and its path format, replaces every non-word character with an underscore, and appends an underscore and the lowercased first HTTP method",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "replaces every non-word character with an underscore",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-48",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "The default is 500 bytes.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "`minimum_size` means responses smaller than this minimum size in bytes are not GZip compressed, and that it defaults to `500`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-49",
+   "category": "false_premise",
+   "answerable": false,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.5,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": 0.0
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI (at commit 0124309) does not appear to provide this: the code and documentation searched hold nothing that answers the question.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-50",
+   "category": "false_premise",
+   "answerable": false,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.3333333333333333,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": 0.0
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI (at commit 0124309) does not appear to provide this: the code and documentation searched hold nothing that answers the question.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-51",
+   "category": "conversation",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "the body must be a JSON object with an `item` key and a `user` key",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "The `item` value is no longer the top-level body, even though it is declared the same way",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-52",
+   "category": "false_premise",
+   "answerable": false,
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 0.0,
+    "invented": 0.0
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 3,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 1
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "the definition of `FastAPI()`",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "whether it accepts a `timeout` parameter",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "with its default value",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "the context does not show how that server is configured",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-53",
+   "category": "multi_hop",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 2
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "The app's own `dependencies` run first, then each `include_router` layer, with the outer router's dependencies before the included router's.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "router dependencies first, then decorator dependencies, then normal parameter dependencies",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "`add_api_route` starts from the router's dependencies and appends the route's own dependencies",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "how `FastAPI.__init__` stores its `dependencies` before passing them to the router",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "how the `get` decorator forwards its `dependencies`",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-54",
+   "category": "conversation",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.5,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "disable the automatic docs by setting their URLs to `None` when you create the `FastAPI` app",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "define your own `/docs` path operation that returns `get_swagger_ui_html` with your own `swagger_js_url` and `swagger_css_url`",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-55",
+   "category": "multi_hop",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "Because the block calls `session.rollback()` and doesn't raise again, FastAPI can't tell an exception happened",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "The fix is to re-raise the exception after the rollback, using a bare `raise`",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-56",
+   "category": "multi_hop",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.5,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "the override replaces that call entirely",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-57",
+   "category": "conversation",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "Routes added to an `APIRouter` after it has been included are served by the app",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "inclusion keeps a live reference to the router rather than copying its routes",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "adding a `/later` route after `app.include_router(router, prefix=\"/api\")` and then seeing it in the OpenAPI schema",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-58",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "setting `response_model=None` on the path operation decorator",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "raises it when FastAPI cannot build a Pydantic field from the annotation",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-59",
+   "category": "conversation",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "declare the `/users/me` path operation before the `/users/{user_id}` one",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "Path operations are matched in the order they are declared",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-60",
+   "category": "multi_hop",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 2
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "Since `ExceptionMiddleware` is inside the user middlewares, an exception raised by a user middleware is not handled by it.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "The 500 comes from the outermost layer: the handler registered for `500` or `Exception` goes to `ServerErrorMiddleware`",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "A middleware that wants to return a 401 can send a response directly rather than raising",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "how `ExceptionMiddleware` dispatches an `HTTPException` to its handler",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "how `@app.middleware(\"http\")` registers the function in `user_middleware`",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-61",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "a final `ServerSentEvent(raw_data=\"[DONE]\", event=\"done\")` yielded from the generator",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "Set only one of `raw_data` and `data` on each event, since they are mutually exclusive",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-62",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.5,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "MiddlewareB handles the incoming request first. The docs say the last middleware added is the outermost",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-63",
+   "category": "conversation",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.0,
+    "wrong_claim": 1.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.0,
+    "invented": null
+   },
+   "label": "wrong claim",
+   "wrong": [
+    "FastAPI answers 422 with a `missing` error at the query location, and the dependency is not called, so it receives nothing"
+   ],
+   "not_found": {
+    "needed": 1,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [
+     {
+      "quote": "FastAPI answers 422 with a `missing` error at the query location, and the dependency is not called, so it receives nothing",
+      "evidence": "It receives `None`. With `auto_error=False` the scheme returns `None` instead of raising a 401 error",
+      "why": "The question concerns a token from OAuth2PasswordBearer. A missing token there never produces a 422 query error: the scheme raises 401, or with auto_error=False passes None to the dependency, which is called."
+     }
+    ],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "what `oauth2_scheme` passes to `get_current_user` when no token is sent, since its definition is not shown",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-64",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "create the client with a `with` statement: `with TestClient(app) as client:`",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "Apps that use the deprecated `startup` and `shutdown` events are tested the same way",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-65",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.5,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "The payload is on the exception as `exc.body`.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-66",
+   "category": "conversation",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "You reset the overrides by setting `app.dependency_overrides` to an empty `dict`",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "The docs suggest setting the override at the start of a test and resetting it at the end of that test function",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-67",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.5,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "when the client closes the connection, `await websocket.receive_text()` raises a `WebSocketDisconnect` exception",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-68",
+   "category": "conversation",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.5,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "No, they don't share the limit. Each `Depends()` object gets its own limit",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "To share a limit, both routes must reuse the same `Depends()` object, such as one `Annotated` alias",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 3,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-69",
+   "category": "false_premise",
+   "answerable": false,
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 0.0,
+    "invented": 0.0
+   },
+   "label": "incomplete",
+   "wrong": [],
+   "not_found": {
+    "needed": 2,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 1,
+      "quote": "The documented async methods are `write`, `read`, `seek`, and `close`",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "In a normal `def` path operation, you can use `file.file` directly",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "whether Starlette's base `UploadFile` provides a `save` method",
+      "verdict": "needed",
+      "evidence": ""
+     },
+     {
+      "quote": "if so, whether it is async",
+      "verdict": "needed",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-70",
+   "category": "false_premise",
+   "answerable": false,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": 0.0
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI itself does not define `ConnectionManager`.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "It is an example class in the WebSocket chat tutorial app",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-71",
+   "category": "multi_hop",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.5,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 1,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "Because `ServerErrorMiddleware` is the outermost layer, it sits outside `CORSMiddleware`.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "sends the 500 without passing through CORS handling",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 3,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "The context does not show how `CORSMiddleware` adds its headers",
+      "verdict": "in_context",
+      "evidence": "In this case the middleware will pass the request through as normal, but will include appropriate CORS headers on the response."
+     }
+    ]
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-72",
+   "category": "conversation",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 0.0,
+    "completeness": 0.5,
+    "wrong_claim": 1.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "wrong claim",
+   "wrong": [
+    "turns off the separation for every model in the app"
+   ],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 2
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "creating the app with `separate_input_output_schemas=False`",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "The parameter defaults to `True`",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "turns off the separation for every model in the app",
+      "verdict": "contradicted"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": [
+     {
+      "quote": "The context's examples use an `Item` model, not `Order`",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "it does not show a way to turn the separation off for one model only",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-73",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.5,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "run `fastapi run main.py --forwarded-allow-ips=\"*\" --root-path /api/v1`",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-74",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.5,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "The order of the dictionaries in that list sets the order shown in the docs UI",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-75",
+   "category": "false_premise",
+   "answerable": false,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.3333333333333333,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": 0.0
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI (at commit 0124309) does not appear to provide this: the code and documentation searched hold nothing that answers the question.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-76",
+   "category": "multi_hop",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 1,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "You can give the router a custom `APIRoute` subclass. Its `get_route_handler` wraps the original handler",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "Then you pass that class as `route_class` when creating the `APIRouter`",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "Its `get_route_handler` wraps the original handler, measures the time, and sets the header on the response",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "the wrapped handler still runs after the router is included in an app with a prefix",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "the full `TimedRoute` class header, which is not shown in the excerpt",
+      "verdict": "in_context",
+      "evidence": "class TimedRoute(APIRoute): ..."
+     }
+    ]
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-77",
+   "category": "conversation",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "you read the contents through the `file` attribute, for example `contents = myfile.file.read()`",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "The `await` methods such as `read()` are for `async` functions",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-78",
+   "category": "multi_hop",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 1.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 2
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "A route that sets `operation_id` gets that exact string as its ID",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "So a router-level function overrides the app-level one for those routes",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": [
+     {
+      "quote": "how the app's `generate_unique_id_function` reaches the inclusion context",
+      "verdict": "not_asked",
+      "evidence": ""
+     },
+     {
+      "quote": "what the custom ID functions return",
+      "verdict": "not_asked",
+      "evidence": ""
+     }
+    ]
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-79",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "A client that sends no Authorization header gets status 401.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "with the detail \"Not authenticated\"",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "a `WWW-Authenticate: Bearer` header",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-80",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "No, `ORJSONResponse` is deprecated",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "FastAPI now recommends a return type or response model instead",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "FastAPI now serializes data directly to JSON bytes via Pydantic when a return type or response model is set",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "The release notes list the deprecation of `ORJSONResponse` and `UJSONResponse` under Breaking Changes",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-81",
+   "category": "conversation",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.5,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "run `fastapi run --workers 4 main.py`",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-82",
+   "category": "multi_hop",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "the original's own sub-dependencies are never visited",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "rebuilds the sub-dependant from the override's callable (fastapi/dependencies/utils.py:705-721). It then solves that rebuilt dependant",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-83",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 1.0,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI's `HTTPException` accepts any JSON-able value for `detail`, so it does not have to be a string.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "Starlette's `HTTPException` only accepts strings for `detail`",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-84",
+   "category": "false_premise",
+   "answerable": false,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.25,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": 0.0
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI (at commit 0124309) does not appear to provide this: the code and documentation searched hold nothing that answers the question.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 3,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-85",
+   "category": "false_premise",
+   "answerable": false,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.3333333333333333,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": 0.0
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI (at commit 0124309) does not appear to provide this: the code and documentation searched hold nothing that answers the question.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-86",
+   "category": "multi_hop",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.5,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "The route's own 10 MB limit applies.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "A route's limit can be higher than the app's.",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 3,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-87",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "adding `:path` after the parameter name, as in `/files/{file_path:path}`",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "You declare it with the Starlette path convertor",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-88",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.6666666666666666,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "No, not in current FastAPI.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 2,
+      "quote": "Mixed support was added in FastAPI 0.119.0 and removed in 0.128.0",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-89",
+   "category": "lookup",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.75,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "FastAPI looks for the header `x-token`.",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "`Header` converts underscores to hyphens by default",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "HTTP headers are case-insensitive",
+      "verdict": "stated"
+     },
+     {
+      "index": 3,
+      "quote": "",
+      "verdict": "missing"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  },
+  {
+   "tag": "live",
+   "case": "ty-90",
+   "category": "multi_hop",
+   "answerable": true,
+   "metrics": {
+    "fully_correct": 1.0,
+    "completeness": 0.75,
+    "wrong_claim": 0.0,
+    "unnecessary_not_found": 0.0,
+    "essential_coverage": 1.0,
+    "invented": null
+   },
+   "label": "fully correct",
+   "wrong": [],
+   "not_found": {
+    "needed": 0,
+    "already_answered": 0,
+    "in_context": 0,
+    "not_asked": 0
+   },
+   "marks": {
+    "points": [
+     {
+      "index": 0,
+      "quote": "Yes. The docs say WebSocket endpoints can use `Depends` and `Security` the same way as other FastAPI endpoints",
+      "verdict": "stated"
+     },
+     {
+      "index": 1,
+      "quote": "the connection is refused with a `WebSocketDenialResponse` carrying status 401",
+      "verdict": "stated"
+     },
+     {
+      "index": 2,
+      "quote": "",
+      "verdict": "missing"
+     },
+     {
+      "index": 3,
+      "quote": "If `auto_error=False`, the same missing-token case returns `None` instead of raising",
+      "verdict": "stated"
+     }
+    ],
+    "wrong_claims": [],
+    "must_not_claim": [
+     {
+      "index": 0,
+      "quote": "",
+      "asserted": false
+     }
+    ],
+    "not_found": []
+   }
+  }
+ ]
+}

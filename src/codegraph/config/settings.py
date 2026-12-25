@@ -172,6 +172,9 @@ class Settings(BaseSettings):
     target_repo_url: str = "https://github.com/fastapi/fastapi.git"
     target_repo_ref: str = "0.165.2"  # release tag
     target_repo_commit: str = "0124309edd2a59c8413716739e267c4f4e6e2d14"  # commit of that tag
+    # Dependencies whose names (not code) the name lookup reads, at the versions in the target's
+    # uv.lock: 'codegraph graph dependencies' (R2, codegraph.graph.dependencies)
+    target_dependencies: list[str] = ["starlette", "pydantic"]
     data_dir: Path = Path("data")
     eval_dir: Path = Path("evals")  # evaluation datasets, committed (unlike data/)
     graph_dir: Path = Path("data/graph")  # the code graph and its stats (Stage 4)
@@ -294,6 +297,9 @@ class Settings(BaseSettings):
     # AGENT_HYBRID_TOP_K). False and 0 give the merge before the fix.
     agent_merge_rerank: bool = True
     agent_bridge_pins: int = Field(default=2, ge=0)
+    # R2 (retrieval-v2): look the question's names up exactly in the parsed source, and tell the
+    # answer model which are not there (codegraph.graph.names)
+    agent_name_lookup: bool = True
     # Stage 8.8: one rewrite matched two at 2.5 s less a question; none lost 11 points.
     agent_max_rewrites: int = Field(default=1, ge=0)
     agent_graph_max_tool_calls: int = Field(default=4, ge=1)  # per graph search, all rounds

@@ -1,0 +1,70 @@
+# RV.3 follow-up, 2026-12-25: 50 random public names of Starlette 1.7.0 and Pydantic 2.14.4 (the versions
+# in FastAPI 0.165.2's uv.lock), 25 each, random.Random(20261225), the panel's features left out.
+# safe: the lookup names the dependency, so nothing denies it. found: FastAPI's own class of that name has it.
+# SILENT: no finding, so the plain refusal "does not appear to provide this" is still possible. ABSENT: denied (none).
+starlette: 899 names, 25 drawn
+  safe    starlette.middleware.exceptions.ExceptionMiddleware.add_exception_handler             | What does ExceptionMiddleware.add_exception_handler do?
+  safe    starlette.staticfiles.StaticFiles.get_directories                                     | What does StaticFiles.get_directories do?
+  SILENT  starlette.convertors.Convertor                                                        | What does Convertor() do?
+  found   starlette.exceptions.WebSocketException(reason)                                       | What does WebSocketException(reason=1) do?
+  safe    starlette.templating.Jinja2Templates(context_processors)                              | What does Jinja2Templates(context_processors=1) do?
+  safe    starlette.datastructures.MultiDict.update                                             | What does MultiDict.update do?
+  SILENT  starlette.formparsers.MultiPartParser.parse                                           | What does MultiPartParser.parse do?
+  safe    starlette.datastructures.MultiDict.setlist(values)                                    | What does MultiDict.setlist(values=1) do?
+  safe    starlette.routing.Route(methods)                                                      | What does Route(methods=1) do?
+  SILENT  starlette.config.Config(env_prefix)                                                   | What does Config(env_prefix=1) do?
+  safe    starlette.middleware.cors.CORSMiddleware(allow_private_network)                       | What does CORSMiddleware(allow_private_network=1) do?
+  safe    starlette.responses.Response.set_cookie(value)                                        | What does Response.set_cookie(value=1) do?
+  found   starlette.exceptions.HTTPException(status_code)                                       | What does HTTPException(status_code=1) do?
+  safe    starlette.routing.Mount.matches                                                       | What does Mount.matches do?
+  SILENT  starlette._exception_handler.wrap_app_handling_exceptions                             | What does wrap_app_handling_exceptions() do?
+  SILENT  starlette.middleware.gzip.IdentityResponder(exclude_content_types)                    | What does IdentityResponder(exclude_content_types=1) do?
+  SILENT  starlette.middleware.sessions.SessionMiddleware(app)                                  | What does SessionMiddleware(app=1) do?
+  safe    starlette.testclient.TestClient.request(auth)                                         | What does TestClient.request(auth=1) do?
+  safe    starlette.middleware.gzip.GZipMiddleware(thread_minimum_size)                         | What does GZipMiddleware(thread_minimum_size=1) do?
+  SILENT  starlette.convertors.Convertor.convert                                                | What does Convertor.convert do?
+  SILENT  starlette.endpoints.WebSocketEndpoint.encoding                                        | What does WebSocketEndpoint.encoding do?
+  safe    starlette.responses.StreamingResponse(headers)                                        | What does StreamingResponse(headers=1) do?
+  safe    starlette.staticfiles.StaticFiles.lookup_path                                         | What does StaticFiles.lookup_path do?
+  safe    starlette.templating.Jinja2Templates(directory)                                       | What does Jinja2Templates(directory=1) do?
+  SILENT  starlette.routing.websocket_session                                                   | What does websocket_session() do?
+
+pydantic: 1178 names, 25 drawn
+  SILENT  pydantic.json_schema.GenerateJsonSchema.arguments_schema(schema)                      | What does GenerateJsonSchema.arguments_schema(schema=1) do?
+  SILENT  pydantic.json_schema.GenerateJsonSchema.callable_schema                               | What does GenerateJsonSchema.callable_schema do?
+  SILENT  pydantic.json_schema.GenerateJsonSchema.render_warning_message                        | What does GenerateJsonSchema.render_warning_message do?
+  SILENT  pydantic.plugin.ValidatePythonHandlerProtocol.on_enter(extra)                         | What does ValidatePythonHandlerProtocol.on_enter(extra=1) do?
+  SILENT  pydantic.networks.AmqpDsn(url)                                                        | What does AmqpDsn(url=1) do?
+  safe    pydantic.type_adapter.TypeAdapter.rebuild                                             | What does TypeAdapter.rebuild do?
+  SILENT  pydantic.json_schema.GenerateJsonSchema(ref_template)                                 | What does GenerateJsonSchema(ref_template=1) do?
+  SILENT  pydantic.types.ByteSize.byte_string_pattern                                           | What does ByteSize.byte_string_pattern do?
+  safe    pydantic.aliases.AliasPath.search_dict_for_path                                       | What does AliasPath.search_dict_for_path do?
+  SILENT  pydantic.functional_validators.ValidateAs(instantiation_hook)                         | What does ValidateAs(instantiation_hook=1) do?
+  SILENT  pydantic.types.Base64Encoder.decode                                                   | What does Base64Encoder.decode do?
+  SILENT  pydantic.json_schema.GenerateJsonSchema.get_default_value(schema)                     | What does GenerateJsonSchema.get_default_value(schema=1) do?
+  SILENT  pydantic.json_schema.GenerateJsonSchema.tuple_schema(schema)                          | What does GenerateJsonSchema.tuple_schema(schema=1) do?
+  SILENT  pydantic.types.StringConstraints.max_length                                           | What does StringConstraints.max_length do?
+  SILENT  pydantic_core._pydantic_core.SchemaValidator                                          | What does SchemaValidator() do?
+  SILENT  pydantic.types.conint(le)                                                             | What does conint(le=1) do?
+  SILENT  pydantic.json_schema.SkipJsonSchema                                                   | What does SkipJsonSchema() do?
+  SILENT  pydantic.functional_validators.ModelBeforeValidator                                   | What does ModelBeforeValidator() do?
+  SILENT  pydantic.alias_generators.to_snake                                                    | What does to_snake() do?
+  SILENT  pydantic.types.PastDatetime                                                           | What does PastDatetime() do?
+  SILENT  pydantic.deprecated.class_validators.validator                                        | What does validator() do?
+  safe    pydantic.config.ConfigDict(str_to_upper)                                              | What does ConfigDict(str_to_upper=1) do?
+  safe    pydantic.main.BaseModel.model_dump_json(exclude_computed_fields)                      | What does BaseModel.model_dump_json(exclude_computed_fields=1) do?
+  SILENT  pydantic_core.core_schema.ValidationInfo                                              | What does ValidationInfo() do?
+  safe    pydantic.main.BaseModel.dict(exclude)                                                 | What does BaseModel.dict(exclude=1) do?
+
+WHOLE POPULATION
+  ('pydantic', 'attribute') {'safe': 98, 'SILENT': 226}
+  ('pydantic', 'callable') {'SILENT': 173}
+  ('pydantic', 'method parameter') {'SILENT': 146, 'safe': 119}
+  ('pydantic', 'parameter') {'safe': 191, 'SILENT': 225}
+  ('starlette', 'attribute') {'safe': 159, 'SILENT': 104, 'found': 6}
+  ('starlette', 'callable') {'SILENT': 117}
+  ('starlette', 'method parameter') {'safe': 173, 'SILENT': 72, 'found': 4}
+  ('starlette', 'parameter') {'safe': 162, 'found': 11, 'SILENT': 91}
+{'safe': 902, 'found': 21, 'SILENT': 1154}
+ABSENT 0
+silent by class, most common [(('pydantic', 'GenerateJsonSchema'), 209), (('starlette', 'MultiPartParser'), 26), (('starlette', 'WebSocketTestSession'), 21), (('starlette', 'WebSocketEndpoint'), 17), (('starlette', 'FormParser'), 17), (('pydantic', 'StringConstraints'), 17), (('pydantic', 'UrlConstraints'), 16), (('pydantic', 'to_jsonable_python'), 16), (('starlette', 'MutableHeaders'), 15), (('pydantic', 'SerializationInfo'), 14), (('starlette', 'WSGIResponder'), 12), (('starlette', 'GZipResponder'), 11), (('pydantic', 'Color'), 11), (('pydantic', 'PluggableSchemaValidator'), 11), (('pydantic', 'ValidatePythonHandlerProtocol'), 10), (('pydantic', 'SchemaValidator'), 10), (('starlette', 'Config'), 9), (('starlette', 'MultipartPart'), 9), (('starlette', 'RequestBodyLimitResponder'), 9), (('starlette', 'IdentityResponder'), 9), (('starlette', 'SessionMiddleware'), 9), (('starlette', 'OpenAPIResponse'), 9), (('starlette', 'BaseSchemaGenerator'), 9), (('pydantic', 'AliasGenerator'), 9), (('pydantic', 'constr'), 9), (('pydantic', 'PaymentCardNumber'), 9), (('pydantic', 'ByteSize'), 9), (('pydantic', 'Discriminator'), 9), (('pydantic', 'RGBA'), 9), (('pydantic', 'ValidateJsonHandlerProtocol'), 9)]
