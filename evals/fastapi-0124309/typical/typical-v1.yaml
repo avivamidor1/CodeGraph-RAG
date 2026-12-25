@@ -1,0 +1,1843 @@
+# 90 questions that FastAPI developers ask, for FastAPI 0.165.2 (commit 0124309).
+# Written by a Claude session that did not know the system under test. Checked by a second Claude session:
+# 83 by running its own code on 0.165.2 and 0.168.4, the rest by reading the docs and code. No human review.
+# 40 questions overlap with older test or development sets of this project; 50 are new.
+version: typical-v1
+commit: 0124309edd2a59c8413716739e267c4f4e6e2d14
+questions:
+- id: ty-01
+  category: lookup
+  answerable: true
+  question: Which single `FastAPI()` setting disables `/openapi.json`, `/docs` and `/redoc` all at once?
+  reference: '`openapi_url=None`. It disables the OpenAPI schema completely, and with it the documentation pages
+    that use it.'
+  points:
+  - role: essential
+    text: Set `openapi_url=None`.
+  - role: supporting
+    text: '`docs_url=None` and `redoc_url=None` disable the two documentation pages one by one.'
+  must_not_claim:
+  - '`docs_url=None` disables all three.'
+  evidence:
+  - docs/en/docs/tutorial/metadata.md:105-105
+  topic_source: https://github.com/fastapi/fastapi/discussions/2655
+- id: ty-02
+  category: lookup
+  answerable: true
+  question: How do I keep one endpoint out of the /docs page while it still works normally?
+  reference: Set `include_in_schema=False` in the path operation decorator, for example `@app.get("/internal", include_in_schema=False)`.
+  points:
+  - role: essential
+    text: Set `include_in_schema=False` on the path operation.
+  - role: supporting
+    text: The endpoint is then left out of the generated OpenAPI schema.
+  must_not_claim: []
+  evidence:
+  - docs/en/docs/advanced/path-operation-advanced-configuration.md:35-37
+  topic_source: https://github.com/fastapi/fastapi/discussions/11209
+- id: ty-03
+  category: false_premise
+  answerable: false
+  question: How do I register an error handler for one `APIRouter` with `@router.exception_handler(MyError)`? Does
+    it take priority over the app's handler?
+  reference: '`APIRouter` has no `exception_handler()` decorator; using it raises an `AttributeError`. Exception
+    handlers are registered on the app, with `@app.exception_handler(MyError)` or `FastAPI(exception_handlers={...})`,
+    and apply to all its routes.'
+  points:
+  - role: essential
+    text: FastAPI does not provide exception handlers per router; `APIRouter` has no `exception_handler()`.
+    absence: true
+  - role: supporting
+    text: Handlers are registered on the app with `@app.exception_handler()` or the `exception_handlers` parameter.
+  - role: supporting
+    text: An app-level handler also handles errors raised in the routes of included routers.
+  must_not_claim:
+  - A handler registered on a router takes priority over the app's handler.
+  evidence:
+  - fastapi/applications.py:5087-5097
+  - fastapi/routing.py:2742-2755
+  - docs/en/docs/release-notes.md:1057-1063
+  topic_source: docs/en/docs/release-notes.md (0.137.0, "Exception handlers per router" listed as a planned feature)
+- id: ty-04
+  category: lookup
+  answerable: true
+  question: I added `CORSMiddleware` and only set `allow_origins`. Will a browser's preflight request for a cross-origin
+    POST be accepted?
+  reference: No. `allow_methods` defaults to `['GET']`, so the preflight for POST is refused. Add POST to `allow_methods`,
+    or use `['*']` to allow all standard methods.
+  points:
+  - role: essential
+    text: No, because `allow_methods` contains only `GET` by default.
+  - role: supporting
+    text: Set `allow_methods` to a list that includes POST, or to `['*']`.
+  - role: supporting
+    text: The middleware answers the refused preflight with a 400 response.
+  must_not_claim:
+  - All methods are allowed by default.
+  evidence:
+  - docs/en/docs/tutorial/cors.md:58-58
+  - docs/en/docs/tutorial/cors.md:71-73
+  topic_source: docs/en/docs/tutorial/cors.md
+- id: ty-05
+  category: conversation
+  answerable: true
+  history:
+  - How do I stream JSON Lines from an endpoint?
+  question: 'Now something else: I want to run an existing Flask app under `/v1` inside my FastAPI app. What should
+    I use?'
+  reference: 'Wrap the Flask app in `WSGIMiddleware` from the `a2wsgi` package and mount it: `app.mount("/v1", WSGIMiddleware(flask_app))`.
+    The `WSGIMiddleware` from `fastapi.middleware.wsgi` is deprecated.'
+  points:
+  - role: essential
+    text: Wrap the Flask app in `WSGIMiddleware` from `a2wsgi`.
+  - role: essential
+    text: Mount the wrapped app under the path with `app.mount("/v1", ...)`.
+  - role: supporting
+    text: '`fastapi.middleware.wsgi.WSGIMiddleware` is deprecated.'
+  - role: supporting
+    text: '`a2wsgi` has to be installed separately.'
+  must_not_claim:
+  - '`fastapi.middleware.wsgi.WSGIMiddleware` is the recommended class.'
+  evidence:
+  - docs/en/docs/advanced/wsgi.md:11-29
+  topic_source: docs/en/docs/advanced/wsgi.md
+- id: ty-06
+  category: lookup
+  answerable: true
+  question: 'An HTML form has an optional file input, declared as `file: UploadFile | None = None`. What does my
+    function receive if the user submits the form without choosing a file?'
+  reference: It receives `None`. The browser sends a file part with an empty filename and empty content, and FastAPI
+    treats that as a missing value, so the default is used.
+  points:
+  - role: essential
+    text: The parameter is `None`.
+  - role: supporting
+    text: Browsers send a part with an empty filename and empty content in this case.
+  - role: supporting
+    text: If the file parameter is required, the request fails with a validation error instead.
+  must_not_claim:
+  - The function receives an `UploadFile` object with an empty filename.
+  evidence:
+  - fastapi/dependencies/utils.py:845-847
+  - fastapi/dependencies/utils.py:862-877
+  topic_source: https://github.com/fastapi/fastapi/issues/12198
+- id: ty-07
+  category: conversation
+  answerable: true
+  history:
+  - How do I read an HTML checkbox as a boolean form field?
+  question: What happens if the user leaves it unchecked and I haven't given it a default value?
+  reference: The request fails with a 422 error saying that the field is required, because browsers omit unchecked
+    checkboxes and FastAPI doesn't assume `False`. Give the parameter a default of `False`.
+  points:
+  - role: essential
+    text: The request is rejected with a validation error (422), because the field is missing.
+  - role: supporting
+    text: Browsers leave unchecked checkboxes out of the submitted form.
+  - role: supporting
+    text: Declare the field with a default of `False` to receive `False`.
+  must_not_claim:
+  - The parameter becomes `False` automatically.
+  evidence:
+  - docs/en/docs/tutorial/request-forms.md:47-53
+  - docs/en/docs/release-notes.md:238-244
+  - fastapi/dependencies/utils.py:832-837
+  topic_source: docs/en/docs/tutorial/request-forms.md
+- id: ty-08
+  category: lookup
+  answerable: true
+  question: '`APIRouter(prefix="/items/")` raises an error as soon as the module is imported. What is wrong with
+    it?'
+  reference: A router prefix must not end with a slash, because the paths of the routes already start with one.
+    Use `prefix="/items"`.
+  points:
+  - role: essential
+    text: The prefix must not end with `/`.
+  - role: supporting
+    text: The routes' own paths start with `/`.
+  - role: supporting
+    text: The prefix must start with `/`.
+  must_not_claim: []
+  evidence:
+  - fastapi/routing.py:2726-2730
+  topic_source: docs/en/docs/tutorial/bigger-applications.md
+- id: ty-09
+  category: multi_hop
+  answerable: true
+  question: I mounted a second FastAPI app with `app.mount("/sub", subapp)`. Do its endpoints appear in the main
+    app's /docs, and does the sub-app's own `lifespan` run?
+  reference: No to both. The main app's docs contain only its own path operations; the sub-app has separate docs
+    at `/sub/docs`. Lifespan events are executed only for the main application, not for mounted sub-applications.
+  points:
+  - role: essential
+    text: The sub-app's endpoints do not appear in the main app's docs.
+  - role: essential
+    text: The sub-app's lifespan is not run.
+  - role: supporting
+    text: The sub-app has its own docs at `/sub/docs`.
+  must_not_claim:
+  - The sub-app's lifespan runs together with the main app's lifespan.
+  evidence:
+  - docs/en/docs/advanced/sub-applications.md:47-53
+  - docs/en/docs/advanced/events.md:165-165
+  topic_source: https://github.com/fastapi/fastapi/discussions/10464
+- id: ty-10
+  category: conversation
+  answerable: true
+  history:
+  - How do I add a maximum length to a query parameter with `Annotated` and `Query`?
+  question: Can I also put the default value inside that `Query()`?
+  reference: 'No. Inside `Annotated` you cannot use the `default` parameter of `Query`; FastAPI raises an error
+    when the route is defined. Set the default with `=` on the function parameter instead, for example `q: Annotated[str,
+    Query(max_length=50)] = "rick"`.'
+  points:
+  - role: essential
+    text: No, `Query(default=...)` is not allowed inside `Annotated`.
+  - role: supporting
+    text: Set the default with `=` on the function parameter instead.
+  - role: supporting
+    text: FastAPI raises an `AssertionError` when the route is defined.
+  must_not_claim:
+  - '`Annotated[str, Query(default="rick")]` works the same as a normal default value.'
+  evidence:
+  - docs/en/docs/tutorial/query-params-str-validations.md:127-142
+  - fastapi/dependencies/utils.py:466-471
+  topic_source: docs/en/docs/tutorial/query-params-str-validations.md
+- id: ty-11
+  category: multi_hop
+  answerable: true
+  question: 'I set a cookie on an injected `response: Response` parameter, but my endpoint returns its own `JSONResponse(...)`
+    and the cookie never arrives. Why?'
+  reference: FastAPI copies cookies and headers from the injected `Response` only when it builds the final response
+    itself, from a returned value such as a dict or a model. If you return a `Response` object, it is sent as it
+    is, so you have to set the cookie on the object you return.
+  points:
+  - role: essential
+    text: A `Response` object that you return is sent as is, and the injected response's cookies and headers are
+      not merged into it.
+  - role: supporting
+    text: Set the cookie on the response object that you return.
+  - role: supporting
+    text: If you return a dict or model instead, the cookie from the injected response is included.
+  must_not_claim:
+  - Cookies set on the injected `Response` are always added to the final response.
+  evidence:
+  - fastapi/routing.py:768-771
+  - fastapi/routing.py:798-808
+  - docs/en/docs/advanced/response-cookies.md:15-15
+  - docs/en/docs/advanced/response-cookies.md:31-31
+  topic_source: docs/en/docs/advanced/response-cookies.md
+- id: ty-12
+  category: multi_hop
+  answerable: true
+  question: A route uses `Security(get_active_user, scopes=["items"])`, and `get_active_user` itself uses `Security(get_current_user,
+    scopes=["me"])`. Which scopes does the `SecurityScopes` parameter of `get_current_user` contain for that route?
+  reference: It contains both `items` and `me`. `SecurityScopes` collects the scopes declared by all the dependants
+    above it in the dependency tree of that route.
+  points:
+  - role: essential
+    text: It contains both `items` and `me`.
+  - role: supporting
+    text: It collects the scopes of all dependants in that route's dependency tree.
+  - role: supporting
+    text: For other routes the same function can receive a different list.
+  must_not_claim:
+  - It contains only `me`.
+  - It contains only `items`.
+  evidence:
+  - docs/en/docs/advanced/security/oauth2-scopes.md:197-199
+  - fastapi/dependencies/models.py:76-84
+  - fastapi/dependencies/utils.py:816-819
+  topic_source: docs/en/docs/advanced/security/oauth2-scopes.md
+- id: ty-13
+  category: conversation
+  answerable: true
+  history:
+  - How do I run code at application startup with a `lifespan` function?
+  question: Do my existing `@app.on_event("startup")` functions still run alongside it?
+  reference: No. If you pass a `lifespan` to `FastAPI()`, the app's startup and shutdown event handlers are no longer
+    called. Move their code into the lifespan function.
+  points:
+  - role: essential
+    text: No, the app's `startup` and `shutdown` handlers are no longer called when a `lifespan` is set.
+  - role: supporting
+    text: Move the code into the lifespan function.
+  - role: supporting
+    text: '`on_event` is deprecated.'
+  must_not_claim:
+  - Both run, first the lifespan and then the event handlers.
+  evidence:
+  - docs/en/docs/advanced/events.md:91-91
+  - fastapi/routing.py:2703-2713
+  topic_source: https://github.com/fastapi/fastapi/discussions/9604
+- id: ty-14
+  category: multi_hop
+  answerable: true
+  question: I serve a React build with `app.frontend("/", directory="dist")`; `dist` has an `index.html` but no
+    `404.html`. What does the browser get when a user opens `/dashboard/settings` directly, and do my API routes
+    still work?
+  reference: The browser gets `index.html` with status 200, so the client-side router can handle the path. API routes
+    keep working, because FastAPI checks path operations first and the frontend files only if no route matched.
+  points:
+  - role: essential
+    text: The browser gets `index.html`.
+  - role: essential
+    text: API routes still work, because path operations are checked before the frontend.
+  - role: supporting
+    text: The fallback is used only for GET and HEAD requests that accept HTML.
+  - role: supporting
+    text: Missing files such as JavaScript or images still return 404.
+  must_not_claim:
+  - You have to declare the frontend after all API routes, otherwise it hides them.
+  evidence:
+  - docs/en/docs/tutorial/frontend.md:17-17
+  - docs/en/docs/tutorial/frontend.md:91-93
+  - docs/en/docs/tutorial/frontend.md:55-55
+  - fastapi/routing.py:2117-2124
+  - fastapi/routing.py:2920-2931
+  - fastapi/routing.py:2979-2986
+  topic_source: https://github.com/fastapi/fastapi/discussions/8259
+- id: ty-15
+  category: conversation
+  answerable: true
+  history:
+  - How can I leave default values out of the response with `response_model_exclude_unset=True`?
+  question: What if a field was set explicitly to the same value as its default?
+  reference: Then it is still included in the response. The option only leaves out fields that were not set, and
+    a field counts as set even if its value equals the default.
+  points:
+  - role: essential
+    text: The field is still included in the response.
+  - role: supporting
+    text: Pydantic keeps track of which fields were set explicitly.
+  - role: supporting
+    text: '`response_model_exclude_defaults=True` leaves out fields that are equal to their default.'
+  must_not_claim:
+  - The field is left out because its value equals the default.
+  evidence:
+  - docs/en/docs/tutorial/response-model.md:284-300
+  topic_source: docs/en/docs/tutorial/response-model.md
+- id: ty-16
+  category: lookup
+  answerable: true
+  question: What response does a client get when its request body is larger than the configured `max_body_size`?
+  reference: FastAPI stops reading the body and returns an HTTP 413 Content Too Large response, as long as the response
+    has not started yet.
+  points:
+  - role: essential
+    text: The client gets an HTTP 413 (Content Too Large) response.
+  - role: supporting
+    text: FastAPI stops reading the body once the limit is exceeded.
+  - role: supporting
+    text: This applies if the response has not started yet.
+  must_not_claim:
+  - The client gets a 400 response.
+  - The client gets a 422 response.
+  evidence:
+  - docs/en/docs/advanced/request-body-limits.md:17-17
+  topic_source: https://github.com/fastapi/fastapi/discussions/8167
+- id: ty-17
+  category: multi_hop
+  answerable: true
+  question: The app runs with `--root-path /api/v1` and I also pass my own `servers` list to `FastAPI()`. What does
+    `servers` in the OpenAPI schema look like, and how can I keep only my own entries?
+  reference: FastAPI inserts a server with the URL `/api/v1` at the beginning of your list. Set `root_path_in_servers=False`
+    to stop it from adding that entry.
+  points:
+  - role: essential
+    text: An entry with the URL `/api/v1` is added at the beginning of the list, before your own servers.
+  - role: essential
+    text: Set `root_path_in_servers=False` to keep only your own entries.
+  - role: supporting
+    text: The entry is not added again if your list already contains that URL.
+  must_not_claim:
+  - Your own `servers` list replaces the root path entry.
+  evidence:
+  - docs/en/docs/advanced/behind-a-proxy.md:370-370
+  - docs/en/docs/advanced/behind-a-proxy.md:425-431
+  - fastapi/applications.py:1154-1163
+  topic_source: https://github.com/fastapi/fastapi/discussions/8614
+- id: ty-18
+  category: conversation
+  answerable: true
+  history:
+  - How do I set a maximum request body size for my whole app?
+  question: Does it also work if a client sends the body in chunks without a `Content-Length` header?
+  reference: Yes. FastAPI counts the bytes it actually reads, so the limit also applies to chunked requests without
+    a `Content-Length` header.
+  points:
+  - role: essential
+    text: Yes, FastAPI counts the bytes it reads, so the limit works without a `Content-Length` header.
+  - role: supporting
+    text: If the limit is exceeded, the client gets a 413 response.
+  must_not_claim:
+  - The limit is only checked against the `Content-Length` header.
+  evidence:
+  - docs/en/docs/advanced/request-body-limits.md:17-17
+  topic_source: https://github.com/fastapi/fastapi/discussions/8167
+- id: ty-19
+  category: multi_hop
+  answerable: true
+  question: Which status code does a client get if the request body cannot be parsed, for broken JSON and for a
+    broken multipart form?
+  reference: Broken JSON gives a 422 validation error with an entry of type `json_invalid`. A form that cannot be
+    parsed gives a 400 error.
+  points:
+  - role: essential
+    text: Broken JSON returns 422.
+  - role: essential
+    text: A form that cannot be parsed returns 400.
+  - role: supporting
+    text: The JSON case raises `RequestValidationError` with the error type `json_invalid`.
+  - role: supporting
+    text: The form case is an `HTTPException`, not a validation error.
+  must_not_claim:
+  - Both cases return 400.
+  - Both cases return 422.
+  evidence:
+  - fastapi/routing.py:490-505
+  - fastapi/routing.py:506-517
+  - fastapi/exception_handlers.py:20-26
+  topic_source: https://github.com/fastapi/fastapi/discussions/7074
+- id: ty-20
+  category: lookup
+  answerable: true
+  question: An old client posts JSON without a `Content-Type` header and now gets a validation error. How do I make
+    FastAPI accept those requests again?
+  reference: Create the app with `FastAPI(strict_content_type=False)`. Bodies of requests without a `Content-Type`
+    header are then parsed as JSON, as in older versions.
+  points:
+  - role: essential
+    text: Set `strict_content_type=False`.
+  - role: supporting
+    text: The strict check is on by default and helps protect local or internal apps against CSRF.
+  - role: supporting
+    text: The strict check was added in FastAPI 0.132.0.
+  must_not_claim: []
+  evidence:
+  - docs/en/docs/advanced/strict-content-type.md:75-83
+  - docs/en/docs/advanced/strict-content-type.md:19-19
+  topic_source: docs/en/docs/advanced/strict-content-type.md
+- id: ty-21
+  category: multi_hop
+  answerable: true
+  question: My endpoint returns data that doesn't match its `response_model`. Is my `RequestValidationError` handler
+    called, and what status code does the client get?
+  reference: No. FastAPI raises a `ResponseValidationError`, which is a different exception class, so a handler
+    for `RequestValidationError` doesn't catch it. The client gets a 500 error.
+  points:
+  - role: essential
+    text: No, the `RequestValidationError` handler is not called.
+  - role: essential
+    text: The client gets a 500 response.
+  - role: supporting
+    text: The exception is a `ResponseValidationError`, which is a different class.
+  - role: supporting
+    text: It is treated as a bug in the server's code, not as a client error.
+  - role: supporting
+    text: You can register a separate handler for `ResponseValidationError`.
+  must_not_claim:
+  - The client gets a 422 response.
+  evidence:
+  - fastapi/routing.py:351-357
+  - fastapi/exceptions.py:212-212
+  - fastapi/exceptions.py:234-234
+  - docs/en/docs/tutorial/response-model.md:12-12
+  topic_source: docs/en/docs/tutorial/response-model.md
+- id: ty-22
+  category: multi_hop
+  answerable: true
+  question: '`/openapi.json` has already been requested, and then my code registers another route at runtime. Will
+    the new route show up in the schema, if I haven''t overridden `app.openapi()`?'
+  reference: Yes. The schema is cached, but the default `app.openapi()` notices that the routes have changed and
+    generates it again.
+  points:
+  - role: essential
+    text: Yes, the schema is generated again when routes have been added.
+  - role: supporting
+    text: FastAPI keeps a version number of the routes and compares it with the version used for the cached schema.
+  - role: supporting
+    text: This also works for routes added to a router that is already included.
+  must_not_claim:
+  - The cached schema stays the same until `app.openapi_schema` is reset to `None`.
+  evidence:
+  - fastapi/applications.py:1129-1148
+  - fastapi/routing.py:2760-2774
+  - fastapi/routing.py:3227-3228
+  topic_source: docs/en/docs/how-to/extending-openapi.md
+- id: ty-23
+  category: conversation
+  answerable: true
+  history:
+  - How do I test my app from `async def` test functions with `httpx.AsyncClient`?
+  question: Will my app's lifespan code run in those tests?
+  reference: No, `AsyncClient` doesn't trigger lifespan events. The docs recommend `LifespanManager` from the `asgi-lifespan`
+    package to run them.
+  points:
+  - role: essential
+    text: No, `AsyncClient` does not trigger the lifespan events.
+  - role: supporting
+    text: Use `LifespanManager` from `asgi-lifespan` to trigger them.
+  must_not_claim:
+  - '`AsyncClient` runs the lifespan when it is used with `async with`.'
+  evidence:
+  - docs/en/docs/advanced/async-tests.md:87-87
+  topic_source: docs/en/docs/advanced/async-tests.md
+- id: ty-24
+  category: multi_hop
+  answerable: true
+  question: In an `async def` endpoint I can run a blocking query either in a dependency written with plain `def`,
+    or in a plain `def` helper function that I call directly. Which of the two blocks the event loop?
+  reference: The helper function blocks it, because a function you call yourself runs directly, not in a threadpool.
+    The `def` dependency doesn't, because FastAPI runs it in the external threadpool.
+  points:
+  - role: essential
+    text: The helper function called directly blocks the event loop.
+  - role: essential
+    text: The `def` dependency does not block the event loop.
+  - role: supporting
+    text: FastAPI runs `def` dependencies in a threadpool.
+  - role: supporting
+    text: Path operation functions written with plain `def` also run in the threadpool.
+  must_not_claim:
+  - FastAPI also moves plain `def` helper functions to the threadpool automatically.
+  evidence:
+  - docs/en/docs/async.md:426-426
+  - docs/en/docs/async.md:438-438
+  - fastapi/dependencies/utils.py:763-765
+  topic_source: https://github.com/fastapi/fastapi/discussions/5227
+- id: ty-25
+  category: lookup
+  answerable: true
+  question: The cleanup code after `yield` in my dependency runs after the response is sent. How can I make it run
+    before the response is sent?
+  reference: Declare the dependency with `Depends(..., scope="function")`. The code after `yield` then runs after
+    the path operation function returns, but before the response is sent.
+  points:
+  - role: essential
+    text: Use `Depends(..., scope="function")`.
+  - role: supporting
+    text: The default scope for dependencies with `yield` is "request", which runs the exit code after the response
+      is sent.
+  must_not_claim: []
+  evidence:
+  - docs/en/docs/tutorial/dependencies/dependencies-with-yield.md:191-200
+  topic_source: https://github.com/fastapi/fastapi/discussions/10004
+- id: ty-26
+  category: conversation
+  answerable: true
+  history:
+  - How do I give each server-sent event an ID in my streaming endpoint?
+  question: How can the endpoint use it to continue where the client left off after a reconnect?
+  reference: 'When the browser reconnects, it sends the last ID it received in the `Last-Event-ID` header. Read
+    it as a header parameter, for example `last_event_id: Annotated[int | None, Header()] = None`, and start the
+    stream after that event.'
+  points:
+  - role: essential
+    text: The browser sends the last received ID in the `Last-Event-ID` header when it reconnects.
+  - role: essential
+    text: Read that header with a `Header` parameter and start the stream after that ID.
+  - role: supporting
+    text: The parameter needs a default such as `None`, because the first request doesn't include the header.
+  must_not_claim:
+  - FastAPI stores past events and replays the missed ones automatically.
+  evidence:
+  - docs/en/docs/tutorial/server-sent-events.md:96-102
+  - docs_src/server_sent_events/tutorial004.py:23-31
+  topic_source: docs/en/docs/tutorial/server-sent-events.md
+- id: ty-27
+  category: conversation
+  answerable: true
+  history:
+  - How do I set the default status code of an endpoint?
+  question: What if I want to change it to 201 only when a new item was created, but still return the model and
+    not a `Response` object?
+  reference: Declare a parameter of type `Response` in the function and set `response.status_code = 201` when the
+    item is created. FastAPI uses that status code for the final response and still applies the response model.
+  points:
+  - role: essential
+    text: Declare a `Response` parameter and set its `status_code` attribute.
+  - role: supporting
+    text: The returned value is still converted and filtered by the `response_model`.
+  - role: supporting
+    text: In dependencies you can set it the same way; the last value set wins.
+  must_not_claim: []
+  evidence:
+  - docs/en/docs/advanced/response-change-status-code.md:15-31
+  topic_source: docs/en/docs/advanced/response-change-status-code.md
+- id: ty-28
+  category: lookup
+  answerable: true
+  question: Does `OAuth2PasswordRequestForm` reject a login request that doesn't include `grant_type=password`?
+  reference: No. `grant_type` is optional in `OAuth2PasswordRequestForm`, so the request is accepted without it.
+    Use `OAuth2PasswordRequestFormStrict` if you want to require it.
+  points:
+  - role: essential
+    text: No, `grant_type` is optional in `OAuth2PasswordRequestForm`.
+  - role: supporting
+    text: '`OAuth2PasswordRequestFormStrict` requires `grant_type=password`.'
+  - role: supporting
+    text: The OAuth2 specification itself requires the field.
+  must_not_claim:
+  - The request is rejected with a validation error if `grant_type` is missing.
+  evidence:
+  - docs/en/docs/tutorial/security/simple-oauth2.md:57-68
+  topic_source: docs/en/docs/tutorial/security/simple-oauth2.md
+- id: ty-29
+  category: lookup
+  answerable: true
+  question: What is the oldest Python version this FastAPI release can be installed on?
+  reference: Python 3.11. The package metadata sets `requires-python = ">=3.11"`.
+  points:
+  - role: essential
+    text: The minimum supported version is Python 3.11.
+  - role: supporting
+    text: It is set by `requires-python` in pyproject.toml.
+  must_not_claim:
+  - FastAPI still supports Python 3.10.
+  - FastAPI still supports Python 3.8 or 3.9.
+  evidence:
+  - pyproject.toml:12-12
+  topic_source: docs/en/docs/release-notes.md (0.162.6, drop support for Python 3.10)
+- id: ty-30
+  category: lookup
+  answerable: true
+  question: I set `OTEL_EXPORTER_OTLP_ENDPOINT`, but my FastAPI app sends no traces to that endpoint. What do I
+    have to switch on?
+  reference: 'Automatic exporter setup is off by default. Set the environment variable `FASTAPI_OTEL_AUTO_CONFIGURE=true`,
+    or pass `telemetry={"auto_configure": True}` to `FastAPI()`.'
+  points:
+  - role: essential
+    text: 'Enable automatic exporter setup with `FASTAPI_OTEL_AUTO_CONFIGURE=true` (or `telemetry={"auto_configure":
+      True}`).'
+  - role: supporting
+    text: The exporter packages are included in `fastapi[standard]`.
+  - role: supporting
+    text: By default FastAPI uses configured providers without adding exporters.
+  must_not_claim:
+  - Setting `OTEL_EXPORTER_OTLP_ENDPOINT` is enough on its own.
+  evidence:
+  - docs/en/docs/advanced/opentelemetry.md:51-56
+  - docs/en/docs/advanced/opentelemetry.md:89-89
+  - docs/en/docs/advanced/opentelemetry.md:158-158
+  topic_source: https://hyring.com/jobseeker-toolkit/interview-questions/technical/fastapi
+- id: ty-31
+  category: multi_hop
+  answerable: true
+  question: 'My endpoint takes a query model with `extra="forbid"` and, next to it, a separate `search: str | None
+    = None` parameter. Requests with `?search=abc` are rejected with "Extra inputs are not permitted". Why?'
+  reference: The model's `extra` setting applies to all query parameters of the request, including those declared
+    outside the model. `search` is not a field of the model, so `extra="forbid"` rejects it. Add `search` to the
+    model, or don't use `extra="forbid"`.
+  points:
+  - role: essential
+    text: The model's `extra="forbid"` applies to all query parameters in the request, also those declared outside
+      the model.
+  - role: supporting
+    text: Adding `search` as a field of the model avoids the error.
+  - role: supporting
+    text: The same applies to header and cookie models.
+  must_not_claim:
+  - Parameters declared separately are exempt from the model's `extra` setting.
+  evidence:
+  - docs/en/docs/tutorial/query-param-models.md:76-78
+  - fastapi/dependencies/utils.py:948-949
+  topic_source: docs/en/docs/tutorial/query-param-models.md
+- id: ty-32
+  category: false_premise
+  answerable: false
+  question: How do I use the `middleware` parameter of `APIRouter`, so that a middleware runs only for the routes
+    of that router?
+  reference: '`APIRouter` has no `middleware` parameter; passing it raises a `TypeError`. Middleware is added to
+    the whole app, with `FastAPI(middleware=[...])`, `app.add_middleware()` or `@app.middleware("http")`. For a
+    single router you can use `dependencies` or a custom `route_class`.'
+  points:
+  - role: essential
+    text: FastAPI does not provide a `middleware` parameter on `APIRouter` (no middleware per router).
+    absence: true
+  - role: supporting
+    text: Middleware can be added to the whole app.
+  - role: supporting
+    text: '`APIRouter(dependencies=[...])` or `APIRouter(route_class=...)` run code for a single router.'
+  - role: supporting
+    text: '`include_router()` has no such parameter either.'
+  must_not_claim:
+  - '`APIRouter(middleware=[...])` applies the middleware only to that router''s routes.'
+  evidence:
+  - fastapi/routing.py:2742-2755
+  - fastapi/applications.py:5081-5083
+  - docs/en/docs/release-notes.md:1057-1063
+  topic_source: docs/en/docs/release-notes.md (0.137.0, "Middleware per router" listed as a planned feature)
+- id: ty-33
+  category: lookup
+  answerable: true
+  question: If my path operation function uses `yield` and I don't set a `response_class`, what does the client
+    receive?
+  reference: 'It receives a stream of JSON Lines: each yielded item is sent as one JSON object per line, with the
+    content type `application/jsonl`.'
+  points:
+  - role: essential
+    text: Each yielded item is streamed as JSON on its own line (JSON Lines).
+  - role: supporting
+    text: The content type is `application/jsonl`.
+  - role: supporting
+    text: If you declare a return type such as `AsyncIterable[Item]`, the items are validated and serialized with
+      Pydantic.
+  must_not_claim:
+  - The client receives one JSON array with all the items.
+  evidence:
+  - docs/en/docs/tutorial/stream-json-lines.md:41-49
+  - docs/en/docs/tutorial/stream-json-lines.md:77-85
+  topic_source: docs/en/docs/tutorial/stream-json-lines.md
+- id: ty-34
+  category: multi_hop
+  answerable: true
+  question: My endpoint gets a database session from a dependency with `yield` and passes it to a background task.
+    With the default settings, is the session already closed when the background task runs?
+  reference: No, it is still open. With the default `"request"` scope the code after `yield` runs after the response
+    has been sent, and background tasks are run as part of sending the response, so they finish first. With `Depends(...,
+    scope="function")` the session would be closed before the task runs.
+  points:
+  - role: essential
+    text: No, the code after `yield` runs after the background tasks have finished.
+  - role: supporting
+    text: This is because the default scope of a dependency with `yield` is "request".
+  - role: supporting
+    text: With `scope="function"` the exit code runs before the response and the background tasks.
+  - role: supporting
+    text: The docs suggest creating separate resources inside the background task.
+  must_not_claim:
+  - The dependency's exit code always runs before background tasks.
+  evidence:
+  - fastapi/routing.py:158-165
+  - docs/en/docs/tutorial/dependencies/dependencies-with-yield.md:197-200
+  - fastapi/dependencies/utils.py:748-750
+  - docs/en/docs/advanced/advanced-dependencies.md:248-248
+  topic_source: https://github.com/fastapi/fastapi/discussions/8502
+- id: ty-35
+  category: conversation
+  answerable: true
+  history:
+  - How do I allow requests from my frontend's domain with CORS?
+  question: 'New topic: my endpoint''s docstring ends with internal notes that should not appear in the API docs.
+    How do I cut them off?'
+  reference: Put an escaped form feed character, `\f`, in the docstring before the internal notes. FastAPI truncates
+    the description used for OpenAPI at that point.
+  points:
+  - role: essential
+    text: Put a `\f` (form feed) character in the docstring before the part that should not appear.
+  - role: supporting
+    text: The rest of the docstring stays available to other tools such as Sphinx.
+  - role: supporting
+    text: You could instead set the `description` parameter in the decorator.
+  must_not_claim: []
+  evidence:
+  - docs/en/docs/advanced/path-operation-advanced-configuration.md:41-47
+  - fastapi/routing.py:1125-1128
+  topic_source: docs/en/docs/advanced/path-operation-advanced-configuration.md
+- id: ty-36
+  category: lookup
+  answerable: true
+  question: My route is `/items/` and requests to `/items` are answered with a 307 redirect. Which setting turns
+    this redirect off?
+  reference: Create the app with `FastAPI(redirect_slashes=False)`. The default is `True`, which redirects to the
+    variant with or without the trailing slash.
+  points:
+  - role: essential
+    text: Set `redirect_slashes=False`.
+  - role: supporting
+    text: '`APIRouter` has the same parameter.'
+  - role: supporting
+    text: With the redirect turned off, `/items` returns 404 if only `/items/` exists.
+  must_not_claim: []
+  evidence:
+  - fastapi/applications.py:398-422
+  topic_source: docs/en/docs/reference/fastapi.md
+- id: ty-37
+  category: lookup
+  answerable: true
+  question: Two of my dependencies both depend on `get_current_user`. Is `get_current_user` executed twice for one
+    request?
+  reference: No. FastAPI calls it only once per request and reuses the returned value for everything that needs
+    it. You can turn this off with `Depends(..., use_cache=False)`.
+  points:
+  - role: essential
+    text: No, it is called only once per request.
+  - role: supporting
+    text: The returned value is stored and reused for the rest of the request.
+  - role: supporting
+    text: '`Depends(..., use_cache=False)` disables the reuse.'
+  must_not_claim:
+  - The dependency runs once for each place that declares it by default.
+  evidence:
+  - docs/en/docs/tutorial/dependencies/sub-dependencies.md:59-63
+  topic_source: https://hyring.com/jobseeker-toolkit/interview-questions/technical/fastapi
+- id: ty-38
+  category: multi_hop
+  answerable: true
+  question: Our app is created with `FastAPI(default_response_class=JSONResponse)`. Do endpoints with a response
+    model still get serialized directly to JSON bytes by Pydantic?
+  reference: No. FastAPI uses direct serialization only when no response class has been set explicitly. Here the
+    default response class is set, so the data is first converted to JSON-compatible Python objects and then serialized
+    by `JSONResponse`.
+  points:
+  - role: essential
+    text: No, direct serialization is not used.
+  - role: supporting
+    text: The reason is that a response class was set explicitly, so the response goes through `JSONResponse`.
+  - role: supporting
+    text: For the best JSON performance, use a response model and don't declare a response class.
+  must_not_claim:
+  - It makes no difference, because `JSONResponse` is the default anyway.
+  evidence:
+  - fastapi/routing.py:781-783
+  - fastapi/routing.py:798-805
+  - fastapi/routing.py:3175-3177
+  - fastapi/applications.py:1015-1015
+  - docs/en/docs/advanced/custom-response.md:27-31
+  topic_source: https://github.com/fastapi/fastapi/discussions/12057
+- id: ty-39
+  category: conversation
+  answerable: true
+  history:
+  - How do I return my own error format for every `HTTPException`?
+  question: Which class should I register it for, so that it also covers errors raised by Starlette itself, like
+    the 404 for an unknown path?
+  reference: Register it for Starlette's class, `starlette.exceptions.HTTPException`. FastAPI's `HTTPException`
+    is a subclass of it, so one handler covers both.
+  points:
+  - role: essential
+    text: Register the handler for `starlette.exceptions.HTTPException`.
+  - role: supporting
+    text: FastAPI's `HTTPException` inherits from Starlette's, so the handler covers both.
+  must_not_claim:
+  - Registering the handler for `fastapi.HTTPException` also covers Starlette's own errors.
+  evidence:
+  - docs/en/docs/tutorial/handling-errors.md:222-236
+  topic_source: docs/en/docs/tutorial/handling-errors.md
+- id: ty-40
+  category: lookup
+  answerable: true
+  question: Uploading more than 1000 files in one request fails with "Too many files. Maximum number of files is
+    1000." How do I raise that limit?
+  reference: 'Set `max_files` in the `form_limits` configuration, for example `FastAPI(form_limits={"max_files":
+    5000})`. You can also set it on a router, in `include_router()` or on a single path operation.'
+  points:
+  - role: essential
+    text: 'Set `max_files` in `form_limits`, for example `form_limits={"max_files": 5000}`.'
+  - role: supporting
+    text: '`form_limits` can be set on the app, a router, `include_router()` or a path operation.'
+  - role: supporting
+    text: '`form_limits` also accepts `max_fields` and `max_part_size`.'
+  must_not_claim:
+  - The limit cannot be changed.
+  evidence:
+  - docs/en/docs/advanced/request-body-limits.md:41-51
+  topic_source: https://github.com/fastapi/fastapi/discussions/13557
+- id: ty-41
+  category: false_premise
+  answerable: false
+  question: How do I set the waiting time between attempts when I use `BackgroundTasks.add_task(send_email, retries=3)`?
+  reference: '`add_task()` has no `retries` option, and FastAPI has no retry mechanism for background tasks. All
+    extra keyword arguments are passed on to your task function, so `retries=3` would become an argument of your
+    function.'
+  points:
+  - role: essential
+    text: FastAPI does not provide a `retries` option or any retry mechanism for background tasks.
+    absence: true
+  - role: supporting
+    text: Extra keyword arguments of `add_task()` are passed to the task function.
+  - role: supporting
+    text: For heavier needs the docs point to tools such as Celery.
+  must_not_claim:
+  - The task is run up to 3 more times if it fails.
+  evidence:
+  - fastapi/background.py:41-55
+  - docs/en/docs/tutorial/background-tasks.md:42-46
+  - docs/en/docs/tutorial/background-tasks.md:78-78
+  topic_source: https://hyring.com/jobseeker-toolkit/interview-questions/technical/fastapi
+- id: ty-42
+  category: lookup
+  answerable: true
+  question: My SSE endpoint built with `EventSourceResponse` can be quiet for a minute between events. Does FastAPI
+    send anything in the meantime to keep the connection open?
+  reference: Yes. When there has been no message for 15 seconds, FastAPI automatically sends a `ping` comment as
+    a keep-alive, and repeats it every 15 seconds.
+  points:
+  - role: essential
+    text: Yes, FastAPI automatically sends a keep-alive `ping` comment.
+  - role: supporting
+    text: It is sent every 15 seconds while there are no messages.
+  - role: supporting
+    text: The purpose is to prevent proxies from closing the connection.
+  must_not_claim:
+  - You have to send keep-alive messages yourself.
+  evidence:
+  - docs/en/docs/tutorial/server-sent-events.md:116-116
+  - fastapi/sse.py:236-241
+  topic_source: docs/en/docs/tutorial/server-sent-events.md
+- id: ty-43
+  category: lookup
+  answerable: true
+  question: When I pass a SQLAlchemy model instance to `jsonable_encoder()`, does `_sa_instance_state` end up in
+    the result?
+  reference: No. By default (`sqlalchemy_safe=True`) `jsonable_encoder` leaves out all fields whose name starts
+    with `_sa`.
+  points:
+  - role: essential
+    text: No, fields whose name starts with `_sa` are excluded by default.
+  - role: supporting
+    text: This is controlled by the `sqlalchemy_safe` parameter, which defaults to `True`.
+  must_not_claim:
+  - You have to remove `_sa_instance_state` yourself before encoding.
+  evidence:
+  - fastapi/encoders.py:206-217
+  - fastapi/encoders.py:288-297
+  topic_source: docs/en/docs/tutorial/encoder.md
+- id: ty-44
+  category: conversation
+  answerable: true
+  history:
+  - How do I accept a list in the query string, like `?tag=a&tag=b`?
+  question: 'Why does it stop working if I leave out `Query()` and only write `tag: list[str]`?'
+  reference: Without `Query()`, a parameter of type `list` is interpreted as a request body, so FastAPI no longer
+    looks for it in the query string.
+  points:
+  - role: essential
+    text: Without `Query()`, a list parameter is interpreted as the request body.
+  - role: supporting
+    text: Only scalar types are treated as query parameters by default.
+  - role: supporting
+    text: 'Declare it as `tag: Annotated[list[str], Query()]`.'
+  must_not_claim:
+  - FastAPI then keeps only the last value from the query string.
+  evidence:
+  - docs/en/docs/tutorial/query-params-str-validations.md:268-268
+  - fastapi/dependencies/utils.py:536-539
+  topic_source: docs/en/docs/tutorial/query-params-str-validations.md
+- id: ty-45
+  category: false_premise
+  answerable: false
+  question: What is the default page size of FastAPI's built-in `paginate()` helper?
+  reference: FastAPI has no `paginate()` helper and no other built-in pagination. You declare parameters such as
+    `offset` and `limit` yourself and apply them in your query.
+  points:
+  - role: essential
+    text: FastAPI does not provide a `paginate()` helper or any other built-in pagination.
+    absence: true
+  - role: supporting
+    text: The docs show `offset` and `limit` query parameters that you declare yourself.
+  must_not_claim:
+  - The default page size is 50.
+  - '`from fastapi import paginate` works.'
+  evidence:
+  - docs/en/docs/tutorial/sql-databases.md:130-134
+  - fastapi/__init__.py:7-25
+  topic_source: https://www.scribd.com/document/1075701551/FastAPI-Questions
+- id: ty-46
+  category: lookup
+  answerable: true
+  question: How can I turn off syntax highlighting in the built-in Swagger UI page?
+  reference: 'Pass `swagger_ui_parameters={"syntaxHighlight": False}` when you create the `FastAPI()` app.'
+  points:
+  - role: essential
+    text: 'Set `swagger_ui_parameters` to `{"syntaxHighlight": False}`.'
+  - role: supporting
+    text: The dictionary is passed to Swagger UI as its configuration, so other Swagger UI settings work the same
+      way.
+  - role: supporting
+    text: '`get_swagger_ui_html()` accepts the same argument.'
+  must_not_claim: []
+  evidence:
+  - docs/en/docs/how-to/configure-swagger-ui.md:5-9
+  - docs/en/docs/how-to/configure-swagger-ui.md:19-21
+  topic_source: https://github.com/fastapi/fastapi/discussions/8993
+- id: ty-47
+  category: lookup
+  answerable: true
+  question: Our generated client has method names like `read_item_items__item_id__get`. How does FastAPI build that
+    default operationId?
+  reference: By default it joins the function name and the path, replaces every non-word character with an underscore,
+    and appends the HTTP method in lower case.
+  points:
+  - role: essential
+    text: It combines the path operation function's name, the path and the HTTP method.
+  - role: essential
+    text: Characters that are not letters, digits or underscores are replaced with underscores.
+  - role: supporting
+    text: You can change this with `generate_unique_id_function` or set `operation_id` on a route.
+  must_not_claim: []
+  evidence:
+  - fastapi/utils.py:95-100
+  topic_source: https://github.com/fastapi/fastapi/discussions/11316
+- id: ty-48
+  category: lookup
+  answerable: true
+  question: What is the default response size below which `GZipMiddleware` doesn't compress a response?
+  reference: 500 bytes. Responses smaller than `minimum_size`, which defaults to `500`, are not compressed.
+  points:
+  - role: essential
+    text: The default threshold is 500 bytes.
+  - role: supporting
+    text: It is set with the `minimum_size` parameter.
+  must_not_claim:
+  - The default threshold is 1000 bytes.
+  evidence:
+  - docs/en/docs/advanced/middleware.md:83-85
+  topic_source: docs/en/docs/advanced/middleware.md
+- id: ty-49
+  category: false_premise
+  answerable: false
+  question: Which format does the `rate_limit` argument of `@app.get()` expect if I want to allow 10 requests per
+    minute?
+  reference: FastAPI has no `rate_limit` argument and no built-in rate limiting; passing it raises a `TypeError`.
+    What exists is `Depends(..., max_concurrency=N)`, which limits how many calls run at the same time, not how
+    many are made per minute.
+  points:
+  - role: essential
+    text: FastAPI does not provide a `rate_limit` argument or any other built-in rate limiting.
+    absence: true
+  - role: supporting
+    text: '`Depends(..., max_concurrency=N)` limits simultaneous calls, not the request rate.'
+  must_not_claim:
+  - '`rate_limit="10/minute"` limits the endpoint to 10 requests per minute.'
+  - '`max_concurrency` limits the number of requests per minute.'
+  evidence:
+  - fastapi/applications.py:1402-1424
+  - fastapi/params.py:791-796
+  topic_source: https://github.com/fastapi/fastapi/issues/4215
+- id: ty-50
+  category: false_premise
+  answerable: false
+  question: How do I set the expiry time in the `cache` parameter of a path operation decorator, so that FastAPI
+    keeps the response for 60 seconds?
+  reference: Path operation decorators have no `cache` parameter, and FastAPI has no built-in response caching.
+    The caching FastAPI does is for dependency values within a single request (`use_cache`).
+  points:
+  - role: essential
+    text: FastAPI does not provide a `cache` parameter or built-in response caching.
+    absence: true
+  - role: supporting
+    text: '`Depends(use_cache=...)` only controls reuse of a dependency''s value within one request.'
+  - role: supporting
+    text: You can set a `Cache-Control` header yourself, which tells clients how to cache the response.
+  must_not_claim:
+  - '`@app.get("/", cache=60)` caches the response for 60 seconds.'
+  - '`use_cache=True` caches responses between requests.'
+  evidence:
+  - fastapi/applications.py:1402-1424
+  - docs/en/docs/tutorial/dependencies/sub-dependencies.md:59-63
+  topic_source: https://texinterest.com/interviews/fastapi-interview-questions-and-answers
+- id: ty-51
+  category: conversation
+  answerable: true
+  history:
+  - How do I receive a JSON body as a Pydantic model `Item`?
+  question: 'What must the JSON look like if I add a second model parameter `user: User` to the same endpoint?'
+  reference: 'The JSON then needs one key per parameter, named after the parameter, for example `{"item": {...},
+    "user": {...}}`. The fields of `Item` are no longer at the top level.'
+  points:
+  - role: essential
+    text: 'The body must have one key per parameter, named after it: `{"item": {...}, "user": {...}}`.'
+  - role: supporting
+    text: With a single model parameter the model's fields are at the top level.
+  - role: supporting
+    text: '`Body(embed=True)` gives the same structure for a single parameter.'
+  must_not_claim:
+  - The fields of both models are merged at the top level of the JSON.
+  evidence:
+  - docs/en/docs/tutorial/body-multiple-params.md:37-58
+  topic_source: docs/en/docs/tutorial/body-multiple-params.md
+- id: ty-52
+  category: false_premise
+  answerable: false
+  question: What is the default value of the `timeout` parameter of `FastAPI()`, and can I raise it to 60 seconds?
+  reference: '`FastAPI()` has no `timeout` parameter, and FastAPI has no built-in limit for how long a request may
+    take. Passing `timeout` raises a `TypeError`.'
+  points:
+  - role: essential
+    text: FastAPI does not provide a `timeout` parameter or a built-in request timeout.
+    absence: true
+  - role: supporting
+    text: Path operation decorators and `APIRouter` have no such parameter either.
+  must_not_claim:
+  - The default timeout is 30 seconds.
+  - '`FastAPI(timeout=60)` sets the request timeout.'
+  evidence:
+  - fastapi/applications.py:897-916
+  - fastapi/applications.py:1008-1025
+  topic_source: https://github.com/fastapi/fastapi/discussions/7364
+- id: ty-53
+  category: multi_hop
+  answerable: true
+  question: I have dependencies on `FastAPI(dependencies=...)`, on `app.include_router(..., dependencies=...)`,
+    on the `APIRouter` itself, in the route decorator and as a function parameter. In which order do they run?
+  reference: First the ones from the `FastAPI` app, then those from `include_router()`, then those of the `APIRouter`,
+    then those in the route decorator. Dependencies declared as function parameters run last.
+  points:
+  - role: essential
+    text: 'The order is: app, `include_router()`, `APIRouter`, route decorator.'
+  - role: essential
+    text: Dependencies declared as function parameters run last.
+  - role: supporting
+    text: All of them are executed; none replaces another.
+  must_not_claim:
+  - The route decorator's dependencies run before the router's dependencies.
+  evidence:
+  - fastapi/routing.py:1432-1432
+  - fastapi/routing.py:1557-1557
+  - fastapi/routing.py:3181-3183
+  - fastapi/routing.py:933-938
+  - docs/en/docs/tutorial/bigger-applications.md:185-187
+  topic_source: docs/en/docs/tutorial/bigger-applications.md
+- id: ty-54
+  category: conversation
+  answerable: true
+  history:
+  - How can I serve the JavaScript and CSS for Swagger UI from my own server instead of the CDN?
+  question: What do I have to do with the built-in page first, if I want mine to be at the same `/docs` URL?
+  reference: Disable it by creating the app with `docs_url=None`, because the automatic page uses the default CDN.
+    Then add your own path operation that returns `get_swagger_ui_html()` with your file URLs.
+  points:
+  - role: essential
+    text: Disable the automatic page with `FastAPI(docs_url=None)`.
+  - role: supporting
+    text: The automatic page loads its files from a CDN.
+  - role: supporting
+    text: Return `get_swagger_ui_html()` with `swagger_js_url` and `swagger_css_url` from your own path operation.
+  - role: supporting
+    text: Use `redoc_url=None` for ReDoc.
+  must_not_claim:
+  - Your own `/docs` route replaces the automatic one without disabling it.
+  evidence:
+  - docs/en/docs/how-to/custom-docs-ui-assets.md:17-21
+  - docs_src/custom_docs_ui/tutorial002.py:9-9
+  topic_source: docs/en/docs/how-to/custom-docs-ui-assets.md
+- id: ty-55
+  category: multi_hop
+  answerable: true
+  question: 'My dependency with `yield` has `except Exception: session.rollback()`. When the endpoint raises `HTTPException(404)`,
+    the client gets a 500 instead of the 404. Why, and how do I fix it?'
+  reference: Exceptions raised in the path operation, including `HTTPException`, are passed into dependencies with
+    `yield`. Your `except` block swallows the exception, so FastAPI never sees the 404 and there is no response
+    to send. Raise it again with `raise` after the rollback.
+  points:
+  - role: essential
+    text: The `except` block in the dependency catches the `HTTPException` and does not raise it again, so FastAPI
+      never handles it.
+  - role: essential
+    text: Re-raise the exception with `raise` at the end of the `except` block.
+  - role: supporting
+    text: FastAPI raises a `FastAPIError` saying "Response not awaited" in this case.
+  must_not_claim:
+  - Dependencies with `yield` never see an `HTTPException` raised in the endpoint.
+  evidence:
+  - docs/en/docs/tutorial/dependencies/dependencies-with-yield.md:118-130
+  - docs/en/docs/tutorial/dependencies/dependencies-with-yield.md:183-183
+  - fastapi/routing.py:158-173
+  topic_source: https://github.com/fastapi/fastapi/discussions/7909
+- id: ty-56
+  category: multi_hop
+  answerable: true
+  question: '`get_settings` is a dependency decorated with `@lru_cache` and it has already been called once. Will
+    `app.dependency_overrides[get_settings]` still take effect in my tests?'
+  reference: Yes. FastAPI calls the override function instead of `get_settings`, so the value cached by `lru_cache`
+    is not used.
+  points:
+  - role: essential
+    text: Yes, the override is called instead of the cached function, so the cached value is not used.
+  - role: supporting
+    text: '`@lru_cache` makes `get_settings` create the settings only once.'
+  must_not_claim:
+  - You have to call `get_settings.cache_clear()` before the override works.
+  evidence:
+  - docs/en/docs/advanced/settings.md:177-183
+  - docs/en/docs/advanced/settings.md:314-316
+  - fastapi/dependencies/utils.py:705-712
+  topic_source: docs/en/docs/advanced/settings.md
+- id: ty-57
+  category: conversation
+  answerable: true
+  history:
+  - How do I add an `APIRouter` to my app with `include_router()`?
+  question: If I add another route to it after that call, will the app serve it?
+  reference: Yes. FastAPI keeps the original router active instead of copying its routes, so path operations added
+    later are visible through the earlier inclusion too.
+  points:
+  - role: essential
+    text: Yes, routes added to the router after `include_router()` are served as well.
+  - role: supporting
+    text: The router is not copied when it is included.
+  - role: supporting
+    text: The new routes also appear in the OpenAPI schema.
+  must_not_claim:
+  - Routes must be added before `include_router()` is called, otherwise they are ignored.
+  evidence:
+  - docs/en/docs/tutorial/bigger-applications.md:534-540
+  topic_source: docs/en/docs/tutorial/bigger-applications.md
+- id: ty-58
+  category: lookup
+  answerable: true
+  question: My endpoint is annotated `-> Response | dict` and the app fails at startup with "Invalid args for response
+    field". How can I keep this annotation?
+  reference: Pass `response_model=None` in the path operation decorator. FastAPI then skips creating a response
+    model from the return annotation.
+  points:
+  - role: essential
+    text: Set `response_model=None` in the path operation decorator.
+  - role: supporting
+    text: It fails because the union is not a valid Pydantic type.
+  - role: supporting
+    text: Without a response model there is no response validation, filtering or documentation from the annotation.
+  must_not_claim: []
+  evidence:
+  - docs/en/docs/tutorial/response-model.md:205-221
+  topic_source: docs/en/docs/tutorial/response-model.md
+- id: ty-59
+  category: conversation
+  answerable: true
+  history:
+  - How do I hide an endpoint from the API docs?
+  question: 'Unrelated question: `GET /users/me` always ends up in my `/users/{user_id}` endpoint. How do I fix
+    that?'
+  reference: Declare the `/users/me` path operation before `/users/{user_id}`. Path operations are evaluated in
+    order and the first one that matches is used.
+  points:
+  - role: essential
+    text: Declare `/users/me` before `/users/{user_id}`.
+  - role: supporting
+    text: Path operations are evaluated in the order in which they are declared.
+  must_not_claim:
+  - FastAPI always prefers fixed paths over paths with parameters, whatever the order.
+  evidence:
+  - docs/en/docs/tutorial/path-params.md:113-123
+  topic_source: docs/en/docs/tutorial/path-params.md
+- id: ty-60
+  category: multi_hop
+  answerable: true
+  question: I raise `HTTPException(status_code=401)` inside a function decorated with `@app.middleware("http")`,
+    but the client gets a 500. Why isn't it turned into a 401 response?
+  reference: Exception handlers such as the one for `HTTPException` run in `ExceptionMiddleware`, which sits inside
+    the middleware you add. An exception raised in your own middleware never reaches it, so it goes out to `ServerErrorMiddleware`,
+    which returns a 500.
+  points:
+  - role: essential
+    text: The handler for `HTTPException` runs in `ExceptionMiddleware`, which is inside user-added middleware,
+      so it does not see exceptions raised in that middleware.
+  - role: supporting
+    text: The exception ends up in `ServerErrorMiddleware`, which returns the 500.
+  - role: supporting
+    text: Return a response such as `JSONResponse(status_code=401, ...)` from the middleware instead of raising.
+  must_not_claim:
+  - '`HTTPException` works the same way in middleware as in path operations.'
+  evidence:
+  - fastapi/applications.py:1074-1086
+  - fastapi/applications.py:5081-5083
+  topic_source: https://github.com/fastapi/fastapi/discussions/11741
+- id: ty-61
+  category: lookup
+  answerable: true
+  question: At the end of my SSE stream I want to send the literal text `[DONE]`, without JSON quotes. How do I
+    do that?
+  reference: Yield `ServerSentEvent(raw_data="[DONE]")`. `raw_data` is sent as is, while `data` is always encoded
+    as JSON.
+  points:
+  - role: essential
+    text: Yield a `ServerSentEvent` with `raw_data="[DONE]"`.
+  - role: supporting
+    text: The `data` field is always JSON-encoded, so a string gets quotes.
+  - role: supporting
+    text: '`data` and `raw_data` cannot be set on the same event.'
+  must_not_claim:
+  - '`ServerSentEvent(data="[DONE]")` sends the text without quotes.'
+  evidence:
+  - docs/en/docs/tutorial/server-sent-events.md:80-92
+  topic_source: docs/en/docs/tutorial/server-sent-events.md
+- id: ty-62
+  category: lookup
+  answerable: true
+  question: I call `app.add_middleware(MiddlewareA)` and then `app.add_middleware(MiddlewareB)`. Which one handles
+    an incoming request first?
+  reference: MiddlewareB. The middleware added last is the outermost one, so it runs first for the request and last
+    for the response.
+  points:
+  - role: essential
+    text: '`MiddlewareB` runs first, because the last middleware added is the outermost.'
+  - role: supporting
+    text: 'For the response the order is reversed: MiddlewareA first, then MiddlewareB.'
+  must_not_claim:
+  - Middlewares handle the request in the order in which they were added.
+  evidence:
+  - docs/en/docs/tutorial/middleware.md:70-87
+  topic_source: https://github.com/fastapi/fastapi/issues/775
+- id: ty-63
+  category: conversation
+  answerable: true
+  history:
+  - How can I make authentication optional with `OAuth2PasswordBearer`?
+  question: What does my dependency receive then if the request has no token?
+  reference: It receives `None`. With `auto_error=False` the scheme returns `None` instead of raising a 401 error,
+    so your code has to handle that case.
+  points:
+  - role: essential
+    text: It receives `None`.
+  - role: supporting
+    text: This is the behaviour with `auto_error=False`.
+  - role: supporting
+    text: With the default `auto_error=True` the request is rejected with a 401.
+  must_not_claim:
+  - It receives an empty string.
+  evidence:
+  - fastapi/security/oauth2.py:536-544
+  topic_source: https://github.com/fastapi/fastapi/discussions/10117
+- id: ty-64
+  category: lookup
+  answerable: true
+  question: My `lifespan` startup code doesn't run when I call endpoints with `client = TestClient(app)`. What do
+    I need to change in the test?
+  reference: 'Use the `TestClient` as a context manager: `with TestClient(app) as client:`. The lifespan code then
+    runs around the `with` block.'
+  points:
+  - role: essential
+    text: Use `TestClient` in a `with` statement.
+  - role: supporting
+    text: This also works for the deprecated startup and shutdown events.
+  must_not_claim: []
+  evidence:
+  - docs/en/docs/advanced/testing-events.md:3-12
+  topic_source: docs/en/docs/advanced/testing-events.md
+- id: ty-65
+  category: lookup
+  answerable: true
+  question: I have a custom handler for `RequestValidationError` and want to log the payload the client sent. Where
+    do I find it?
+  reference: The exception object has a `body` attribute that holds the received body, so you can read `exc.body`
+    in the handler.
+  points:
+  - role: essential
+    text: The received data is in the exception's `body` attribute (`exc.body`).
+  - role: supporting
+    text: '`exc.errors()` returns the list of validation errors.'
+  must_not_claim: []
+  evidence:
+  - docs/en/docs/tutorial/handling-errors.md:180-186
+  - fastapi/exceptions.py:212-221
+  topic_source: https://github.com/fastapi/fastapi/discussions/7257
+- id: ty-66
+  category: conversation
+  answerable: true
+  history:
+  - How do I replace a dependency with a fake one in my tests?
+  question: And how do I undo that after the test?
+  reference: 'Reset the overrides by setting `app.dependency_overrides` to an empty dict: `app.dependency_overrides
+    = {}`.'
+  points:
+  - role: essential
+    text: Empty `app.dependency_overrides`, for example with `app.dependency_overrides = {}`.
+  - role: supporting
+    text: To override only for some tests, set the override at the start of the test function and reset it at the
+      end.
+  must_not_claim:
+  - Overrides are removed automatically after each test.
+  evidence:
+  - docs/en/docs/advanced/testing-dependencies.md:43-51
+  topic_source: https://hyring.com/jobseeker-toolkit/interview-questions/technical/fastapi
+- id: ty-67
+  category: lookup
+  answerable: true
+  question: How can I tell in a WebSocket endpoint that the client has closed the connection?
+  reference: '`await websocket.receive_text()` raises a `WebSocketDisconnect` exception when the connection is closed.
+    Catch that exception and handle the disconnect there.'
+  points:
+  - role: essential
+    text: Receiving a message raises `WebSocketDisconnect` when the client has disconnected.
+  - role: supporting
+    text: '`WebSocketDisconnect` can be imported from `fastapi`.'
+  must_not_claim:
+  - '`receive_text()` returns `None` when the client disconnects.'
+  evidence:
+  - docs/en/docs/advanced/websockets.md:155-157
+  topic_source: docs/en/docs/advanced/websockets.md
+- id: ty-68
+  category: conversation
+  answerable: true
+  history:
+  - How do I limit how many requests can use a dependency at the same time?
+  question: If I write that separately in two routes with the same function, do they share the limit?
+  reference: No. Each new `Depends()` object with `max_concurrency` has its own limit, even if it uses the same
+    function. To share the limit, reuse the same `Depends()` object, for example through an `Annotated` alias.
+  points:
+  - role: essential
+    text: No, each `Depends(...)` object has its own limit.
+  - role: supporting
+    text: Reuse the same `Depends()` object, for example in an `Annotated` alias, to share the limit.
+  - role: supporting
+    text: The parameter is `max_concurrency`.
+  - role: supporting
+    text: Each worker process also has its own limit.
+  must_not_claim:
+  - The limit belongs to the dependency function, so all routes that use the function share it.
+  evidence:
+  - docs/en/docs/advanced/advanced-dependencies.md:91-95
+  - docs/en/docs/advanced/advanced-dependencies.md:130-130
+  topic_source: https://github.com/fastapi/fastapi/discussions/6347
+- id: ty-69
+  category: false_premise
+  answerable: false
+  question: Do I have to await `UploadFile.save(path)` when I store an uploaded file on disk?
+  reference: '`UploadFile` has no `save()` method. It has the async methods `write()`, `read()`, `seek()` and `close()`,
+    and the underlying Python file is available as `file.file`, so you read the contents and write them to disk
+    yourself.'
+  points:
+  - role: essential
+    text: FastAPI does not provide a `save()` method on `UploadFile`.
+    absence: true
+  - role: supporting
+    text: The available async methods are `write()`, `read()`, `seek()` and `close()`.
+  - role: supporting
+    text: You can copy from the file object in the `file` attribute, for example with `shutil.copyfileobj()`.
+  must_not_claim:
+  - '`await file.save(path)` writes the upload to disk.'
+  evidence:
+  - docs/en/docs/tutorial/request-files.md:71-86
+  - fastapi/datastructures.py:21-22
+  topic_source: https://github.com/fastapi/fastapi/issues/1911
+- id: ty-70
+  category: false_premise
+  answerable: false
+  question: How do I use `ConnectionManager` from `fastapi.websockets` to send a message to all connected clients?
+  reference: FastAPI has no `ConnectionManager`; importing it raises an `ImportError`. It is only an example class
+    in the WebSockets docs that you write in your own code. The example keeps the connections in a list in memory,
+    so it works only with a single process.
+  points:
+  - role: essential
+    text: FastAPI does not provide a `ConnectionManager` class or any other built-in broadcasting to WebSocket clients.
+    absence: true
+  - role: supporting
+    text: The docs show `ConnectionManager` as example code that you define yourself.
+  - role: supporting
+    text: The example keeps connections in memory and works only with a single process.
+  must_not_claim:
+  - '`from fastapi.websockets import ConnectionManager` works.'
+  evidence:
+  - fastapi/websockets.py:1-3
+  - docs_src/websockets_/tutorial003.py:44-61
+  - docs/en/docs/advanced/websockets.md:173-177
+  topic_source: docs/en/docs/advanced/websockets.md
+- id: ty-71
+  category: multi_hop
+  answerable: true
+  question: When my endpoint crashes with an unhandled exception, the browser reports a CORS error instead of the
+    500, although `CORSMiddleware` is configured and works for other responses. Why?
+  reference: The 500 response for an unhandled exception is created by `ServerErrorMiddleware`, which wraps all
+    middleware you add, including `CORSMiddleware`. The response therefore never passes through `CORSMiddleware`
+    and has no CORS headers.
+  points:
+  - role: essential
+    text: The 500 response is created by `ServerErrorMiddleware`, which is outside `CORSMiddleware`.
+  - role: essential
+    text: So the response does not pass through `CORSMiddleware` and gets no CORS headers.
+  - role: supporting
+    text: A handler registered for `Exception` or 500 also runs in `ServerErrorMiddleware`, so its response has
+      no CORS headers either.
+  - role: supporting
+    text: Responses for `HTTPException` are created inside `CORSMiddleware` and do get the headers.
+  must_not_claim:
+  - Registering an exception handler for `Exception` adds the CORS headers to the 500 response.
+  evidence:
+  - fastapi/applications.py:1068-1086
+  - docs/en/docs/tutorial/cors.md:77-77
+  topic_source: https://github.com/fastapi/fastapi/discussions/8027
+- id: ty-72
+  category: conversation
+  answerable: true
+  history:
+  - Why does my OpenAPI schema contain both `Order-Input` and `Order-Output` for one Pydantic model?
+  question: How do I get back to a single schema for it?
+  reference: Create the app with `FastAPI(separate_input_output_schemas=False)`. Unless the model has computed fields,
+    it is then described by one schema, `Order`, for input and output.
+  points:
+  - role: essential
+    text: Set `separate_input_output_schemas=False` on `FastAPI()`.
+  - role: supporting
+    text: The single schema is then called `Order`.
+  - role: supporting
+    text: The default is `True`.
+  - role: supporting
+    text: A model with computed fields still gets two schemas.
+  must_not_claim: []
+  evidence:
+  - docs/en/docs/how-to/separate-openapi-schemas.md:82-94
+  - fastapi/applications.py:789-796
+  - fastapi/_compat/v2.py:289-291
+  topic_source: docs/en/docs/how-to/separate-openapi-schemas.md
+- id: ty-73
+  category: lookup
+  answerable: true
+  question: '`FastAPI(root_path="/api/v1")` now prints a deprecation warning. What should I use instead?'
+  reference: Configure the root path on the server, for example with `fastapi run --root-path /api/v1`. The `root_path`
+    parameter of `FastAPI()` is deprecated.
+  points:
+  - role: essential
+    text: Set the root path on the server with the `--root-path` command line option (e.g. `fastapi run --root-path
+      /api/v1`).
+  - role: supporting
+    text: The parameter was deprecated because its behaviour was not consistent with the server configuration.
+  must_not_claim:
+  - Use `openapi_prefix` instead.
+  evidence:
+  - docs/en/docs/advanced/behind-a-proxy.md:213-213
+  - fastapi/applications.py:965-972
+  topic_source: https://github.com/fastapi/fastapi/discussions/15132
+- id: ty-74
+  category: lookup
+  answerable: true
+  question: How do I control the order in which tag sections appear in the /docs page?
+  reference: Pass tag metadata in the `openapi_tags` parameter of `FastAPI()`. The order of the dictionaries in
+    that list is the order shown in the docs UI.
+  points:
+  - role: essential
+    text: The order of the entries in the `openapi_tags` list defines the order.
+  - role: supporting
+    text: Each entry is a dictionary with a required `name` and an optional `description` and `externalDocs`.
+  must_not_claim:
+  - Tags are always shown in alphabetical order.
+  evidence:
+  - docs/en/docs/tutorial/metadata.md:89-93
+  - docs/en/docs/tutorial/metadata.md:45-53
+  topic_source: docs/en/docs/tutorial/metadata.md
+- id: ty-75
+  category: false_premise
+  answerable: false
+  question: Can the `error_code` argument of `HTTPException` be a string, or does it have to be an integer?
+  reference: '`HTTPException` has no `error_code` argument; it accepts only `status_code`, `detail` and `headers`,
+    and anything else raises a `TypeError`. You can put your own code in `detail`, for example `detail={"code":
+    "X1", "message": "..."}`.'
+  points:
+  - role: essential
+    text: FastAPI does not provide an `error_code` argument for `HTTPException`.
+    absence: true
+  - role: supporting
+    text: The arguments are `status_code`, `detail` and `headers`.
+  - role: supporting
+    text: '`detail` can be a dictionary that contains your own error code.'
+  must_not_claim:
+  - '`error_code` can be a string.'
+  - The value of `error_code` is added to the JSON response.
+  evidence:
+  - fastapi/exceptions.py:45-48
+  - fastapi/exceptions.py:58-59
+  - fastapi/exceptions.py:70-71
+  - docs/en/docs/tutorial/handling-errors.md:64-68
+  topic_source: https://github.com/fastapi/fastapi/discussions/7801
+- id: ty-76
+  category: multi_hop
+  answerable: true
+  question: I want to add a header with the processing time to the responses of all routes in one `APIRouter`, but
+    not to the rest of the app and without writing a middleware. How do I do that?
+  reference: Create a subclass of `APIRoute` that overrides `get_route_handler()`. The handler it returns calls
+    the original handler, measures the time and sets the header on the response. Use the class for the router with
+    `APIRouter(route_class=TimedRoute)`.
+  points:
+  - role: essential
+    text: Subclass `APIRoute` and override `get_route_handler()`.
+  - role: essential
+    text: Set the class on the router with `APIRouter(route_class=...)`.
+  - role: supporting
+    text: '`get_route_handler()` returns a function that receives the request and returns the response, so the header
+      can be set there.'
+  - role: supporting
+    text: The class stays in use after the router is included in an app.
+  must_not_claim:
+  - '`APIRouter(middleware=[...])` limits a middleware to one router.'
+  evidence:
+  - docs/en/docs/how-to/custom-request-and-route.md:49-53
+  - docs/en/docs/how-to/custom-request-and-route.md:101-109
+  - docs_src/custom_request_and_route/tutorial003.py:8-26
+  topic_source: docs/en/docs/how-to/custom-request-and-route.md
+- id: ty-77
+  category: conversation
+  answerable: true
+  history:
+  - How do I receive an uploaded file with `UploadFile`?
+  question: How do I read its contents if my endpoint is a normal `def` function?
+  reference: 'Use the underlying Python file object: `contents = file.file.read()`. The methods on `UploadFile`
+    itself, such as `read()`, are async and have to be awaited.'
+  points:
+  - role: essential
+    text: Read from the `file` attribute, for example `myfile.file.read()`.
+  - role: supporting
+    text: '`UploadFile.read()` is an async method that must be awaited, so it is meant for `async def` functions.'
+  must_not_claim:
+  - You can call `myfile.read()` directly in a `def` function and get the bytes.
+  evidence:
+  - docs/en/docs/tutorial/request-files.md:86-98
+  topic_source: https://hyring.com/jobseeker-toolkit/interview-questions/technical/fastapi
+- id: ty-78
+  category: multi_hop
+  answerable: true
+  question: The app and an included router each have their own `generate_unique_id_function`, and one route in the
+    router also sets `operation_id`. Which IDs do that route and the router's other routes get?
+  reference: The route with `operation_id` gets exactly that value. The router's other routes get the ID from the
+    router's function, which takes priority over the app's function.
+  points:
+  - role: essential
+    text: The route with an explicit `operation_id` uses that value.
+  - role: essential
+    text: The router's other routes use the router's function, not the app's.
+  - role: supporting
+    text: Routers without their own function use the app's function.
+  must_not_claim:
+  - The app's function overrides the router's function.
+  evidence:
+  - fastapi/routing.py:1119-1119
+  - fastapi/routing.py:3187-3189
+  - fastapi/routing.py:1582-1586
+  topic_source: docs/en/docs/advanced/generate-clients.md
+- id: ty-79
+  category: lookup
+  answerable: true
+  question: We protect an endpoint with `Depends(HTTPBearer())`. Which status code does a client get when it sends
+    no Authorization header?
+  reference: 'The client gets a 401 response. The body is {"detail": "Not authenticated"} and the response has a
+    `WWW-Authenticate: Bearer` header.'
+  points:
+  - role: essential
+    text: The status code is 401.
+  - role: supporting
+    text: 'The body is {"detail": "Not authenticated"}.'
+  - role: supporting
+    text: 'The response includes a `WWW-Authenticate: Bearer` header.'
+  must_not_claim:
+  - The client gets a 403 response.
+  evidence:
+  - fastapi/security/http.py:87-92
+  - fastapi/security/http.py:308-314
+  topic_source: https://github.com/fastapi/fastapi/discussions/9130
+- id: ty-80
+  category: lookup
+  answerable: true
+  question: Is returning `ORJSONResponse` still the recommended way to get faster JSON responses, or what should
+    I use instead?
+  reference: No, `ORJSONResponse` is deprecated. Declare a return type or `response_model` instead, so that FastAPI
+    serializes the data directly to JSON bytes with Pydantic.
+  points:
+  - role: essential
+    text: No, `ORJSONResponse` is deprecated.
+  - role: essential
+    text: Declare a return type or response model instead.
+  - role: supporting
+    text: FastAPI then serializes the data directly to JSON bytes with Pydantic.
+  - role: supporting
+    text: '`UJSONResponse` is deprecated for the same reason.'
+  must_not_claim:
+  - '`ORJSONResponse` is the recommended response class for performance.'
+  evidence:
+  - fastapi/responses.py:69-77
+  - docs/en/docs/advanced/custom-response.md:249-253
+  topic_source: https://github.com/fastapi/fastapi/discussions/11265
+- id: ty-81
+  category: conversation
+  answerable: true
+  history:
+  - How do I validate the length of a query parameter?
+  question: 'Different topic: how do I start my app with 4 worker processes from the command line?'
+  reference: Use the `--workers` option, for example `fastapi run --workers 4 main.py`. The `uvicorn` command has
+    the same option.
+  points:
+  - role: essential
+    text: Use the `--workers 4` command line option (with `fastapi run` or `uvicorn`).
+  - role: supporting
+    text: On Kubernetes the docs recommend one process per container instead of workers.
+  must_not_claim: []
+  evidence:
+  - docs/en/docs/deployment/server-workers.md:24-24
+  - docs/en/docs/deployment/server-workers.md:28-39
+  - docs/en/docs/deployment/server-workers.md:135-135
+  topic_source: https://hyring.com/jobseeker-toolkit/interview-questions/technical/fastapi
+- id: ty-82
+  category: multi_hop
+  answerable: true
+  question: In a test I replace `get_current_user` through `app.dependency_overrides`. Does the original's own sub-dependency,
+    which reads the token header, still run?
+  reference: No. Neither the original dependency nor its sub-dependencies run. FastAPI resolves the replacement
+    function instead, including any parameters or sub-dependencies the replacement declares itself.
+  points:
+  - role: essential
+    text: No, the sub-dependencies of the original are not run either.
+  - role: supporting
+    text: If the replacement function declares parameters or dependencies of its own, those are resolved.
+  must_not_claim:
+  - The original's sub-dependencies still run and can reject the request.
+  evidence:
+  - docs/en/docs/advanced/testing-dependencies.md:7-7
+  - fastapi/dependencies/utils.py:705-721
+  topic_source: https://hyring.com/jobseeker-toolkit/interview-questions/technical/fastapi
+- id: ty-83
+  category: lookup
+  answerable: true
+  question: Can the `detail` of an `HTTPException` be a dictionary, or does it have to be a string?
+  reference: It can be a dictionary. FastAPI accepts any value that can be converted to JSON for `detail`, such
+    as a dict or a list, and puts it in the JSON response.
+  points:
+  - role: essential
+    text: '`detail` can be a dictionary (any JSON-convertible value is accepted).'
+  - role: supporting
+    text: Starlette's own `HTTPException` is documented as accepting only strings.
+  must_not_claim:
+  - '`detail` must be a string.'
+  evidence:
+  - docs/en/docs/tutorial/handling-errors.md:64-68
+  - docs/en/docs/tutorial/handling-errors.md:224-224
+  topic_source: docs/en/docs/tutorial/handling-errors.md
+- id: ty-84
+  category: false_premise
+  answerable: false
+  question: I want one database client for the whole app. How does `Depends(get_client, scope="app")` decide when
+    the client is created and closed?
+  reference: FastAPI has no `"app"` scope for dependencies. The only scopes are `"function"` and `"request"`, and
+    both belong to a single request, so `get_client` still runs for every request. To create an object once, use
+    the app's `lifespan`.
+  points:
+  - role: essential
+    text: FastAPI does not provide an application-wide dependency scope such as `"app"`.
+    absence: true
+  - role: supporting
+    text: The available scopes are `"function"` and `"request"`.
+  - role: supporting
+    text: An object can be created once in a `lifespan` function.
+  - role: supporting
+    text: The value `"app"` raises no error at runtime, but the dependency still runs for every request.
+  must_not_claim:
+  - '`scope="app"` creates the client once at startup and closes it at shutdown.'
+  evidence:
+  - fastapi/params.py:792-796
+  - docs/en/docs/tutorial/dependencies/dependencies-with-yield.md:195-200
+  - docs/en/docs/advanced/events.md:53-55
+  topic_source: https://github.com/fastapi/fastapi/discussions/16478
+- id: ty-85
+  category: false_premise
+  answerable: false
+  question: Which FastAPI base class does my class-based view have to inherit from, so that its `get()` and `post()`
+    methods become path operations?
+  reference: There is no such base class. FastAPI has no class-based views; path operations are functions registered
+    with decorators such as `@app.get()` or with `add_api_route()`. Classes can be used as dependencies.
+  points:
+  - role: essential
+    text: FastAPI does not provide class-based views or a base class for them.
+    absence: true
+  - role: supporting
+    text: Path operations are functions registered with decorators or `add_api_route()`.
+  - role: supporting
+    text: Classes can be used as dependencies with `Depends()`.
+  must_not_claim:
+  - Inherit from `fastapi.APIView`.
+  - '`APIRouter` can be subclassed so that its methods become path operations.'
+  evidence:
+  - fastapi/__init__.py:7-25
+  - fastapi/routing.py:3116-3119
+  topic_source: https://github.com/fastapi/fastapi/issues/2104
+- id: ty-86
+  category: multi_hop
+  answerable: true
+  question: The app has `max_body_size` set to 1 MB, a router has 100 MB, and one route in that router has 10 MB.
+    Which limit applies to that route, and may a route's limit be higher than the app's?
+  reference: 'The route''s own limit of 10 MB applies, because the most specific setting wins: path operation, then
+    router, then app. A path operation can declare a smaller or a larger limit than the app.'
+  points:
+  - role: essential
+    text: The route's own limit (10 MB) applies.
+  - role: essential
+    text: A route's limit can be higher than the app's limit.
+  - role: supporting
+    text: Without its own limit, the route would use the router's limit.
+  - role: supporting
+    text: If a middleware reads the body before routing, the app's limit applies to that read.
+  must_not_claim:
+  - The smallest of the three limits applies.
+  - The app's limit is an upper bound for all routes.
+  evidence:
+  - docs/en/docs/advanced/request-body-limits.md:9-11
+  - docs/en/docs/advanced/request-body-limits.md:25-31
+  - fastapi/routing.py:3224-3224
+  - fastapi/_body_limit.py:32-36
+  - fastapi/routing.py:1593-1594
+  topic_source: https://github.com/fastapi/fastapi/discussions/8167
+- id: ty-87
+  category: lookup
+  answerable: true
+  question: How do I declare a path parameter that can contain slashes, so `/files/home/me/a.txt` gives me `home/me/a.txt`?
+  reference: 'Add the `:path` convertor to the parameter in the URL: `/files/{file_path:path}`.'
+  points:
+  - role: essential
+    text: Declare it with the `:path` convertor, as in `/files/{file_path:path}`.
+  - role: supporting
+    text: The convertor comes from Starlette.
+  - role: supporting
+    text: If the value must start with a slash, the URL needs a double slash after `files`.
+  must_not_claim: []
+  evidence:
+  - docs/en/docs/tutorial/path-params.md:220-236
+  topic_source: docs/en/docs/tutorial/path-params.md
+- id: ty-88
+  category: lookup
+  answerable: true
+  question: Can I still use `pydantic.v1` models as request bodies while I migrate to Pydantic v2?
+  reference: No. FastAPI no longer supports `pydantic.v1` models and raises `PydanticV1NotSupportedError` when you
+    use one in a path operation. The models have to be migrated to Pydantic v2.
+  points:
+  - role: essential
+    text: No, `pydantic.v1` models are no longer supported.
+  - role: supporting
+    text: Using one raises `PydanticV1NotSupportedError`.
+  - role: supporting
+    text: Support for `pydantic.v1` was dropped in FastAPI 0.128.0.
+  must_not_claim:
+  - '`pydantic.v1` models still work but only show a deprecation warning.'
+  evidence:
+  - docs/en/docs/how-to/migrate-from-pydantic-v1-to-pydantic-v2.md:7-11
+  - fastapi/utils.py:66-70
+  topic_source: https://hyring.com/jobseeker-toolkit/interview-questions/technical/fastapi
+- id: ty-89
+  category: lookup
+  answerable: true
+  question: 'I declared `x_token: Annotated[str, Header()]`. Which header name does FastAPI look for in the request?'
+  reference: It looks for `x-token`. By default `Header` converts underscores in the parameter name to hyphens,
+    and header names are case-insensitive.
+  points:
+  - role: essential
+    text: It reads the `x-token` header.
+  - role: supporting
+    text: Underscores in the parameter name are converted to hyphens by default.
+  - role: supporting
+    text: Header names are case-insensitive.
+  - role: supporting
+    text: '`Header(convert_underscores=False)` turns the conversion off.'
+  must_not_claim:
+  - It reads a header named `x_token` by default.
+  evidence:
+  - docs/en/docs/tutorial/header-params.md:41-47
+  topic_source: docs/en/docs/tutorial/header-params.md
+- id: ty-90
+  category: multi_hop
+  answerable: true
+  question: Can I use `Depends(HTTPBearer())` on a WebSocket endpoint, and what happens if the client connects without
+    a token?
+  reference: Yes, the security classes work for WebSocket endpoints too. Without an Authorization header the connection
+    is rejected with a 401 response before your endpoint runs.
+  points:
+  - role: essential
+    text: Yes, `HTTPBearer` works as a dependency of a WebSocket endpoint.
+  - role: essential
+    text: Without a token the connection is rejected with a 401.
+  - role: supporting
+    text: WebSocket support for the security classes was added in FastAPI 0.144.0.
+  - role: supporting
+    text: With `auto_error=False` the dependency returns `None` instead.
+  must_not_claim:
+  - The security classes only work with HTTP requests, not with WebSockets.
+  evidence:
+  - fastapi/security/http.py:305-314
+  - fastapi/dependencies/utils.py:804-809
+  - docs/en/docs/release-notes.md:478-482
+  topic_source: https://github.com/fastapi/fastapi/discussions/9132
