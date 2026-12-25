@@ -691,7 +691,7 @@ The names file is left out, so the merge is the whole deployment: no new archive
 1. Railway → `codegraph-demo`: the new deployments of `api` and `ui` are **Active**.
 2. `https://codegraph.autofiy.app/status` says `"state":"ready"` and names the release served before.
 3. The landing page, in a private window, says "Selected examples" and "66% were"; one opens, and so does one of its citations.
-4. Signed in, two questions (about one cent). "Does `FastAPI(workers=4)` start four processes?" must not treat `workers` as real. "Which functions call `solve_dependencies`?" gives a cited list.
+4. Signed in, two questions (about one cent). "What does `APIRouter(version="2")` do?" must say that there is no such parameter. "Which functions call `solve_dependencies`?" gives a cited list.
 5. The next morning, the nightly update is green in GitHub's Actions.
 
 **Roll back**
