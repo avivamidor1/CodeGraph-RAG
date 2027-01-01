@@ -19,6 +19,16 @@ Run every command with `uv run`, for example `uv run codegraph doctor`. `--help`
 | `codegraph ask "QUESTION"` $ | Answers a question and shows its citations, route, steps, cost and trace. `--show-context`, `--json`, `--max-rewrites N` |
 | `codegraph trace test` | Sends one test trace to Langfuse and prints its link |
 
+## Start and pause the local environment
+
+A plain script, run without `uv run`. Langfuse is included when `DEV_LANGFUSE_PROJECT` in `.env` names its Compose project.
+
+| Command | What it does |
+|---|---|
+| `scripts/dev.sh up` $ | Starts Langfuse, Qdrant, the API and the UI, rebuilds the two images, waits until all are healthy, then runs the doctor. `--db` leaves out the API and the UI, `--no-build` keeps the images, `--no-check` skips the doctor and its paid calls |
+| `scripts/dev.sh pause` | Stops this project's containers and keeps all data. Langfuse stays up, because other projects may use it; `--langfuse` stops it too |
+| `scripts/dev.sh status` | Shows what is running |
+
 ## Look into the code graph
 
 | Command | What it does |
