@@ -54,6 +54,8 @@ uv run codegraph serve bundle --collection codegraph_serve --release 0.165.2 [--
 ## Day to day
 
 ```bash
+scripts/dev.sh up                 # start everything, wait until healthy, run the doctor
+scripts/dev.sh pause              # stop it, keeping all data (Langfuse only with --langfuse)
 docker compose ps
 docker compose logs -f api        # JSON, one access line a request
 uv run codegraph doctor           # serve-index and serve-api are the serving checks
